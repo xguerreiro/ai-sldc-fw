@@ -1,0 +1,28 @@
+# AI SLDC Framework — CI.
+#
+# Existe desde a primeira versão por um motivo concreto: num framework anterior o
+# verificador de auto-consistência declarava no cabeçalho "corre em CI do repo central"
+# e .github/ não existia. Gate que depende de alguém lembrar de rodar não é gate.
+#
+# Nenhum passo com "|| true". Nenhum consumo de saída por "tail". O job falha se
+# qualquer exit code for diferente de zero.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout (com tags, exigidas pelo check 4)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: validate-source (checks 1 a 4)
+        run: bash framework/lint/validate-source.sh
+
+      - name: install-fixture (7 passos)
+        run: bash checks/install-fixture.sh
