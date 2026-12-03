@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-01-15T10:15:00Z",
+  "id": "FEATURE-001",
+  "status": "NEW",
+  "level": 2,
+  "risk": "low",
+  "artifacts": {},
+  "transitions": [],
+  "final_status": null,
+  "diff_budget": {"expected_files_per_task": NaN, "exceeded": false,
+                  "justification": Infinity}
+}

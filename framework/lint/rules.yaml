@@ -26,6 +26,23 @@
       "portada_aviso: roda em código e aviso é o alvo final. Não rampeia, logo não tem vigencia_erro.",
       "contrato_novo: nasce e permanece em erro, porque não há legado a rampear."
     ],
+    "classe_isencao": [
+      "ISENÇÃO POR ESTADO DA ENTREGA. Duas classes, e só duas. Proprietário do vocabulário:",
+      "framework/agent/registry.md.",
+      "  progressao  — a regra existe para impedir que a entrega AVANCE sem gate, e entrega",
+      "                parada não avança: silencia em entrega com final_status no enum.",
+      "  integridade — NUNCA silencia. Enum inválido, forma incompreensível, citação fabricada",
+      "                e coerência de final_status não deixam de ser defeito porque a entrega",
+      "                fechou.",
+      "AUSÊNCIA DO CAMPO SIGNIFICA integridade. É o default fail-closed: regra que esquecer de",
+      "se declarar NÃO ganha isenção de graça. O check 5 confronta este campo com a tabela",
+      "RULES_ISENCAO do motor, nos dois sentidos.",
+      "NESTA VERSÃO NENHUMA REGRA É CLASSE progressao: as travas de progressão (gate pendente,",
+      "sala de espera, DoR cruzado com o card) nascem nas fases que criam os campos que elas",
+      "leem. O ramo de silenciamento existe no motor e é exercitado pela suíte na direção que",
+      "importa — um caso prova que achado de INTEGRIDADE sobrevive a final_status: frozen.",
+      "Declarado aqui em vez de fingido como cobertura."
+    ],
     "regra_constitucional": [
       "NÃO EXISTE REGRA COM severity: erro E SEM executado_por. A combinação é recusada pelo gate",
       "(check 5 de framework/lint/validate-source.sh).",
@@ -50,9 +67,32 @@
       "regras. O limite está aqui em vez de fingido como cobertura, e tem caso na suíte."
     ],
     "limite_declarado_delivery_json": [
-      "delivery-json-shape governa FORMA, nunca semântica de entrega: nenhum campo é declarado",
-      "obrigatório e nenhuma transição é avaliada. Regra sobre o conteúdo de delivery-state é",
-      "de fase posterior, e esta fase não a antecipa."
+      "delivery-json-shape governa FORMA de dado JSON AUXILIAR dentro de diretório de entrega,",
+      "nunca semântica: nenhum campo é declarado obrigatório e nenhuma transição é avaliada.",
+      "ALVO ESTREITADO: delivery-state.json está FORA desta regra, porque tem leitor e regras",
+      "próprios (as regras state-*). Avaliá-lo pelos dois caminhos produziria duas regras",
+      "dizendo a mesma coisa sobre o mesmo arquivo, em dois lugares do motor — e a trava mais",
+      "perigosa é a que existe em dois lugares e concorda em nenhum."
+    ],
+    "limite_declarado_sobreposicao_verify": [
+      "A asserção 'último to == status' aparece em DOIS executores: na regra",
+      "state-transition-registered (motor) e na camada 1 de framework/metrics/verify.sh.",
+      "A duplicação é deliberada, é ÚNICA e está declarada aqui. Motivo: o motor roda com",
+      "--root fora do validate.sh (harness de nivelamento, esqueleto de composição), e nessas",
+      "execuções o verify.sh não corre; sem a asserção no motor, status sem registro passaria",
+      "em todo alvo que não é um repositório filho completo.",
+      "A INTEGRIDADE DA CADEIA — from[N] == to[N-1], timestamps estritamente crescentes,",
+      "from != to — é propriedade EXCLUSIVA do verify.sh e não é reimplementada no motor."
+    ],
+    "limite_declarado_estado_opcional": [
+      "A EXISTÊNCIA do delivery-state.json não é regra do motor. Para Level 1 e 2 o estado é",
+      "opcional (framework/agent/level-policy.md); para Level 3+ é obrigatório, e o nível só é",
+      "conhecido a partir de um estado ou de uma classificação. Exigir o arquivo aqui reprovaria",
+      "toda entrega Level 2 legítima, que é falso-positivo que ensina o time a desligar o lint.",
+      "Consequência aceita e declarada: entrega Level 3+ que NUNCA abriu estado não é acusada",
+      "por este motor. A trava correspondente é o guard de transição, que mora na máquina de",
+      "estados (framework/agent/state-machine.md) e é exercido pelo executor de composição",
+      "do repositório central, em checks/."
     ],
     "limite_declarado_agents_existencia": [
       "A EXISTÊNCIA de AGENTS.md não é regra do motor: é verificada por framework/lint/validate.sh,",
@@ -187,10 +227,100 @@
     {
       "id": "delivery-json-shape",
       "target": ".ai/deliveries/*/*.json",
-      "check": "Arquivo JSON dentro de um diretório de entrega decodifica, é JSON válido, tem objeto no topo e respeita a tabela de formas do motor (campo cujo nome o motor conhece tem o tipo declarado — nesta versão: failing_tests é lista). Governa FORMA, nunca semântica de entrega. Tipo inesperado é achado, nunca exceção que descarte os achados já acumulados.",
+      "check": "Arquivo JSON AUXILIAR dentro de um diretório de entrega decodifica, é JSON válido, tem objeto no topo e respeita a tabela de formas do motor (campo cujo nome o motor conhece tem o tipo declarado — nesta versão: failing_tests é lista). delivery-state.json está FORA do alvo: tem leitor e regras próprios. Governa FORMA, nunca semântica de entrega. Tipo inesperado é achado, nunca exceção que descarte os achados já acumulados.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
+    },
+    {
+      "id": "state-form-comprehensible",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "O estado é um documento legível: JSON válido (achado nomeia a mensagem do parser, a linha e a coluna), SEM chave duplicada no mesmo escopo (object_pairs_hook, porque json.load fica com a última em silêncio), SEM NaN/Infinity/-Infinity (parse_constant, porque json.load os aceita por padrão e nenhum schema deveria), topo em objeto, e containers na forma que as regras percorrem — tasks/artifacts/diff_budget como objeto, transitions/usage_log/assumptions/open_questions como lista, item de tasks como objeto. FORMA NÃO COMPREENDIDA É ERRO, nunca ausência de achado: na origem, \"CHK-001\": \"pending\" deixava o container não-vazio e a lista de obrigatórios vazia, e seis regras silenciavam de uma vez.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-required-fields",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "updated_at, id, status, level, risk, artifacts e final_status estão PRESENTES como chave. final_status com valor nulo é presente; a chave ausente é achado, porque campo ausente que dispensaria um gate conta como presente e obrigatório.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-status-enum",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "status pertence ao enum extraído do esqueleto JSON do template (framework/templates/delivery-state.md) com json.loads e split(\"|\"). Valor falsy — \"\", null, 0, false, [], {} — é achado, nunca tratado como string vazia: são valores PRESENTES e nenhum deles é um estado. O placeholder de enum do próprio esqueleto também reprova.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-level-valid",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "level é INTEIRO de 1 a 5. Ausente, nulo, booleano, float (3.0), string (\"3\") ou o placeholder \"1|2|3|4|5\" do template é achado. O placeholder é o caso que importa: deixado no campo, desliga TODAS as regras por nível em silêncio.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-final-status-enum",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "final_status pertence ao enum delivery_final_status do registry (closed, frozen) ou é nulo. VALOR DESCONHECIDO É ACHADO E NÃO CONCEDE ISENÇÃO NENHUMA: só os valores do enum concedem. Na origem bastava escrever qualquer coisa no campo para a entrega se declarar fora do alcance das travas.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-final-status-coherent",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Entrega que declara final_status no enum exige status TERMINAL: DONE, CLOSEOUT, MERGED_OR_ACCEPTED ou BLOCKED*. final_status: frozen com status: IMPLEMENTING_TASK é achado — a entrega declara fechamento e avanço ao mesmo tempo. Status fora do enum NÃO empilha este achado: já tem achado próprio em state-status-enum.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-schema-current",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Entrega ABERTA (final_status nulo ou fora do enum) exige a schema_version VIGENTE. Entrega closed ou frozen mantém a MINOR em que foi fechada e fica isenta das regras de contrato novo. NÃO EXISTE CONJUNTO DE VERSÕES ACEITAS — um conjunto cresce a cada bump e torna a tolerância permanente por acumulação; o eixo é o estado da entrega. schema_version ausente, fora de MAIOR.MENOR, ou abaixo do piso 1.0 é achado em qualquer caso.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-canonical-location",
+      "target": ".ai/deliveries/**/delivery-state.*",
+      "check": "O estado está em .ai/deliveries/<delivery-id>/delivery-state.json e em mais nenhum lugar. A varredura é ABRANGENTE (qualquer profundidade sob .ai/deliveries/) e o achado NOMEIA o caminho encontrado: estado um nível mais fundo e estado em formato não-JSON (delivery-state.md) reprovam. Diretório com prefixo '_' não é entrega e não produz achado. Na origem, estado um nível mais fundo era invisível ao lint enquanto o instalador bloqueava por ele: governança zero com aparência de conformidade.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "task-status-enum",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Todo tasks.<TASK-NNN>.status pertence ao enum extraído do esqueleto JSON do template. Campo ausente é achado (ausência não é 'sem status'); valor falsy é achado. Item de tasks que veio como escalar é achado de FORMA e NÃO silencia esta regra nas outras tasks.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-transition-registered",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Mudança de status tem entrada correspondente em transitions: toda entrada é objeto com from, to e at; status diferente de NEW com transitions vazio é achado; e o status corrente é o 'to' da ÚLTIMA entrada registrada. A integridade interna da cadeia (from[N] == to[N-1], timestamps crescentes, from != to) é do framework/metrics/verify.sh e não é reimplementada aqui — ver limite_declarado_sobreposicao_verify.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
     }
   ]
 }

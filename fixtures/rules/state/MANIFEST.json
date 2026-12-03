@@ -1,0 +1,696 @@
+{
+  "_formato": [
+    "Artefatos de estado em disco, consumidos por framework/lint/selftest-artifacts.py",
+    "com --fixtures. Cada caso monta a árvore base da suíte e sobrescreve os caminhos",
+    "declarados em 'arquivos' (caminho na árvore -> arquivo deste diretório).",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id",
+    "da regra E por fragmento — assert só pelo id mascara regra que reprova por outro",
+    "motivo, e foi assim que sete resultados falsos entraram na suíte original.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato."
+  ],
+  "casos": [
+    {
+      "nome": "disco/state-form-comprehensible/legitimo-conforme",
+      "regra": "state-form-comprehensible",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-required-fields/legitimo-conforme",
+      "regra": "state-required-fields",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-status-enum/legitimo-conforme",
+      "regra": "state-status-enum",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-level-valid/legitimo-conforme",
+      "regra": "state-level-valid",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-final-status-enum/legitimo-conforme",
+      "regra": "state-final-status-enum",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-schema-current/legitimo-conforme",
+      "regra": "state-schema-current",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-canonical-location/legitimo-conforme",
+      "regra": "state-canonical-location",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/task-status-enum/legitimo-conforme",
+      "regra": "task-status-enum",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-transition-registered/legitimo-conforme",
+      "regra": "state-transition-registered",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-final-status-coherent/legitimo-fechada-em-done",
+      "regra": "state-final-status-coherent",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "fechada-conforme.json"
+      }
+    },
+    {
+      "nome": "disco/state-form-comprehensible/chave-duplicada",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "duplicate-status.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "chave duplicada no mesmo escopo: 'status'"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-form-comprehensible/nan-e-infinity",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "nan-infinity.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "literal NaN no documento"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-form-comprehensible/container-como-escalar",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "tasks-como-escalar.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "container 'tasks' veio como string"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-form-comprehensible/item-como-escalar-nao-silencia",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-item-como-escalar.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "item de tasks 'TASK-001' veio como string"
+        ],
+        [
+          "state-status-enum",
+          "status 'LIXO' fora do enum"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-form-comprehensible/lista-como-objeto",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "transitions-como-objeto.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "campo 'transitions' veio como objeto"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-required-fields/sem-risk",
+      "regra": "state-required-fields",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "sem-risk.json"
+      },
+      "espera": [
+        [
+          "state-required-fields",
+          "campo obrigatório ausente do estado: 'risk'"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-required-fields/sem-final-status",
+      "regra": "state-required-fields",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "sem-final-status.json"
+      },
+      "espera": [
+        [
+          "state-required-fields",
+          "campo obrigatório ausente do estado: 'final_status'"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-null",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-null.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-vazio",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-vazio.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-zero",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-zero.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-false",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-false.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-lista",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-lista.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/falsy-objeto",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-objeto.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status com valor falsy ou de tipo errado"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/fora-do-enum",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-lixo.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status 'LIXO' fora do enum"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-status-enum/placeholder-do-template",
+      "regra": "state-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-placeholder.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "fora do enum"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/string",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-string.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level '3' é string, esperado inteiro"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/float",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-float.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level veio como número"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/placeholder-do-template",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-placeholder.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "placeholder '1|2|3|4|5' do template"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/nulo",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-null.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level nulo: nulo não é nível"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/ausente",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-ausente.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level ausente"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/fora-da-faixa",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-99.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level 99 fora da faixa 1..5"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-level-valid/booleano",
+      "regra": "state-level-valid",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "level-booleano.json"
+      },
+      "espera": [
+        [
+          "state-level-valid",
+          "level veio como booleano"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-final-status-enum/valor-desconhecido-nao-concede-isencao",
+      "regra": "state-final-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "final-status-desconhecido.json"
+      },
+      "espera": [
+        [
+          "state-final-status-enum",
+          "fora do enum delivery_final_status"
+        ],
+        [
+          "state-level-valid",
+          "level 99 fora da faixa 1..5"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-final-status-coherent/frozen-com-status-nao-terminal",
+      "regra": "state-final-status-coherent",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-implementando.json"
+      },
+      "espera": [
+        [
+          "state-final-status-coherent",
+          "final_status 'frozen' com status 'IMPLEMENTING_TASK'"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-final-status-enum/ordem-de-validacao-status-e-level-antes-da-isencao",
+      "regra": "state-final-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-status-lixo-level-99.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status 'LIXO' fora do enum"
+        ],
+        [
+          "state-level-valid",
+          "level 99 fora da faixa 1..5"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-final-status-enum/isencao-nao-e-interruptor-geral",
+      "regra": "state-final-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-com-seis-achados.json"
+      },
+      "espera": [
+        [
+          "state-status-enum",
+          "status 'LIXO' fora do enum"
+        ],
+        [
+          "state-level-valid",
+          "level 99 fora da faixa 1..5"
+        ],
+        [
+          "state-required-fields",
+          "campo obrigatório ausente do estado: 'risk'"
+        ],
+        [
+          "state-schema-current",
+          "menor que o piso"
+        ],
+        [
+          "task-status-enum",
+          "fora do enum do esqueleto"
+        ],
+        [
+          "state-transition-registered",
+          "transitions[0] sem o(s) campo(s)"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-schema-current/abaixo-do-piso",
+      "regra": "state-schema-current",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "schema-antigo-aberto.json"
+      },
+      "espera": [
+        [
+          "state-schema-current",
+          "menor que o piso"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-schema-current/aberta-fora-da-vigente",
+      "regra": "state-schema-current",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "schema-futuro-aberto.json"
+      },
+      "espera": [
+        [
+          "state-schema-current",
+          "entrega ABERTA com schema_version"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-schema-current/legitimo-fechada-mantem-a-sua-minor",
+      "regra": "state-schema-current",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "fechada-em-minor-propria.json"
+      }
+    },
+    {
+      "nome": "disco/task-status-enum/fora-do-enum",
+      "regra": "task-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-status-fora-do-enum.json"
+      },
+      "espera": [
+        [
+          "task-status-enum",
+          "fora do enum do esqueleto"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/task-status-enum/sem-status",
+      "regra": "task-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-status.json"
+      },
+      "espera": [
+        [
+          "task-status-enum",
+          "sem o campo status"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-transition-registered/cadeia-vazia-com-status-avancado",
+      "regra": "state-transition-registered",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "transicao-sem-registro.json"
+      },
+      "espera": [
+        [
+          "state-transition-registered",
+          "com transitions vazio"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-transition-registered/ultimo-to-discorda-do-status",
+      "regra": "state-transition-registered",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "transicao-discordante.json"
+      },
+      "espera": [
+        [
+          "state-transition-registered",
+          "status corrente 'VERIFYING_TASK'"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-transition-registered/entrada-sem-at",
+      "regra": "state-transition-registered",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "transicao-sem-campos.json"
+      },
+      "espera": [
+        [
+          "state-transition-registered",
+          "transitions[0] sem o(s) campo(s) at"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-canonical-location/um-nivel-mais-fundo",
+      "regra": "state-canonical-location",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/sub/delivery-state.json": "conforme.json"
+      },
+      "espera": [
+        [
+          "state-canonical-location",
+          "estado fora do caminho canônico"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-canonical-location/formato-nao-json",
+      "regra": "state-canonical-location",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.md": "estado-em-markdown.md"
+      },
+      "espera": [
+        [
+          "state-canonical-location",
+          "estado em formato não-JSON"
+        ]
+      ],
+      "exit": 1
+    },
+    {
+      "nome": "disco/state-canonical-location/legitimo-archive-nao-e-entrega",
+      "regra": "state-canonical-location",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/_archive/FEATURE-009/delivery-state.json": "frozen-com-seis-achados.json"
+      },
+      "proibidas": [
+        "state-canonical-location",
+        "state-status-enum",
+        "state-level-valid",
+        "state-required-fields",
+        "state-schema-current",
+        "task-status-enum",
+        "state-transition-registered",
+        "state-form-comprehensible"
+      ]
+    },
+    {
+      "nome": "disco/composto/entrega-ilegivel-nao-apaga-o-diagnostico-da-outra",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "ilegivel.json",
+        ".ai/deliveries/FEATURE-002/delivery-state.json": "status-lixo.json"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "não é JSON válido"
+        ],
+        [
+          "state-status-enum",
+          "status 'LIXO' fora do enum"
+        ]
+      ],
+      "exit": 1
+    }
+  ]
+}

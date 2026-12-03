@@ -27,6 +27,7 @@ Requisitos não negociáveis desta suíte:
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -167,6 +168,88 @@ ENTREGA = ".ai/deliveries/FEATURE-001"
 CARD = ENTREGA + "/task-card-TASK-001.md"
 REPORT = ENTREGA + "/implementation-report-TASK-001.md"
 CONTEXTO = ".ai/context/arquitetura.md"
+ESTADO = ENTREGA + "/delivery-state.json"
+
+# Diretório de artefatos de estado em disco (repositório CENTRAL). Carregado quando existe,
+# e OBRIGATÓRIO quando --fixtures é passado explicitamente — o check 6 o passa.
+FIXTURES_PADRAO = os.path.join(AQUI, "..", "..", "fixtures", "rules", "state")
+
+
+def _versao_do_motor(caminho):
+    """A versão vigente do schema NÃO é redeclarada aqui: é lida da constante do motor.
+
+    Esta suíte precisa escrever estados conformes, e um estado conforme carrega a
+    schema_version vigente. Copiar o literal para cá criaria um terceiro lugar declarando a
+    versão — exatamente o drift que o check 1 existe para impedir."""
+    try:
+        with open(caminho, encoding="utf-8") as fh:
+            fonte = fh.read()
+    except OSError:
+        return None
+    m = re.search(r'^SCHEMA_VERSION\s*=\s*["\']([^"\']+)["\']', fonte, re.M)
+    return m.group(1) if m is not None else None
+
+
+SCHEMA_VERSION = _versao_do_motor(MOTOR_PADRAO)
+
+# Estado conforme mínimo: entrega ABERTA, Level 2, cadeia coerente com o status. É o chão
+# sobre o qual cada caso de estado aplica um delta pequeno.
+ESTADO_OK_DADOS = {
+    "schema_version": SCHEMA_VERSION,
+    "updated_at": "2026-01-15T10:15:00Z",
+    "updated_by": "agente",
+    "id": "FEATURE-001",
+    "title": "expor o campo opcional tags no GET de campanhas",
+    "status": "IMPLEMENTING_TASK",
+    "level": 2,
+    "risk": "low",
+    "current_stage": "implementacao",
+    "transitions": [
+        {"from": "NEW", "to": "DISCOVERY", "at": "2026-01-15T09:00:00Z"},
+        {"from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-01-15T09:10:00Z"},
+        {"from": "CLASSIFIED", "to": "READY_FOR_IMPLEMENTATION",
+         "at": "2026-01-15T09:20:00Z"},
+        {"from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK",
+         "at": "2026-01-15T09:30:00Z"},
+    ],
+    "usage_log": [],
+    "assumptions": [],
+    "open_questions": [],
+    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
+                    "justification": None},
+    "artifacts": {"context_discovery": "done", "classification": "done"},
+    "tasks": {
+        "TASK-001": {
+            "title": "devolver tags no GET",
+            "status": "in_progress",
+            "blocked_by": [],
+            "definition_of_ready": "done",
+            "diff_budget_expected_files": 2,
+            "diff_budget_exceeded": False,
+            "incidental_findings": [],
+            "pr": None,
+        }
+    },
+    "final_status": None,
+    "next_action": "rodar a verificacao declarada da TASK-001",
+}
+
+
+def estado(**campos):
+    """Texto JSON do estado conforme com os campos dados sobrescritos. O valor KeyError
+    REMOVE a chave — é o jeito de produzir 'campo ausente', que é um caso distinto de
+    'campo nulo'."""
+    dados = json.loads(json.dumps(ESTADO_OK_DADOS))
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+def com_estado(conteudo, caminho=ESTADO):
+    return arvore_com(base(), caminho, conteudo)
 
 
 def base():
@@ -816,6 +899,203 @@ falsificante("context-summary-section/install-check-rebaixa-conteudo-de-contexto
              severidade_esperada={"context-summary-section": "aviso"})
 
 
+# ------------------------------------------------------------ estado da entrega (inline)
+# Cobertura MÍNIMA por regra, embutida nesta suíte de propósito: ela precisa ficar de pé
+# sozinha, sem fixtures/ em disco, porque é instalada no repositório filho. Os casos
+# adversariais em profundidade vivem em fixtures/rules/state/ e entram por --fixtures.
+
+_CADEIA_ATE_DONE = ESTADO_OK_DADOS["transitions"] + [
+    {"from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-01-15T09:40:00Z"},
+    {"from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-01-15T09:50:00Z"},
+    {"from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-01-15T10:00:00Z"},
+    {"from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-01-15T10:05:00Z"},
+    {"from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED",
+     "at": "2026-01-15T10:08:00Z"},
+    {"from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-01-15T10:10:00Z"},
+    {"from": "CLOSEOUT", "to": "DONE", "at": "2026-01-15T10:12:00Z"},
+]
+
+falsificante("state-form-comprehensible/json-invalido", "state-form-comprehensible",
+             com_estado('{"status": "NEW",\n'),
+             fragmento="não é JSON válido")
+legitimo("state-form-comprehensible/estado-conforme", "state-form-comprehensible",
+         com_estado(estado()))
+
+falsificante("state-required-fields/sem-updated-at", "state-required-fields",
+             com_estado(estado(updated_at=KeyError)),
+             fragmento="campo obrigatório ausente do estado: 'updated_at'")
+legitimo("state-required-fields/estado-conforme", "state-required-fields",
+         com_estado(estado()))
+
+falsificante("state-status-enum/string-vazia", "state-status-enum",
+             com_estado(estado(status="")),
+             fragmento="status com valor falsy ou de tipo errado")
+legitimo("state-status-enum/estado-conforme", "state-status-enum",
+         com_estado(estado()))
+
+falsificante("state-level-valid/string-com-numero", "state-level-valid",
+             com_estado(estado(level="2")),
+             fragmento="é string, esperado inteiro de 1 a 5")
+legitimo("state-level-valid/estado-conforme", "state-level-valid",
+         com_estado(estado()))
+
+falsificante("state-final-status-enum/valor-inventado", "state-final-status-enum",
+             com_estado(estado(final_status="arquivada")),
+             fragmento="fora do enum delivery_final_status")
+legitimo("state-final-status-enum/aberta-com-nulo", "state-final-status-enum",
+         com_estado(estado()))
+
+falsificante("state-final-status-coherent/closed-com-status-de-avanco",
+             "state-final-status-coherent",
+             com_estado(estado(final_status="closed")),
+             fragmento="que não é terminal")
+legitimo("state-final-status-coherent/closed-com-status-done",
+         "state-final-status-coherent",
+         com_estado(estado(final_status="closed", status="DONE",
+                           transitions=_CADEIA_ATE_DONE)))
+
+falsificante("state-schema-current/aberta-em-versao-nao-vigente", "state-schema-current",
+             com_estado(estado(schema_version="9.9")),
+             fragmento="entrega ABERTA com schema_version")
+legitimo("state-schema-current/aberta-na-vigente", "state-schema-current",
+         com_estado(estado()))
+
+falsificante("state-canonical-location/um-nivel-mais-fundo",
+             "state-canonical-location",
+             com_estado(estado(), caminho=ENTREGA + "/sub/delivery-state.json"),
+             fragmento="estado fora do caminho canônico")
+legitimo("state-canonical-location/no-lugar-canonico", "state-canonical-location",
+         com_estado(estado()))
+
+falsificante("task-status-enum/valor-inventado", "task-status-enum",
+             com_estado(estado(tasks={"TASK-001": {"title": "x", "status": "quase"}})),
+             fragmento="fora do enum do esqueleto de delivery-state")
+legitimo("task-status-enum/estado-conforme", "task-status-enum",
+         com_estado(estado()))
+
+falsificante("state-transition-registered/cadeia-vazia", "state-transition-registered",
+             com_estado(estado(transitions=[])),
+             fragmento="com transitions vazio")
+legitimo("state-transition-registered/estado-conforme", "state-transition-registered",
+         com_estado(estado()))
+
+# A ISENÇÃO NÃO É INTERRUPTOR GERAL: entrega congelada não silencia achado de integridade.
+caso("state-final-status-enum/frozen-nao-silencia-integridade",
+     "state-final-status-enum", "falsificante",
+     com_estado(estado(final_status="frozen", status="LIXO", level=99)),
+     espera=[("state-status-enum", "status 'LIXO' fora do enum"),
+             ("state-level-valid", "level 99 fora da faixa 1..5")],
+     exit_esperado=1)
+
+# Entrada que o LEITOR ÚNICO do estado não compreende: cada forma com id próprio.
+falsificante("state-form-comprehensible/estado-ilegivel", "file-encoding-utf8",
+             arvore_com(base(), ESTADO, DIRETORIO),
+             fragmento="arquivo de estado ilegível")
+
+falsificante("state-form-comprehensible/estado-nao-utf8", "file-encoding-utf8",
+             arvore_com(base(), ESTADO, b'\xff\xfe{"status": "NEW"}\n'),
+             fragmento="estado não é UTF-8 válido")
+
+falsificante("state-form-comprehensible/topo-nao-e-objeto", "state-form-comprehensible",
+             com_estado("[1, 2, 3]\n"),
+             fragmento="topo do estado não é objeto")
+
+falsificante("state-form-comprehensible/numero-nao-finito-por-overflow",
+             "state-form-comprehensible",
+             com_estado(estado().replace('"expected_files_per_task": 2',
+                                         '"expected_files_per_task": 1e400')),
+             fragmento="tem número não finito")
+
+falsificante("state-form-comprehensible/campo-de-texto-com-numero",
+             "state-form-comprehensible",
+             com_estado(estado(title=42)),
+             fragmento="veio como inteiro, esperado string")
+
+falsificante("state-schema-current/schema-version-ausente", "state-schema-current",
+             com_estado(estado(schema_version=KeyError)),
+             fragmento="schema_version ausente ou não utilizável")
+
+falsificante("state-schema-current/schema-version-fora-do-formato",
+             "state-schema-current",
+             com_estado(estado(schema_version="um-ponto-zero")),
+             fragmento="fora do formato MAIOR.MENOR")
+
+falsificante("task-status-enum/status-nulo", "task-status-enum",
+             com_estado(estado(tasks={"TASK-001": {"title": "x", "status": None}})),
+             fragmento="com status falsy ou de tipo errado")
+
+falsificante("state-transition-registered/entrada-nao-e-objeto",
+             "state-transition-registered",
+             com_estado(estado(transitions=["NEW"])),
+             fragmento="veio como string, esperado objeto {from, to, at}")
+
+# Diretório com prefixo '_' não é entrega: nem achado, nem isenção.
+legitimo("state-canonical-location/archive-nao-e-entrega", "state-canonical-location",
+         arvore_com(base(), ".ai/deliveries/_archive/FEATURE-009/delivery-state.json",
+                    estado(status="LIXO", level=99)),
+         proibidas=["state-canonical-location", "state-status-enum",
+                    "state-level-valid"])
+
+
+# ------------------------------------------------------------- casos de estado em disco
+def carregar_fixtures_de_disco(diretorio, obrigatorio):
+    """Carrega os casos declarados em fixtures/rules/state/MANIFEST.json.
+
+    Fail-closed: manifesto ilegível, caso malformado ou artefato citado e inexistente é
+    ERRO que interrompe a suíte — caso que não aplicou o delta testaria a árvore base e
+    passaria por engano."""
+    manifesto = os.path.join(diretorio, "MANIFEST.json")
+    if not os.path.isdir(diretorio) or not os.path.isfile(manifesto):
+        if obrigatorio:
+            raise AssertionError(
+                "fixtures de estado ausentes: %s não tem MANIFEST.json. --fixtures foi "
+                "pedido explicitamente, então a ausência é erro, não 'sem casos'"
+                % diretorio)
+        return 0
+    with open(manifesto, encoding="utf-8") as fh:
+        dados = json.load(fh)
+    if not isinstance(dados, dict) or not isinstance(dados.get("casos"), list):
+        raise AssertionError("%s: chave 'casos' ausente ou não é lista" % manifesto)
+    carregados = 0
+    for i, c in enumerate(dados["casos"]):
+        if not isinstance(c, dict):
+            raise AssertionError("%s: caso #%d não é objeto" % (manifesto, i))
+        nome, regra, tipo = c.get("nome"), c.get("regra"), c.get("tipo")
+        if not nome or not regra or tipo not in ("falsificante", "legitimo"):
+            raise AssertionError("%s: caso #%d sem nome, regra ou tipo utilizável"
+                                 % (manifesto, i))
+        arquivos = c.get("arquivos")
+        if not isinstance(arquivos, dict) or not arquivos:
+            raise AssertionError("%s: caso %s sem a tabela 'arquivos'" % (manifesto, nome))
+        arvore = base()
+        for rel, fonte in sorted(arquivos.items()):
+            caminho = os.path.join(diretorio, fonte)
+            if not os.path.isfile(caminho):
+                raise AssertionError(
+                    "%s: caso %s cita o artefato %s, que NÃO existe em disco"
+                    % (manifesto, nome, fonte))
+            with open(caminho, "rb") as fh:
+                arvore[rel] = fh.read()
+        if tipo == "falsificante":
+            espera = c.get("espera")
+            if not isinstance(espera, list) or not espera:
+                raise AssertionError("%s: caso falsificante %s sem 'espera'"
+                                     % (manifesto, nome))
+            pares = []
+            for par in espera:
+                if not isinstance(par, list) or len(par) != 2:
+                    raise AssertionError(
+                        "%s: caso %s com entrada de 'espera' fora do formato "
+                        "[regra, fragmento]" % (manifesto, nome))
+                pares.append((par[0], par[1]))
+            falsificante(nome, regra, arvore, espera=pares,
+                         exit_esperado=c.get("exit", 1))
+        else:
+            legitimo(nome, regra, arvore, proibidas=c.get("proibidas"))
+        carregados += 1
+    return carregados
+
+
 # ------------------------------------------------------------------------------ execução
 def montar(destino, arvore):
     for rel, conteudo in sorted(arvore.items()):
@@ -918,7 +1198,9 @@ def regras_do_motor(motor):
         if not linha.strip():
             continue
         partes = linha.split("\t")
-        if len(partes) != 2:
+        # Formato estável: id<TAB>classe<TAB>classe_de_isencao. Linha fora do formato é
+        # fail-closed: a cobertura não pode ser aferida.
+        if len(partes) != 3:
             return None
         out[partes[0].strip()] = partes[1].strip()
     return out
@@ -930,11 +1212,30 @@ def main(argv=None):
     ap.add_argument("--fail-fast", action="store_true")
     ap.add_argument("--caso", default=None,
                     help="roda só os casos cujo nome contém esta substring")
+    ap.add_argument("--fixtures", default=None,
+                    help="diretório de artefatos de estado em disco "
+                         "(fixtures/rules/state). Passado explicitamente, a ausência é "
+                         "ERRO: ausência de medição não é aprovação.")
     args = ap.parse_args(argv)
 
     motor = os.path.abspath(args.engine)
     if not os.path.isfile(motor):
         sys.stderr.write("erro: motor não encontrado: %s\n" % motor)
+        return 1
+
+    if SCHEMA_VERSION is None:
+        sys.stderr.write(
+            "erro: a constante SCHEMA_VERSION não pôde ser lida de %s. Esta suíte NÃO "
+            "redeclara a versão vigente do schema, e sem ela não pode escrever estado "
+            "conforme (fail-closed).\n" % MOTOR_PADRAO)
+        return 1
+
+    diretorio_fixtures = args.fixtures or FIXTURES_PADRAO
+    try:
+        de_disco = carregar_fixtures_de_disco(diretorio_fixtures,
+                                              obrigatorio=args.fixtures is not None)
+    except (AssertionError, ValueError, OSError) as exc:
+        sys.stderr.write("erro ao carregar os fixtures de estado: %s\n" % exc)
         return 1
 
     regras = regras_do_motor(motor)
@@ -984,6 +1285,7 @@ def main(argv=None):
                      % (",".join(sem_falsificante) or "nenhuma"))
     sys.stdout.write("REGRAS_SEM_LEGITIMO=%s\n" % (",".join(sem_legitimo) or "nenhuma"))
     sys.stdout.write("REGRAS_ORFAS=%s\n" % (",".join(orfas) or "nenhuma"))
+    sys.stdout.write("CASOS_DE_DISCO=%d\n" % de_disco)
 
     cobertura_ok = True
     if args.caso is None and not args.fail_fast:

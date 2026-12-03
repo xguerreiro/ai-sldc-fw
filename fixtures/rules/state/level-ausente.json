@@ -1,0 +1,69 @@
+{
+  "artifacts": {
+    "classification": "done",
+    "context_discovery": "done"
+  },
+  "assumptions": [
+    "o campo tags ja existe na persistencia"
+  ],
+  "current_stage": "implementacao",
+  "diff_budget": {
+    "exceeded": false,
+    "expected_files_per_task": 2,
+    "justification": null
+  },
+  "final_status": null,
+  "id": "FEATURE-001",
+  "next_action": "rodar a verificacao declarada da TASK-001",
+  "open_questions": [],
+  "risk": "low",
+  "schema_version": "1.0",
+  "status": "IMPLEMENTING_TASK",
+  "tasks": {
+    "TASK-001": {
+      "blocked_by": [],
+      "definition_of_ready": "done",
+      "diff_budget_exceeded": false,
+      "diff_budget_expected_files": 2,
+      "incidental_findings": [],
+      "pr": null,
+      "status": "in_progress",
+      "title": "devolver tags no GET"
+    }
+  },
+  "title": "expor o campo opcional tags no GET de campanhas",
+  "transitions": [
+    {
+      "at": "2026-01-15T09:00:00Z",
+      "from": "NEW",
+      "to": "DISCOVERY"
+    },
+    {
+      "at": "2026-01-15T09:10:00Z",
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED"
+    },
+    {
+      "at": "2026-01-15T09:20:00Z",
+      "from": "CLASSIFIED",
+      "to": "READY_FOR_IMPLEMENTATION"
+    },
+    {
+      "at": "2026-01-15T09:30:00Z",
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK"
+    }
+  ],
+  "updated_at": "2026-01-15T10:15:00Z",
+  "updated_by": "agente",
+  "usage_log": [
+    {
+      "at": "2026-01-15T09:35:00Z",
+      "model": "modelo-x",
+      "source": "harness/run.sh",
+      "stage": "implementacao",
+      "tokens_in": 1200,
+      "tokens_out": 340
+    }
+  ]
+}

@@ -41,6 +41,21 @@ Apenas arquivos que existem nesta versão do framework.
 - `.ai/skills/verification.md`
 - a seção "Comandos do repositório" do `AGENTS.md`
 
+### Retomar entrega
+
+- `.ai/skills/resume-delivery.md`
+- `.ai/deliveries/<delivery-id>/delivery-state.json` — o estado, e **só** o estado
+- **no máximo UM** artefato adicional: o que `next_action` aponta
+
+Nada mais. **Não** recarregue discovery, classificação, task cards antigos nem relatórios
+de tasks já concluídas: o estado existe exatamente para que a retomada não custe a entrega
+inteira. Recarregar tudo "para ter contexto" é o reflexo que esta política existe para
+conter, e numa retomada ele é mais caro do que em qualquer outra intenção — porque a
+entrega acumulou artefato.
+
+Se o `next_action` não aponta artefato nenhum (é um comando, por exemplo), o conjunto
+carregado é **um arquivo só**.
+
 ### Intenção não mapeada
 
 - `.ai/agent/delivery-router.md`, seção "Intenção não mapeada (fallback obrigatório)"

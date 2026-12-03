@@ -58,6 +58,43 @@ RULES = {
     "no-framework-files-in-ai": "contrato_novo",
     "file-encoding-utf8": "contrato_novo",
     "delivery-json-shape": "contrato_novo",
+    "state-form-comprehensible": "contrato_novo",
+    "state-required-fields": "contrato_novo",
+    "state-status-enum": "contrato_novo",
+    "state-level-valid": "contrato_novo",
+    "state-final-status-enum": "contrato_novo",
+    "state-final-status-coherent": "contrato_novo",
+    "state-schema-current": "contrato_novo",
+    "state-canonical-location": "contrato_novo",
+    "task-status-enum": "contrato_novo",
+    "state-transition-registered": "contrato_novo",
+}
+
+# --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
+# id da regra -> progressao | integridade. Ver .ai/agent/registry.md.
+#
+#   progressao  — a regra existe para impedir que a entrega AVANCE sem gate. Entrega
+#                 fechada ou congelada não avança, então a regra silencia nela.
+#   integridade — NUNCA silencia. Enum inválido, forma incompreensível e coerência de
+#                 final_status não deixam de ser defeito porque a entrega fechou.
+#
+# AUSÊNCIA SIGNIFICA integridade. É o default fail-closed: uma regra nova que esquecer de
+# se declarar NÃO ganha isenção de graça. Na origem, trocar um único campo
+# (final_status: null -> frozen) silenciava SEIS travas de uma vez, com o status ainda em
+# IMPLEMENTING_TASK, porque o campo que concede isenção era lido antes dos campos que
+# dizem se o arquivo faz sentido.
+ISENCAO_PADRAO = "integridade"
+RULES_ISENCAO = {
+    "state-form-comprehensible": "integridade",
+    "state-required-fields": "integridade",
+    "state-status-enum": "integridade",
+    "state-level-valid": "integridade",
+    "state-final-status-enum": "integridade",
+    "state-final-status-coherent": "integridade",
+    "state-schema-current": "integridade",
+    "state-canonical-location": "integridade",
+    "task-status-enum": "integridade",
+    "state-transition-registered": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -68,6 +105,73 @@ MARKER_END = "<!-- aisldc:managed:end -->"
 # conveniência: o check 5 confronta cada valor desta constante com o registry.
 CONTEXT_PATTERN_STATUS = ("established", "acknowledged_debt")
 STATUS_DEBITO = "acknowledged_debt"
+
+# ------------------------------------------------------- estado da entrega: fonte única
+# Versão vigente do schema do estado da entrega. CONSTANTE ÚNICA DO MOTOR, confrontada
+# pelo check 1 de validate-source.sh com o schema_version do esqueleto do template
+# (framework/templates/delivery-state.md) e com a versão declarada no registry. Três
+# lugares declarando a versão e nenhum check confrontando-os é como uma versão vigente se
+# torna duas — foi o que aconteceu na origem: um arquivo exemplificava "3.1" e falava em
+# "aceita qualquer 3.x" enquanto o registry declarava piso "4.0".
+SCHEMA_VERSION = "1.0"
+
+# Piso do framework. Não existe estado em formato anterior e não há migração para versões
+# inexistentes: schema_version menor que o piso é achado, nunca candidato a migração.
+SCHEMA_PISO = (1, 0)
+
+ESTADO_NOME = "delivery-state.json"
+ESTADO_BASE = "delivery-state"
+
+# Enums extraídos do ESQUELETO JSON do template. O motor não pode ler o template em tempo
+# de execução de forma confiável (ele roda com --root contra árvores que não são
+# instalações completas), então os valores são constantes aqui e o check 1 os confronta com
+# o esqueleto, campo por campo, com json.loads e split("|") — nunca com regex. É o mesmo
+# arranjo de AGENTS_PLACEHOLDERS x stub: constante no motor, confronto no gate.
+STATUS_ENUM = (
+    "NEW", "DISCOVERY", "CLASSIFIED", "PLANNING", "WAITING_HUMAN_CHECKPOINT", "TASKING",
+    "READY_FOR_IMPLEMENTATION", "IMPLEMENTING_TASK", "VERIFYING_TASK", "PREPARING_PR",
+    "REVIEWING_PR", "WAITING_HUMAN_REVIEW", "MERGED_OR_ACCEPTED", "CLOSEOUT", "DONE",
+    "BLOCKED", "BLOCKED_BY_REQUIRED_FOLLOW_UP", "BLOCKED_BY_REGRESSION",
+)
+
+TASK_STATUS_ENUM = ("pending", "ready", "blocked", "in_progress", "done", "reviewing",
+                    "changes_requested")
+
+RISK_ENUM = ("low", "medium", "high", "critical")
+
+# Placeholder de enum do esqueleto. Instância que o deixa no campo DESLIGA todas as regras
+# por nível em silêncio: é achado, não valor.
+LEVEL_PLACEHOLDER = "1|2|3|4|5"
+LEVEIS_VALIDOS = (1, 2, 3, 4, 5)
+
+# Enum de propriedade do registry (delivery_final_status). O esqueleto declara
+# final_status: null, que é o valor da entrega ABERTA; os valores de fechamento são do
+# registry, porque é lá que mora a regra de tolerância que depende deles. O check 5
+# confronta cada valor desta constante com o registry.
+FINAL_STATUS_ENUM = ("closed", "frozen")
+
+# Prefixo da família de fechamento. A família tem UM membro nesta versão (closed); a
+# verificação é por prefixo para que um membro novo não exija reescrever a regra.
+FINAL_STATUS_FAMILIA_FECHADA = "closed"
+
+# Status admitidos quando a entrega declara final_status. BLOCKED* entra porque entrega
+# bloqueada pode ser congelada; IMPLEMENTING_TASK não entra, e é exatamente o caso que a
+# origem deixava passar.
+STATUS_TERMINAIS = ("DONE", "CLOSEOUT", "MERGED_OR_ACCEPTED")
+STATUS_TERMINAL_PREFIXO = "BLOCKED"
+
+# Formas do estado, por campo. Governa TIPO; a semântica é das regras. Validada ANTES das
+# regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
+# lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
+ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions")
+ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks")
+ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
+                       "risk", "current_stage", "next_action")
+
+ESTADO_CAMPOS_OBRIGATORIOS = ("updated_at", "id", "status", "level", "risk", "artifacts",
+                              "final_status")
+
+TRANSICAO_CAMPOS = ("from", "to", "at")
 
 # Declaração literal admitida quando o débito não tem substituto conhecido. Comparada
 # depois de normalizar espaço em branco; o travessão é o do stub.
@@ -141,6 +245,31 @@ CFG = {
     "severidade_repositorio": "erro",
 }
 ACHADOS = []
+
+# Prefixos de diretório de entrega cujo estado declara final_status DENTRO do enum. Só
+# esses concedem isenção, e só às regras de classe `progressao`. Valor desconhecido em
+# final_status NÃO entra aqui: valor fora do enum não concede a isenção que o valor
+# canônico concederia.
+ENTREGAS_ISENTAS = set()
+
+
+def classe_de_isencao(regra):
+    return RULES_ISENCAO.get(regra, ISENCAO_PADRAO)
+
+
+def silenciada_por_estado(regra, caminho):
+    """True quando o achado é dispensado pelo estado da entrega.
+
+    Só acontece com regra de classe `progressao` dentro de entrega cujo final_status está
+    no enum. Regra de classe `integridade` NUNCA é silenciada — a isenção não é um
+    interruptor geral."""
+    if classe_de_isencao(regra) != "progressao":
+        return False
+    alvo = caminho.replace(os.sep, "/")
+    for prefixo in ENTREGAS_ISENTAS:
+        if alvo == prefixo or alvo.startswith(prefixo + "/"):
+            return True
+    return False
 
 
 def severidade_efetiva(regra, caminho):
@@ -790,6 +919,427 @@ def regra_delivery_json_shape(rel):
                       NOMES_DE_TIPO.get(tipo, str(tipo))))
 
 
+# --------------------------------------------------------- estado da entrega: o leitor
+class EstadoIncompreensivel(ValueError):
+    """Forma que o leitor não compreende. Fail-closed: vira achado com lugar e motivo,
+    nunca estrutura parcial e nunca 'ausência de achado'."""
+
+
+def _constante_proibida(bruto):
+    raise EstadoIncompreensivel(
+        "literal %s no documento. json.load aceita NaN, Infinity e -Infinity por padrão e "
+        "nenhum schema deveria: este leitor os recusa" % bruto)
+
+
+def _hook_de_pares(duplicadas):
+    """object_pairs_hook que ACUSA chave duplicada no mesmo escopo.
+
+    json.load sozinho fica com a última em silêncio. Esta trava existiu na linhagem, foi
+    PERDIDA numa troca de formato sob a premissa escrita no código de que "JSON a torna
+    desnecessária", e teve de ser restaurada."""
+    def hook(pares):
+        vistas = {}
+        for chave, valor in pares:
+            if chave in vistas:
+                duplicadas.append(chave)
+            vistas[chave] = valor
+        return vistas
+    return hook
+
+
+def ler_estado(rel):
+    """Leitura ÚNICA do estado da entrega, usada por TODAS as regras de estado.
+
+    Devolve (dados, duplicadas) ou (None, []) quando o documento não é compreensível.
+    Nenhuma regra abre o arquivo por conta própria: dois leitores do mesmo artefato
+    discordam, e o que discorda em silêncio é o que concede a isenção."""
+    bruto, erro = ler_bytes(rel)
+    if bruto is None:
+        achado("file-encoding-utf8", rel, "arquivo de estado ilegível (%s)" % erro)
+        return None, []
+    try:
+        texto = bruto.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        achado("file-encoding-utf8", rel,
+               "estado não é UTF-8 válido: byte inválido no offset %d; todo artefato "
+               "deste framework é UTF-8 sem BOM" % exc.start)
+        return None, []
+
+    duplicadas = []
+    try:
+        dados = json.loads(texto, object_pairs_hook=_hook_de_pares(duplicadas),
+                           parse_constant=_constante_proibida)
+    except EstadoIncompreensivel as exc:
+        achado("state-form-comprehensible", rel, "forma não compreendida: %s" % exc)
+        return None, []
+    except json.JSONDecodeError as exc:
+        achado("state-form-comprehensible", rel,
+               "forma não compreendida: não é JSON válido: %s (linha %d, coluna %d) — "
+               "entrada que o verificador não compreende é ERRO, nunca ausência de achado"
+               % (exc.msg, exc.lineno, exc.colno))
+        return None, []
+    except ValueError as exc:
+        achado("state-form-comprehensible", rel,
+               "forma não compreendida ao ler o JSON: %s: %s"
+               % (exc.__class__.__name__, exc))
+        return None, []
+
+    for chave in sorted(set(duplicadas)):
+        achado("state-form-comprehensible", rel,
+               "chave duplicada no mesmo escopo: %r — json.load fica com a última em "
+               "silêncio, e a chave que o leitor usa não é a que o autor leu" % chave)
+
+    if not isinstance(dados, dict):
+        achado("state-form-comprehensible", rel,
+               "topo do estado não é objeto, e sim %s"
+               % NOMES_DE_TIPO.get(type(dados), type(dados).__name__))
+        return None, duplicadas
+    return dados, duplicadas
+
+
+def _tipo(valor):
+    return NOMES_DE_TIPO.get(type(valor), type(valor).__name__)
+
+
+def _numero_finito(valor):
+    """float('inf') e float('nan') entram por literal de overflow (1e400), que json.load
+    aceita sem passar por parse_constant."""
+    if isinstance(valor, float):
+        return valor == valor and valor not in (float("inf"), float("-inf"))
+    return True
+
+
+def _numeros_nao_finitos(rel, dados):
+    pilha = [("", dados)]
+    while pilha:
+        caminho, no = pilha.pop()
+        if isinstance(no, dict):
+            for k in sorted(no):
+                pilha.append((caminho + "." + str(k) if caminho else str(k), no[k]))
+        elif isinstance(no, list):
+            for i, v in enumerate(no):
+                pilha.append(("%s[%d]" % (caminho, i), v))
+        elif not _numero_finito(no):
+            achado("state-form-comprehensible", rel,
+                   "campo %r tem número não finito (%r): NaN e Infinity não são valores "
+                   "de schema" % (caminho or "(topo)", no))
+
+
+# -------------------------------------------------- estado da entrega: regras de forma
+def regra_state_form(rel, dados):
+    """Validação de FORMA antes de qualquer regra de conteúdo.
+
+    Container esperado como objeto que vem como string ou lista é achado; item esperado
+    como objeto que vem como escalar é achado. Na origem, "CHK-001": "pending" deixava o
+    container não-vazio e a lista de obrigatórios vazia — SEIS regras silenciavam de uma
+    vez, e o lint dizia OK."""
+    _numeros_nao_finitos(rel, dados)
+    for campo in ESTADO_FORMAS_OBJETO:
+        if campo in dados and not isinstance(dados[campo], dict):
+            achado("state-form-comprehensible", rel,
+                   "container %r veio como %s e as regras o percorrem como objeto: forma "
+                   "não compreendida é ERRO" % (campo, _tipo(dados[campo])))
+    for campo in ESTADO_FORMAS_LISTA:
+        if campo in dados and not isinstance(dados[campo], list):
+            achado("state-form-comprehensible", rel,
+                   "campo %r veio como %s e as regras o percorrem como lista: forma não "
+                   "compreendida é ERRO" % (campo, _tipo(dados[campo])))
+    for campo in ESTADO_FORMAS_TEXTO:
+        if campo in dados and dados[campo] is not None \
+                and not isinstance(dados[campo], str):
+            achado("state-form-comprehensible", rel,
+                   "campo %r veio como %s, esperado string" % (campo, _tipo(dados[campo])))
+    tasks = dados.get("tasks")
+    if isinstance(tasks, dict):
+        for tid in sorted(tasks):
+            if not isinstance(tasks[tid], dict):
+                achado("state-form-comprehensible", rel,
+                       "item de tasks %r veio como %s e as regras o percorrem como "
+                       "objeto: forma não compreendida é ERRO"
+                       % (tid, _tipo(tasks[tid])))
+
+
+def regra_state_required_fields(rel, dados):
+    for campo in ESTADO_CAMPOS_OBRIGATORIOS:
+        if campo not in dados:
+            achado("state-required-fields", rel,
+                   "campo obrigatório ausente do estado: %r — campo ausente que "
+                   "dispensaria um gate conta como PRESENTE E OBRIGATÓRIO" % campo)
+
+
+def regra_state_status_enum(rel, dados):
+    """status pertence ao enum do esqueleto. Valor falsy é achado, nunca string vazia."""
+    if "status" not in dados:
+        return  # ausência é de state-required-fields; um achado não cobre o outro
+    valor = dados["status"]
+    if not isinstance(valor, str) or not valor:
+        achado("state-status-enum", rel,
+               "status com valor falsy ou de tipo errado (%r, %s): 0, false, [], {}, \"\" e "
+               "null são valores PRESENTES e nenhum deles é um estado"
+               % (valor, _tipo(valor)))
+        return
+    if valor not in STATUS_ENUM:
+        achado("state-status-enum", rel,
+               "status %r fora do enum do esqueleto de delivery-state (%s)"
+               % (valor, ", ".join(STATUS_ENUM)))
+
+
+def regra_state_level_valid(rel, dados):
+    """level é inteiro de 1 a 5. Ausente, nulo ou o placeholder do template é achado: o
+    placeholder desliga TODAS as regras por nível em silêncio."""
+    if "level" not in dados:
+        achado("state-level-valid", rel,
+               "level ausente: sem nível não existe orçamento de diff nem escalada, e as "
+               "regras por nível ficam desligadas em silêncio")
+        return
+    valor = dados["level"]
+    if valor is None:
+        achado("state-level-valid", rel, "level nulo: nulo não é nível")
+        return
+    if isinstance(valor, str):
+        if valor == LEVEL_PLACEHOLDER:
+            achado("state-level-valid", rel,
+                   "level com o placeholder %r do template: placeholder deixado no "
+                   "artefato desliga as regras por nível em silêncio" % LEVEL_PLACEHOLDER)
+        else:
+            achado("state-level-valid", rel,
+                   "level %r é string, esperado inteiro de 1 a 5 — \"3\" não é 3, e "
+                   "coerção de tipo é exatamente a conveniência que abre a via de evasão"
+                   % valor)
+        return
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        achado("state-level-valid", rel,
+               "level veio como %s (%r), esperado inteiro de 1 a 5" % (_tipo(valor), valor))
+        return
+    if valor not in LEVEIS_VALIDOS:
+        achado("state-level-valid", rel,
+               "level %d fora da faixa 1..5 declarada em .ai/agent/level-policy.md" % valor)
+
+
+def regra_state_final_status_enum(rel, dados):
+    """final_status no enum ou nulo. Valor desconhecido é achado E NÃO concede isenção."""
+    if "final_status" not in dados:
+        return  # ausência é de state-required-fields
+    valor = dados["final_status"]
+    if valor is None:
+        return
+    if not isinstance(valor, str) or valor not in FINAL_STATUS_ENUM:
+        achado("state-final-status-enum", rel,
+               "final_status %r fora do enum delivery_final_status do registry (%s) ou "
+               "nulo — valor desconhecido NÃO concede a isenção que o valor canônico "
+               "concederia" % (valor, ", ".join(FINAL_STATUS_ENUM)))
+
+
+def regra_state_final_status_coherent(rel, dados):
+    """Entrega que declara fechamento exige status terminal."""
+    valor = dados.get("final_status")
+    if not isinstance(valor, str) or valor not in FINAL_STATUS_ENUM:
+        return
+    status = dados.get("status")
+    if not isinstance(status, str) or status not in STATUS_ENUM:
+        return  # status inválido já é achado próprio; não se empilha diagnóstico
+    if status in STATUS_TERMINAIS or status.startswith(STATUS_TERMINAL_PREFIXO):
+        return
+    achado("state-final-status-coherent", rel,
+           "final_status %r com status %r, que não é terminal (admitidos: %s e %s*) — "
+           "entrega não avança e declara fechamento ao mesmo tempo"
+           % (valor, status, ", ".join(STATUS_TERMINAIS), STATUS_TERMINAL_PREFIXO))
+
+
+def _versao_de_schema(valor):
+    m = re.match(r"^(\d+)\.(\d+)$", valor or "")
+    if m is None:
+        return None
+    return (int(m.group(1)), int(m.group(2)))
+
+
+def regra_state_schema_current(rel, dados):
+    """Entrega aberta exige a versão vigente; fechada ou congelada mantém a sua.
+
+    NÃO EXISTE CONJUNTO DE VERSÕES ACEITAS: um conjunto cresce a cada bump e torna a
+    tolerância permanente por acumulação. O eixo é o ESTADO DA ENTREGA."""
+    valor = dados.get("schema_version")
+    if "schema_version" not in dados or not isinstance(valor, str) or not valor:
+        achado("state-schema-current", rel,
+               "schema_version ausente ou não utilizável (%r): sem a versão do schema "
+               "nenhuma regra de contrato sabe se se aplica" % valor)
+        return
+    par = _versao_de_schema(valor)
+    if par is None:
+        achado("state-schema-current", rel,
+               "schema_version %r fora do formato MAIOR.MENOR" % valor)
+        return
+    if par < SCHEMA_PISO:
+        achado("state-schema-current", rel,
+               "schema_version %r é menor que o piso %d.%d do framework: não existe estado "
+               "em formato anterior e não há migração para versão inexistente"
+               % (valor, SCHEMA_PISO[0], SCHEMA_PISO[1]))
+        return
+    fechada = isinstance(dados.get("final_status"), str) \
+        and dados.get("final_status") in FINAL_STATUS_ENUM
+    if fechada:
+        return
+    if valor != SCHEMA_VERSION:
+        achado("state-schema-current", rel,
+               "entrega ABERTA com schema_version %r e a versão vigente é %r: estado "
+               "aberto em versão diferente da vigente é achado de erro, não aviso"
+               % (valor, SCHEMA_VERSION))
+
+
+def regra_task_status_enum(rel, dados):
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado de state-form-comprehensible
+    for tid in sorted(tasks):
+        task = tasks[tid]
+        if not isinstance(task, dict):
+            continue  # forma já é achado; e NÃO silencia as outras regras
+        if "status" not in task:
+            achado("task-status-enum", rel,
+                   "task %s sem o campo status: ausência não é 'sem status', é achado" % tid)
+            continue
+        valor = task["status"]
+        if not isinstance(valor, str) or not valor:
+            achado("task-status-enum", rel,
+                   "task %s com status falsy ou de tipo errado (%r, %s)"
+                   % (tid, valor, _tipo(valor)))
+            continue
+        if valor not in TASK_STATUS_ENUM:
+            achado("task-status-enum", rel,
+                   "task %s com status %r fora do enum do esqueleto de delivery-state (%s)"
+                   % (tid, valor, ", ".join(TASK_STATUS_ENUM)))
+
+
+def regra_state_transition_registered(rel, dados):
+    """Mudança de status tem entrada correspondente em transitions.
+
+    LIMITE DECLARADO: a asserção "último to == status" aparece também na camada 1 de
+    .ai/metrics/verify.sh. A duplicação é deliberada e única, e está declarada em
+    rules.yaml: o motor roda com --root fora de validate.sh (harness, esqueleto de
+    composição), e nessas execuções verify.sh não corre. A INTEGRIDADE DA CADEIA
+    (from[N] == to[N-1], timestamps, from != to) é propriedade exclusiva do verify.sh e
+    NÃO é reimplementada aqui."""
+    transicoes = dados.get("transitions")
+    if not isinstance(transicoes, list):
+        return  # forma já é achado
+    for i, entrada in enumerate(transicoes):
+        if not isinstance(entrada, dict):
+            achado("state-transition-registered", rel,
+                   "transitions[%d] veio como %s, esperado objeto {from, to, at}"
+                   % (i, _tipo(entrada)))
+            continue
+        faltando = [c for c in TRANSICAO_CAMPOS if c not in entrada]
+        if faltando:
+            achado("state-transition-registered", rel,
+                   "transitions[%d] sem o(s) campo(s) %s: entrada de transição é "
+                   "{from, to, at}" % (i, ", ".join(faltando)))
+
+    status = dados.get("status")
+    if not isinstance(status, str) or status not in STATUS_ENUM:
+        return  # status inválido já é achado próprio
+    uteis = [e for e in transicoes if isinstance(e, dict) and "to" in e]
+    if not uteis:
+        if status != STATUS_ENUM[0]:
+            achado("state-transition-registered", rel,
+                   "status %r com transitions vazio: mudança de status SEM entrada "
+                   "correspondente em transitions é violação da regra de escrita 4"
+                   % status)
+        return
+    ultimo = uteis[-1].get("to")
+    if ultimo != status:
+        achado("state-transition-registered", rel,
+               "status corrente %r e a última transição registrada aponta para %r: a "
+               "mudança de status não tem entrada correspondente em transitions"
+               % (status, ultimo))
+
+
+# --------------------------------------------- estado da entrega: descoberta e lugar
+def _tem_componente_morto(partes):
+    """Diretório com prefixo '_' é NÃO-ENTREGA (arquivo morto) nos dois lados, lint e
+    instalador. A convenção é uma só."""
+    return any(p.startswith("_") for p in partes)
+
+
+def estados_encontrados():
+    """Varredura ABRANGENTE de .ai/deliveries/**.
+
+    Encontra o estado em qualquer profundidade, não só no nível canônico, porque na origem
+    estado um nível mais fundo era INVISÍVEL ao lint enquanto o instalador bloqueava por
+    ele — governança zero com aparência de conformidade."""
+    base = abs_de(os.path.join(".ai", "deliveries"))
+    if not os.path.isdir(base):
+        return []
+    out = []
+    for atual, dirs, nomes in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("_"))
+        # Entradas que CASAM COM O NOME do estado entram no alvo, sejam elas arquivo
+        # legível ou não — DIRETÓRIO incluído. Filtrar por os.path.isfile aqui seria
+        # fail-OPEN: um diretório chamado delivery-state.json sai do alvo e o motor devolve
+        # "ausência de achado" sobre um caminho que se apresenta como o estado da entrega.
+        # Quem decide se a entrada é legível é o leitor, e entrada ilegível é achado com id
+        # próprio (file-encoding-utf8).
+        candidatos = [(n, False) for n in nomes] + [(d, True) for d in list(dirs)]
+        for nome, eh_dir in sorted(candidatos):
+            raiz, ext = os.path.splitext(nome)
+            if raiz != ESTADO_BASE:
+                continue
+            abs_p = os.path.join(atual, nome)
+            rel = os.path.relpath(abs_p, CFG["root"]).replace(os.sep, "/")
+            if _tem_componente_morto(rel.split("/")[2:-1]):
+                continue
+            if eh_dir:
+                # Não descer dentro do impostor: o que está lá embaixo não é estado.
+                dirs[:] = [d for d in dirs if d != nome]
+            out.append((rel, ext))
+    return out
+
+
+def regra_state_canonical_location(rel, ext):
+    """.ai/deliveries/<delivery-id>/delivery-state.json e mais nada."""
+    partes = rel.split("/")
+    canonico = len(partes) == 4 and partes[3] == ESTADO_NOME
+    if canonico:
+        return True
+    if ext != ".json":
+        achado("state-canonical-location", rel,
+               "estado em formato não-JSON: %s — o lugar canônico é "
+               ".ai/deliveries/<delivery-id>/%s, e a instância é JSON, nunca markdown"
+               % (rel, ESTADO_NOME))
+        return False
+    achado("state-canonical-location", rel,
+           "estado fora do caminho canônico: %s — o único lugar é "
+           ".ai/deliveries/<delivery-id>/%s; estado em outro lugar existe em disco e é "
+           "invisível para quem o procura no lugar certo" % (rel, ESTADO_NOME))
+    return False
+
+
+def avaliar_estado(rel, ext):
+    regra_state_canonical_location(rel, ext)
+    dados, _dup = ler_estado(rel)
+    if dados is None:
+        return
+    # ORDEM NÃO NEGOCIÁVEL: forma, depois status e level, e só então o campo que concede
+    # isenção. Na origem, com final_status: frozen, um status: "LIXO" e um level: 99
+    # passavam, porque o campo que concede isenção era lido ANTES dos campos que dizem se
+    # o arquivo faz sentido.
+    regra_state_form(rel, dados)
+    regra_state_status_enum(rel, dados)
+    regra_state_level_valid(rel, dados)
+    regra_state_required_fields(rel, dados)
+    regra_state_final_status_enum(rel, dados)
+    regra_state_final_status_coherent(rel, dados)
+    regra_state_schema_current(rel, dados)
+    regra_task_status_enum(rel, dados)
+    regra_state_transition_registered(rel, dados)
+
+    # A isenção é registrada DEPOIS das regras acima e vale SÓ para classe `progressao`.
+    final = dados.get("final_status")
+    if isinstance(final, str) and final in FINAL_STATUS_ENUM:
+        partes = rel.split("/")
+        if len(partes) >= 3:
+            ENTREGAS_ISENTAS.add("/".join(partes[:3]))
+
+
 # ------------------------------------------------------------------------- orquestração
 def avaliar_markdown_de_entrega(rel):
     texto = ler_texto(rel)
@@ -831,36 +1381,65 @@ def avaliar_agents():
     regra_agents(rel, texto)
 
 
-def protegido(rotulo, caminho, funcao, *args):
+def protegido(rotulo, caminho, funcao, *args, **kwargs):
     """Um achado nunca destrói outro: exceção ao avaliar um alvo vira achado e a avaliação
     segue nos demais."""
+    regra = kwargs.pop("regra", "delivery-json-shape")
     try:
         funcao(*args)
     except Exception as exc:  # noqa: BLE001 — fail-closed deliberado
-        achado("delivery-json-shape", caminho,
+        achado(regra, caminho,
                "falha interna do verificador ao avaliar %s: %s: %s — registrada como "
                "achado para que a avaliação dos outros alvos continue"
                % (rotulo, exc.__class__.__name__, exc))
 
 
+def aplicar_isencao_por_estado():
+    """Remove os achados DISPENSADOS pelo estado da entrega.
+
+    Roda DEPOIS de toda a avaliação, de propósito: assim o campo que concede isenção
+    (final_status) nunca é lido antes das regras que dizem se o arquivo faz sentido. Só
+    achado de regra de classe `progressao` em entrega com final_status no enum sai da
+    lista; integridade nunca sai."""
+    sobreviventes = [a for a in ACHADOS if not silenciada_por_estado(a[0], a[1])]
+    if len(sobreviventes) != len(ACHADOS):
+        del ACHADOS[:]
+        ACHADOS.extend(sobreviventes)
+
+
 def avaliar(root):
     CFG["root"] = root
+    ENTREGAS_ISENTAS.clear()
+    # Os estados vêm PRIMEIRO: é a leitura que popula ENTREGAS_ISENTAS, e a isenção só é
+    # aplicada no fim, por aplicar_isencao_por_estado.
+    for rel, ext in estados_encontrados():
+        protegido("estado de entrega", rel, avaliar_estado, rel, ext,
+                  regra="state-form-comprehensible")
     for rel_dir in diretorios_de_entrega():
         for rel in arquivos_em(rel_dir, ".md"):
             protegido("artefato de entrega", rel, avaliar_markdown_de_entrega, rel)
         for rel in arquivos_em(rel_dir, ".json"):
+            # delivery-state.json tem leitor e regras PRÓPRIOS (as regras state-*). Avaliá-lo
+            # aqui também produziria duas regras dizendo a mesma coisa sobre o mesmo arquivo,
+            # em dois lugares do motor — e a trava mais perigosa é a que existe em dois
+            # lugares e concorda em nenhum.
+            if os.path.basename(rel) == ESTADO_NOME:
+                continue
             protegido("dado de entrega", rel, regra_delivery_json_shape, rel)
     for rel in arquivos_de_contexto():
         protegido("arquivo de contexto", rel, avaliar_contexto, rel)
     protegido("AGENTS.md", "AGENTS.md", avaliar_agents)
     protegido("varredura de .ai/", ".ai", regra_no_framework_files_in_ai)
     protegido("varredura de .ai/context/", ".ai/context", regra_context_summary_file_forbidden)
+    aplicar_isencao_por_estado()
 
 
 # --------------------------------------------------------------------------------- saída
 def imprimir_rules():
+    """Formato estável: id<TAB>classe<TAB>classe_de_isencao. Consumido pelo check 5 de
+    validate-source.sh e pela suíte adversarial, nos dois sentidos."""
     for rid in sorted(RULES):
-        sys.stdout.write("%s\t%s\n" % (rid, RULES[rid]))
+        sys.stdout.write("%s\t%s\t%s\n" % (rid, RULES[rid], classe_de_isencao(rid)))
     return 0
 
 

@@ -6,9 +6,11 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.1.0):** o framework **instala e é inerte**. A fundação, a
-> distribuição e o CI existem; nenhum comportamento de agente existe ainda. Isso é
-> deliberado — o contrato que fica caro de mudar depois é o que vem primeiro.
+> **Estado nesta versão (v0.4.0):** o framework tem **memória entre sessões**. Existe um
+> artefato de estado por entrega (`.ai/deliveries/<id>/delivery-state.json`), uma máquina
+> de estados com 18 estados e pré-condições declaradas, e um conjunto de regras que
+> **recusa estado malformado em vez de passar calado**. A partir daqui o repositório filho
+> responde a "onde paramos?".
 
 ## Mapa de diretórios
 
@@ -17,6 +19,8 @@ Versão corrente: ver `LATEST`.
 | `framework/` | payload | o que é instalado no filho: `framework/<p>` → `.ai/<p>` |
 | `framework/agent/` | FRAMEWORK | vocabulário e políticas lidas pelo agente |
 | `framework/lint/` | FRAMEWORK | catálogo de regras, motor de lint, suíte adversarial e verificadores |
+| `framework/metrics/` | FRAMEWORK | `verify.sh`: integridade da cadeia de transições do estado (camada 1, offline) |
+| `framework/templates/` | FRAMEWORK | templates dos artefatos, inclusive o **esqueleto JSON** do estado da entrega |
 | `stubs/` | central | arquivos criados **uma vez** no filho (classe REPOSITÓRIO e HÍBRIDO) |
 | `fixtures/` | central | alvos sintéticos de teste, versionados |
 | `framework/examples/` | payload, **não instalado** | exemplares conformes para few-shot |
@@ -36,14 +40,14 @@ repositório central. Ver `MANIFEST.md`, seção "Exclusões dentro do payload".
 Na **raiz** do repositório que vai receber o framework:
 
 ```bash
-AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.1.0
+AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.4.0
 ```
 
 A tag é obrigatória. O script é apenas o bootstrap: o conteúdo instalado vem sempre do
 clone da tag pedida, nunca da árvore de trabalho onde o script está.
 
 O que a instalação faz, em ordem: recusa rodar fora da raiz de um repositório git →
-bloqueia se houver entrega ativa → clona a tag → roda migração, se houver → sincroniza
+bloqueia se houver entrega ativa ou estado em formato não-JSON → clona a tag → roda migração, se houver → sincroniza
 os caminhos FRAMEWORK → cria os caminhos REPOSITÓRIO **uma vez** → atualiza **só** o
 bloco `aisldc:managed` do `AGENTS.md` → grava `.ai/framework.lock` → roda o install-check
 e **falha** se ele reprovar.
@@ -78,14 +82,24 @@ que é a forma instalada no filho. Nunca reescreva uma referência interna de ar
 ## Gates
 
 ```bash
-bash framework/lint/validate-source.sh          # 7 checks de auto-consistência
+bash framework/lint/validate-source.sh          # 8 checks de auto-consistência
 python3 framework/lint/selftest-artifacts.py    # suíte adversarial do motor de lint
-bash checks/mutation.sh                         # mede o furo da suíte (piso 80%)
-bash checks/install-fixture.sh                  # 7 passos contra repositório cobaia
+bash checks/mutation.sh                         # mede o furo da suíte (piso 85%)
+bash checks/install-fixture.sh                  # 8 passos contra repositório cobaia
+bash checks/walking-skeleton.sh                 # 7 passos: composição da máquina de estados
 ```
 
-Os quatro rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
+Os cinco rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
 sem consumo de saída por `tail`: o resultado é o exit code.
+
+### Como retomar uma entrega
+
+```bash
+bash .ai/lint/validate.sh                       # modo completo, no repositório filho
+```
+
+Em linguagem natural, no agente: *"onde paramos?"*, *"retome a entrega"*. A rota carrega
+**somente** o estado e, no máximo, o único artefato que `next_action` aponta.
 
 Toda regra de lint só está completa com as três peças, na mesma entrega: **executor real**
 (campo `executado_por` no catálogo apontando para um script que existe e roda), **caso

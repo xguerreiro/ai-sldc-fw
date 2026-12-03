@@ -8,6 +8,191 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.4.0 — 2026-12-03
+
+Classificação: `aditiva`
+
+**Memória entre sessões, e pré-condições verificáveis de avanço.** O framework ganha um
+artefato de estado por entrega, uma máquina de estados com guards declarados, e um conjunto
+de regras que **recusa estado malformado em vez de passar calado**. A partir daqui o
+repositório filho responde a "onde paramos?".
+
+O princípio que organiza a entrega: **quem escreve o estado é o agente que é avaliado por
+ele.** Todo campo do artefato é uma declaração do avaliado sobre si mesmo. Daí as três
+consequências que governam o verificador — forma não compreendida é **erro**, nunca ausência
+de achado; campo ausente que dispensaria um gate conta como **presente e obrigatório**; e
+valor fora do enum **não** concede a isenção que o valor canônico concederia.
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **26** (16 + **10 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- tabela `RULES` do motor: **26**, em sincronia bidirecional com o catálogo, agora também
+  na classe de isenção;
+- classe de isenção: **progressão 0 · integridade 26** — nenhuma regra desta versão é de
+  progressão, e isso está declarado em vez de fingido;
+- suíte adversarial: **182 casos** (103 + **79 novos**) — 131 falsificantes + 51 legítimos;
+  **48** deles vêm dos artefatos em disco de `fixtures/rules/state/`; **0** regras sem caso
+  falsificante e **0** sem caso legítimo;
+- mutation: **137/148 mortos = 92,6%** · piso declarado **85%** (era 80%);
+- estados declarados: **18** · arestas com situação declarada: **21** — **10 ativas** e
+  **11 pendentes de fase futura**, cada uma nomeando a fase;
+- campos no esqueleto do estado: **18** no topo, **nenhum** sem regra que o leia;
+- checks de auto-consistência do repositório central: **8** (era 7);
+- `checks/install-fixture.sh`: **8 passos** (era 7);
+- `checks/walking-skeleton.sh`: **7 passos** · **15/18** estados visitados pela cadeia e
+  **3** justificados como ramo alternativo · **8 lacunas** no `GAPS.md` (F4 1 · F5 1 ·
+  F6 4 · F8 2);
+- cenários de harness: **6** (`H-01` a `H-06`). A medição do harness **não foi executada**:
+  depende de rodar um modelo, e isso é manual. O executor foi exercitado com outputs
+  sintéticos, nos dois ramos do veredito `estado`.
+
+### Entregáveis
+
+- `framework/templates/delivery-state.md`: documentação do estado mais o **esqueleto JSON
+  canônico**, que é a **fonte única dos enums** dos campos que declara (`status`,
+  `tasks.*.status`, `risk`, `artifacts.*`, `definition_of_ready`). O motor os extrai com
+  `json.loads` e `split("|")`, nunca com regex. A instância é
+  `.ai/deliveries/<delivery-id>/delivery-state.json` — **exatamente um** caminho.
+- `framework/agent/state-machine.md`: os 18 estados, as 21 arestas com pré-condição, e os
+  marcadores `[ativo]` / `[pendente: F<N>]`. **Nenhum guard é declarado ativo sem executor
+  que o verifique**, e os pendentes nomeiam a fase que os fecha. Mais as seções de estados
+  `BLOCKED_BY_*` (três, porque a **saída** de cada um é diferente), visibilidade de bloqueio
+  (issue com `gh`, AVISO explícito sem ele) e escrita multi-dev (o estado é escrito **só** na
+  branch da entrega, nos pontos de integração).
+- **Dez regras novas**, todas `contrato_novo` e todas de classe de isenção `integridade`:
+  `state-form-comprehensible`, `state-required-fields`, `state-status-enum`,
+  `state-level-valid`, `state-final-status-enum`, `state-final-status-coherent`,
+  `state-schema-current`, `state-canonical-location`, `task-status-enum`,
+  `state-transition-registered`.
+- **Leitor único do estado** em `check-artifacts.py`, com três travas vindas de defeito
+  medido: `object_pairs_hook` que **acusa chave duplicada** (`json.load` sozinho fica com a
+  última em silêncio — a trava existiu, foi perdida numa troca de formato sob a premissa
+  escrita no código de que "JSON a torna desnecessária", e teve de ser restaurada);
+  `parse_constant` que **recusa** `NaN`, `Infinity` e `-Infinity`; e validação de **forma
+  antes de conteúdo** (na origem, `"CHK-001": "pending"` deixava o container não-vazio e a
+  lista de obrigatórios vazia, e **seis regras silenciavam de uma vez**).
+- **Isenção por estado da entrega, em duas classes.** `progressao` silencia em entrega
+  `closed`/`frozen`; `integridade` **nunca** silencia; **ausência de declaração significa
+  `integridade`** (default fail-closed). E a regra que fecha o buraco: **`status` e `level`
+  são validados ANTES de qualquer avaliação de isenção** — na origem, com
+  `final_status: frozen`, um `status: "LIXO"` e um `level: 99` passavam.
+- **Varredura abrangente**: o lint encontra o estado em qualquer profundidade sob
+  `.ai/deliveries/**` e emite achado de **lugar errado** nomeando o caminho. Entrada que
+  **casa com o nome** do estado entra no alvo mesmo sendo diretório — filtrar por
+  `isfile` seria fail-open. Diretório com prefixo `_` é não-entrega **nos dois lados**,
+  lint e instalador.
+- `framework/metrics/verify.sh`: **camada 1, e só a camada 1.** `from[N] == to[N-1]`,
+  timestamps estritamente crescentes, `from != to`, último `to` igual ao `status`, cadeia
+  vazia com status avançado, e `source` em toda entrada de `usage_log`. As camadas 2 (âncora
+  externa via `gh`) e 3 (imutabilidade do arquivo morto) estão nomeadas como
+  **inexistentes** — na origem as camadas 2 e 2b deste mesmo script são código morto que faz
+  `grep` em sintaxe YAML sobre um arquivo JSON, com uma regra `severity: erro` delegando para
+  elas. A versão vigente do schema é **lida da constante do motor**, não redeclarada aqui.
+- `framework/lint/validate.sh`: passa a **invocar** o `verify.sh` para cada estado
+  encontrado. Na origem **nada** o invocava no repositório filho: a delegação apontava para
+  um script que nenhum gate corria.
+- `framework/skills/resume-delivery.md` e `framework/commands/resume-delivery.md`: a
+  retomada lê **apenas** o estado e nomeia o próximo passo a partir de `next_action`,
+  literalmente. Não re-planeja, não transiciona, não preenche `next_action` ausente.
+- `framework/agent/delivery-router.md`: quarta intenção, **retomar entrega**, com a regra de
+  desempate contra `implementar` — as duas compartilham a palavra "continue", e o desempate
+  é **o objeto da frase**, não o verbo. Ambíguo resolve para retomar, que é a escolha mais
+  barata de desfazer.
+- `fixtures/rules/state/`: **48 casos** de artefato de estado em disco, com `MANIFEST.json`
+  declarando para cada um a regra e o **fragmento da mensagem** esperado. Carregados pela
+  suíte com `--fixtures`, que o check 6 e o `mutation.sh` passam **explicitamente**: a
+  ausência do diretório é erro, não "sem casos".
+- `fixtures/walking-skeleton/` + `checks/walking-skeleton.sh`: a **prova de composição**.
+  Uma entrega Level 3 atravessa `NEW → DONE` usando a versão mais degenerada possível de
+  cada estágio que ainda não existe, e o executor verifica em 7 passos: a camada 1 morde nos
+  falsificantes de cadeia, a cadeia do esqueleto passa, todo estado é visitado **ou**
+  justificado, nenhum guard ativo é violado, cada guard pendente atravessado vira linha no
+  `GAPS.md`, o motor produz **zero** achado de regra existente, e `grep walking-skeleton` em
+  `framework/` é **vazio**.
+- `docs/decisions/DEC-003-estado-json-e-tolerancia.md`: estado em JSON com `json.load`;
+  dependência externa de parser **rejeitada** (trocaria correção de código por problema de
+  distribuição num framework que instala copiando arquivos); tolerância com eixo no **estado
+  da entrega**, não na idade do schema; piso `1.0` sem migração.
+- `framework/agent/registry.md`: enum `delivery_final_status`, a tabela de tolerância por
+  estado da entrega, as duas classes de isenção com a ordem de validação, e a tabela de
+  enums delegados apontando para o **esqueleto JSON** do template.
+- `framework/lint/validate-source.sh`: **check 1 reescrito** — confronta a versão vigente do
+  schema nos **três** lugares que podem declará-la (constante do motor, esqueleto do
+  template, registry) e confronta as constantes de enum do motor com o esqueleto, campo por
+  campo. **Check 8 novo** — a lista de estados da máquina e o enum `status` do esqueleto são
+  idênticos **e na mesma ordem**, toda aresta nomeia estados existentes, e toda aresta
+  declara `[ativo]` ou `[pendente: F<N>]`. **Check 5** ganha o item `5l`: classe de isenção
+  confrontada catálogo × motor.
+- `harness/scenarios/H-06.md` e a forma de veredito `estado` em `harness/run.sh`: o primeiro
+  cenário cujo artefato alvo é **dado estruturado**, e o primeiro em que **dois**
+  verificadores decidem o veredito. Aprovar por um só deixaria passar metade do artefato — e
+  é a metade que o agente escreve sobre si mesmo.
+- `install.sh`: o guard de entrega ativa passa a varrer `.ai/deliveries/**` e a **bloquear
+  estado em formato não-JSON**, com o caminho nomeado. `framework/metrics` entra na lista
+  normativa de caminhos FRAMEWORK, nos dois lados (MANIFEST e instalador).
+- `checks/install-fixture.sh`: **passo 7 novo** — estado em `delivery-state.md` bloqueia
+  **nos dois lados**, e as duas metades são aferidas por exit code. Na origem isso era aviso
+  no instalador e **silêncio no lint**: uma entrega que o lint não lia e sobre a qual dizia
+  OK.
+
+### Alvo estreitado: `delivery-json-shape`
+
+`delivery-state.json` saiu do alvo de `delivery-json-shape` e passou a ser governado pelas
+regras `state-*`, que têm leitor próprio. Avaliá-lo pelos dois caminhos produziria duas
+regras dizendo a mesma coisa sobre o mesmo arquivo, em dois lugares do motor — e a trava
+mais perigosa é a que existe em dois lugares e concorda em nenhum. O limite está declarado
+em `rules.yaml`.
+
+### Sobreposição declarada com o `verify.sh`
+
+A asserção "último `to` == `status`" existe em **dois** executores: na regra
+`state-transition-registered` e na camada 1 do `verify.sh`. A duplicação é deliberada, é
+**única** e está declarada em `rules.yaml`: o motor roda com `--root` fora do `validate.sh`
+(harness, esqueleto de composição), e nessas execuções o `verify.sh` não corre. A
+**integridade da cadeia** — encadeamento, timestamps, `from != to` — é propriedade exclusiva
+do `verify.sh` e não é reimplementada no motor.
+
+### Onze mutantes vivos, nominalmente
+
+Com o motivo de cada um, porque taxa sem lista nominal é taxa que esconde:
+
+- **cinco** (`linha-261`, `266`, `270`, `271`, `272`) estão em `silenciada_por_estado`: um é
+  texto de docstring, e os outros quatro ficam no ramo de **classe `progressao`**, que
+  **nenhuma regra desta versão usa**. O ramo é inerte por construção até a primeira regra de
+  progressão existir — e isso está declarado em `rules.yaml`, não escondido;
+- **um** (`achado-removido:linha-982`) é o `except ValueError` que vem **depois** do
+  `except json.JSONDecodeError`: cinto de segurança para uma exceção que `json.loads` não
+  levanta na prática;
+- **um** (`achado-removido:linha-1391`) é a falha interna do próprio verificador em
+  `protegido`: produzi-la de propósito exigiria quebrar o motor, que é o que o mutante já
+  faz;
+- **um** (`achado-removido:linha-495`) exige `.ai/deliveries/` ilegível, que `chmod 000` não
+  produz quando a CI roda como root — equivalente verdadeiro, herdado da `v0.3.0`;
+- **três** (`or-virou-and:linha-599` e as duas inversões de comparação no mesmo trecho) são
+  o fallback cosmético `or "(vazio)"` em mensagem de achado, herdados da `v0.3.0`.
+
+### Limites declarados nesta entrega
+
+1. **Guard ativo de aresta não atravessada tem predicado escrito e NÃO exercitado.** O
+   `checks/walking-skeleton.sh` imprime a lista nominal desses quatro guards em vez de fingir
+   cobertura: `CLASSIFIED -> READY_FOR_IMPLEMENTATION`,
+   `VERIFYING_TASK -> READY_FOR_IMPLEMENTATION`, `VERIFYING_TASK -> BLOCKED_BY_REGRESSION` e
+   `BLOCKED_BY_REGRESSION -> VERIFYING_TASK`.
+2. **A existência do `delivery-state.json` não é regra do motor.** Para L1/L2 o estado é
+   opcional e para L3+ é obrigatório, mas o nível só é conhecido a partir de um estado ou de
+   uma classificação: exigir o arquivo reprovaria toda entrega L2 legítima. A trava de L3+ é
+   o guard de transição.
+3. **A versão vigente do schema aparece em três arquivos** — motor, esqueleto do template e
+   registry — e os três são confrontados pelo check 1. Três declarações confrontadas é
+   diferente de três declarações livres, mas continua sendo três: o dia em que o check 1
+   deixar de rodar, o drift volta.
+4. **Os enums de `prs.*.status`, `human_checkpoints.*.status` e `follow_ups.*.status` não
+   existem em lugar nenhum** nesta versão, nem no registry. Cada um chega **junto com o seu
+   campo**, na fase que cria a regra que o lê.
+
 ## v0.3.0 — 2026-12-03
 
 Classificação: `aditiva`

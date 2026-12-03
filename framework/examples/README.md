@@ -13,6 +13,19 @@ Fragmento de repositório filho que **passa** o motor de lint sem nenhum achado:
 python3 framework/lint/check-artifacts.py --root framework/examples/exemplar-conforme --severity erro
 ```
 
+A partir da `v0.4.0` o fragmento também carrega o **estado da entrega**
+(`.ai/deliveries/FEATURE-001/delivery-state.json`), e ele passa limpo nos **dois**
+verificadores do estado:
+
+```bash
+bash framework/metrics/verify.sh --root framework/examples/exemplar-conforme
+```
+
+O estado é **opcional** em Level 2 (ver `framework/agent/level-policy.md`); ele está aqui
+porque é a terceira peça da regra de ouro das dez regras `state-*` — o artefato legítimo
+que se mostra a um agente antes de ele preencher o seu. Template vazio ensina a forma;
+exemplar conforme ensina o preenchimento.
+
 Zero achados é exigência verificada pelo check 6 de `framework/lint/validate-source.sh`.
 Serve a dois propósitos:
 

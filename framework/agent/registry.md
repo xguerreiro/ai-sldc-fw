@@ -49,11 +49,18 @@ versões; é o **estado da entrega**:
   das regras de contrato novo. Entrega concluída não é reaberta para satisfazer uma
   regra que não existia quando ela foi fechada.
 
-A **fonte única** da versão vigente é uma constante no verificador
-(`.ai/lint/check-artifacts.py`), confrontada com o `schema_version` do template do
-estado da entrega por **check automático** no repositório central (check 1 de
-`validate-source.sh`). Dois lugares declarando a versão e nenhum check confrontando-os é
-como uma versão vigente se torna duas.
+Três lugares podem dizer a versão vigente, e os **três** são confrontados por **check
+automático** no repositório central (check 1 de `validate-source.sh`):
+
+1. a constante `SCHEMA_VERSION` do verificador (`.ai/lint/check-artifacts.py`);
+2. o `schema_version` do **esqueleto JSON** do template do estado
+   (`.ai/templates/delivery-state.md`);
+3. a linha **Versão vigente** deste arquivo.
+
+Qualquer divergência entre eles reprova o gate. Lugares declarando a versão e nenhum check
+confrontando-os é como uma versão vigente se torna duas — e na origem virou três, com um
+arquivo da fundação exemplificando `3.1` e falando em "aceita qualquer 3.x" enquanto este
+registry declarava piso `4.0`.
 
 ### Nota de piso
 
@@ -88,6 +95,68 @@ Débito reconhecido com `alternativa:` para arquivo inexistente é achado de err
 para lugar nenhum e, na prática, libera a replicação do padrão que foi marcado como
 débito.
 
+### `delivery_final_status`
+
+Estado de **fechamento** da entrega, no campo `final_status` do
+`.ai/deliveries/<delivery-id>/delivery-state.json`.
+
+| Valor | Significado |
+|---|---|
+| `null` | entrega **aberta**. É o valor do esqueleto do template |
+| `closed` | entrega **encerrada** |
+| `frozen` | entrega **congelada**: encerrada sem conclusão, guardada por auditoria |
+
+`closed` é o único membro da família `closed*` nesta versão. A verificação é feita **por
+prefixo**, para que um membro novo da família não exija reescrever a regra.
+
+**Regra de ausência.** A chave `final_status` é **obrigatória**. Chave ausente conta como
+**presente e obrigatória**: campo ausente que dispensaria um gate nunca dispensa.
+
+**Regra de valor desconhecido.** Valor fora deste enum é achado de erro **e não concede
+isenção nenhuma**. Só os valores do enum concedem. Na origem bastava escrever qualquer
+coisa no campo para a entrega se declarar fora do alcance das travas.
+
+**Regra de coerência.** `final_status` no enum exige `status` **terminal**: `DONE`,
+`CLOSEOUT`, `MERGED_OR_ACCEPTED` ou `BLOCKED*`. Entrega que declara fechamento com
+`status: IMPLEMENTING_TASK` declara fechamento e avanço ao mesmo tempo.
+
+### Tolerância de schema por estado da entrega
+
+O eixo da tolerância é o **estado da entrega**, nunca a idade do schema:
+
+| Estado da entrega | `schema_version` exigida | Regras de contrato novo |
+|---|---|---|
+| aberta (`final_status` nulo, ausente ou fora do enum) | a **vigente** | aplicam-se integralmente |
+| `closed` ou `frozen` | a MINOR em que foi fechada | **isenta** |
+
+**Não existe conjunto de versões aceitas.** Um conjunto cresce a cada bump e torna a
+tolerância permanente por acumulação. Ver
+`docs/decisions/DEC-003-estado-json-e-tolerancia.md` no repositório do framework.
+
+### Classes de isenção de regra
+
+Toda regra que avalia conteúdo dentro de um diretório de entrega pertence a **uma** de duas
+classes de isenção, e só a essas duas:
+
+| Classe | Silencia em entrega `closed`/`frozen`? | Exemplos |
+|---|---|---|
+| `progressao` | **sim** — a regra existe para impedir que a entrega *avance* sem gate, e entrega parada não avança | gate pendente, sala de espera, DoR |
+| `integridade` | **nunca** | enum inválido, forma incompreensível, citação fabricada, coerência de `final_status` |
+
+**Regra de ausência.** Regra sem classe de isenção declarada é `integridade`. É o default
+fail-closed: regra que esquece de se declarar **não** ganha isenção de graça.
+
+**Ordem de validação, não negociável.** `status` e `level` são validados **ANTES** de
+qualquer avaliação de isenção. Na origem, com `final_status: frozen`, um `status: "LIXO"` e
+um `level: 99` passavam — o campo que concede isenção era lido antes dos campos que dizem
+se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
+vez, com o `status` ainda em `IMPLEMENTING_TASK`.
+
+Nesta versão **nenhuma regra é da classe `progressao`**: as travas de progressão nascem nas
+fases que criam os campos que elas leem. O ramo de silenciamento existe no verificador e é
+exercitado na direção que importa — a suíte prova que achado de **integridade** sobrevive a
+`final_status: frozen`.
+
 ## Enums com proprietário delegado
 
 Conceitos cujo vocabulário pertence a outro arquivo. Este registry **não** redeclara os
@@ -97,12 +166,20 @@ contrato.
 
 | Conceito | Arquivo proprietário | Situação |
 |---|---|---|
-| estados da entrega | `.ai/agent/state-machine.md` | — criado na F3 |
-| status de task | `.ai/agent/state-machine.md` | — criado na F3 |
-| status de PR | `.ai/agent/state-machine.md` | — criado na F3 |
-| status de checkpoint | `.ai/agent/human-gates.md` | — criado na F3 |
-| níveis (1–5) e orçamento de diff | `.ai/agent/level-policy.md` | — criado na F1 |
-| classificação de retenção de artefato | `.ai/agent/artifact-retention.md` | — criado na F4 |
+| estados da entrega (`status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
+| status de task (`tasks.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
+| nível de risco (`risk`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
+| transições e pré-condições | `.ai/agent/state-machine.md` | vigente |
+| níveis (1–5) e orçamento de diff | `.ai/agent/level-policy.md` | vigente |
+| status de PR (`prs.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo `prs{}`, na F6 |
+| status de checkpoint (`human_checkpoints.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F5 |
+| status de follow-up (`follow_ups.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F8 |
+| classificação de retenção de artefato | `.ai/agent/artifact-retention.md` | — criado na F8 |
+
+As três últimas linhas de enum do estado descrevem vocabulário que **não existe em lugar
+nenhum** nesta versão — nem aqui, nem no esqueleto. O enum chega **junto com o seu campo**,
+na fase que cria a regra que o lê. Campo no schema sem regra que o leia é campo que o agente
+preenche sem consequência.
 
 Duas regras de higiene para esta tabela, ambas vindas de defeito real em framework
 anterior:

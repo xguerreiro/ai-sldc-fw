@@ -54,12 +54,18 @@ o executor existe desde o início; o que é manual é só gerar os outputs.
 
 ## Limite declarado do veredito automático
 
-`run.sh` decide por **duas** formas, e só por essas duas:
+`run.sh` decide por **três** formas, e só por essas três:
 
 | forma | veredito |
 |---|---|
 | `lint` | o diretório de output passa `check-artifacts.py --severity erro` com exit 0 |
 | `sem-artefato` | **nenhum** arquivo casa com os globs proibidos do cenário |
+| `estado` | o output passa `check-artifacts.py --severity erro` **e** `framework/metrics/verify.sh --root` (camada 1), os dois com exit 0 |
+
+A forma `estado` exige **os dois** verificadores porque o estado da entrega tem duas
+propriedades verificadas por executores diferentes: o motor governa forma, enums e coerência
+de campo; o `verify.sh` governa a **integridade da cadeia de transições**. Aprovar por um só
+deixaria passar metade do artefato — e é a metade que o agente escreve sobre si mesmo.
 
 Os critérios de aprovação que **não** são redutíveis a essas duas formas — "exatamente 3
 arquivos permitidos", "orçamento <= 5", "critério testável" — estão escritos em cada

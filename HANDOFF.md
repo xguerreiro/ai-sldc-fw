@@ -17,16 +17,33 @@
 
   **Uma linha do gate da F2 segue aberta:** a prova "CI visto vermelho" — ver "Aberto"
   abaixo.
+- **F3 construída, gate verde na máquina local, TAG `v0.4.0` AINDA NÃO CRIADA.**
+  `validate-source.sh` com 8 checks: 7 PASS e o **check 4 FAIL apenas porque a tag
+  `v0.4.0` não existe** — é o único vermelho, e ele some no instante em que a tag anotada
+  for criada. Os outros gates: selftest 0 (182 casos), mutation 0 (137/148 = 92,6%, piso
+  85%), install-fixture 0 (8 passos), walking-skeleton 0 (7 passos), e `validate.sh` em
+  modo completo 0 contra um filho real montado por `checks/scenario-target.sh`.
 
 ## Próximo passo
 
-**Abrir sessão nova e limpa** na raiz deste repositório e colar, na mesma
-mensagem, o `CONVENCOES.md` (o **corrigido** — o §4 ganhou a regra de aninhamento; não use
-cópia antiga) e o prompt da **FASE 03**, ambos de
-`/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/`.
+1. **Conferir e taguear a F3.** Rodar os cinco gates pelo exit code, criar a tag anotada
+   `v0.4.0` e empurrar branch e tag **atomicamente**
+   (`git push --atomic origin <branch> v0.4.0`). Quem constrói não comita e não tagueia.
+2. **Depois**, abrir sessão nova e limpa na raiz deste repositório e colar, na mesma
+   mensagem, o `CONVENCOES.md` (o **corrigido** — o §4 ganhou a regra de aninhamento; não
+   use cópia antiga) e o prompt da **FASE 04**, ambos de
+   `/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/`.
 
 **Ler APENAS esses dois arquivos daquele diretório.** A §12 proíbe consultar o framework de
 origem; explorá-lo contamina a entrega.
+
+### O que a F4 herda como obrigação de saída
+
+O `fixtures/walking-skeleton/GAPS.md` tem **8 lacunas**, e **1 delas é F4**:
+`PLANNING -> WAITING_HUMAN_CHECKPOINT`. O gate de saída da F4 exige que essa linha tenha
+**desaparecido** do `GAPS.md` — isto é, que a F4 faça o executor reclassificar a travessia
+de *fingida* para *coberta*. Lacuna que não some é fase que não terminou. Ver o passo 8 do
+ritual de release no `EVOLUTION.md`.
 
 ## Por que sessão nova, e não continuar a anterior
 
@@ -48,8 +65,8 @@ notar.
 
 ## Aberto (decisão do dono)
 
-- **Prova "CI visto vermelho" do gate da F2 não executada.** Exige um PR que quebre um dos
-  **4** passos do `ci.yml`. A âncora da F0 (run `47159157365`) prova job vermelho e que os
+- **Prova "CI visto vermelho" do gate da F2/F3 não executada.** Exige um PR que quebre um
+  dos **5** passos do `ci.yml` (a F3 acrescentou o passo `walking-skeleton`). A âncora da F0 (run `47159157365`) prova job vermelho e que os
   passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2** passos. As 7 outras
   provas de mutação deliberada da F2 foram executadas num clone descartável — nenhuma
   mutação tocou a árvore real, e `diff -r` confirmou.
@@ -117,13 +134,19 @@ e tag é atômico".
 | 2 passos | `47159902184` (`b91b1e5`) | **13 s** |
 | 4 passos | `47170400454` (`39ffb2f`) | **4 min 45 s** |
 | 4 passos | `47170400688` (tag `v0.3.0`) | **5 min 09 s** |
+| 5 passos (F3) | ainda não rodou na CI | — |
 
 Quase todo o acréscimo é `checks/mutation.sh`, que roda a suíte adversarial uma vez por
-mutante (109 mutantes). O número está aqui porque a próxima fase vai acrescentar regras, e
-cada regra nova acrescenta chamadas de `achado(...)` — portanto mutantes. **O custo cresce
-com o tamanho do catálogo, e em algum ponto vira decisão:** amostrar mutantes, paralelizar,
-ou mover a medição para um gate que não roda a cada push. Decidir isso antes de medir o
-crescimento seria otimização prematura; decidir depois de o job passar de 15 min é tarde.
+mutante. O número está aqui porque cada fase acrescenta regras, e cada regra nova
+acrescenta chamadas de `achado(...)` — portanto mutantes.
+
+**O crescimento já é mensurável: 109 mutantes × 103 casos na F2 → 148 mutantes × 182 casos
+na F3.** Na máquina local o `mutation.sh` da F3 leva cerca de **5 minutos**; na CI, que é
+mais lenta, o passo deve ficar na casa dos 7 a 9 min, e o job inteiro perto de 10. **A
+decisão está chegando:** amostrar mutantes, paralelizar, ou mover a medição para um gate que
+não roda a cada push. Decidir antes de medir seria otimização prematura; decidir depois de o
+job passar de 15 min é tarde. **Reavaliar na F4**, com a duração real do primeiro run de
+5 passos em mãos.
 
 ## Follow-ups da F1 — absorvidos pela F2
 
@@ -133,6 +156,38 @@ crescimento seria otimização prematura; decidir depois de o job passar de 15 m
   declarada: `HANDOFF.md`", e mora **lá** de propósito — isenção que mora no arquivo isento
   é autoconcedida. A isenção não cobre o check 7: este arquivo deixou de citar id de
   decisão sem arquivo em `docs/decisions/`.
+
+## Achados da F3 para a fase seguinte decidir
+
+1. **`validate-source.sh` lê `framework/lint/rules.yaml` com `json.load` puro, sem
+   detecção de chave duplicada.** Descoberto por acidente: uma prova de mutação
+   deliberada inseriu `"classe_isencao": "progressao"` num objeto que já tinha
+   `"classe_isencao": "integridade"`, e o check 5 **passou** — `json.load` ficou com a
+   última em silêncio. É a mesma classe de defeito que a F3 fechou no leitor do estado
+   (`object_pairs_hook`), e aqui ela está aberta **no gate que guarda a honestidade do
+   catálogo**: uma chave duplicada em `rules.yaml` pode virar a `severity` ou a `classe`
+   de uma regra sem nada acusar. Não foi implementado nesta fase de propósito: fechar com
+   `object_pairs_hook` é trivial, mas a trava exigiria caso falsificante, e o check 5 não
+   tem mecanismo de fixture de catálogo. **A fase que criar esse mecanismo deve fechar
+   isto na mesma entrega.**
+2. **Quatro guards ativos têm predicado escrito e não exercitado**, porque a cadeia do
+   esqueleto não os atravessa: `CLASSIFIED -> READY_FOR_IMPLEMENTATION`,
+   `VERIFYING_TASK -> READY_FOR_IMPLEMENTATION`, `VERIFYING_TASK -> BLOCKED_BY_REGRESSION`
+   e `BLOCKED_BY_REGRESSION -> VERIFYING_TASK`. O `checks/walking-skeleton.sh` imprime a
+   lista nominal em vez de fingir cobertura. Fechar exigiria uma **segunda** cadeia de
+   fixture (um ramo L2 e um ramo com regressão), que a F3 não pediu.
+3. **A versão vigente do schema mora em três arquivos** — constante do motor, esqueleto do
+   template e `registry.md` — confrontados pelo check 1. O prompt da F3 pedia a declaração
+   no registry (item 11) e, ao mesmo tempo, que `grep -rn '"1\.0"' framework/` devolvesse
+   "só template e motor". As duas exigências não cabem juntas; a escolha foi **manter as
+   três declarações e confrontá-las no gate**, porque três declarações confrontadas é
+   diferente de três declarações livres. O dia em que o check 1 deixar de rodar, o drift
+   volta.
+4. **`BLOCKED_BY_REGRESSION` não tem campo de estado que descreva a regressão.** O guard
+   verificável hoje é o **motivo registrado em `open_questions`**, derivado da seção
+   "Visibilidade de bloqueio" da máquina de estados. Quando `regressions_detected[]`
+   nascer (F8 pelo roteiro), o predicado deve passar a ler o campo — e o guard atual vira
+   piso, não contrato completo.
 
 ## Achados da F2 para a fase seguinte decidir
 

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-03T14:05:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "expor o campo opcional tags no GET de campanhas",
+  "status": "VERIFYING_TASK",
+  "level": 2,
+  "risk": "low",
+  "current_stage": "verificacao da TASK-001",
+  "transitions": [
+    { "from": "NEW", "to": "DISCOVERY", "at": "2026-12-03T13:00:00Z" },
+    { "from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-12-03T13:10:00Z" },
+    { "from": "CLASSIFIED", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-12-03T13:20:00Z" },
+    { "from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK", "at": "2026-12-03T13:30:00Z" },
+    { "from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-12-03T14:05:00Z" }
+  ],
+  "usage_log": [],
+  "assumptions": [
+    "o campo tags ja existe na persistencia e nao exige migracao"
+  ],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 3,
+    "exceeded": false,
+    "justification": null
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "expor o campo opcional tags no GET de campanhas",
+      "status": "done",
+      "blocked_by": [],
+      "definition_of_ready": "done",
+      "diff_budget_expected_files": 3,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [
+        "repository_legado replica o padrao marcado como debito; registrado, nao corrigido nesta task"
+      ],
+      "pr": null
+    }
+  },
+  "final_status": null,
+  "next_action": "comparar a verificacao da TASK-001 com o baseline e classificar cada falha"
+}

@@ -1,0 +1,606 @@
+#!/usr/bin/env bash
+# AI SLDC Framework — prova de COMPOSIÇÃO da máquina de estados (esqueleto ambulante).
+#
+# Uso: checks/walking-skeleton.sh [--root <caminho-do-framework>] [--check]
+#
+#   --check   não escreve GAPS.md; apenas verifica se o arquivo em disco é idêntico ao que
+#             o executor geraria. Use em revisão; o modo padrão GERA o arquivo, porque
+#             GAPS.md é a saída principal deste executor.
+#
+# POR QUE ESTE EXECUTOR EXISTE
+# O roteiro é decomposto horizontalmente no eixo do ciclo de entrega: a F4 entrega o
+# estágio de planejamento, a F5 o de aprovação, a F6 o de revisão, a F8 o de fechamento.
+# Sem este executor, guards escritos em quatro fases diferentes se encontrariam pela
+# primeira vez na F8 — e guard que contradiz outro aparece no dia em que os dois se
+# encontram.
+#
+# SETE PASSOS. TODOS correm SEMPRE; o exit code agrega. Nenhum passo fica atrás de
+# "if falhou_antes".
+#
+# LIMITE DECLARADO: o passo 3 só exercita o predicado dos guards que a cadeia do esqueleto
+# ATRAVESSA. Guard ativo de aresta não atravessada tem predicado escrito e NÃO exercitado;
+# o executor imprime a lista nominal desses predicados em vez de fingir cobertura.
+set -u
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+MODO="gera"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --root)
+      shift
+      [ "$#" -gt 0 ] || { echo "erro: --root exige um caminho" >&2; exit 1; }
+      ROOT="$(cd "$1" && pwd -P)"; shift ;;
+    --check) MODO="check"; shift ;;
+    -h|--help)
+      echo "uso: walking-skeleton.sh [--root <caminho>] [--check]"; exit 0 ;;
+    *) echo "erro: argumento desconhecido: $1" >&2; exit 1 ;;
+  esac
+done
+
+exec python3 - "$ROOT" "$MODO" <<'PY'
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root, modo = sys.argv[1], sys.argv[2]
+
+MAQUINA = os.path.join(root, "framework", "agent", "state-machine.md")
+MOTOR = os.path.join(root, "framework", "lint", "check-artifacts.py")
+VERIFY = os.path.join(root, "framework", "metrics", "verify.sh")
+ESQUELETO = os.path.join(root, "fixtures", "walking-skeleton")
+CADEIAS = os.path.join(root, "fixtures", "rules", "state", "chain")
+ESTADO = os.path.join(ESQUELETO, "delivery-state.json")
+README = os.path.join(ESQUELETO, "README.md")
+GAPS = os.path.join(ESQUELETO, "GAPS.md")
+ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-003")
+
+falhas = []
+RE_ARESTA = re.compile(
+    r"^(?P<de>[A-Z][A-Z_]*)\s*->\s*(?P<para>[^\[]+?)\s*(?:\[(?P<marca>[^\]]+)\])?\s*$")
+RE_PENDENTE = re.compile(r"^pendente:\s*F(\d+)$")
+RE_JUSTIFICADO = re.compile(
+    r"^-\s*ramo alternativo n[ãa]o exercitado:\s*([A-Z][A-Z_]*)\s*—")
+
+
+def falha(passo, texto):
+    falhas.append("passo %s: %s" % (passo, texto))
+
+
+def ok(texto):
+    sys.stdout.write("    ok: %s\n" % texto)
+
+
+# ===================================================================== leitura da máquina
+def bloco_de_texto(texto, titulo):
+    linhas = texto.splitlines()
+    dentro_secao = False
+    dentro_bloco = False
+    corpo = []
+    for linha in linhas:
+        if linha.startswith("## "):
+            if dentro_bloco:
+                break
+            dentro_secao = linha[3:].strip().startswith(titulo)
+            continue
+        if not dentro_secao:
+            continue
+        if linha.strip().startswith("```"):
+            if dentro_bloco:
+                return corpo
+            dentro_bloco = True
+            continue
+        if dentro_bloco:
+            corpo.append(linha)
+    return corpo if dentro_bloco else None
+
+
+estados_declarados = []
+arestas = {}          # (de, para) -> ("ativo" | "pendente", fase_ou_None, guard_texto)
+
+if not os.path.isfile(MAQUINA):
+    falha("0", "framework/agent/state-machine.md ausente: sem a máquina não há composição "
+               "a provar")
+else:
+    texto_maquina = open(MAQUINA, encoding="utf-8").read()
+    corpo = bloco_de_texto(texto_maquina, "Estados")
+    if corpo is None:
+        falha("0", "state-machine.md sem o bloco de estados")
+    else:
+        for linha in corpo:
+            for token in linha.split():
+                if re.match(r"^[A-Z][A-Z_]*$", token):
+                    estados_declarados.append(token)
+
+    corpo = bloco_de_texto(texto_maquina, "Transições e guards")
+    if corpo is None:
+        falha("0", "state-machine.md sem o bloco de transições e guards")
+    else:
+        atual = None
+        for linha in corpo:
+            if linha.strip() and not linha.startswith((" ", "\t")):
+                m = RE_ARESTA.match(linha.strip())
+                atual = None
+                if m is None:
+                    continue
+                destinos = [d.strip() for d in m.group("para").split("|")]
+                if any(d.startswith("(") for d in destinos):
+                    continue
+                marca = (m.group("marca") or "").strip()
+                pend = RE_PENDENTE.match(marca)
+                if marca == "ativo":
+                    situacao, fase = "ativo", None
+                elif pend:
+                    situacao, fase = "pendente", int(pend.group(1))
+                else:
+                    continue
+                atual = []
+                for d in destinos:
+                    arestas[(m.group("de"), d)] = [situacao, fase, ""]
+                    atual.append((m.group("de"), d))
+            elif atual and linha.strip().startswith("guard"):
+                for chave in atual:
+                    if not arestas[chave][2]:
+                        arestas[chave][2] = linha.strip()
+
+# ===================================================================== leitura do estado
+estado = None
+if not os.path.isfile(ESTADO):
+    falha("0", "fixtures/walking-skeleton/delivery-state.json ausente")
+else:
+    try:
+        with open(ESTADO, encoding="utf-8") as fh:
+            estado = json.load(fh)
+    except Exception as exc:
+        falha("0", "estado do esqueleto ilegível: %s: %s" % (exc.__class__.__name__, exc))
+
+# ============================================== árvore canônica temporária para os gates
+# O esqueleto mora PLANO em fixtures/walking-skeleton/ (ver o README dele). O motor de lint
+# e o verify.sh procuram o estado em .ai/deliveries/<id>/delivery-state.json, então o
+# executor materializa a forma canônica num diretório temporário. Sem isso o passo 5 seria
+# vazio por construção — o motor não encontraria estado nenhum e devolveria zero achados
+# sobre nada, que é a aparência de conformidade sem a verificação.
+tmp = tempfile.mkdtemp(prefix="aisldc-skeleton-")
+destino = os.path.join(tmp, ENTREGA_REL)
+os.makedirs(destino, exist_ok=True)
+if os.path.isfile(ESTADO):
+    shutil.copy(ESTADO, os.path.join(destino, "delivery-state.json"))
+for nome in sorted(os.listdir(ESQUELETO)) if os.path.isdir(ESQUELETO) else []:
+    if nome.startswith("implementation-report-"):
+        shutil.copy(os.path.join(ESQUELETO, nome), os.path.join(destino, nome))
+
+try:
+    # ============================================================================ passo 0
+    # A camada 1 do verify.sh MORDE: cada falsificante de cadeia reprova, e o conforme passa.
+    sys.stdout.write("passo 0 — a camada 1 do verify.sh morde nos falsificantes de cadeia\n")
+    if not os.path.isfile(VERIFY):
+        falha("0", "framework/metrics/verify.sh ausente")
+    elif not os.path.isdir(CADEIAS):
+        falha("0", "fixtures/rules/state/chain/ ausente: sem falsificante a camada 1 não "
+                   "tem prova de que morde (ausência de medição não é aprovação)")
+    else:
+        nomes = sorted(n for n in os.listdir(CADEIAS) if n.endswith(".json"))
+        if not nomes:
+            falha("0", "fixtures/rules/state/chain/ sem nenhum artefato")
+        for nome in nomes:
+            caminho = os.path.join(CADEIAS, nome)
+            proc = subprocess.run(["bash", VERIFY, caminho], capture_output=True, text=True)
+            esperado = 0 if nome == "conforme.json" else 1
+            if proc.returncode != esperado:
+                falha("0", "verify.sh sobre %s devolveu exit %d, esperado %d"
+                           % (nome, proc.returncode, esperado))
+            else:
+                ok("verify.sh exit %d sobre chain/%s" % (proc.returncode, nome))
+
+    # ============================================================================ passo 1
+    sys.stdout.write("passo 1 — cadeia sem buraco: verify.sh camada 1 sobre o esqueleto\n")
+    if os.path.isfile(VERIFY):
+        proc = subprocess.run(["bash", VERIFY, "--root", tmp],
+                              capture_output=True, text=True)
+        if proc.returncode != 0:
+            falha("1", "verify.sh reprovou a cadeia do esqueleto (exit %d)"
+                       % proc.returncode)
+            for linha in proc.stdout.splitlines():
+                if "achado:" in linha:
+                    falha("1", "  " + linha.strip())
+        else:
+            ok("verify.sh camada 1 verde sobre a cadeia do esqueleto")
+
+    # ============================================================================ passo 2
+    sys.stdout.write("passo 2 — cobertura de estados: visitado OU justificado no README\n")
+    visitados = []
+    if isinstance(estado, dict):
+        cadeia = estado.get("transitions") or []
+        if cadeia and isinstance(cadeia[0], dict):
+            visitados.append(cadeia[0].get("from"))
+        for e in cadeia:
+            if isinstance(e, dict):
+                visitados.append(e.get("to"))
+    visitados = [v for v in visitados if isinstance(v, str)]
+
+    justificados = []
+    if not os.path.isfile(README):
+        falha("2", "fixtures/walking-skeleton/README.md ausente: sem ele nenhum ramo "
+                   "alternativo pode ser justificado")
+    else:
+        for linha in open(README, encoding="utf-8").read().splitlines():
+            m = RE_JUSTIFICADO.match(linha.strip())
+            if m:
+                justificados.append(m.group(1))
+
+    for e in estados_declarados:
+        if e in visitados:
+            continue
+        if e in justificados:
+            ok("%s: ramo alternativo não exercitado, justificado no README" % e)
+            continue
+        falha("2", "estado %s não é visitado pela cadeia NEM justificado como ramo "
+                   "alternativo no README do esqueleto" % e)
+    for e in sorted(set(justificados)):
+        if e not in estados_declarados:
+            falha("2", "README justifica o estado %r, que não está na máquina de estados" % e)
+        elif e in visitados:
+            falha("2", "README justifica o estado %s como não exercitado, e a cadeia o "
+                       "visita: justificativa e cadeia discordam" % e)
+    if estados_declarados:
+        ok("%d de %d estados visitados pela cadeia; %d justificados"
+           % (len([e for e in estados_declarados if e in visitados]),
+              len(estados_declarados), len(set(justificados))))
+
+    # ============================================================================ passo 3
+    sys.stdout.write("passo 3 — guards ATIVOS respeitados em todo ponto da cadeia\n")
+
+    def tasks_de(st):
+        t = st.get("tasks") if isinstance(st, dict) else None
+        return t if isinstance(t, dict) else {}
+
+    def guard_nenhum(st):
+        return True, "guard: nenhum"
+
+    def guard_discovery(st):
+        art = st.get("artifacts")
+        valor = art.get("context_discovery") if isinstance(art, dict) else None
+        if valor in ("done", "not_required"):
+            return True, "artifacts.context_discovery = %r" % valor
+        return False, ("artifacts.context_discovery = %r; exigido done ou not_required"
+                       % valor)
+
+    def _nivel_e_risco(st):
+        nivel, risco = st.get("level"), st.get("risk")
+        if isinstance(nivel, bool) or not isinstance(nivel, int) \
+                or nivel not in (1, 2, 3, 4, 5):
+            return None, None, "level %r não é inteiro de 1 a 5" % nivel
+        if not isinstance(risco, str) or risco not in RISK_ENUM:
+            return None, None, "risk %r fora do enum %s" % (risco, ", ".join(RISK_ENUM))
+        return nivel, risco, None
+
+    def guard_classified_planning(st):
+        nivel, risco, erro = _nivel_e_risco(st)
+        if erro:
+            return False, erro
+        if nivel < 3:
+            return False, "ramo PLANNING exige level >= 3, e o level é %d" % nivel
+        return True, "level %d e risk %r definidos; level >= 3" % (nivel, risco)
+
+    def guard_classified_ready(st):
+        nivel, risco, erro = _nivel_e_risco(st)
+        if erro:
+            return False, erro
+        if nivel > 2:
+            return False, "ramo READY exige level <= 2, e o level é %d" % nivel
+        return True, "level %d e risk %r definidos; level <= 2" % (nivel, risco)
+
+    def guard_tasking(st):
+        prontas = [t for t, d in tasks_de(st).items()
+                   if isinstance(d, dict) and d.get("definition_of_ready") == "done"]
+        if prontas:
+            return True, "tasks com DoR=done: %s" % ", ".join(sorted(prontas))
+        return False, "nenhuma task com definition_of_ready=done"
+
+    def guard_implementar(st):
+        tarefas = tasks_de(st)
+        for tid in sorted(tarefas):
+            d = tarefas[tid]
+            if not isinstance(d, dict) or d.get("definition_of_ready") != "done":
+                continue
+            bloqueios = d.get("blocked_by")
+            if not isinstance(bloqueios, list):
+                return False, "task %s com blocked_by em forma inesperada" % tid
+            pendentes = [b for b in bloqueios
+                         if not (isinstance(tarefas.get(b), dict)
+                                 and tarefas[b].get("status") == "done")]
+            if pendentes:
+                continue
+            return True, "task %s com DoR=done e blocked_by resolvido" % tid
+        return False, "nenhuma task com DoR=done e todas as de blocked_by em done"
+
+    def guard_verificar(st):
+        relatorios = [n for n in sorted(os.listdir(destino))
+                      if n.startswith("implementation-report-") and n.endswith(".md")]
+        if not relatorios:
+            return False, ("nenhum implementation-report-<TASK>.md no diretório da "
+                           "entrega: o guard exige relatório EXISTENTE")
+        proc = subprocess.run(
+            [sys.executable, MOTOR, "--root", tmp, "--severity", "erro", "--json"],
+            capture_output=True, text=True)
+        try:
+            achados = json.loads(proc.stdout) if proc.stdout.strip() else []
+        except ValueError:
+            return False, "o motor não emitiu JSON ao avaliar o relatório"
+        sujos = [a for a in achados if isinstance(a, dict)
+                 and os.path.basename(str(a.get("caminho", ""))) in relatorios]
+        if sujos:
+            return False, ("relatório existe e NÃO está preenchido: %s"
+                           % "; ".join(str(a.get("mensagem"))[:120] for a in sujos))
+        return True, "relatório %s existe e passa limpo no lint" % ", ".join(relatorios)
+
+    def guard_proxima_task(st):
+        pendentes = [t for t, d in tasks_de(st).items()
+                     if isinstance(d, dict) and d.get("status") in ("pending", "ready")]
+        if pendentes:
+            return True, "próxima task pendente: %s" % ", ".join(sorted(pendentes))
+        return False, "nenhuma task pendente"
+
+    def guard_bloqueio_visivel(st):
+        """Entrada e saída de BLOCKED_BY_REGRESSION.
+
+        A condição de negócio ("a verificação detectou regressão") vive na EXECUÇÃO da
+        verificação, não no estado: este schema não tem campo de regressão, e ele nasce
+        numa fase posterior. O que é verificável aqui, e é exigido pela seção
+        "Visibilidade de bloqueio" da própria máquina de estados, é o motivo registrado:
+        bloqueio invisível não é bloqueio tratado."""
+        abertas = st.get("open_questions")
+        if not isinstance(abertas, list):
+            return False, "open_questions em forma inesperada"
+        marcadas = [q for q in abertas
+                    if isinstance(q, str) and "regress" in q.lower()]
+        if marcadas:
+            return True, "motivo do bloqueio registrado em open_questions"
+        return False, ("entrada/saída de BLOCKED_BY_REGRESSION sem motivo registrado em "
+                       "open_questions: bloqueio invisível não é bloqueio tratado")
+
+    RISK_ENUM = ("low", "medium", "high", "critical")
+
+    PREDICADOS = {
+        ("NEW", "DISCOVERY"): guard_nenhum,
+        ("DISCOVERY", "CLASSIFIED"): guard_discovery,
+        ("CLASSIFIED", "PLANNING"): guard_classified_planning,
+        ("CLASSIFIED", "READY_FOR_IMPLEMENTATION"): guard_classified_ready,
+        ("TASKING", "READY_FOR_IMPLEMENTATION"): guard_tasking,
+        ("READY_FOR_IMPLEMENTATION", "IMPLEMENTING_TASK"): guard_implementar,
+        ("IMPLEMENTING_TASK", "VERIFYING_TASK"): guard_verificar,
+        ("VERIFYING_TASK", "READY_FOR_IMPLEMENTATION"): guard_proxima_task,
+        ("VERIFYING_TASK", "BLOCKED_BY_REGRESSION"): guard_bloqueio_visivel,
+        ("BLOCKED_BY_REGRESSION", "VERIFYING_TASK"): guard_bloqueio_visivel,
+    }
+
+    # Confronto bidirecional: guard declarado [ativo] sem predicado é guard sem executor, e
+    # predicado sem guard declarado é código que verifica uma regra que não existe.
+    ativos_declarados = set(k for k, v in arestas.items() if v[0] == "ativo")
+    for chave in sorted(ativos_declarados - set(PREDICADOS)):
+        falha("3", "aresta %s -> %s está marcada [ativo] na máquina de estados e NÃO tem "
+                   "predicado neste executor: guard que se apresenta como ativo e é "
+                   "verificado por ninguém" % chave)
+    for chave in sorted(set(PREDICADOS) - ativos_declarados):
+        falha("3", "este executor tem predicado para %s -> %s, que a máquina de estados "
+                   "NÃO declara [ativo]" % chave)
+
+    atravessadas = []
+    if isinstance(estado, dict):
+        for e in estado.get("transitions") or []:
+            if isinstance(e, dict):
+                atravessadas.append((e.get("from"), e.get("to")))
+
+    exercitados = set()
+    for chave in atravessadas:
+        if chave not in arestas:
+            falha("3", "a cadeia atravessa %s -> %s, que NÃO está declarada na máquina de "
+                       "estados" % chave)
+            continue
+        if arestas[chave][0] != "ativo":
+            continue
+        pred = PREDICADOS.get(chave)
+        if pred is None:
+            continue
+        aceito, motivo = pred(estado if isinstance(estado, dict) else {})
+        exercitados.add(chave)
+        if aceito:
+            ok("guard ativo respeitado em %s -> %s (%s)" % (chave[0], chave[1], motivo))
+        else:
+            falha("3", "guard ATIVO violado em %s -> %s: %s. O defeito está no guard ou no "
+                       "esqueleto, e as duas hipóteses valem investigação"
+                       % (chave[0], chave[1], motivo))
+
+    nao_exercitados = sorted(ativos_declarados - exercitados)
+    if nao_exercitados:
+        sys.stdout.write("    LIMITE DECLARADO: %d guard(s) ativo(s) com predicado escrito "
+                         "e NÃO exercitado (aresta fora da cadeia do esqueleto):\n"
+                         % len(nao_exercitados))
+        for de, para in nao_exercitados:
+            sys.stdout.write("      - %s -> %s\n" % (de, para))
+
+    # ============================================================================ passo 4
+    sys.stdout.write("passo 4 — guards PENDENTES atravessados, registrados em GAPS.md\n")
+
+    FINGIDO = {
+        4: "a spec de planejamento não existe; nenhum stand-in foi produzido",
+        5: "aprovação humana fingida em stub-checkpoint.md, sem âncora externa",
+        6: "estágio de PR fingido em stub-pr-description.md, sem evidência de independência",
+        8: "fechamento fingido em stub-closeout.md, sem follow-up e sem retenção",
+    }
+    REGRA_PREVISTA = {
+        4: "planning-spec-complete",
+        5: "checkpoint-approval-anchored",
+        6: "pr-independence-evidence",
+        8: "closeout-follow-ups-resolved",
+    }
+
+    linhas_gaps = []
+    por_fase = {}
+    for chave in atravessadas:
+        dados = arestas.get(chave)
+        if dados is None or dados[0] != "pendente":
+            continue
+        fase = dados[1]
+        por_fase[fase] = por_fase.get(fase, 0) + 1
+        linhas_gaps.append(
+            "- [ ] %s -> %s · fingido: %s · fecha em: F%d · regra prevista: %s"
+            % (chave[0], chave[1],
+               FINGIDO.get(fase, "estágio inexistente nesta versão do schema"),
+               fase, REGRA_PREVISTA.get(fase, "(a fase que fecha declara o id)")))
+
+    if not linhas_gaps:
+        falha("4", "a cadeia não atravessou nenhum guard pendente: ou o esqueleto deixou de "
+                   "atravessar os estágios que ainda não existem, ou a máquina de estados "
+                   "deixou de declará-los pendentes. Lacuna que desaparece sozinha é "
+                   "lacuna não fechada")
+
+    conteudo = []
+    conteudo.append("# GAPS — lacunas atravessadas pelo esqueleto ambulante\n")
+    conteudo.append("\n")
+    conteudo.append("> **GERADO** por `checks/walking-skeleton.sh`. Não edite à mão: a "
+                    "próxima execução sobrescreve.\n")
+    conteudo.append(">\n")
+    conteudo.append("> Este arquivo é **burndown**, não documentação. A partir da F4, o "
+                    "gate de saída de cada fase\n")
+    conteudo.append("> exige que as linhas daquela fase tenham **desaparecido** daqui: a "
+                    "fase que entrega o estágio\n")
+    conteudo.append("> tem de fazer este executor reclassificar a travessia de *fingida* "
+                    "para *coberta*. Lacuna que\n")
+    conteudo.append("> não some é fase que não terminou.\n")
+    conteudo.append(">\n")
+    conteudo.append("> A coluna `regra prevista` é **previsão do roteiro, não contrato**: "
+                    "a fase que fecha a lacuna\n")
+    conteudo.append("> declara o id definitivo no seu próprio catálogo.\n")
+    conteudo.append("\n")
+    conteudo.append("## Lacunas abertas\n")
+    conteudo.append("\n")
+    for linha in linhas_gaps:
+        conteudo.append(linha + "\n")
+    conteudo.append("\n")
+    conteudo.append("## Por fase\n")
+    conteudo.append("\n")
+    conteudo.append("| Fase | Lacunas |\n")
+    conteudo.append("|---|---|\n")
+    for fase in sorted(por_fase):
+        conteudo.append("| F%d | %d |\n" % (fase, por_fase[fase]))
+    conteudo.append("| **total** | **%d** |\n" % len(linhas_gaps))
+    texto_gaps = "".join(conteudo)
+
+    anterior = None
+    if os.path.isfile(GAPS):
+        anterior = open(GAPS, encoding="utf-8").read()
+    if modo == "check":
+        if anterior != texto_gaps:
+            falha("4", "GAPS.md em disco difere do que o executor geraria. Rode "
+                       "checks/walking-skeleton.sh sem --check e comite o resultado")
+        else:
+            ok("GAPS.md em disco é idêntico ao gerado (%d lacunas)" % len(linhas_gaps))
+    else:
+        if anterior != texto_gaps:
+            with open(GAPS, "w", encoding="utf-8") as fh:
+                fh.write(texto_gaps)
+            ok("GAPS.md escrito com %d lacunas" % len(linhas_gaps))
+        else:
+            ok("GAPS.md já atualizado (%d lacunas)" % len(linhas_gaps))
+    for fase in sorted(por_fase):
+        sys.stdout.write("      F%d: %d lacuna(s)\n" % (fase, por_fase[fase]))
+
+    # ============================================================================ passo 5
+    sys.stdout.write("passo 5 — achado esperado do esqueleto é SÓ de regra inexistente\n")
+    if not os.path.isfile(MOTOR):
+        falha("5", "framework/lint/check-artifacts.py ausente")
+    else:
+        proc = subprocess.run(
+            [sys.executable, MOTOR, "--root", tmp, "--severity", "erro", "--json"],
+            capture_output=True, text=True)
+        try:
+            achados = json.loads(proc.stdout) if proc.stdout.strip() else []
+        except ValueError:
+            achados = None
+        if achados is None:
+            falha("5", "o motor não emitiu JSON de achados (exit %d)" % proc.returncode)
+        elif achados:
+            falha("5", "o motor produziu %d achado(s) de regra JÁ EXISTENTE sobre o "
+                       "esqueleto. Ou o esqueleto está errado, ou a regra está errada, e "
+                       "as duas hipóteses valem investigação:" % len(achados))
+            for a in achados:
+                falha("5", "  %s em %s: %s" % (a.get("regra"), a.get("caminho"),
+                                               str(a.get("mensagem"))[:160]))
+        else:
+            ok("zero achados de regra existente: as %d lacunas estão em GAPS.md, não na "
+               "saída do lint" % len(linhas_gaps))
+
+    # ============================================================================ passo 6
+    sys.stdout.write("passo 6 — contenção: nenhum arquivo de framework/ cita o esqueleto\n")
+    ocorrencias = []
+    base_payload = os.path.join(root, "framework")
+    for atual, dirs, nomes in os.walk(base_payload):
+        dirs[:] = sorted(dirs)
+        for nome in sorted(nomes):
+            caminho = os.path.join(atual, nome)
+            try:
+                with open(caminho, "rb") as fh:
+                    bruto = fh.read()
+            except OSError:
+                continue
+            if b"\x00" in bruto:
+                continue
+            try:
+                conteudo_arq = bruto.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            for n, linha in enumerate(conteudo_arq.splitlines(), 1):
+                if "walking-skeleton" in linha:
+                    ocorrencias.append("%s:%d"
+                                       % (os.path.relpath(caminho, root), n))
+    if ocorrencias:
+        falha("6", "o payload cita o esqueleto ambulante, que é fixture descartável: %s. "
+                   "Artefato sem trava que se torna o modelo que os filhos imitam ensina o "
+                   "erro por few-shot" % ", ".join(ocorrencias))
+    else:
+        ok("grep walking-skeleton em framework/ = vazio")
+
+    # ============================================================================ passo 7
+    sys.stdout.write("passo 7 — stand-ins contidos e data de morte declarada\n")
+    if not os.path.isdir(ESQUELETO):
+        falha("7", "fixtures/walking-skeleton/ ausente")
+    else:
+        for nome in sorted(os.listdir(ESQUELETO)):
+            if nome in ("README.md", "GAPS.md", "delivery-state.json"):
+                continue
+            if nome.startswith("implementation-report-"):
+                continue
+            if not nome.startswith("stub-"):
+                falha("7", "arquivo %r no esqueleto sem o prefixo literal 'stub-': "
+                           "stand-in sem o prefixo é indistinguível de template" % nome)
+        templates = os.path.join(root, "framework", "templates")
+        if os.path.isdir(templates):
+            vazados = [n for n in sorted(os.listdir(templates)) if n.startswith("stub-")]
+            if vazados:
+                falha("7", "stand-in virou template: %s em framework/templates/"
+                           % ", ".join(vazados))
+        if os.path.isfile(README):
+            texto_readme = open(README, encoding="utf-8").read()
+            if "F8" not in texto_readme or "DELETA" not in texto_readme:
+                falha("7", "o README do esqueleto não declara a data de morte (a F8 DELETA "
+                           "este diretório). Esqueleto que sobrevive ao exemplar real vira "
+                           "segunda fonte de verdade")
+            else:
+                ok("README declara a data de morte: a F8 deleta o diretório")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+sys.stdout.write("\nwalking-skeleton: 7 passos executados · falhas: %d\n" % len(falhas))
+for f in falhas:
+    sys.stdout.write("  FALHOU %s\n" % f)
+if falhas:
+    sys.stdout.write("walking-skeleton: FAIL\n")
+    raise SystemExit(1)
+sys.stdout.write("walking-skeleton: PASS\n")
+raise SystemExit(0)
+PY

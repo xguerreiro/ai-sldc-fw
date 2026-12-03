@@ -8,7 +8,7 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
-# 7 checks. TODOS correm SEMPRE.
+# 8 checks. TODOS correm SEMPRE.
 #
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
@@ -34,93 +34,172 @@ echo "validate-source.sh em $ROOT"
 FAIL=0
 
 # =============================================================== check 1
-# Versão do schema: a constante do verificador e o schema_version do template do
-# estado da entrega são o mesmo valor.
+# FONTE ÚNICA do schema do estado e dos enums que o motor replica como constante.
 #
-# Nesta versão do framework nenhum dos dois alvos existe. A ausência de AMBOS é
-# condição EXPLÍCITA e passa declarando o alvo ausente — não é um grep que falha em
-# silêncio. A ausência de apenas um é FAIL: significa que a fonte única virou duas,
-# uma delas vazia.
-if python3 - "$ROOT" <<'PY'
-import json, os, re, sys
+# Três lugares podem dizer a versão vigente — a constante SCHEMA_VERSION do motor, o
+# schema_version do esqueleto do template e a linha "Versão vigente" do registry — e os
+# três são confrontados aqui. Na origem este mesmo trio divergia: um arquivo da fundação
+# exemplificava "3.1" e falava em "aceita qualquer 3.x" enquanto o registry declarava piso
+# "4.0". Três valores para um campo, em dois arquivos da fundação, e nenhum check
+# confrontando-os.
+#
+# O mesmo confronto vale para os enums. O motor NÃO lê o template em tempo de execução
+# (roda com --root contra árvores que não são instalações completas), então os valores são
+# constantes nele — e constante sem confronto drifta em silêncio.
+if python3 - "$ROOT" <<'PYC1'
+import importlib.util, json, os, re, sys
 
 root = sys.argv[1]
 VERIFIER = "framework/lint/check-artifacts.py"
-TEMPLATE = "framework/templates/delivery-state.template.json"
-
-vp = os.path.join(root, VERIFIER)
-tp = os.path.join(root, TEMPLATE)
-v_exists = os.path.isfile(vp)
-t_exists = os.path.isfile(tp)
+TEMPLATE = "framework/templates/delivery-state.md"
+REGISTRY = "framework/agent/registry.md"
 
 achados = []
+RE_BLOCO = re.compile(r"^```json\s*$(.*?)^```\s*$", re.M | re.S)
 
-# O PAR confrontado por este check é (constante SCHEMA_VERSION do verificador,
-# schema_version do template do estado). O eixo da ausência declarada é a CONSTANTE, não
-# o arquivo do verificador: nesta versão o verificador EXISTE (é o motor de lint da F2) e
-# não declara SCHEMA_VERSION, porque o estado da entrega — e portanto a versão de schema —
-# é de fase posterior. Ancorar a ausência na existência do arquivo faria o check reprovar
-# o motor de lint por não antecipar o que a fase proíbe antecipar, e o defeito que ele
-# guarda (fonte única virando duas, uma delas vazia) segue inteiro: a constante e o
-# template continuam obrigados a aparecer JUNTOS.
-v_version = None
-if v_exists:
-    try:
-        src = open(vp, encoding="utf-8").read()
-    except Exception as exc:
-        achados.append("%s ilegível: %s" % (VERIFIER, exc.__class__.__name__))
+# ------------------------------------------------------------------ esqueleto do template
+esqueleto = None
+tp = os.path.join(root, TEMPLATE)
+if not os.path.isfile(tp):
+    achados.append("%s ausente: o esqueleto canônico do estado é a fonte única dos enums"
+                   % TEMPLATE)
+else:
+    texto = open(tp, encoding="utf-8").read()
+    blocos = RE_BLOCO.findall(texto)
+    if len(blocos) != 1:
+        achados.append("%s: esperado exatamente um bloco de esqueleto em cerca json "
+                       "(achei %d)" % (TEMPLATE, len(blocos)))
     else:
-        m = re.search(r'^SCHEMA_VERSION\s*=\s*["\']([^"\']+)["\']', src, re.M)
-        if m is not None:
-            v_version = m.group(1)
-
-if v_version is None and not t_exists:
-    print("  check 1: ausência DECLARADA — %s não declara a constante SCHEMA_VERSION e %s "
-          "não existe. Nada a confrontar." % (VERIFIER, TEMPLATE))
-    print("  check 1: o check volta a morder no instante em que QUALQUER um dos dois "
-          "aparecer; a ausência de só um é FAIL.")
-    raise SystemExit(0)
-
-if v_version is None and t_exists:
-    achados.append(
-        "%s existe e declara schema_version, mas %s não declara a constante "
-        "SCHEMA_VERSION: a fonte única virou duas, e uma delas está vazia"
-        % (TEMPLATE, VERIFIER)
-    )
-if v_version is not None and not t_exists:
-    achados.append(
-        "%s declara SCHEMA_VERSION=%r, mas %s não existe: a constante não tem com o que "
-        "ser confrontada" % (VERIFIER, v_version, TEMPLATE)
-    )
-
-t_version = None
-if t_exists:
-    try:
-        with open(tp, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except Exception as exc:
-        achados.append("%s não é JSON válido: %s" % (TEMPLATE, exc.__class__.__name__))
-    else:
-        if not isinstance(data, dict):
-            achados.append("%s não é objeto JSON" % TEMPLATE)
-        elif "schema_version" not in data:
-            achados.append("%s sem a chave schema_version" % TEMPLATE)
-        elif not isinstance(data["schema_version"], str):
-            achados.append("%s: schema_version não é string" % TEMPLATE)
+        try:
+            esqueleto = json.loads(blocos[0])
+        except ValueError as exc:
+            achados.append("%s: o esqueleto não é JSON válido: %s" % (TEMPLATE, exc))
         else:
-            t_version = data["schema_version"]
+            if not isinstance(esqueleto, dict):
+                achados.append("%s: o esqueleto não é objeto JSON" % TEMPLATE)
+                esqueleto = None
 
-if v_version is not None and t_version is not None and v_version != t_version:
-    achados.append(
-        "divergência: %s diz %r, %s diz %r" % (VERIFIER, v_version, TEMPLATE, t_version)
-    )
+# ------------------------------------------------------------------------ motor importado
+motor_mod = None
+vp = os.path.join(root, VERIFIER)
+if not os.path.isfile(vp):
+    achados.append("%s ausente" % VERIFIER)
+else:
+    # Sem isto o import grava framework/lint/__pycache__/ DENTRO DO PAYLOAD. O gate não
+    # escreve no repositório que ele verifica.
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("aisldc_motor_c1", vp)
+        motor_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(motor_mod)
+    except Exception as exc:
+        achados.append("%s não pôde ser importado: %s: %s"
+                       % (VERIFIER, exc.__class__.__name__, exc))
+
+# ------------------------------------------------------------ versão: os três lugares
+v_motor = getattr(motor_mod, "SCHEMA_VERSION", None) if motor_mod is not None else None
+if motor_mod is not None and not isinstance(v_motor, str):
+    achados.append("%s não declara a constante SCHEMA_VERSION como string" % VERIFIER)
+    v_motor = None
+
+v_template = None
+if esqueleto is not None:
+    if "schema_version" not in esqueleto:
+        achados.append("%s: esqueleto sem a chave schema_version" % TEMPLATE)
+    elif not isinstance(esqueleto["schema_version"], str):
+        achados.append("%s: schema_version do esqueleto não é string" % TEMPLATE)
+    else:
+        v_template = esqueleto["schema_version"]
+
+v_registry = None
+rp = os.path.join(root, REGISTRY)
+registry_texto = ""
+if not os.path.isfile(rp):
+    achados.append("%s ausente" % REGISTRY)
+else:
+    registry_texto = open(rp, encoding="utf-8").read()
+    vistas = re.findall(r'Vers[ãa]o vigente:\s*`"([^"]+)"`', registry_texto)
+    if len(vistas) != 1:
+        achados.append("%s: esperada exatamente uma declaração de versão vigente no "
+                       "formato 'Versão vigente: `\"X.Y\"`' (achei %d)"
+                       % (REGISTRY, len(vistas)))
+    else:
+        v_registry = vistas[0]
+
+trio = {VERIFIER: v_motor, TEMPLATE: v_template, REGISTRY: v_registry}
+declarados = [k for k in trio if trio[k] is not None]
+if not declarados:
+    achados.append("nenhum dos três lugares declara a versão vigente do schema: a fonte "
+                   "única está vazia (fail-closed)")
+vistos = sorted(set(trio[k] for k in declarados))
+if len(vistos) > 1:
+    achados.append("divergência da versão vigente do schema: "
+                   + " · ".join("%s diz %r" % (k, trio[k]) for k in sorted(trio)))
+
+# --------------------------------------------- enums: constante do motor x esqueleto
+def enum_do_esqueleto(*caminho):
+    no = esqueleto
+    for passo in caminho:
+        if not isinstance(no, dict) or passo not in no:
+            achados.append("%s: esqueleto sem o campo %s"
+                           % (TEMPLATE, ".".join(str(c) for c in caminho)))
+            return None
+        no = no[passo]
+    if not isinstance(no, str):
+        achados.append("%s: campo %s do esqueleto não é string de enum"
+                       % (TEMPLATE, ".".join(str(c) for c in caminho)))
+        return None
+    return tuple(no.split("|"))
+
+
+if esqueleto is not None and motor_mod is not None:
+    pares = [
+        ("STATUS_ENUM", enum_do_esqueleto("status")),
+        ("TASK_STATUS_ENUM", enum_do_esqueleto("tasks", "TASK-001", "status")),
+        ("RISK_ENUM", enum_do_esqueleto("risk")),
+    ]
+    for nome, do_esqueleto in pares:
+        do_motor = getattr(motor_mod, nome, None)
+        if not isinstance(do_motor, (list, tuple)) or not do_motor:
+            achados.append("%s sem a constante %s utilizável" % (VERIFIER, nome))
+            continue
+        if do_esqueleto is None:
+            continue
+        if tuple(do_motor) != do_esqueleto:
+            achados.append(
+                "%s driftou do esqueleto de %s: motor diz (%s), esqueleto diz (%s) — o "
+                "esqueleto é a fonte única, extraída com json.loads e split de barra"
+                % (nome, TEMPLATE, ", ".join(do_motor), ", ".join(do_esqueleto)))
+
+    placeholder_motor = getattr(motor_mod, "LEVEL_PLACEHOLDER", None)
+    placeholder_esq = esqueleto.get("level")
+    if placeholder_motor != placeholder_esq:
+        achados.append(
+            "LEVEL_PLACEHOLDER do motor é %r e o esqueleto traz %r: a regra "
+            "state-level-valid procura um placeholder que o template não escreve"
+            % (placeholder_motor, placeholder_esq))
+
+# ------------------------------ final_status: constante do motor x enum do registry
+if motor_mod is not None and registry_texto:
+    valores = getattr(motor_mod, "FINAL_STATUS_ENUM", None)
+    if not isinstance(valores, (list, tuple)) or not valores:
+        achados.append("%s sem a constante FINAL_STATUS_ENUM utilizável" % VERIFIER)
+    else:
+        for v in valores:
+            if not isinstance(v, str) or ("`%s`" % v) not in registry_texto:
+                achados.append(
+                    "FINAL_STATUS_ENUM do motor tem %r, que NÃO aparece como valor em %s, "
+                    "proprietário do enum delivery_final_status" % (v, REGISTRY))
 
 for a in achados:
     print("  check 1: " + a)
 if achados:
     raise SystemExit(1)
-print("  check 1: versão do schema consistente: %r" % v_version)
-PY
+print("  check 1: versão vigente do schema em UM valor nos três lugares: %r" % v_motor)
+print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM e LEVEL_PLACEHOLDER do motor "
+      "em sincronia com o esqueleto do template")
+print("  check 1: FINAL_STATUS_ENUM do motor x registry: sem drift")
+PYC1
 then echo "check 1 — PASS"; else echo "check 1 — FAIL"; FAIL=1; fi
 
 # =============================================================== check 2
@@ -365,6 +444,11 @@ CLASSES = ("portada", "portada_aviso", "contrato_novo")
 SEVERIDADES = ("erro", "aviso")
 OBRIGATORIOS = ("id", "target", "check", "severity", "classe")
 
+# Classe de ISENÇÃO POR ESTADO DA ENTREGA. Ausência no catálogo significa `integridade`:
+# default fail-closed, declarado em rules.yaml e replicado como ISENCAO_PADRAO no motor.
+CLASSES_ISENCAO = ("progressao", "integridade")
+ISENCAO_PADRAO = "integridade"
+
 achados = []
 
 # ---------------------------------------------------------------- catálogo
@@ -408,6 +492,7 @@ elif catalogo is not None:
 # ---------------------------------------------------------------- tabela RULES do motor
 mp = os.path.join(root, MOTOR)
 tabela = None
+isencao_motor = {}
 if not os.path.isfile(mp):
     achados.append("%s ausente" % MOTOR)
 else:
@@ -422,12 +507,13 @@ else:
             if not linha.strip():
                 continue
             partes = linha.split("\t")
-            if len(partes) != 2:
+            if len(partes) != 3:
                 achados.append("%s --print-rules emitiu linha fora do formato "
-                               "'id<TAB>classe': %r" % (MOTOR, linha))
+                               "'id<TAB>classe<TAB>classe_de_isencao': %r" % (MOTOR, linha))
                 tabela = None
                 break
             tabela[partes[0].strip()] = partes[1].strip()
+            isencao_motor[partes[0].strip()] = partes[2].strip()
         if tabela is not None and not tabela:
             achados.append("%s --print-rules não listou nenhuma regra" % MOTOR)
 
@@ -468,6 +554,18 @@ for rid in sorted(regras):
             elif classe is not None and tabela[rid] != classe:
                 achados.append("5e: classe divergente para %s: catálogo diz %r, motor diz %r"
                                % (rid, classe, tabela[rid]))
+
+    # 5l — classe de isenção por estado da entrega, catálogo x motor
+    isencao = r.get("classe_isencao", ISENCAO_PADRAO)
+    if isencao not in CLASSES_ISENCAO:
+        achados.append("5l: regra %s com classe_isencao fora do vocabulário (%r); "
+                       "admitidas: %s" % (rid, isencao, ", ".join(CLASSES_ISENCAO)))
+    elif rid in isencao_motor and isencao_motor[rid] != isencao:
+        achados.append(
+            "5l: classe de isenção divergente para %s: catálogo diz %r, motor diz %r — "
+            "a classe decide se a regra silencia em entrega fechada, e divergir aqui é "
+            "divergir sobre quando a trava para de morder"
+            % (rid, isencao, isencao_motor[rid]))
 
     # 5f — severity erro junto com vigencia_erro é contradição: já é erro
     if sev == "erro" and vig is not None:
@@ -567,6 +665,11 @@ print("  check 5: %d regras no catálogo, %d na tabela RULES, sincronia bidireci
 print("  check 5: regras severity:erro sem executado_por: 0 (regra constitucional)")
 print("  check 5: regras declarativas (sem executado_por, nunca citáveis como gate): %s"
       % (", ".join(decl) or "nenhuma"))
+prog = sorted(r for r in regras
+              if regras[r].get("classe_isencao", ISENCAO_PADRAO) == "progressao")
+print("  check 5: classe de isenção em sincronia catálogo x motor · progressão: %d (%s) · "
+      "integridade: %d"
+      % (len(prog), ", ".join(prog) or "nenhuma", len(regras) - len(prog)))
 print("  check 5: AGENTS_PLACEHOLDERS x stub e CONTEXT_PATTERN_STATUS x registry: sem drift")
 PY
 then echo "check 5 — PASS"; else echo "check 5 — FAIL"; FAIL=1; fi
@@ -608,9 +711,14 @@ if os.path.isfile(mp):
 
 cobertura = {}
 casos = 0
+de_disco = None
 if os.path.isfile(sp):
-    proc = subprocess.run([sys.executable, sp], capture_output=True, text=True,
-                          cwd=root)
+    # --fixtures é passado EXPLICITAMENTE: no repositório central os artefatos de estado em
+    # disco são obrigatórios, e a suíte trata a ausência deles como erro em vez de "sem
+    # casos". Ausência de medição não é aprovação.
+    proc = subprocess.run(
+        [sys.executable, sp, "--fixtures", os.path.join(root, "fixtures", "rules", "state")],
+        capture_output=True, text=True, cwd=root)
     if proc.returncode != 0:
         achados.append("suíte adversarial reprovou (exit %d). Saída:" % proc.returncode)
         for linha in (proc.stdout + proc.stderr).splitlines():
@@ -647,6 +755,19 @@ if os.path.isfile(sp):
     elif anunciado != casos:
         achados.append("a suíte anuncia CASOS_EXECUTADOS=%d e declarou %d linhas CASO"
                        % (anunciado, casos))
+    # Os artefatos de estado em disco (fixtures/rules/state/) são obrigatórios aqui. Zero
+    # casos de disco significa que o diretório sumiu, ou que o manifesto esvaziou, e os
+    # casos adversariais em profundidade deixaram de rodar sem nada acusar.
+    for linha in proc.stdout.splitlines():
+        m = re.match(r"^CASOS_DE_DISCO=(\d+)$", linha.strip())
+        if m:
+            de_disco = int(m.group(1))
+    if de_disco is None:
+        achados.append("a suíte não anunciou CASOS_DE_DISCO=<n>: não há como saber se os "
+                       "artefatos de fixtures/rules/state/ foram exercitados")
+    elif de_disco == 0:
+        achados.append("CASOS_DE_DISCO=0: fixtures/rules/state/ não contribuiu com nenhum "
+                       "caso. Ausência de medição não é aprovação")
 
 for rid in sorted(tabela):
     tipos = cobertura.get(rid, set())
@@ -680,7 +801,8 @@ for a in achados:
     print("  check 6: " + a)
 if achados:
     raise SystemExit(1)
-print("  check 6: suíte adversarial exit 0 · %d casos correlacionados a regra" % casos)
+print("  check 6: suíte adversarial exit 0 · %d casos correlacionados a regra "
+      "(%d vindos de fixtures/rules/state/)" % (casos, de_disco or 0))
 print("  check 6: cobertura completa: %d regras, cada uma com falsificante E legítimo"
       % len(tabela))
 print("  check 6: exemplar conforme passa limpo em --severity erro")
@@ -809,6 +931,175 @@ print("  check 7: %d decisões citadas, todas com arquivo em docs/decisions/: %s
       % (len(citacoes), ", ".join(sorted(citacoes))))
 PY
 then echo "check 7 — PASS"; else echo "check 7 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 8
+# Vocabulário de estados em UM lugar: a máquina de estados x o esqueleto do template.
+#
+# O esqueleto JSON de framework/templates/delivery-state.md é a FONTE ÚNICA do enum de
+# status (registry.md, tabela de enums delegados). framework/agent/state-machine.md mostra
+# os mesmos estados como vista legível, e dois lugares declarando o mesmo vocabulário sem
+# check confrontando-os é como um vocabulário se torna dois.
+#
+# O check também recusa guard sem situação declarada: toda aresta diz [ativo] ou
+# [pendente: F<N>]. Guard anunciado como ativo e verificado por ninguém é a classe de
+# defeito mais longeva da linhagem de origem — 7 regras `severity: erro` sem executor.
+if python3 - "$ROOT" <<'PYC8'
+import json, os, re, sys
+
+root = sys.argv[1]
+TEMPLATE = "framework/templates/delivery-state.md"
+MAQUINA = "framework/agent/state-machine.md"
+
+achados = []
+RE_JSON = re.compile(r"^```json\s*$(.*?)^```\s*$", re.M | re.S)
+RE_ARESTA = re.compile(
+    r"^(?P<de>[A-Z][A-Z_]*)\s*->\s*(?P<para>[^\[]+?)\s*(?:\[(?P<marca>[^\]]+)\])?\s*$")
+RE_PENDENTE = re.compile(r"^pendente:\s*F(\d+)$")
+
+
+def bloco_de_texto(texto, titulo):
+    """Primeiro bloco cercado da seção de nível 2 cujo título começa com `titulo`.
+
+    Localizar um bloco por delimitador exato e tokenizar uma lista plana de identificadores
+    ASCII não é escrever parser: nenhuma indentação, aspas ou '-' de lista é interpretada.
+    """
+    linhas = texto.splitlines()
+    dentro_secao = False
+    dentro_bloco = False
+    corpo = []
+    for linha in linhas:
+        if linha.startswith("## "):
+            if dentro_bloco:
+                break
+            dentro_secao = linha[3:].strip().startswith(titulo)
+            continue
+        if not dentro_secao:
+            continue
+        if linha.strip().startswith("```"):
+            if dentro_bloco:
+                return corpo
+            dentro_bloco = True
+            continue
+        if dentro_bloco:
+            corpo.append(linha)
+    if dentro_bloco:
+        achados.append("%s: cerca de código aberta e nunca fechada na seção %r"
+                       % (MAQUINA, titulo))
+        return corpo
+    return None
+
+
+# ------------------------------------------------------------ enum de status do esqueleto
+do_esqueleto = None
+tp = os.path.join(root, TEMPLATE)
+if not os.path.isfile(tp):
+    achados.append("%s ausente" % TEMPLATE)
+else:
+    blocos = RE_JSON.findall(open(tp, encoding="utf-8").read())
+    if len(blocos) != 1:
+        achados.append("%s: esperado exatamente um bloco de esqueleto (achei %d)"
+                       % (TEMPLATE, len(blocos)))
+    else:
+        try:
+            esq = json.loads(blocos[0])
+        except ValueError as exc:
+            achados.append("%s: esqueleto não é JSON válido: %s" % (TEMPLATE, exc))
+        else:
+            valor = esq.get("status") if isinstance(esq, dict) else None
+            if not isinstance(valor, str):
+                achados.append("%s: esqueleto sem o campo status como string de enum"
+                               % TEMPLATE)
+            else:
+                do_esqueleto = valor.split("|")
+
+# -------------------------------------------------------- estados da máquina de estados
+da_maquina = None
+arestas = []
+mp = os.path.join(root, MAQUINA)
+if not os.path.isfile(mp):
+    achados.append("%s ausente" % MAQUINA)
+else:
+    texto = open(mp, encoding="utf-8").read()
+    corpo = bloco_de_texto(texto, "Estados")
+    if corpo is None:
+        achados.append("%s: seção '## Estados' sem bloco de código com a lista de estados"
+                       % MAQUINA)
+    else:
+        da_maquina = []
+        for linha in corpo:
+            for token in linha.split():
+                if re.match(r"^[A-Z][A-Z_]*$", token):
+                    da_maquina.append(token)
+        if not da_maquina:
+            achados.append("%s: a lista de estados está vazia" % MAQUINA)
+
+    corpo = bloco_de_texto(texto, "Transições e guards")
+    if corpo is None:
+        achados.append("%s: seção '## Transições e guards' sem bloco de código" % MAQUINA)
+    else:
+        for n, linha in enumerate(corpo, 1):
+            if not linha.strip() or linha.startswith((" ", "\t")):
+                continue
+            m = RE_ARESTA.match(linha.strip())
+            if m is None:
+                achados.append("%s: linha %d do bloco de transições não é uma aresta "
+                               "legível: %r" % (MAQUINA, n, linha.strip()))
+                continue
+            destinos = [d.strip() for d in m.group("para").split("|")]
+            if any(d.startswith("(") for d in destinos):
+                continue  # DONE -> (terminal) e BLOCKED -> (manual: ...)
+            marca = (m.group("marca") or "").strip()
+            if marca == "ativo":
+                situacao = "ativo"
+            elif RE_PENDENTE.match(marca):
+                situacao = "pendente"
+            else:
+                achados.append(
+                    "%s: aresta %s -> %s sem situação declarada (%r): toda aresta diz "
+                    "[ativo] ou [pendente: F<N>]. Guard anunciado como ativo e verificado "
+                    "por ninguém é gate de mentira"
+                    % (MAQUINA, m.group("de"), " | ".join(destinos), marca))
+                continue
+            for d in destinos:
+                arestas.append((m.group("de"), d, situacao))
+
+# ------------------------------------------------------------------------- confrontos
+if do_esqueleto is not None and da_maquina is not None:
+    if da_maquina != do_esqueleto:
+        faltam = [s for s in do_esqueleto if s not in da_maquina]
+        sobram = [s for s in da_maquina if s not in do_esqueleto]
+        if faltam:
+            achados.append("estado no enum do esqueleto e AUSENTE de %s: %s"
+                           % (MAQUINA, ", ".join(faltam)))
+        if sobram:
+            achados.append("estado em %s e AUSENTE do enum do esqueleto de %s: %s"
+                           % (MAQUINA, TEMPLATE, ", ".join(sobram)))
+        if not faltam and not sobram:
+            achados.append("mesma lista de estados em ordem DIFERENTE: %s declara (%s) e "
+                           "o esqueleto declara (%s). A ordem é contrato: o esqueleto é a "
+                           "fonte única." % (MAQUINA, ", ".join(da_maquina),
+                                             ", ".join(do_esqueleto)))
+
+if da_maquina is not None:
+    validos = set(da_maquina)
+    for de, para, _situacao in arestas:
+        for estado in (de, para):
+            if estado not in validos:
+                achados.append("%s: aresta %s -> %s nomeia o estado %r, que não está na "
+                               "lista de estados" % (MAQUINA, de, para, estado))
+
+for a in achados:
+    print("  check 8: " + a)
+if achados:
+    raise SystemExit(1)
+ativos = [a for a in arestas if a[2] == "ativo"]
+pendentes = [a for a in arestas if a[2] == "pendente"]
+print("  check 8: %d estados, idênticos e na mesma ordem em %s e no esqueleto de %s"
+      % (len(da_maquina), MAQUINA, TEMPLATE))
+print("  check 8: %d arestas com situação declarada — ativas: %d · pendentes de fase "
+      "futura: %d" % (len(arestas), len(ativos), len(pendentes)))
+PYC8
+then echo "check 8 — PASS"; else echo "check 8 — FAIL"; FAIL=1; fi
 
 # =============================================================== veredito
 if [ "$FAIL" -eq 0 ]; then

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-01-15T10:15:00Z",
+  "id": "FEATURE-001",
+  "status": "IMPLEMENTING_TASK",
+  "status": "DONE",
+  "level": 2,
+  "risk": "low",
+  "artifacts": {},
+  "transitions": [],
+  "final_status": null
+}

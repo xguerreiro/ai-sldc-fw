@@ -3,7 +3,7 @@
 #
 # Uso: checks/install-fixture.sh [--root <caminho-do-framework>]
 #
-# 7 passos. O resultado é o exit code: 0 todos verdes, 1 com a lista do que falhou.
+# 8 passos. O resultado é o exit code: 0 todos verdes, 1 com a lista do que falhou.
 # Nada aqui é avaliado por inspeção visual de saída.
 #
 # O passo 6 é o único jeito de evitar um defeito real de framework anterior: o
@@ -247,7 +247,46 @@ commit_tudo "lock pos-arquivamento"
 echo ""
 
 # ---------------------------------------------------------------- passo 7
-echo "passo 7 — marcador ausente: aviso explícito, sem sobrescrita"
+echo "passo 7 — estado em formato não-JSON bloqueia NOS DOIS LADOS"
+# Na origem isto era AVISO no instalador e SILÊNCIO no lint: uma entrega que o lint não lia
+# e sobre a qual dizia OK. Aqui o instalador recusa E a regra state-canonical-location
+# emite erro, e as duas metades são aferidas por exit code.
+mkdir -p "$TGT/.ai/deliveries/FEATURE-002"
+cat > "$TGT/.ai/deliveries/FEATURE-002/delivery-state.md" <<'MD'
+# Estado da entrega FEATURE-002
+
+- status: IMPLEMENTING_TASK
+- level: 3
+
+Formato ERRADO: a instância do estado é delivery-state.json.
+MD
+commit_tudo "estado em markdown"
+run_install
+assert_rc 1
+assert_log ".ai/deliveries/FEATURE-002/delivery-state.md" "instalador nomeia o estado em formato errado"
+assert_log "estado em formato não-JSON" "instalador diz por que bloqueou"
+
+if ( cd "$TGT" && python3 .ai/lint/check-artifacts.py --root "$TGT" --severity erro ) \
+     >"$TMPROOT/md.log" 2>&1
+then
+  fail "lint aceitou estado em formato não-JSON (na origem era silêncio no lint)"
+else
+  if grep -qF "state-canonical-location" "$TMPROOT/md.log" \
+     && grep -qF "estado em formato não-JSON" "$TMPROOT/md.log"
+  then ok "lint emite state-canonical-location nomeando o formato errado"
+  else fail "lint reprovou, mas NÃO por state-canonical-location"; cat "$TMPROOT/md.log"
+  fi
+fi
+
+rm -rf "$TGT/.ai/deliveries/FEATURE-002"
+commit_tudo "estado em markdown removido"
+run_install
+assert_rc 0
+commit_tudo "lock pos-remocao do estado em markdown"
+echo ""
+
+# ---------------------------------------------------------------- passo 8
+echo "passo 8 — marcador ausente: aviso explícito, sem sobrescrita"
 python3 - "$TGT/AGENTS.md" <<'PY'
 import sys
 path = sys.argv[1]
@@ -273,7 +312,7 @@ assert_log "AGENTS.md sem o marcador de abertura" "install-check acusa o marcado
 echo ""
 
 # ---------------------------------------------------------------- veredito
-echo "install-fixture: 7 passos executados · falhas: $FAILS"
+echo "install-fixture: 8 passos executados · falhas: $FAILS"
 if [ "$FAILS" -eq 0 ]; then
   echo "install-fixture: PASS"
   exit 0

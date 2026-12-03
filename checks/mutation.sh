@@ -19,7 +19,7 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-PISO=80
+PISO=85
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -172,7 +172,10 @@ VIVOS_LISTA="$TMP/vivos.txt"
 while IFS=$'\t' read -r caminho desc; do
   [ -n "$caminho" ] || continue
   TOTAL=$((TOTAL + 1))
-  if python3 "$SUITE" --engine "$caminho" --fail-fast >"$TMP/out.log" 2>&1; then
+  # --fixtures explícito: os artefatos de estado em disco entram na medição. Mutante que
+  # sobrevive a uma suíte menor que a real é furo subestimado.
+  if python3 "$SUITE" --engine "$caminho" --fail-fast \
+       --fixtures "$ROOT/fixtures/rules/state" >"$TMP/out.log" 2>&1; then
     echo "  VIVO   $desc"
     echo "$desc" >> "$VIVOS_LISTA"
   else

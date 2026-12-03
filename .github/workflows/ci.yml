@@ -25,14 +25,17 @@ jobs:
       - name: tags autoritativas (o checkout materializa tag anotada como leve)
         run: git fetch --tags --force origin
 
-      - name: validate-source (7 checks)
+      - name: validate-source (8 checks)
         run: bash framework/lint/validate-source.sh
 
       - name: suíte adversarial do motor de lint
         run: python3 framework/lint/selftest-artifacts.py
 
-      - name: mutation (mede o furo da suíte; piso declarado 80%)
+      - name: mutation (mede o furo da suíte; piso declarado 85%)
         run: bash checks/mutation.sh
 
-      - name: install-fixture (7 passos)
+      - name: install-fixture (8 passos)
         run: bash checks/install-fixture.sh
+
+      - name: walking-skeleton (composição da máquina de estados, 7 passos)
+        run: bash checks/walking-skeleton.sh --check

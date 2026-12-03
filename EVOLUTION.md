@@ -25,13 +25,14 @@ não-gate.
 
 | # | Passo | Executor | Como o resultado é lido |
 |---|---|---|---|
-| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (7 checks), `framework/lint/selftest-artifacts.py`, `checks/mutation.sh`, `checks/install-fixture.sh` | exit code, nunca inspeção visual |
+| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (8 checks), `framework/lint/selftest-artifacts.py`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` | exit code, nunca inspeção visual |
 | 2 | Toda mudança tem entrada no `CHANGELOG.md`, classificada `aditiva \| compatível \| breaking` | check 7 de `validate-source.sh` (7a) | entrada sem classificação é **achado**: ausência não é "não é breaking" |
 | 3 | Entrada `breaking` exige incremento do **MAIOR** | check 7 de `validate-source.sh` (7a) | exit code |
 | 4 | `LATEST` == topo do `CHANGELOG.md` == **tag git anotada** | check 4 de `validate-source.sh` | exit code; tag leve é FAIL |
 | 5 | Tag publicada nunca é movida — erro gera tag de correção nova | nenhum executor possível | **declarado como limite**: é disciplina de quem publica, porque o repositório não enxerga o histórico de tags do remoto |
 | 6 | Toda decisão citada (`DEC-NNN`) tem arquivo em `docs/decisions/` | check 7 de `validate-source.sh` (7b) | exit code; varre **todo** arquivo de texto do repositório |
 | 7 | Toda regra de lint tem executor real, caso falsificante e exemplar conforme | checks 5 e 6 de `validate-source.sh` | exit code; `severity: erro` sem `executado_por` é recusado |
+| 8 | A partir da F4: as lacunas da fase que está saindo desapareceram do `GAPS.md` do esqueleto ambulante | `checks/walking-skeleton.sh --check` | exit code; `GAPS.md` em disco tem de bater com o que o executor gera |
 
 O passo 5 é o único sem executor, e está marcado como tal em vez de listado junto com os
 outros como se fosse verificado. Num framework anterior **dois** passos deste ritual eram

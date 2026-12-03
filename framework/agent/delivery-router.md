@@ -11,7 +11,7 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **três** intenções. Intenção fora desta lista cai no
+Esta versão do framework atende **quatro** intenções. Intenção fora desta lista cai no
 fallback obrigatório mais abaixo — e não em improviso.
 
 ### Intenção: iniciar mudança
@@ -36,6 +36,38 @@ fallback obrigatório mais abaixo — e não em improviso.
      crítica:** siga enxuto — Level 1 vai direto para implementação e resumo; Level 2 abre
      task card com arquivos permitidos em lista fechada.
    - **Qualquer outro caso:** **pare** e reporte. Siga a seção "Nível acima do instalado".
+
+### Intenção: retomar entrega
+
+**Gatilhos em linguagem natural:** "onde paramos?", "retome a entrega", "continue a
+feature", "o que falta na FEATURE-001?", "continue de onde parou".
+
+**Desempate com a intenção `implementar`** — as duas compartilham a palavra "continue", e
+errar o desempate é caro nos dois sentidos: rotear retomada para `implementar` faz o agente
+re-planejar a entrega inteira; rotear implementação para `retomar` faz ele só resumir quando
+o humano pediu trabalho.
+
+A regra de desempate é **o objeto da frase**, não o verbo:
+
+- o objeto é **uma entrega, um estágio ou o próprio histórico** ("a feature", "a entrega",
+  "de onde parou", "onde paramos") → **retomar entrega**;
+- o objeto é **uma mudança já acordada nesta conversa** ("continue", "pode fazer", "manda
+  ver", logo depois de um escopo combinado) → **implementar**;
+- **ambíguo** → trate como **retomar entrega**. É a escolha mais barata de desfazer:
+  retomar é leitura, não escreve o estado e não toca código; se o humano queria trabalho, a
+  retomada termina nomeando exatamente o próximo passo e ele diz "vai".
+
+**Ação:**
+
+1. **Aplique `.ai/skills/resume-delivery.md`.** Leia **somente** o estado da entrega e, no
+   máximo, o único artefato que `next_action` aponta.
+2. **Não re-planeje e não transicione.** Retomar é um ato de leitura. Se o próximo passo
+   implica mudar `status`, o guard da aresta vale integralmente
+   (`.ai/agent/state-machine.md`), e guard marcado `[pendente: F<N>]` não é guard
+   satisfeito.
+3. **Reporte** onde parou e o próximo passo **literal** do `next_action`.
+4. **Execute só depois.** Realizar o próximo passo é **outra** passada por esta rota, com a
+   intenção que ele pedir.
 
 ### Intenção: implementar
 

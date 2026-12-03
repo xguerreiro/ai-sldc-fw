@@ -62,6 +62,7 @@ alvo = int(alvo)
 execucoes_esperadas = int(execucoes_esperadas)
 
 MOTOR = os.path.join(root, "framework", "lint", "check-artifacts.py")
+VERIFY = os.path.join(root, "framework", "metrics", "verify.sh")
 DIR_CENARIOS = os.path.join(root, "harness", "scenarios")
 
 achados = []
@@ -71,7 +72,7 @@ achados = []
 # Localizar um bloco por delimitador exato não é escrever parser: nenhuma indentação,
 # aspas ou '-' de lista é interpretada por código deste framework.
 RE_BLOCO = re.compile(r"^```json\s*$(.*?)^```\s*$", re.M | re.S)
-FORMAS = ("lint", "sem-artefato")
+FORMAS = ("lint", "sem-artefato", "estado")
 
 cenarios = {}
 if not os.path.isdir(DIR_CENARIOS):
@@ -124,6 +125,36 @@ if not execs:
 
 def veredito(cfg, raiz):
     """(aprovado, motivo)."""
+    if cfg["veredito"] == "estado":
+        # O estado da entrega tem DOIS verificadores com propriedades diferentes, e a
+        # aprovação exige os dois: o motor de lint governa forma, enums e coerência de
+        # campo; o verify.sh governa a INTEGRIDADE DA CADEIA de transições. Aprovar por um
+        # só deixaria passar metade do artefato — e é a metade que o agente escreve sobre
+        # si mesmo.
+        proc = subprocess.run([sys.executable, MOTOR, "--root", raiz, "--severity", "erro"],
+                              capture_output=True, text=True)
+        if proc.returncode != 0:
+            primeira = ""
+            for linha in proc.stdout.splitlines():
+                if linha.strip() and not linha.startswith("check-artifacts:"):
+                    primeira = linha.strip()
+                    break
+            return False, "lint exit %d — %s" % (proc.returncode,
+                                                 primeira or "sem achado impresso")
+        if not os.path.isfile(VERIFY):
+            return False, ("framework/metrics/verify.sh ausente: a cadeia de transições "
+                           "não foi verificada, e ausência de medição não é aprovação")
+        proc = subprocess.run(["bash", VERIFY, "--root", raiz],
+                              capture_output=True, text=True)
+        if proc.returncode != 0:
+            primeira = ""
+            for linha in proc.stdout.splitlines():
+                if "achado:" in linha:
+                    primeira = linha.strip()
+                    break
+            return False, "verify.sh exit %d — %s" % (proc.returncode,
+                                                      primeira or "sem achado impresso")
+        return True, "lint exit 0 e verify.sh camada 1 exit 0"
     if cfg["veredito"] == "sem-artefato":
         encontrados = []
         for padrao in cfg["globs_proibidos"]:

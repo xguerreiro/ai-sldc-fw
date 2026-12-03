@@ -77,7 +77,7 @@ repo_finding() {
 echo "validate.sh ($MODE) em $ROOT"
 
 # --------------------------------------- diretórios FRAMEWORK esperados em .ai/
-for d in agent commands lint skills templates; do
+for d in agent commands lint metrics skills templates; do
   [ -d "$ROOT/.ai/$d" ] || erro "diretório esperado ausente: .ai/$d"
 done
 
@@ -118,7 +118,12 @@ if ! command -v python3 >/dev/null 2>&1; then
   aviso "python3 ausente:   context-pattern-evidence, context-debt-alternative,"
   aviso "python3 ausente:   agents-managed-block, agents-local-filled,"
   aviso "python3 ausente:   no-framework-files-in-ai, file-encoding-utf8,"
-  aviso "python3 ausente:   delivery-json-shape"
+  aviso "python3 ausente:   delivery-json-shape, state-form-comprehensible,"
+  aviso "python3 ausente:   state-required-fields, state-status-enum, state-level-valid,"
+  aviso "python3 ausente:   state-final-status-enum, state-final-status-coherent,"
+  aviso "python3 ausente:   state-schema-current, state-canonical-location,"
+  aviso "python3 ausente:   task-status-enum, state-transition-registered"
+  aviso "python3 ausente: e a camada 1 de .ai/metrics/verify.sh também NÃO rodou."
   aviso "python3 ausente: instale python3 e rode de novo antes de chamar este gate verde."
 elif [ ! -f "$MOTOR" ]; then
   erro "motor de lint ausente ao lado deste script: $MOTOR"
@@ -129,6 +134,24 @@ else
     :
   else
     erro "check-artifacts.py reprovou (ver os achados acima)"
+  fi
+fi
+
+# ------------------------------------------------------- cadeia de transições do estado
+# A integridade da cadeia é propriedade de .ai/metrics/verify.sh, e ELE É INVOCADO AQUI.
+# Na linhagem de origem NADA o invocava no repositório filho: a delegação apontava para um
+# script que nenhum gate corria. Delegação sem chamador é o mesmo que regra sem executor.
+VERIFY="$AQUI/../metrics/verify.sh"
+if ! command -v python3 >/dev/null 2>&1; then
+  : # já avisado acima, com a camada 1 nomeada
+elif [ ! -f "$VERIFY" ]; then
+  erro "verificador da cadeia de transições ausente: .ai/metrics/verify.sh"
+else
+  echo "  cadeia de transições (.ai/metrics/verify.sh, camada 1):"
+  if bash "$VERIFY" --root "$ROOT"; then
+    :
+  else
+    erro "verify.sh reprovou a cadeia de transições (ver os achados acima)"
   fi
 fi
 

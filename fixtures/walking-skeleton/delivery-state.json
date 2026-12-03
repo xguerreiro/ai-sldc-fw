@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-03T18:40:00Z",
+  "updated_by": "checks/walking-skeleton.sh",
+  "id": "FEATURE-003",
+  "title": "esqueleto ambulante: entrega Level 3 atravessando NEW ate DONE",
+  "status": "DONE",
+  "level": 3,
+  "risk": "high",
+  "current_stage": "encerrada",
+  "transitions": [
+    { "from": "NEW", "to": "DISCOVERY", "at": "2026-12-03T09:00:00Z" },
+    { "from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-12-03T09:10:00Z" },
+    { "from": "CLASSIFIED", "to": "PLANNING", "at": "2026-12-03T09:20:00Z" },
+    { "from": "PLANNING", "to": "WAITING_HUMAN_CHECKPOINT", "at": "2026-12-03T09:30:00Z" },
+    { "from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING", "at": "2026-12-03T10:00:00Z" },
+    { "from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-12-03T10:10:00Z" },
+    { "from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK", "at": "2026-12-03T10:20:00Z" },
+    { "from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-12-03T11:00:00Z" },
+    { "from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-12-03T11:20:00Z" },
+    { "from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-12-03T11:30:00Z" },
+    { "from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-12-03T11:50:00Z" },
+    { "from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED", "at": "2026-12-03T12:30:00Z" },
+    { "from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-12-03T12:40:00Z" },
+    { "from": "CLOSEOUT", "to": "DONE", "at": "2026-12-03T12:50:00Z" }
+  ],
+  "usage_log": [],
+  "assumptions": [
+    "os estagios de planejamento, aprovacao, PR e fechamento foram FINGIDOS: ver GAPS.md"
+  ],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 3,
+    "exceeded": false,
+    "justification": null
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "atravessar a cadeia inteira com um estagio de implementacao real",
+      "status": "done",
+      "blocked_by": [],
+      "definition_of_ready": "done",
+      "diff_budget_expected_files": 3,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [],
+      "pr": null
+    }
+  },
+  "final_status": "closed",
+  "next_action": "nenhuma: entrega encerrada. Este estado e fixture descartavel e a F8 o apaga."
+}

@@ -35,13 +35,14 @@ vice-versa.
 framework/agent
 framework/commands
 framework/lint
+framework/metrics
 framework/skills
 framework/templates
 <!-- aisldc:framework-paths:end -->
 
-Os demais diretórios previstos pelo layout — `framework/metrics` e `framework/docs` —
-**ainda não existem** nesta versão. Cada um entra na lista normativa acima na fase que o
-cria, e não antes: caminho declarado aqui sem existir em disco reprova o check 2.
+O único diretório previsto pelo layout que **ainda não existe** nesta versão é
+`framework/docs`. Ele entra na lista normativa acima na fase que o cria, e não antes:
+caminho declarado aqui sem existir em disco reprova o check 2.
 
 ## Classes de propriedade de arquivo
 

@@ -18,6 +18,7 @@ FRAMEWORK_PATHS="
 framework/agent
 framework/commands
 framework/lint
+framework/metrics
 framework/skills
 framework/templates
 "
@@ -91,32 +92,51 @@ echo "AI SLDC Framework — instalando $TAG em $TARGET"
 # Entrega com final_status nulo bloqueia o upgrade. Diretório com prefixo '_'
 # (ex: _archive) é não-entrega por convenção e nunca bloqueia.
 # Fail-closed: estado que o guard não compreende bloqueia e é nomeado.
+#
+# Estado em FORMATO NÃO-JSON (ex: delivery-state.md) também bloqueia, e bloqueia nos dois
+# lados: aqui e na regra state-canonical-location do motor de lint. Na origem isso era
+# AVISO no instalador e SILÊNCIO no lint — uma entrega que o lint não lia e sobre a qual
+# dizia OK.
 guard_out="$(python3 - "$TARGET" <<'PY'
 import json, os, sys
 
 target = sys.argv[1]
 base = os.path.join(target, ".ai", "deliveries")
+ESTADO_NOME = "delivery-state.json"
+ESTADO_BASE = "delivery-state"
 blockers = []
 
+
+def avaliar_json(state):
+    rel = os.path.relpath(state, target)
+    try:
+        with open(state, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception as exc:
+        blockers.append("%s (estado ilegível: %s)" % (rel, exc.__class__.__name__))
+        return
+    if not isinstance(data, dict):
+        blockers.append("%s (estado não é objeto JSON)" % rel)
+        return
+    if data.get("final_status", None) is None:
+        blockers.append(rel)
+
+
 if os.path.isdir(base):
-    for name in sorted(os.listdir(base)):
-        if name.startswith("_"):
-            continue
-        state = os.path.join(base, name, "delivery-state.json")
-        if not os.path.isfile(state):
-            continue
-        rel = os.path.relpath(state, target)
-        try:
-            with open(state, encoding="utf-8") as fh:
-                data = json.load(fh)
-        except Exception as exc:
-            blockers.append("%s (estado ilegível: %s)" % (rel, exc.__class__.__name__))
-            continue
-        if not isinstance(data, dict):
-            blockers.append("%s (estado não é objeto JSON)" % rel)
-            continue
-        if data.get("final_status", None) is None:
-            blockers.append(rel)
+    for atual, dirs, nomes in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("_"))
+        for nome in sorted(nomes):
+            raiz, ext = os.path.splitext(nome)
+            if raiz != ESTADO_BASE:
+                continue
+            caminho = os.path.join(atual, nome)
+            rel = os.path.relpath(caminho, target)
+            if ext != ".json":
+                blockers.append(
+                    "%s (estado em formato não-JSON: a instância do estado é %s, nunca "
+                    "markdown)" % (rel, ESTADO_NOME))
+                continue
+            avaliar_json(caminho)
 
 for b in blockers:
     print(b)
@@ -124,13 +144,14 @@ PY
 )" || die "guard de entrega ativa não pôde ser avaliado"
 
 if [ -n "$guard_out" ]; then
-  echo "erro: upgrade bloqueado por entrega ativa." >&2
+  echo "erro: upgrade bloqueado por entrega ativa ou estado malformado." >&2
   echo "$guard_out" | while IFS= read -r line; do
     [ -n "$line" ] && echo "  entrega ativa: $line" >&2
   done
   echo "" >&2
   echo "Conclua a entrega (grave final_status) ou congele-a movendo o diretório" >&2
   echo "para .ai/deliveries/_archive/ — diretório com prefixo '_' não é entrega." >&2
+  echo "Estado em formato não-JSON: converta para delivery-state.json." >&2
   exit 1
 fi
 

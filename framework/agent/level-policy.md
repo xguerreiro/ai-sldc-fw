@@ -34,6 +34,28 @@ O que **não** é saída legítima: estourar em silêncio, ou inflar a task orig
 estava aberta". O estouro não justificado e não quebrado é o começo do PR que ninguém
 revisa.
 
+### Quando o estado da entrega é obrigatório
+
+O estado (`.ai/deliveries/<delivery-id>/delivery-state.json`) é o que dá à entrega memória
+entre sessões. Ele é proporcional ao nível, como todo o resto:
+
+| Level | Estado da entrega |
+|---|---|
+| 1 | **opcional** |
+| 2 | **opcional** |
+| 3, 4, 5 | **obrigatório** |
+
+A razão de L1/L2 serem opcionais é a mesma do princípio anti-cerimônia: mudança que cabe
+numa sessão não precisa de memória entre sessões, e exigir o arquivo ali produz artefato que
+não reduz risco nem responde decisão. A razão de L3+ ser obrigatório é simétrica: entrega
+que atravessa camadas atravessa sessões, e sem o estado a sessão seguinte re-planeja a
+partir do zero — ou, pior, re-planeja diferente.
+
+Consequência declarada: o lint **não** acusa a ausência do arquivo, porque o nível só é
+conhecido a partir de um estado ou de uma classificação, e exigi-lo reprovaria toda entrega
+L2 legítima. A trava de L3+ é o **guard de transição** de `.ai/agent/state-machine.md`, não
+uma regra de existência de arquivo.
+
 ## Level 1
 
 **Quando usar.** Mudança trivial, local, reversível, sem contrato: typo em mensagem, ajuste
