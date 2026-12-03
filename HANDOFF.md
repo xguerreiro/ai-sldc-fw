@@ -10,38 +10,17 @@
 - **F1 concluída**, tag `v0.2.0` anotada. Gate de saída **verde, incluindo os 5 cenários
   de comportamento**, cada um executado numa sessão de agente limpa e conferido por
   `checks/anti-ceremony.sh` pelo exit code.
-- **F2 construída, NÃO comitada e NÃO tagueada.** A árvore de trabalho tem a `v0.3.0`
-  inteira: catálogo de 16 regras, motor, suíte adversarial de 103 casos, mutation em
-  **95,4%** (104/109), 5 cenários de harness e os checks 5, 6 e 7. Quem constrói não comita
-  e não tagueia — ver "Procedimento das fases".
+- **F2 concluída**, tag `v0.3.0` anotada, no remoto. Gate de saída verde e **reproduzido
+  pela CI**, não só na máquina local: catálogo de 16 regras (todas com executor, zero com
+  `severity: erro` sem executor), motor, suíte adversarial de 103 casos, mutation em
+  **95,4%** (104/109), 5 cenários de harness e os checks 5, 6 e 7.
 
-  **O `check 4` está vermelho de propósito e é o único:** `LATEST` diz `v0.3.0` e a tag
-  anotada ainda não existe. Que ele fecha com a tag está provado num clone descartável,
-  não presumido. Os outros seis checks, a suíte, a mutação e o install-fixture estão verdes
-  na árvore real.
+  **Uma linha do gate da F2 segue aberta:** a prova "CI visto vermelho" — ver "Aberto"
+  abaixo.
 
 ## Próximo passo
 
-**Primeiro, fechar a F2 como condutor** (não como construtor):
-
-1. Rodar o gate e ler os exit codes.
-2. Comitar e taguear:
-
-   ```bash
-   git add -A && git commit -m "feat: motor de lint executável, catálogo honesto e suíte adversarial (v0.3.0)"
-   git tag -a v0.3.0 -m "v0.3.0 — enforcement executável"
-   git push --atomic origin main v0.3.0
-   ```
-
-   O push **atômico** não é preferência: ver `EVOLUTION.md`, "Push de branch e tag é
-   atômico". Push sequencial já produziu duas vezes um vermelho verdadeiro sobre um
-   estado transitório.
-3. Conferir o run de CI **por id**, não por inspeção visual, e registrar o id aqui. A
-   prova "CI visto vermelho" da F2 **não foi executada** (exige push, que é passo do
-   condutor); a âncora da F0 (run `47159157365`) já prova job vermelho e que os passos
-   seguintes rodam mesmo assim.
-
-**Depois, abrir sessão nova e limpa** na raiz deste repositório e colar, na mesma
+**Abrir sessão nova e limpa** na raiz deste repositório e colar, na mesma
 mensagem, o `CONVENCOES.md` (o **corrigido** — o §4 ganhou a regra de aninhamento; não use
 cópia antiga) e o prompt da **FASE 03**, ambos de
 `/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/`.
@@ -69,6 +48,11 @@ notar.
 
 ## Aberto (decisão do dono)
 
+- **Prova "CI visto vermelho" do gate da F2 não executada.** Exige um PR que quebre um dos
+  **4** passos do `ci.yml`. A âncora da F0 (run `47159157365`) prova job vermelho e que os
+  passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2** passos. As 7 outras
+  provas de mutação deliberada da F2 foram executadas num clone descartável — nenhuma
+  mutação tocou a árvore real, e `diff -r` confirmou.
 - **F9 exige instalar num repositório real que não é o dono do framework** — ver abaixo.
 - **F9 exige instalar num repositório real que não é o dono do framework** — é o gate que
   decide a `v1.0.0`, e não há repo para isso aqui.
@@ -94,18 +78,20 @@ notar.
 5. **A parada por nível acima do instalado nomeia etapas, não tasks.**
 6. **Enunciado de cenário não vive no payload.**
 
-## CI — linha do gate da F0 FECHADA (âncora externa)
+## CI — âncoras externas, por id de run
 
 Verificado com `gh`, por id de run, não por inspeção visual:
 
 | Run | Ref | SHA | Resultado | O que prova |
 |---|---|---|---|---|
-| `47159157365` | `teste/ci-vermelho` | `4d1900d` | **failure** | check 2 quebrado de propósito: job vermelho, exit 1, e os checks 3 e 4 **rodaram mesmo assim** — "nenhum check atrás de `if FAIL`" vale na CI |
+| `47159157365` | `teste/ci-vermelho` | `4d1900d` | **failure** | check 2 quebrado de propósito: job vermelho, exit 1, e os checks 3 e 4 **rodaram mesmo assim** — "nenhum check atrás de `if FAIL`" vale na CI. **Vale para o `ci.yml` de 2 passos**; o de 4 passos ainda não foi visto vermelho |
 | `47129219525` | `entrega/v0.2.0` | `2c3f1d5` | failure | vermelho por não-conformidade **real**: `LATEST` dizia `v0.2.0` sem a tag existir |
 | `47129262091` | tag `v0.1.0` | `d12129b` | failure | defeito de ambiente, corrigido na `v0.2.1` |
 | `47156957804` | tag `v0.2.0` | `59633d0` | failure | idem |
 | `47158322244` | tag `v0.2.1` | `ea30ce7` | **success** | o conserto pegou: o log mostra `t [tag update] v0.2.1` |
 | `47129256266` | `main` | `d12129b` | success | a fundação passa |
+| `47170400454` | `main` | `39ffb2f` | **success** | F2: os 4 passos do gate verdes na CI |
+| `47170400688` | tag `v0.3.0` | `39ffb2f` | **success** | idem, em run disparado por push de **tag** — que é o único tipo que já mostrou o defeito de "tag é leve" |
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -113,7 +99,31 @@ A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 disparado por **push de tag** — o checkout materializa tag anotada como leve nesse caso.
 Run de branch nunca mostrou isso, e é por isso que replicar o fetch de branch localmente
 não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin` antes dos
-gates.
+gates. No run `47170400688` o log mostra `t [tag update] v0.3.0 -> v0.3.0` e o check 4
+lendo a tag como anotada: o remédio continua valendo.
+
+### O push atômico foi observado funcionando
+
+Os runs `47170400454` e `47170400688` foram disparados **no mesmo segundo**
+(`2026-12-03T18:08:32Z`): os dois refs chegaram ao remoto numa operação só. Não houve a
+janela transitória em que `LATEST` já diz a versão nova e a tag ainda não existe — a janela
+que produziu dois vermelhos verdadeiros nesta linhagem. Ver `EVOLUTION.md`, "Push de branch
+e tag é atômico".
+
+### Custo de tempo do job, medido
+
+| `ci.yml` | Run | Duração |
+|---|---|---|
+| 2 passos | `47159902184` (`b91b1e5`) | **13 s** |
+| 4 passos | `47170400454` (`39ffb2f`) | **4 min 45 s** |
+| 4 passos | `47170400688` (tag `v0.3.0`) | **5 min 09 s** |
+
+Quase todo o acréscimo é `checks/mutation.sh`, que roda a suíte adversarial uma vez por
+mutante (109 mutantes). O número está aqui porque a próxima fase vai acrescentar regras, e
+cada regra nova acrescenta chamadas de `achado(...)` — portanto mutantes. **O custo cresce
+com o tamanho do catálogo, e em algum ponto vira decisão:** amostrar mutantes, paralelizar,
+ou mover a medição para um gate que não roda a cada push. Decidir isso antes de medir o
+crescimento seria otimização prematura; decidir depois de o job passar de 15 min é tarde.
 
 ## Follow-ups da F1 — absorvidos pela F2
 
