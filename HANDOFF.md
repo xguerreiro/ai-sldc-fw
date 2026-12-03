@@ -44,14 +44,7 @@ notar.
 
 ## Aberto (decisão do dono)
 
-- **CI nunca foi vista vermelha** — última linha do gate da F0, e também da F2. `main` e
-  `entrega/v0.2.0` foram empurradas; o `ci.yml` dispara em `push`, então deve haver run
-  verde na `main` e vermelho na branch (check 4, sem a tag na época). Conferir em
-  `https://github.com/xguerreiro/ai-sldc-fw/actions`. Repositório é privado e o `gh` não
-  está autenticado, então isso não é verificável por agente. `gh auth login` resolve para
-  todas as fases seguintes.
-- **Push só funciona por SSH** nesta máquina (o remote HTTPS não tem credencial):
-  `git remote set-url origin git@github.com:xguerreiro/ai-sldc-fw.git`.
+- **F9 exige instalar num repositório real que não é o dono do framework** — ver abaixo.
 - **F9 exige instalar num repositório real que não é o dono do framework** — é o gate que
   decide a `v1.0.0`, e não há repo para isso aqui.
 
@@ -72,3 +65,36 @@ notar.
 4. **Roteador: contrato puramente aditivo vs não aditivo** (ver CHANGELOG da `v0.2.0`).
 5. **A parada por nível acima do instalado nomeia etapas, não tasks.**
 6. **Enunciado de cenário não vive no payload.**
+
+## CI — linha do gate da F0 FECHADA (âncora externa)
+
+Verificado com `gh`, por id de run, não por inspeção visual:
+
+| Run | Ref | SHA | Resultado | O que prova |
+|---|---|---|---|---|
+| `47159157365` | `teste/ci-vermelho` | `4d1900d` | **failure** | check 2 quebrado de propósito: job vermelho, exit 1, e os checks 3 e 4 **rodaram mesmo assim** — "nenhum check atrás de `if FAIL`" vale na CI |
+| `47129219525` | `entrega/v0.2.0` | `2c3f1d5` | failure | vermelho por não-conformidade **real**: `LATEST` dizia `v0.2.0` sem a tag existir |
+| `47129262091` | tag `v0.1.0` | `d12129b` | failure | defeito de ambiente, corrigido na `v0.2.1` |
+| `47156957804` | tag `v0.2.0` | `59633d0` | failure | idem |
+| `47158322244` | tag `v0.2.1` | `ea30ce7` | **success** | o conserto pegou: o log mostra `t [tag update] v0.2.1` |
+| `47129256266` | `main` | `d12129b` | success | a fundação passa |
+
+A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
+
+**Diagnóstico, para não ser re-descoberto:** as falhas de "tag é leve" só ocorrem em run
+disparado por **push de tag** — o checkout materializa tag anotada como leve nesse caso.
+Run de branch nunca mostrou isso, e é por isso que replicar o fetch de branch localmente
+não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin` antes dos
+gates.
+
+## Follow-up para a F2 absorver
+
+- **`EVOLUTION.md`**: o ritual precisa dizer que branch e tag vão para o remoto
+  **atomicamente** (`git push --atomic origin <branch> <tag>`). O `ci.yml` dispara em
+  `push` sem filtro, então push sequencial abre uma janela em que o check 4 reprova
+  corretamente sobre um estado transitório — vermelho que não é defeito. Já aconteceu
+  duas vezes (runs `47129219525` e o da `v0.2.0`).
+- **`HANDOFF.md` não tem entrada no CHANGELOG.** É andaime declarado não-payload, e abrir
+  release PATCH para atualizar nota de continuidade seria a cerimônia que o §8 proíbe. Se
+  o arquivo sobreviver à F2, a isenção tem de ficar explícita no `EVOLUTION.md` — ou o
+  arquivo tem de morrer.
