@@ -1,0 +1,196 @@
+{
+  "_formato": [
+    "Este arquivo tem NOME .yaml e CONTEÚDO JSON — e isso é deliberado.",
+    "JSON é subconjunto de YAML 1.2, então o arquivo é YAML válido para quem o lê como YAML,",
+    "e é lido aqui com json.load, sem uma linha de parser escrito à mão.",
+    "A alternativa seria interpretar indentação, aspas e '-' de lista em código próprio: é",
+    "exatamente a construção que as convenções deste framework proíbem, porque quatro rodadas",
+    "de verificação sobre o framework de origem acharam 9, 8, 8 e 28 vias de evasão num parser",
+    "YAML artesanal, e cada conserto abriu furo novo.",
+    "Nenhuma dependência instalável é admitida (PyYAML é proibido, inclusive só no CI), então",
+    "não existe terceira opção: ou o conteúdo é JSON, ou o catálogo passa a ser lido por um",
+    "parser que o próprio framework proíbe."
+  ],
+  "_semantica": {
+    "executado_por": [
+      "Quem aplica a regra DE FACTO: o script que a executa.",
+      "AUSÊNCIA SIGNIFICA QUE A REGRA É DECLARATIVA: ela descreve o contrato e nenhum script a",
+      "verifica. Regra sem executado_por NUNCA pode ser citada como gate."
+    ],
+    "severity": [
+      "Descreve a CONSEQUÊNCIA PRETENDIDA. O campo executado_por descreve a REALIDADE.",
+      "Os dois não podem se contradizer."
+    ],
+    "classe": [
+      "portada: regra trazida da prosa para código. Nasce em aviso e rampeia — exige vigencia_erro.",
+      "portada_aviso: roda em código e aviso é o alvo final. Não rampeia, logo não tem vigencia_erro.",
+      "contrato_novo: nasce e permanece em erro, porque não há legado a rampear."
+    ],
+    "regra_constitucional": [
+      "NÃO EXISTE REGRA COM severity: erro E SEM executado_por. A combinação é recusada pelo gate",
+      "(check 5 de framework/lint/validate-source.sh).",
+      "Na v7.0.0 do framework de origem existem 7 regras nessa combinação: apresentam-se como gate",
+      "e não correm. É a classe de defeito mais longeva da linhagem, e é a única coisa que o",
+      "aparato desta fase existe para tornar impossível."
+    ],
+    "severidade_efetiva": [
+      "classe contrato_novo: erro, sempre. A variável SEVERIDADE_PORTADAS não a governa.",
+      "classes portada e portada_aviso: a severidade vem de --severity (SEVERIDADE_PORTADAS).",
+      "Achado sobre caminho de classe REPOSITÓRIO (.ai/context, .ai/deliveries, .ai/skills/local)",
+      "é rebaixado a aviso quando o motor roda com --repo-class-severity aviso, que é o que o",
+      "install-check usa: o MANIFEST diz que conteúdo não governado pelo framework não bloqueia",
+      "instalação.",
+      "Exceção nomeada: agents-local-filled tem alvo HÍBRIDO (AGENTS.md) mas avalia o que está FORA do bloco aisldc:managed, que é conteúdo do repositório filho. Ela segue a severidade de classe REPOSITÓRIO. Sem isso nenhuma instalação limpa terminaria: o stub ENTREGA as seções locais com placeholder, de propósito, para o humano preencher."
+    ],
+    "limite_declarado_context_readme": [
+      "As regras de conteúdo de .ai/context/ (context-summary-section, context-pattern-evidence,",
+      "context-debt-alternative) NÃO avaliam .ai/context/README.md: esse arquivo nasce do stub",
+      "(stubs/context-stub.md) e é índice com placeholders, não artefato de contexto preenchido.",
+      "Consequência aceita e declarada: contexto escrito DENTRO de README.md escapa dessas três",
+      "regras. O limite está aqui em vez de fingido como cobertura, e tem caso na suíte."
+    ],
+    "limite_declarado_delivery_json": [
+      "delivery-json-shape governa FORMA, nunca semântica de entrega: nenhum campo é declarado",
+      "obrigatório e nenhuma transição é avaliada. Regra sobre o conteúdo de delivery-state é",
+      "de fase posterior, e esta fase não a antecipa."
+    ],
+    "limite_declarado_agents_existencia": [
+      "A EXISTÊNCIA de AGENTS.md não é regra do motor: é verificada por framework/lint/validate.sh,",
+      "que é quem conhece o layout instalado. O motor só avalia o arquivo quando ele existe.",
+      "Duplicar a verificação nos dois lugares criaria duas cópias da mesma regra em linguagens",
+      "diferentes — a classe de defeito que derrubou a regra de versão de schema no framework de",
+      "origem: a trava existia em dois lugares e concordava em nenhum."
+    ]
+  },
+  "regras": [
+    {
+      "id": "template-no-na",
+      "target": ".ai/deliveries/*/*.md",
+      "check": "Seção preenchida com N/A é proibida — seção opcional não aplicável é deletada. Reprova as variantes N/A, n/a, **N/A**, | N/A | e 'não se aplica', em linha inteira, em célula de tabela e em valor de item de lista.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "id-format",
+      "target": ".ai/deliveries/*/*.md",
+      "check": "IDs seguem os esquemas do registry: prefixo conhecido seguido de decimal de três dígitos com zeros à esquerda (001), ou mais dígitos sem zero à esquerda acima de 999. Reprova TASK-1, TASK-01, REQ-0001 e placeholder NNN deixado no artefato.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002"
+    },
+    {
+      "id": "task-card-allowed-files",
+      "target": ".ai/deliveries/*/task-card-*.md",
+      "check": "Seção 'Arquivos permitidos' presente, com ao menos um item, nenhum item placeholder e nenhum curinga ('*', '?', 'etc', '...', 'e correlatos'). Lista presente e vazia é achado: [] é valor presente, não ausência.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "task-card-verification",
+      "target": ".ai/deliveries/*/task-card-*.md",
+      "check": "Seção 'Comando de verificação' presente, com bloco de código cercado contendo ao menos uma linha não vazia, não placeholder e não prosa. Prosa é reconhecida por token isolado de língua portuguesa ('os', 'de', 'para', 'que', ...) dentro do comando — critério declarado, com caso falsificante e caso legítimo na suíte.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "task-card-out-of-scope",
+      "target": ".ai/deliveries/*/task-card-*.md",
+      "check": "Seção 'Fora de escopo' presente e não vazia, com ao menos um item que não é placeholder. Fronteira não escrita é fronteira não pensada.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "report-baseline",
+      "target": ".ai/deliveries/*/implementation-report-*.md",
+      "check": "Seção 'Baseline' presente, com o exit code da árvore limpa e a linha de falhas pré-existentes preenchida com nomes ou com a palavra literal 'nenhuma'. Sem baseline capturado antes, nenhuma falha pode ser chamada de pré-existente.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "report-diff-planned-vs-real",
+      "target": ".ai/deliveries/*/implementation-report-*.md",
+      "check": "Seção 'Diff planejado × diff real' presente, com os dois lados da linha de arquivos preenchidos e numéricos, e com a linha de divergência preenchida. A justificativa é dispensada SOMENTE pela palavra literal 'nenhuma': 0, false, \"\", [], {} e '-' são valores presentes e não dispensam. Divergência declarada 'nenhuma' com planejado diferente do real é achado.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "context-summary-section",
+      "target": ".ai/context/*.md",
+      "check": "Arquivo de contexto (exceto README.md) tem a seção '## Resumo'. Sem resumo, o agente lê o arquivo inteiro para descobrir se ele importa.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "context-summary-file-forbidden",
+      "target": ".ai/context/",
+      "check": "Arquivo *.summary.md é proibido em .ai/context/, em qualquer profundidade. Resumo de resumo desatualiza sem que nada acuse.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "context-pattern-evidence",
+      "target": ".ai/context/*.md",
+      "check": "Todo padrão ('## Padrão: <nome>') cita ao menos um caminho de arquivo EXISTENTE na linha de evidência. Exige existência do caminho em disco, não presença de string com cara de caminho. Evidência ausente, placeholder ou apontando para arquivo inexistente é achado.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "context-debt-alternative",
+      "target": ".ai/context/*.md",
+      "check": "Padrão com 'status: acknowledged_debt' exige 'alternativa:' com caminho de arquivo existente OU a declaração literal 'alternativa: sem alternativa definida — checkpoint obrigatório'. Fail-closed: débito sem nenhuma das duas formas é achado, e alternativa para arquivo inexistente libera na prática a replicação do padrão marcado como débito.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "agents-managed-block",
+      "target": "AGENTS.md",
+      "check": "Os dois marcadores do bloco gerenciado estão presentes e em ordem: <!-- aisldc:managed:start --> antes de <!-- aisldc:managed:end -->. Sem eles o instalador não atualiza o bloco e o repositório congela na versão em que estava.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "agents-local-filled",
+      "target": "AGENTS.md",
+      "check": "As seções FORA do bloco gerenciado não contêm as strings literais de placeholder do stub (stubs/AGENTS.stub.md). A lista de literais é constante do motor e é confrontada com o stub pelo check 5, nos dois sentidos de existência.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "no-framework-files-in-ai",
+      "target": ".ai/",
+      "check": "CHANGELOG, EVOLUTION e LATEST são proibidos dentro de .ai/ em qualquer profundidade: pertencem ao repositório do framework, nunca ao consumidor. Cópia manual produz divergência que o próximo install.sh apaga sem avisar.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "file-encoding-utf8",
+      "target": ".ai/deliveries/*/* .ai/context/* AGENTS.md",
+      "check": "Todo artefato avaliado decodifica como UTF-8. Arquivo que não decodifica é achado com id próprio, nunca exceção silenciosa nem 'ausência de achado'. Esta regra existe para que a suíte prove, por id, que entrada ilegível é fail-closed.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "delivery-json-shape",
+      "target": ".ai/deliveries/*/*.json",
+      "check": "Arquivo JSON dentro de um diretório de entrega decodifica, é JSON válido, tem objeto no topo e respeita a tabela de formas do motor (campo cujo nome o motor conhece tem o tipo declarado — nesta versão: failing_tests é lista). Governa FORMA, nunca semântica de entrega. Tipo inesperado é achado, nunca exceção que descarte os achados já acumulados.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    }
+  ]
+}

@@ -5,7 +5,8 @@
 # e .github/ não existia. Gate que depende de alguém lembrar de rodar não é gate.
 #
 # Nenhum passo com "|| true". Nenhum consumo de saída por "tail". O job falha se
-# qualquer exit code for diferente de zero.
+# qualquer exit code for diferente de zero. Os passos são SEPARADOS de propósito: quando
+# um quebra, o nome do passo já diz qual aparato caiu.
 name: ci
 
 on:
@@ -24,8 +25,14 @@ jobs:
       - name: tags autoritativas (o checkout materializa tag anotada como leve)
         run: git fetch --tags --force origin
 
-      - name: validate-source (checks 1 a 4)
+      - name: validate-source (7 checks)
         run: bash framework/lint/validate-source.sh
+
+      - name: suíte adversarial do motor de lint
+        run: python3 framework/lint/selftest-artifacts.py
+
+      - name: mutation (mede o furo da suíte; piso declarado 80%)
+        run: bash checks/mutation.sh
 
       - name: install-fixture (7 passos)
         run: bash checks/install-fixture.sh

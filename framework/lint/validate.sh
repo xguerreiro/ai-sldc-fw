@@ -16,7 +16,29 @@
 #
 # O resultado é o exit code: 0 conforme, 1 com erro. Nenhum gate deste framework é
 # avaliado por inspeção visual de saída.
+#
+# DIVISÃO DE TRABALHO COM O MOTOR DE LINT
+# Este script verifica o LAYOUT INSTALADO: diretório presente, lock presente, arquivo de
+# fundação presente. O conteúdo dos artefatos é verificado por check-artifacts.py, e
+# nenhuma regra do motor é reimplementada aqui. Duas cópias da mesma regra em linguagens
+# diferentes driftam — foi o que aconteceu num framework anterior com a regra de versão de
+# schema, e o resultado é a trava mais perigosa de todas: a que existe em dois lugares e
+# concorda em nenhum.
 set -u
+
+# --------------------------------------------------------------- SEVERIDADE_PORTADAS
+# Severidade das regras de classe `portada` e `portada_aviso` do catálogo
+# (framework/lint/rules.yaml). ESTA VARIÁVEL GOVERNA SOMENTE ESSAS DUAS CLASSES.
+#
+# Regras de classe `contrato_novo` nascem e permanecem em `erro` e NÃO passam por aqui:
+# não há legado a rampear num contrato que nasce agora.
+#
+# A promoção deste valor para `erro` depende de GATILHO DE EVIDÊNCIA — uma lista de
+# não-conformidades colhida em entregas reais — e NÃO de versão anunciada. Prometer
+# "vira erro na v0.5.0" é data de calendário vestida de critério: chega a data, ninguém
+# colheu evidência nenhuma, e a escolha é entre quebrar quem não foi avisado ou adiar e
+# ensinar que o prazo não vale. Ver docs/decisions/DEC-002-rampa-de-severidade.md.
+SEVERIDADE_PORTADAS="aviso"
 
 MODE="full"
 ROOT="$(pwd -P)"
@@ -36,6 +58,9 @@ done
 
 [ -d "$ROOT" ] || { echo "erro: --root não é diretório: $ROOT" >&2; exit 1; }
 ROOT="$(cd "$ROOT" && pwd -P)"
+
+AQUI="$(cd "$(dirname "$0")" && pwd -P)"
+MOTOR="$AQUI/check-artifacts.py"
 
 ERR_COUNT=0
 WARN_COUNT=0
@@ -67,36 +92,43 @@ done
 # --------------------------------------- registry instalado
 [ -f "$ROOT/.ai/agent/registry.md" ] || erro "ausente: .ai/agent/registry.md"
 
-# --------------------------------------- AGENTS.md e bloco gerenciado
-if [ -f "$ROOT/AGENTS.md" ]; then
-  grep -qF '<!-- aisldc:managed:start -->' "$ROOT/AGENTS.md" \
-    || erro "AGENTS.md sem o marcador de abertura do bloco gerenciado"
-  grep -qF '<!-- aisldc:managed:end -->' "$ROOT/AGENTS.md" \
-    || erro "AGENTS.md sem o marcador de fechamento do bloco gerenciado"
+# --------------------------------------- AGENTS.md: EXISTÊNCIA
+# Só a existência. Os marcadores do bloco gerenciado e o preenchimento das seções locais
+# são regras do motor (agents-managed-block, agents-local-filled).
+[ -f "$ROOT/AGENTS.md" ] || erro "ausente: AGENTS.md"
+
+# ------------------------------------------------------------------- motor de lint
+# Severidade de classe REPOSITÓRIO entregue AO MOTOR, para que a proporcionalidade por
+# classe de propriedade seja decidida em um lugar só.
+if [ "$MODE" = "install-check" ]; then
+  SEV_REPO="aviso"
 else
-  erro "ausente: AGENTS.md"
+  SEV_REPO="erro"
 fi
 
-# ------------------- arquivos do framework que nunca são copiados à mão para .ai/
-if [ -d "$ROOT/.ai" ]; then
-  intrusos="$(find "$ROOT/.ai" \
-    \( -name 'CHANGELOG' -o -name 'CHANGELOG.*' \
-    -o -name 'EVOLUTION' -o -name 'EVOLUTION.*' \
-    -o -name 'LATEST' -o -name 'LATEST.*' \) -print 2>/dev/null)"
-  if [ -n "$intrusos" ]; then
-    while IFS= read -r f; do
-      [ -n "$f" ] && erro "pertence ao framework, nunca a .ai/: ${f#$ROOT/}"
-    done <<< "$intrusos"
-  fi
-fi
-
-# --------------------------------------- *.summary.md em .ai/context/
-if [ -d "$ROOT/.ai/context" ]; then
-  sumarios="$(find "$ROOT/.ai/context" -name '*.summary.md' -print 2>/dev/null)"
-  if [ -n "$sumarios" ]; then
-    while IFS= read -r f; do
-      [ -n "$f" ] && repo_finding "arquivo proibido em .ai/context/: ${f#$ROOT/}"
-    done <<< "$sumarios"
+if ! command -v python3 >/dev/null 2>&1; then
+  # Silêncio aqui seria a pior saída possível: gate que não corre e não avisa é gate que
+  # declara conformidade sobre verificação nenhuma. Nomeie as regras que não correram.
+  aviso "python3 ausente: o motor de lint NÃO foi executado."
+  aviso "python3 ausente: as regras abaixo não correram neste repositório —"
+  aviso "python3 ausente:   template-no-na, id-format, task-card-allowed-files,"
+  aviso "python3 ausente:   task-card-verification, task-card-out-of-scope,"
+  aviso "python3 ausente:   report-baseline, report-diff-planned-vs-real,"
+  aviso "python3 ausente:   context-summary-section, context-summary-file-forbidden,"
+  aviso "python3 ausente:   context-pattern-evidence, context-debt-alternative,"
+  aviso "python3 ausente:   agents-managed-block, agents-local-filled,"
+  aviso "python3 ausente:   no-framework-files-in-ai, file-encoding-utf8,"
+  aviso "python3 ausente:   delivery-json-shape"
+  aviso "python3 ausente: instale python3 e rode de novo antes de chamar este gate verde."
+elif [ ! -f "$MOTOR" ]; then
+  erro "motor de lint ausente ao lado deste script: $MOTOR"
+else
+  echo "  motor de lint (severidade das portadas: $SEVERIDADE_PORTADAS · classe REPOSITÓRIO: $SEV_REPO):"
+  if python3 "$MOTOR" --root "$ROOT" --severity "$SEVERIDADE_PORTADAS" \
+       --repo-class-severity "$SEV_REPO"; then
+    :
+  else
+    erro "check-artifacts.py reprovou (ver os achados acima)"
   fi
 fi
 

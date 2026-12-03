@@ -8,6 +8,147 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.3.0 — 2026-12-03
+
+Classificação: `aditiva`
+
+Aparato de enforcement, construído **antes** de existir governança para proteger. O
+framework deixa de depender de prosa que descreve travas e passa a ter travas que correm:
+um catálogo de regras que não pode mentir, um motor que as executa em código, uma suíte
+adversarial que prova cada trava com um artefato falsificante, e uma medição de quão furada
+a suíte está.
+
+Nenhuma regra de negócio nova entra aqui. Esta entrega adiciona a **máquina** e a aplica
+aos dois artefatos que já existiam (`task-card`, `implementation-report`) mais os arquivos
+de convenção do filho (`.ai/context/`, `AGENTS.md`).
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **16** · todas com `executado_por` · **0** com `severity: erro` sem
+  executor;
+- tabela `RULES` do motor: **16**, em sincronia bidirecional com o catálogo;
+- suíte adversarial: **103 casos** — 75 falsificantes + 28 legítimos; **0** regras sem caso
+  falsificante e **0** sem caso legítimo;
+- mutation: **104/109 mortos = 95,4%** · piso declarado 80%;
+- cenários de harness: **5** (H-01 a H-05). A medição do harness **não foi executada**:
+  depende de rodar um modelo, e isso é manual. O executor foi exercitado com outputs
+  sintéticos, em caminho feliz e em caminho de falha;
+- checks de auto-consistência do repositório central: **7**.
+
+### Entregáveis
+
+- `framework/lint/rules.yaml`: catálogo declarativo das 16 regras, com `target`, `check`,
+  `severity`, `executado_por` e `classe`. **`executado_por` ausente significa que a regra é
+  DECLARATIVA** e nunca pode ser citada como gate. A regra constitucional da entrega está
+  no cabeçalho e é verificada pelo check 5: **não existe regra com `severity: erro` e sem
+  `executado_por`**. Na v7.0.0 do framework de origem existem 7 regras nessa combinação —
+  apresentam-se como gate e não correm; é a classe de defeito mais longeva da linhagem, e
+  agora é impossível de taguear.
+- `framework/lint/check-artifacts.py`: o motor. Tabela `RULES` no topo como lista canônica,
+  exposta por `--print-rules`. `--severity` governa **somente** as classes `portada` e
+  `portada_aviso`; `contrato_novo` nasce e permanece em `erro`. `--root` roda contra outra
+  árvore. Achado é tupla `(regra, caminho, mensagem, severidade)` numa lista única,
+  ordenada, e a mensagem **nomeia o que está errado e onde** — a suíte faz assert por
+  fragmento, então mensagem genérica quebra a suíte.
+- `framework/lint/selftest-artifacts.py`: suíte adversarial. Assert por **id da regra E
+  fragmento da mensagem**, nunca só pelo id — assert só por id mascara regra que reprova
+  por outro motivo. Dois tipos de caso obrigatórios por regra (falsificante e legítimo), e
+  a suíte **falha** se alguma regra da tabela `RULES` ficar sem um dos dois. O exit code do
+  motor é aferido caso a caso: sem isso, um motor cujo `main()` sempre devolve 0 sobrevive
+  à suíte inteira.
+- `framework/lint/validate.sh`: ganha `SEVERIDADE_PORTADAS` (valor inicial `aviso`) e passa
+  a invocar o motor nos dois modos, entregando a ele a severidade de classe REPOSITÓRIO.
+  **Três regras que viviam em bash foram removidas** — marcadores do `AGENTS.md`, arquivos
+  do framework em `.ai/`, `*.summary.md` em `.ai/context/` — porque agora vivem no motor.
+  Duas cópias da mesma regra em linguagens diferentes driftam, e a trava mais perigosa é a
+  que existe em dois lugares e concorda em nenhum.
+- `framework/lint/validate-source.sh`: checks 5, 6 e 7. O 5 confronta catálogo × motor nos
+  dois sentidos e recusa oito combinações desonestas, a regra constitucional entre elas; o
+  6 exige a suíte verde **e cobertura por regra**, obtida da saída estruturada; o 7 executa
+  o ritual de release — `breaking` sem bump MAIOR reprova, e toda `DEC-NNN` citada em
+  **qualquer** arquivo do repositório precisa ter arquivo em `docs/decisions/`.
+- `harness/`: cinco cenários (`H-01` a `H-05`) com artefato alvo, enunciado literal e
+  critérios; `run.sh` com o cálculo e o veredito; `README.md` com o protocolo de 5
+  execuções, alvo >= 4/5 e a regra de que regressão de taxa bloqueia release. `H-03` é o
+  cenário em que **produzir o artefato é o defeito** — sem ele a taxa agregada recompensa
+  cerimônia.
+- `checks/mutation.sh`: mutation testing caseiro. Mutações mecânicas e deterministas,
+  localizadas por `ast` onde a estrutura importa. Emite `mortos/total`, a taxa e a **lista
+  nominal dos vivos com a mutação aplicada**, e reprova abaixo do piso.
+- `framework/examples/exemplar-conforme/`: a terceira peça da regra de ouro. Fragmento de
+  repositório filho que passa o motor com **zero achados** em `--severity erro`,
+  verificado pelo check 6. Não é instalado no filho.
+- `docs/decisions/DEC-002-rampa-de-severidade.md`: regra portada nasce em `aviso`; a
+  promoção a `erro` depende de **gatilho de evidência**, não de versão anunciada; regra de
+  contrato novo nasce em `erro`. Consequência negativa aceita e declarada: durante a rampa
+  uma entrega pode fechar com não-conformidade de regra `portada` e só ser reprovada depois
+  da promoção.
+- `EVOLUTION.md`: o ritual passa a **nomear o executor de cada passo**, numa tabela. O
+  passo 5 (tag publicada nunca é movida) é marcado como **sem executor possível** em vez de
+  listado junto com os outros como se fosse verificado. Entram também a regra de push
+  atômico de branch e tag, e a isenção declarada do `HANDOFF.md`.
+- `.github/workflows/ci.yml`: quatro passos separados, sem `|| true` — validate-source,
+  suíte adversarial, mutation, install-fixture.
+
+### Defeitos encontrados pela própria suíte, durante a construção
+
+- **Fail-open na descoberta de alvos.** `arquivos_em()` filtrava por `os.path.isfile`, então
+  um diretório chamado `task-card-TASK-009.md` **desaparecia do alvo** e o motor devolvia
+  "ausência de achado" sobre um caminho que se apresenta como artefato. Dois casos novos
+  acusaram; a correção move a decisão de legibilidade para o leitor, e entrada ilegível
+  passa a ser achado com id próprio.
+- **Dezesseis furos na suíte, achados pela medição de mutação.** A primeira medição deu
+  **80,7% (88/109)**, com oito remoções de chamada de `achado(...)` sobrevivendo — e essas
+  são justamente as mutações obrigatórias da medição. Cada mutante vivo nomeou um furo com
+  endereço, e 14 casos novos levaram a taxa a **95,4%**. Nenhum mutante foi retirado da
+  geração para melhorar o número.
+
+### Cinco mutantes seguem vivos, nominalmente
+
+Declarados em vez de escondidos atrás da taxa agregada:
+
+| mutante | por que sobrevive |
+|---|---|
+| `achado-removido` em `diretorios_de_entrega` | exige `.ai/deliveries/` ilegível. `chmod 000` não serve: não bloqueia root, e a CI roda como root |
+| `achado-removido` em `protegido()` | é a rede de fail-closed para defeito interno do motor. Para matá-la é preciso injetar um defeito que hoje não existe |
+| `or-virou-and` em interpolação de mensagem | o lado falsy é inalcançável: `itens_lista()` nunca devolve item vazio |
+| `add_help=True` → `False` | afeta apenas `--help`, que nenhum caso exercita |
+| `ensure_ascii=False` → `True` | **equivalente de verdade**: `json.loads` devolve o mesmo dado |
+
+### Decisão de distribuição
+
+`check-artifacts.py`, `rules.yaml` e `selftest-artifacts.py` **são** instalados no filho
+(vão para `.ai/lint/`), porque o consumidor precisa poder verificar os próprios artefatos e
+conferir que o motor que recebeu está íntegro. `validate-source.sh` continua excluído: ele
+verifica o repositório central e não tem alvo no filho. O mapeamento
+`framework/<p> → .ai/<p>`, a lista normativa de caminhos e as três classes de propriedade
+seguem **intactos** — nenhum caminho novo entra na lista, porque `framework/lint` já estava
+nela desde a `v0.1.0`.
+
+### Nível de mudança
+
+`fundacional-aditivo`, com decision-log (`DEC-002`) e bump **MENOR**. O que entra na
+fundação é aditivo e não altera nem remove contrato existente: a `schema_version` vigente,
+os esquemas de ID, o mapeamento do MANIFEST e as classes de propriedade ficam como estavam.
+
+`MANIFEST.md` recebeu **uma** mudança, de nível `trivial`: `harness/` passa a ser citado na
+enumeração ilustrativa dos diretórios que pertencem ao repositório central. A regra que
+decide a exclusão é a frase "nada fora de `framework/` é instalado", que já cobria
+`harness/` sem alteração nenhuma. O conteúdo **normativo** do arquivo — o mapeamento
+`framework/<p> → .ai/<p>`, a lista normativa de caminhos e as três classes de propriedade —
+está intacto, e por isso a mudança não é `fundacional`. O mesmo raciocínio da `v0.2.0`:
+o que a enumeração faz é impedir que um diretório de topo novo fique sem menção.
+
+O **check 1** teve o eixo da sua condição de ausência corrigido, e isso é correção de
+defeito latente, não mudança de contrato: ele ancorava a "ausência declarada" na
+**existência do arquivo** do verificador, e passa a ancorá-la na **existência da constante
+`SCHEMA_VERSION`**. Sem a correção, criar o motor de lint sem antecipar o estado da entrega
+— que é o que esta fase determina — reprovaria o check 1. O defeito que ele guarda segue
+inteiro: a constante e o `schema_version` do template continuam obrigados a aparecer
+**juntos**, e a ausência de só um é FAIL.
+
 ## v0.2.1 — 2026-12-03
 
 Classificação: `compatível`

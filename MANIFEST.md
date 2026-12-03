@@ -18,8 +18,13 @@ Exemplos: `framework/agent/registry.md` é instalado como `.ai/agent/registry.md
 `framework/lint/validate.sh` é instalado como `.ai/lint/validate.sh`.
 
 Nada fora de `framework/` é instalado. `README.md`, `CHANGELOG.md`, `EVOLUTION.md`,
-`LATEST`, `MANIFEST.md`, `install.sh`, `stubs/`, `fixtures/`, `checks/` e
+`LATEST`, `MANIFEST.md`, `install.sh`, `stubs/`, `fixtures/`, `checks/`, `harness/` e
 `docs/` pertencem ao repositório central e nunca são copiados para o filho.
+
+A regra que decide é a primeira frase deste parágrafo; a enumeração é ilustrativa e existe
+para que um diretório de topo novo não fique sem menção. Diretório de topo criado e não
+citado aqui continua excluído pela regra geral — mas a omissão é o começo do drift que este
+arquivo existe para impedir.
 
 ## Lista normativa dos caminhos FRAMEWORK
 

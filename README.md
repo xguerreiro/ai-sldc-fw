@@ -16,10 +16,12 @@ Versão corrente: ver `LATEST`.
 |---|---|---|
 | `framework/` | payload | o que é instalado no filho: `framework/<p>` → `.ai/<p>` |
 | `framework/agent/` | FRAMEWORK | vocabulário e políticas lidas pelo agente |
-| `framework/lint/` | FRAMEWORK | verificadores |
+| `framework/lint/` | FRAMEWORK | catálogo de regras, motor de lint, suíte adversarial e verificadores |
 | `stubs/` | central | arquivos criados **uma vez** no filho (classe REPOSITÓRIO e HÍBRIDO) |
 | `fixtures/` | central | alvos sintéticos de teste, versionados |
+| `framework/examples/` | payload, **não instalado** | exemplares conformes para few-shot |
 | `checks/` | central | suítes executáveis do repositório central |
+| `harness/` | central | nivelamento de modelo fraco: cenários, executor e protocolo |
 | `docs/decisions/` | central | decisões registradas (`DEC-NNN-<slug>.md`) |
 | `.github/workflows/` | central | CI |
 | `MANIFEST.md` | central | **fonte única** da distribuição |
@@ -76,9 +78,20 @@ que é a forma instalada no filho. Nunca reescreva uma referência interna de ar
 ## Gates
 
 ```bash
-bash framework/lint/validate-source.sh
-bash checks/install-fixture.sh
+bash framework/lint/validate-source.sh          # 7 checks de auto-consistência
+python3 framework/lint/selftest-artifacts.py    # suíte adversarial do motor de lint
+bash checks/mutation.sh                         # mede o furo da suíte (piso 80%)
+bash checks/install-fixture.sh                  # 7 passos contra repositório cobaia
 ```
 
-Os dois rodam em CI a cada `push` e `pull_request`, sem `|| true` e sem consumo de saída
-por `tail`: o resultado é o exit code.
+Os quatro rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
+sem consumo de saída por `tail`: o resultado é o exit code.
+
+Toda regra de lint só está completa com as três peças, na mesma entrega: **executor real**
+(campo `executado_por` no catálogo apontando para um script que existe e roda), **caso
+falsificante** na suíte adversarial (com assert por id da regra **e** fragmento da
+mensagem) e **exemplar conforme**. Regra com `severity: erro` e sem `executado_por` é
+recusada pelo check 5 — ela se apresentaria como gate e não correria.
+
+O harness de nivelamento (`harness/run.sh`) **não** roda em CI: gerar os outputs depende de
+rodar um modelo, e isso é manual. O cálculo e o veredito são executáveis.

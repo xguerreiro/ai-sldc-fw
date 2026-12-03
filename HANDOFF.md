@@ -10,16 +10,41 @@
 - **F1 concluída**, tag `v0.2.0` anotada. Gate de saída **verde, incluindo os 5 cenários
   de comportamento**, cada um executado numa sessão de agente limpa e conferido por
   `checks/anti-ceremony.sh` pelo exit code.
+- **F2 construída, NÃO comitada e NÃO tagueada.** A árvore de trabalho tem a `v0.3.0`
+  inteira: catálogo de 16 regras, motor, suíte adversarial de 103 casos, mutation em
+  **95,4%** (104/109), 5 cenários de harness e os checks 5, 6 e 7. Quem constrói não comita
+  e não tagueia — ver "Procedimento das fases".
+
+  **O `check 4` está vermelho de propósito e é o único:** `LATEST` diz `v0.3.0` e a tag
+  anotada ainda não existe. Que ele fecha com a tag está provado num clone descartável,
+  não presumido. Os outros seis checks, a suíte, a mutação e o install-fixture estão verdes
+  na árvore real.
 
 ## Próximo passo
 
-**Abrir sessão nova e limpa** na raiz deste repositório e colar, na mesma mensagem:
+**Primeiro, fechar a F2 como condutor** (não como construtor):
 
-1. `/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/CONVENCOES.md`
-   (o **corrigido** — o §4 ganhou a regra de aninhamento; não use cópia antiga)
-2. `/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/FASE-02-motor-de-lint.md`
+1. Rodar o gate e ler os exit codes.
+2. Comitar e taguear:
 
-Alvo da F2: `v0.3.0`.
+   ```bash
+   git add -A && git commit -m "feat: motor de lint executável, catálogo honesto e suíte adversarial (v0.3.0)"
+   git tag -a v0.3.0 -m "v0.3.0 — enforcement executável"
+   git push --atomic origin main v0.3.0
+   ```
+
+   O push **atômico** não é preferência: ver `EVOLUTION.md`, "Push de branch e tag é
+   atômico". Push sequencial já produziu duas vezes um vermelho verdadeiro sobre um
+   estado transitório.
+3. Conferir o run de CI **por id**, não por inspeção visual, e registrar o id aqui. A
+   prova "CI visto vermelho" da F2 **não foi executada** (exige push, que é passo do
+   condutor); a âncora da F0 (run `47159157365`) já prova job vermelho e que os passos
+   seguintes rodam mesmo assim.
+
+**Depois, abrir sessão nova e limpa** na raiz deste repositório e colar, na mesma
+mensagem, o `CONVENCOES.md` (o **corrigido** — o §4 ganhou a regra de aninhamento; não use
+cópia antiga) e o prompt da **FASE 03**, ambos de
+`/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/`.
 
 **Ler APENAS esses dois arquivos daquele diretório.** A §12 proíbe consultar o framework de
 origem; explorá-lo contamina a entrega.
@@ -61,7 +86,10 @@ notar.
 3. **Crescer a lista de caminhos FRAMEWORK é nível `normal`**, não `fundacional-aditivo`:
    o `MANIFEST.md` declara desde a `v0.1.0` que cada diretório entra na lista na fase que
    o cria. Por isso a F1 **não** precisa de decision-log, e não há `DEC-` fora de ordem.
-   `DEC-002`..`DEC-008` seguem alocados a F2–F9 pelos prompts.
+   As decisões de `DEC-002` em diante seguem alocadas a F2–F9 pelos prompts. Este
+   arquivo não cita id de decisão que ainda não tem arquivo em `docs/decisions/`:
+   o check 7 da F2 reprova citação de decisão fantasma, e citar um id reservado
+   para uma fase futura é exatamente isso.
 4. **Roteador: contrato puramente aditivo vs não aditivo** (ver CHANGELOG da `v0.2.0`).
 5. **A parada por nível acima do instalado nomeia etapas, não tasks.**
 6. **Enunciado de cenário não vive no payload.**
@@ -87,7 +115,35 @@ Run de branch nunca mostrou isso, e é por isso que replicar o fetch de branch l
 não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin` antes dos
 gates.
 
-## Follow-up para a F2 absorver
+## Follow-ups da F1 — absorvidos pela F2
+
+- **Push atômico de branch e tag**: entrou no `EVOLUTION.md`, seção "Push de branch e tag
+  é atômico", com o motivo medido (dois vermelhos verdadeiros sobre estado transitório).
+- **Isenção de CHANGELOG do `HANDOFF.md`**: entrou no `EVOLUTION.md`, seção "Isenção
+  declarada: `HANDOFF.md`", e mora **lá** de propósito — isenção que mora no arquivo isento
+  é autoconcedida. A isenção não cobre o check 7: este arquivo deixou de citar id de
+  decisão sem arquivo em `docs/decisions/`.
+
+## Achados da F2 para a fase seguinte decidir
+
+1. **`validate.sh` em modo completo não tem alvo no gate.** Ele verifica um repositório
+   **filho**; rodado na raiz do framework reprova por `.ai/` inexistente, e num filho
+   recém-instalado reprova por `agents-local-filled` (o stub entrega as seções locais com
+   placeholder, de propósito). O gate foi conferido com `--root` apontando para um filho
+   real construído por `checks/scenario-target.sh`. Enquanto o onboarding não existir
+   (F9), não há alvo versionado em que o modo completo feche sozinho.
+2. **Regra de contexto não lê `.ai/context/README.md`.** As três regras de conteúdo de
+   contexto excluem o `README.md`, que nasce do stub e é índice com placeholders. A via de
+   evasão está declarada em `rules.yaml` (`limite_declarado_context_readme`) e tem caso na
+   suíte: contexto escrito dentro do `README.md` escapa delas.
+3. **Detecção de prosa em comando de verificação é heurística.** Lista fechada de tokens de
+   língua portuguesa, declarada no catálogo. Distinguir comando de prosa não é decidível;
+   o limite está escrito em vez de fingido.
+4. **Cinco mutantes seguem vivos, nominalmente**, com o motivo de cada um no CHANGELOG da
+   `v0.3.0`. Dois são equivalentes de verdade; um exige `.ai/deliveries/` ilegível, que
+   `chmod 000` não produz quando a CI roda como root.
+
+## Follow-up aberto
 
 - **`EVOLUTION.md`**: o ritual precisa dizer que branch e tag vão para o remoto
   **atomicamente** (`git push --atomic origin <branch> <tag>`). O `ci.yml` dispara em

@@ -8,6 +8,8 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
+# 7 checks. TODOS correm SEMPRE.
+#
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
 # rodar, e uma tag saiu com dois dos seis checks nunca executados. O exit code agrega.
@@ -51,18 +53,16 @@ tp = os.path.join(root, TEMPLATE)
 v_exists = os.path.isfile(vp)
 t_exists = os.path.isfile(tp)
 
-if not v_exists and not t_exists:
-    print("  check 1: alvo ainda não existe (%s e %s). Nada a confrontar." % (VERIFIER, TEMPLATE))
-    print("  check 1: este check passa por ausência declarada e volta a valer quando os alvos forem criados.")
-    raise SystemExit(0)
-
 achados = []
 
-if not v_exists:
-    achados.append("verificador ausente (%s) mas template presente (%s)" % (VERIFIER, TEMPLATE))
-if not t_exists:
-    achados.append("template ausente (%s) mas verificador presente (%s)" % (TEMPLATE, VERIFIER))
-
+# O PAR confrontado por este check é (constante SCHEMA_VERSION do verificador,
+# schema_version do template do estado). O eixo da ausência declarada é a CONSTANTE, não
+# o arquivo do verificador: nesta versão o verificador EXISTE (é o motor de lint da F2) e
+# não declara SCHEMA_VERSION, porque o estado da entrega — e portanto a versão de schema —
+# é de fase posterior. Ancorar a ausência na existência do arquivo faria o check reprovar
+# o motor de lint por não antecipar o que a fase proíbe antecipar, e o defeito que ele
+# guarda (fonte única virando duas, uma delas vazia) segue inteiro: a constante e o
+# template continuam obrigados a aparecer JUNTOS.
 v_version = None
 if v_exists:
     try:
@@ -71,10 +71,27 @@ if v_exists:
         achados.append("%s ilegível: %s" % (VERIFIER, exc.__class__.__name__))
     else:
         m = re.search(r'^SCHEMA_VERSION\s*=\s*["\']([^"\']+)["\']', src, re.M)
-        if m is None:
-            achados.append("%s sem a constante SCHEMA_VERSION" % VERIFIER)
-        else:
+        if m is not None:
             v_version = m.group(1)
+
+if v_version is None and not t_exists:
+    print("  check 1: ausência DECLARADA — %s não declara a constante SCHEMA_VERSION e %s "
+          "não existe. Nada a confrontar." % (VERIFIER, TEMPLATE))
+    print("  check 1: o check volta a morder no instante em que QUALQUER um dos dois "
+          "aparecer; a ausência de só um é FAIL.")
+    raise SystemExit(0)
+
+if v_version is None and t_exists:
+    achados.append(
+        "%s existe e declara schema_version, mas %s não declara a constante "
+        "SCHEMA_VERSION: a fonte única virou duas, e uma delas está vazia"
+        % (TEMPLATE, VERIFIER)
+    )
+if v_version is not None and not t_exists:
+    achados.append(
+        "%s declara SCHEMA_VERSION=%r, mas %s não existe: a constante não tem com o que "
+        "ser confrontada" % (VERIFIER, v_version, TEMPLATE)
+    )
 
 t_version = None
 if t_exists:
@@ -327,6 +344,471 @@ if achados:
 print("  check 4: LATEST == topo do CHANGELOG == tag anotada: %s" % alvo)
 PY
 then echo "check 4 — PASS"; else echo "check 4 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 5
+# Honestidade do catálogo: framework/lint/rules.yaml x check-artifacts.py --print-rules,
+# NOS DOIS SENTIDOS, mais as constantes do motor que duplicam texto de outro arquivo.
+#
+# A regra constitucional vive aqui: NÃO EXISTE REGRA COM severity: erro E SEM
+# executado_por. Na v7.0.0 do framework de origem existem 7 regras nessa combinação —
+# apresentam-se como gate e não correm. É a classe de defeito mais longeva da linhagem.
+if python3 - "$ROOT" <<'PY'
+import importlib.util, json, os, re, subprocess, sys
+
+root = sys.argv[1]
+CATALOGO = "framework/lint/rules.yaml"
+MOTOR = "framework/lint/check-artifacts.py"
+STUB_AGENTS = "stubs/AGENTS.stub.md"
+REGISTRY = "framework/agent/registry.md"
+
+CLASSES = ("portada", "portada_aviso", "contrato_novo")
+SEVERIDADES = ("erro", "aviso")
+OBRIGATORIOS = ("id", "target", "check", "severity", "classe")
+
+achados = []
+
+# ---------------------------------------------------------------- catálogo
+cp = os.path.join(root, CATALOGO)
+catalogo = None
+if not os.path.isfile(cp):
+    achados.append("%s ausente" % CATALOGO)
+else:
+    try:
+        with open(cp, encoding="utf-8") as fh:
+            catalogo = json.load(fh)
+    except Exception as exc:
+        achados.append("%s não é legível com json.load: %s: %s"
+                       % (CATALOGO, exc.__class__.__name__, exc))
+
+regras = {}
+if isinstance(catalogo, dict):
+    bruto = catalogo.get("regras")
+    if not isinstance(bruto, list):
+        achados.append("%s: chave 'regras' ausente ou não é lista" % CATALOGO)
+    else:
+        for i, r in enumerate(bruto):
+            if not isinstance(r, dict):
+                achados.append("%s: regra #%d não é objeto" % (CATALOGO, i))
+                continue
+            rid = r.get("id")
+            if not isinstance(rid, str) or not rid:
+                achados.append("%s: regra #%d sem id utilizável" % (CATALOGO, i))
+                continue
+            if rid in regras:
+                achados.append("%s: id repetido no catálogo: %s" % (CATALOGO, rid))
+                continue
+            for campo in OBRIGATORIOS:
+                if campo not in r:
+                    achados.append("%s: regra %s sem o campo obrigatório %s"
+                                   % (CATALOGO, rid, campo))
+            regras[rid] = r
+elif catalogo is not None:
+    achados.append("%s: topo não é objeto JSON" % CATALOGO)
+
+# ---------------------------------------------------------------- tabela RULES do motor
+mp = os.path.join(root, MOTOR)
+tabela = None
+if not os.path.isfile(mp):
+    achados.append("%s ausente" % MOTOR)
+else:
+    proc = subprocess.run([sys.executable, mp, "--print-rules"],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        achados.append("%s --print-rules falhou (exit %d): %s"
+                       % (MOTOR, proc.returncode, proc.stderr.strip()[:200]))
+    else:
+        tabela = {}
+        for linha in proc.stdout.splitlines():
+            if not linha.strip():
+                continue
+            partes = linha.split("\t")
+            if len(partes) != 2:
+                achados.append("%s --print-rules emitiu linha fora do formato "
+                               "'id<TAB>classe': %r" % (MOTOR, linha))
+                tabela = None
+                break
+            tabela[partes[0].strip()] = partes[1].strip()
+        if tabela is not None and not tabela:
+            achados.append("%s --print-rules não listou nenhuma regra" % MOTOR)
+
+# ---------------------------------------------------------------- 5a..5h
+for rid in sorted(regras):
+    r = regras[rid]
+    sev = r.get("severity")
+    classe = r.get("classe")
+    executor = r.get("executado_por")
+    vig = r.get("vigencia_erro")
+
+    if sev not in SEVERIDADES:
+        achados.append("5: regra %s com severity fora do vocabulário (%r); admitidos: %s"
+                       % (rid, sev, ", ".join(SEVERIDADES)))
+    if classe not in CLASSES:
+        achados.append("5: regra %s com classe fora do vocabulário (%r); admitidas: %s"
+                       % (rid, classe, ", ".join(CLASSES)))
+
+    # 5d — REGRA CONSTITUCIONAL
+    if sev == "erro" and executor is None:
+        achados.append(
+            "5d REGRA CONSTITUCIONAL VIOLADA: regra %s tem severity: erro e NÃO tem "
+            "executado_por. A regra se apresenta como gate e não corre. Ou declare o "
+            "executor, ou baixe a severity." % rid)
+    if executor is not None and (not isinstance(executor, str) or not executor.strip()):
+        achados.append("5a: regra %s com executado_por não utilizável: %r" % (rid, executor))
+    elif isinstance(executor, str):
+        # 5a — executor aponta para script que EXISTE
+        alvo = os.path.join(root, "framework", "lint", executor.split()[0])
+        if not os.path.isfile(alvo):
+            achados.append("5a: regra %s declara executado_por %r e o script não existe "
+                           "em framework/lint/" % (rid, executor))
+        # 5b — executor é o motor e a regra tem de estar na tabela RULES
+        if executor.split()[0] == "check-artifacts.py" and tabela is not None:
+            if rid not in tabela:
+                achados.append("5b: regra %s declara executado_por check-artifacts.py e "
+                               "ESTÁ AUSENTE da tabela RULES do motor" % rid)
+            elif classe is not None and tabela[rid] != classe:
+                achados.append("5e: classe divergente para %s: catálogo diz %r, motor diz %r"
+                               % (rid, classe, tabela[rid]))
+
+    # 5f — severity erro junto com vigencia_erro é contradição: já é erro
+    if sev == "erro" and vig is not None:
+        achados.append("5f: regra %s tem severity: erro E vigencia_erro %r — contradição: "
+                       "não se rampeia para onde já se está" % (rid, vig))
+    # 5g — portada em aviso exige vigencia_erro
+    if classe == "portada" and sev == "aviso" and vig is None:
+        achados.append("5g: regra %s é classe portada em aviso e NÃO declara vigencia_erro "
+                       "— rampa sem decisão registrada é rampa que nunca sobe" % rid)
+    # 5i — portada_aviso não rampeia
+    if classe == "portada_aviso" and vig is not None:
+        achados.append("5i: regra %s é classe portada_aviso (aviso é o alvo final) e "
+                       "declara vigencia_erro %r — contradição" % (rid, vig))
+    # 5h — decisão citada tem arquivo
+    if vig is not None:
+        if not isinstance(vig, str) or not re.match(r"^DEC-\d{3,}$", vig):
+            achados.append("5h: regra %s com vigencia_erro fora do esquema DEC-NNN: %r"
+                           % (rid, vig))
+        else:
+            dirdec = os.path.join(root, "docs", "decisions")
+            encontrados = []
+            if os.path.isdir(dirdec):
+                encontrados = [n for n in os.listdir(dirdec)
+                               if n.startswith(vig + "-") and n.endswith(".md")]
+            if not encontrados:
+                achados.append("5h: regra %s cita %s em vigencia_erro e NÃO existe arquivo "
+                               "docs/decisions/%s-*.md" % (rid, vig, vig))
+
+# 5c — regra na tabela RULES e ausente do catálogo
+if tabela is not None and regras:
+    for rid in sorted(tabela):
+        if rid not in regras:
+            achados.append("5c: regra %s está na tabela RULES do motor e AUSENTE do %s"
+                           % (rid, CATALOGO))
+
+# ------------------------------------- 5j/5k — constantes do motor que duplicam texto
+spec = None
+motor_mod = None
+if os.path.isfile(mp):
+    # Importar o motor para ler as constantes NÃO pode deixar rastro em disco: sem isto o
+    # import grava framework/lint/__pycache__/, que é um diretório binário DENTRO DO PAYLOAD
+    # — vai para .ai/lint/__pycache__/ no repositório filho no próximo install.sh, e deixa
+    # a árvore do framework suja depois de cada execução do gate. O gate não escreve no
+    # repositório que ele verifica.
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("aisldc_motor", mp)
+        motor_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(motor_mod)
+    except Exception as exc:
+        achados.append("5j: %s não pôde ser importado para leitura das constantes: %s: %s"
+                       % (MOTOR, exc.__class__.__name__, exc))
+        motor_mod = None
+
+if motor_mod is not None:
+    sp = os.path.join(root, STUB_AGENTS)
+    if not os.path.isfile(sp):
+        achados.append("5j: %s ausente: a constante AGENTS_PLACEHOLDERS do motor não tem "
+                       "com o que ser confrontada" % STUB_AGENTS)
+    else:
+        stub = open(sp, encoding="utf-8").read()
+        literais = getattr(motor_mod, "AGENTS_PLACEHOLDERS", None)
+        if not isinstance(literais, (list, tuple)) or not literais:
+            achados.append("5j: %s sem a constante AGENTS_PLACEHOLDERS utilizável" % MOTOR)
+        else:
+            for lit in literais:
+                if not isinstance(lit, str) or lit not in stub:
+                    achados.append(
+                        "5j: AGENTS_PLACEHOLDERS do motor tem o literal %r, que NÃO "
+                        "aparece em %s: a constante driftou do stub e a regra "
+                        "agents-local-filled procura texto que o instalador não escreve"
+                        % (lit, STUB_AGENTS))
+
+    rp = os.path.join(root, REGISTRY)
+    if not os.path.isfile(rp):
+        achados.append("5k: %s ausente: o enum context_pattern_status do motor não tem "
+                       "proprietário com o que ser confrontado" % REGISTRY)
+    else:
+        registry = open(rp, encoding="utf-8").read()
+        valores = getattr(motor_mod, "CONTEXT_PATTERN_STATUS", None)
+        if not isinstance(valores, (list, tuple)) or not valores:
+            achados.append("5k: %s sem a constante CONTEXT_PATTERN_STATUS utilizável" % MOTOR)
+        else:
+            for v in valores:
+                if not isinstance(v, str) or v not in registry:
+                    achados.append(
+                        "5k: CONTEXT_PATTERN_STATUS do motor tem %r, que NÃO aparece em "
+                        "%s, que é o proprietário do enum" % (v, REGISTRY))
+
+for a in achados:
+    print("  check 5: " + a)
+if achados:
+    raise SystemExit(1)
+decl = sorted(r for r in regras if regras[r].get("executado_por") is None)
+print("  check 5: %d regras no catálogo, %d na tabela RULES, sincronia bidirecional"
+      % (len(regras), len(tabela or {})))
+print("  check 5: regras severity:erro sem executado_por: 0 (regra constitucional)")
+print("  check 5: regras declarativas (sem executado_por, nunca citáveis como gate): %s"
+      % (", ".join(decl) or "nenhuma"))
+print("  check 5: AGENTS_PLACEHOLDERS x stub e CONTEXT_PATTERN_STATUS x registry: sem drift")
+PY
+then echo "check 5 — PASS"; else echo "check 5 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 6
+# Suíte adversarial: exit 0, COBERTURA por regra, e o exemplar conforme passando limpo.
+#
+# O tripwire NÃO é contagem de linhas impressas. Na origem o check exige ">=80 casos
+# executados" contando linhas que a própria suíte emite — uma suíte falsa com 80 print
+# passa. Aqui conta-se CASO DECLARADO E CORRELACIONADO A REGRA, da saída estruturada
+# (uma linha por caso, com id de regra e veredito), confrontada com a tabela RULES.
+if python3 - "$ROOT" <<'PY'
+import os, re, subprocess, sys
+
+root = sys.argv[1]
+SUITE = "framework/lint/selftest-artifacts.py"
+MOTOR = "framework/lint/check-artifacts.py"
+EXEMPLAR = "framework/examples/exemplar-conforme"
+
+achados = []
+
+sp = os.path.join(root, SUITE)
+mp = os.path.join(root, MOTOR)
+if not os.path.isfile(sp):
+    achados.append("%s ausente" % SUITE)
+if not os.path.isfile(mp):
+    achados.append("%s ausente" % MOTOR)
+
+tabela = set()
+if os.path.isfile(mp):
+    proc = subprocess.run([sys.executable, mp, "--print-rules"],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        achados.append("%s --print-rules falhou" % MOTOR)
+    else:
+        for linha in proc.stdout.splitlines():
+            if linha.strip():
+                tabela.add(linha.split("\t")[0].strip())
+
+cobertura = {}
+casos = 0
+if os.path.isfile(sp):
+    proc = subprocess.run([sys.executable, sp], capture_output=True, text=True,
+                          cwd=root)
+    if proc.returncode != 0:
+        achados.append("suíte adversarial reprovou (exit %d). Saída:" % proc.returncode)
+        for linha in (proc.stdout + proc.stderr).splitlines():
+            if "FALHA" in linha or "detalhe:" in linha:
+                achados.append("  " + linha.strip())
+    RE_CASO = re.compile(
+        r"^CASO rule=(?P<rule>\S+) tipo=(?P<tipo>falsificante|legitimo) "
+        r"nome=(?P<nome>\S+) veredito=(?P<vd>OK|FALHA)$")
+    nomes = set()
+    for linha in proc.stdout.splitlines():
+        m = RE_CASO.match(linha.strip())
+        if m is None:
+            continue
+        casos += 1
+        nome = m.group("nome")
+        if nome in nomes:
+            achados.append("suíte declarou dois casos com o mesmo nome: %s" % nome)
+        nomes.add(nome)
+        cobertura.setdefault(m.group("rule"), set()).add(m.group("tipo"))
+        if m.group("vd") != "OK":
+            achados.append("caso reprovado na suíte: %s (regra %s)" % (nome, m.group("rule")))
+    if casos == 0:
+        achados.append("a suíte não emitiu NENHUMA linha CASO no formato estruturado: a "
+                       "cobertura não pode ser aferida (fail-closed)")
+    # O número que a suíte anuncia tem de bater com os casos que ela declarou. Resumo que
+    # não fecha com as linhas é resumo que pode mentir.
+    anunciado = None
+    for linha in proc.stdout.splitlines():
+        m = re.match(r"^CASOS_EXECUTADOS=(\d+)$", linha.strip())
+        if m:
+            anunciado = int(m.group(1))
+    if anunciado is None:
+        achados.append("a suíte não anunciou CASOS_EXECUTADOS=<n> em formato estável")
+    elif anunciado != casos:
+        achados.append("a suíte anuncia CASOS_EXECUTADOS=%d e declarou %d linhas CASO"
+                       % (anunciado, casos))
+
+for rid in sorted(tabela):
+    tipos = cobertura.get(rid, set())
+    if "falsificante" not in tipos:
+        achados.append("COBERTURA: regra %s não tem caso FALSIFICANTE na suíte — mutante "
+                       "vivo por construção" % rid)
+    if "legitimo" not in tipos:
+        achados.append("COBERTURA: regra %s não tem caso LEGÍTIMO na suíte — nada prova "
+                       "ausência de falso-positivo" % rid)
+for rid in sorted(set(cobertura) - tabela):
+    achados.append("COBERTURA: a suíte tem caso para %r, que não está na tabela RULES do "
+                   "motor" % rid)
+
+# Exemplar conforme: o artefato legítimo que fica em disco e que toda regra nova tem de
+# continuar deixando passar.
+ep = os.path.join(root, EXEMPLAR)
+if not os.path.isdir(ep):
+    achados.append("%s ausente: a terceira peça da regra de ouro (exemplar conforme) não "
+                   "existe" % EXEMPLAR)
+elif os.path.isfile(mp):
+    proc = subprocess.run([sys.executable, mp, "--root", ep, "--severity", "erro"],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        achados.append("o exemplar conforme %s NÃO passa limpo no motor (exit %d):"
+                       % (EXEMPLAR, proc.returncode))
+        for linha in proc.stdout.splitlines():
+            if linha.strip():
+                achados.append("  " + linha.strip())
+
+for a in achados:
+    print("  check 6: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 6: suíte adversarial exit 0 · %d casos correlacionados a regra" % casos)
+print("  check 6: cobertura completa: %d regras, cada uma com falsificante E legítimo"
+      % len(tabela))
+print("  check 6: exemplar conforme passa limpo em --severity erro")
+PY
+then echo "check 6 — PASS"; else echo "check 6 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 7
+# Ritual de release com EXECUTOR.
+#
+# Na origem uma release teve duas seções "### breaking" com bump MENOR e uma decisão
+# autodeclarada fundacional, e NENHUM gate acusou porque nenhum dos dois executava. O
+# EVOLUTION.md e o sanity check diziam a regra certa; dizer não é executar. A v7.0.0
+# cita uma DEC e não tem o arquivo.
+if python3 - "$ROOT" <<'PY'
+import os, re, sys
+
+root = sys.argv[1]
+achados = []
+
+# ----------------------------------------- 7a: breaking exige incremento do MAIOR
+cp = os.path.join(root, "CHANGELOG.md")
+if not os.path.isfile(cp):
+    achados.append("CHANGELOG.md ausente")
+else:
+    linhas = open(cp, encoding="utf-8").read().splitlines()
+    blocos = []
+    for n, linha in enumerate(linhas):
+        m = re.match(r"^##\s+(v(\d+)\.(\d+)\.(\d+))\b", linha)
+        if m:
+            blocos.append({"versao": m.group(1),
+                           "maior": int(m.group(2)),
+                           "menor": int(m.group(3)),
+                           "patch": int(m.group(4)),
+                           "inicio": n})
+    if not blocos:
+        achados.append("CHANGELOG.md sem nenhum cabeçalho de versão '## vX.Y.Z'")
+    for i, b in enumerate(blocos):
+        fim = blocos[i + 1]["inicio"] if i + 1 < len(blocos) else len(linhas)
+        corpo = linhas[b["inicio"] + 1:fim]
+        classes = set()
+        for linha in corpo:
+            m = re.match(r"^###\s+(aditiva|compat[íi]vel|breaking)\b", linha.strip(),
+                         re.IGNORECASE)
+            if m:
+                classes.add(m.group(1).lower().replace("í", "i"))
+            m = re.match(r"^Classifica[çc][ãa]o:\s*`?(aditiva|compat[íi]vel|breaking)`?",
+                         linha.strip(), re.IGNORECASE)
+            if m:
+                classes.add(m.group(1).lower().replace("í", "i"))
+        # Fail-closed: entrada sem classificação nenhuma é achado, não "sem breaking".
+        if not classes:
+            achados.append(
+                "7a: entrada %s do CHANGELOG.md não declara classificação "
+                "(aditiva | compatível | breaking). Entrada sem classificação é achado: "
+                "ausência não é 'não é breaking'." % b["versao"])
+            continue
+        if "breaking" not in classes:
+            continue
+        if i + 1 >= len(blocos):
+            # Primeira versão da linhagem marcada breaking: não há anterior com que
+            # comparar. Declarado em vez de ignorado.
+            achados.append(
+                "7a: entrada %s é a mais antiga do CHANGELOG.md e está classificada "
+                "breaking: não há versão anterior com que confrontar o incremento do "
+                "MAIOR" % b["versao"])
+            continue
+        ant = blocos[i + 1]
+        if b["maior"] <= ant["maior"]:
+            achados.append(
+                "7a: entrada %s está classificada `breaking` e NÃO incrementa o MAIOR em "
+                "relação a %s (%d -> %d). Breaking exige bump MAIOR — verificado aqui, "
+                "não prometido no EVOLUTION.md."
+                % (b["versao"], ant["versao"], ant["maior"], b["maior"]))
+
+# ----------------------------------------- 7b: toda DEC-NNN citada tem arquivo
+dirdec = os.path.join(root, "docs", "decisions")
+existentes = set()
+if os.path.isdir(dirdec):
+    for nome in os.listdir(dirdec):
+        m = re.match(r"^(DEC-\d{3,})-.*\.md$", nome)
+        if m:
+            existentes.add(m.group(1))
+else:
+    achados.append("7b: docs/decisions/ ausente")
+
+RE_DEC = re.compile(r"\b(DEC-\d{3,})\b")
+citacoes = {}
+for base, dirs, nomes in os.walk(root):
+    dirs[:] = [d for d in dirs if d != ".git"]
+    for nome in sorted(nomes):
+        caminho = os.path.join(base, nome)
+        if os.path.islink(caminho):
+            continue
+        rel = os.path.relpath(caminho, root)
+        try:
+            with open(caminho, "rb") as fh:
+                bruto = fh.read()
+        except Exception as exc:
+            achados.append("7b: %s ilegível: %s" % (rel, exc.__class__.__name__))
+            continue
+        if b"\x00" in bruto:
+            continue
+        try:
+            texto = bruto.decode("utf-8")
+        except UnicodeDecodeError:
+            achados.append("7b: %s não é UTF-8 válido" % rel)
+            continue
+        for n, linha in enumerate(texto.splitlines(), 1):
+            for m in RE_DEC.finditer(linha):
+                citacoes.setdefault(m.group(1), []).append("%s:%d" % (rel, n))
+
+for dec in sorted(citacoes):
+    if dec not in existentes:
+        onde = ", ".join(citacoes[dec][:3])
+        achados.append(
+            "7b: %s é citada e NÃO tem arquivo em docs/decisions/%s-*.md. Citada em: %s"
+            % (dec, dec, onde))
+
+for a in achados:
+    print("  check 7: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 7: classificação declarada em toda entrada do CHANGELOG; nenhuma "
+      "`breaking` sem bump MAIOR")
+print("  check 7: %d decisões citadas, todas com arquivo em docs/decisions/: %s"
+      % (len(citacoes), ", ".join(sorted(citacoes))))
+PY
+then echo "check 7 — PASS"; else echo "check 7 — FAIL"; FAIL=1; fi
 
 # =============================================================== veredito
 if [ "$FAIL" -eq 0 ]; then
