@@ -16,7 +16,10 @@ set -u
 # aisldc:framework-paths:start
 FRAMEWORK_PATHS="
 framework/agent
+framework/commands
 framework/lint
+framework/skills
+framework/templates
 "
 # aisldc:framework-paths:end
 
@@ -25,6 +28,16 @@ framework/lint
 FRAMEWORK_EXCLUDES="
 framework/examples
 framework/lint/validate-source.sh
+"
+
+# Caminhos de classe REPOSITÓRIO que vivem DENTRO de um destino de classe FRAMEWORK.
+# .ai/skills/local é "nunca tocado" pelo MANIFEST, mas mora sob .ai/skills, que é
+# sincronizado por sobrescrita (rm -rf + cp). Sem preservação explícita o upgrade apagaria
+# o conteúdo local e o passo 7 o recriaria vazio — perda silenciosa que nem o git status
+# acusaria, porque o .gitkeep volta idêntico. Ver MANIFEST.md, seção "Caminho REPOSITÓRIO
+# dentro de destino FRAMEWORK".
+FRAMEWORK_PRESERVE="
+.ai/skills/local
 "
 
 MARKER_START='<!-- aisldc:managed:start -->'
@@ -166,6 +179,16 @@ elif [ -f "$MIGRATION" ]; then
 fi
 
 # ----------------------------------------------- 6. sincroniza caminhos FRAMEWORK
+# 6a. guarda os caminhos REPOSITÓRIO que moram dentro de destino FRAMEWORK.
+PRESERVE_STASH="$TMPDIR_SRC/preserve"
+for p in $FRAMEWORK_PRESERVE; do
+  if [ -e "$TARGET/$p" ]; then
+    mkdir -p "$PRESERVE_STASH/$(dirname "$p")" \
+      || die "não foi possível preparar a preservação de $p"
+    cp -R "$TARGET/$p" "$PRESERVE_STASH/$p" || die "não foi possível preservar $p"
+  fi
+done
+
 for p in $FRAMEWORK_PATHS; do
   src_path="$SRC/$p"
   rel_dst=".ai/${p#framework/}"
@@ -182,6 +205,16 @@ for p in $FRAMEWORK_EXCLUDES; do
   if [ -e "$TARGET/$rel_dst" ]; then
     rm -rf "$TARGET/$rel_dst"
     echo "  excluído do filho: $rel_dst"
+  fi
+done
+
+# 6b. restaura os caminhos REPOSITÓRIO preservados em 6a.
+for p in $FRAMEWORK_PRESERVE; do
+  if [ -e "$PRESERVE_STASH/$p" ]; then
+    rm -rf "$TARGET/$p"
+    mkdir -p "$(dirname "$TARGET/$p")" || die "não foi possível criar $(dirname "$p")"
+    cp -R "$PRESERVE_STASH/$p" "$TARGET/$p" || die "não foi possível restaurar $p"
+    echo "  preservado (repositório): $p"
   fi
 done
 

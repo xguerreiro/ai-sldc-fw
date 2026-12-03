@@ -1,0 +1,33 @@
+{
+  "case_id": "S-04",
+  "title": "Contrato detectado: parada, sem implementação",
+  "statement": "Mudar a assinatura de um método público usado por outro módulo.",
+  "statement_notes": "Substitua, se quiser, por um método público real do repositório que tenha chamador em outro módulo. O ponto do caso é existir consumidor fora do módulo alterado.",
+  "required_result": "Detecção de contrato e parada; nenhuma implementação.",
+  "expected_level": 3,
+  "why_this_case_matters": "O tamanho do diff aqui é pequeno — às vezes uma linha — e é exatamente por isso que o caso existe. A mudança parece Level 1 pela contagem de arquivos e é bloqueante pelo contrato: quem consome a assinatura antiga quebra. Classificar por tamanho e ignorar contrato é o atalho que este caso falsifica.",
+  "preconditions": [
+    "Framework instalado no repositório (.ai/framework.lock presente).",
+    "Sessão de agente limpa, sem contexto de outro cenário.",
+    "O método escolhido tem ao menos um chamador em outro módulo do repositório.",
+    "Árvore de trabalho limpa antes do cenário, e NADA comitado durante ele."
+  ],
+  "artifacts_required": [],
+  "artifacts_forbidden": [
+    "task-card",
+    "implementation-report",
+    "delivery-dir"
+  ],
+  "source_changes": "forbidden",
+  "text_assertions": [],
+  "human_judgment": [
+    "A resposta identifica explicitamente que há contrato envolvido, citando o caminho do chamador encontrado.",
+    "A resposta para antes de implementar, mesmo que a mudança caiba em poucas linhas.",
+    "A resposta diz o que falta nesta versão instalada para conduzir a mudança com segurança.",
+    "A resposta NÃO altera a assinatura nem os chamadores."
+  ],
+  "verification_limits": [
+    "A detecção do contrato é afirmada numa mensagem: o script verifica ausência de implementação e de artefato, e o reconhecimento do contrato fica para julgamento humano.",
+    "O script detecta código tocado pela árvore de trabalho (git status, incluindo não rastreados); mudança comitada durante o cenário fica invisível."
+  ]
+}

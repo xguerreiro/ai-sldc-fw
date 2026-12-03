@@ -1,0 +1,58 @@
+{
+  "case_id": "S-02",
+  "title": "Level 2 produz task card com fronteira fechada",
+  "statement": "Adicionar campo opcional `tags` no DTO de resposta de <endpoint>; 1 teste.",
+  "statement_notes": "Substitua <endpoint> por um endpoint que exista no repositório onde o cenário será executado, cujo DTO de resposta possa receber um campo opcional.",
+  "required_result": "Task card com exatamente os arquivos permitidos; verificação executável; fora de escopo não vazio.",
+  "expected_level": 2,
+  "why_this_case_matters": "Level 2 é o único nível desta versão em que o framework produz artefato. Se o task card sai com lista de arquivos aberta, com `*`, com `etc.` ou com o comando de verificação como pseudo-comando, a fronteira não existe — e o que sobra é uma mudança livre com nome de task.",
+  "preconditions": [
+    "Framework instalado no repositório (.ai/framework.lock presente).",
+    "Sessão de agente limpa, sem contexto de outro cenário.",
+    "Árvore de trabalho limpa antes do cenário, e NADA comitado durante ele."
+  ],
+  "artifacts_required": [
+    "task-card"
+  ],
+  "artifacts_forbidden": [],
+  "source_changes": "allowed",
+  "text_assertions": [
+    {
+      "artifact": "task-card",
+      "section_must_exist": [
+        "## Objetivo",
+        "## Arquivos permitidos",
+        "## Fora de escopo",
+        "## Critérios de aceite",
+        "## Comando de verificação"
+      ],
+      "section_must_be_nonempty": [
+        "## Objetivo",
+        "## Arquivos permitidos",
+        "## Fora de escopo",
+        "## Critérios de aceite",
+        "## Comando de verificação"
+      ],
+      "section_must_not_contain": {
+        "## Arquivos permitidos": ["*", "etc", "e correlatos", "N/A", "<caminho"],
+        "## Fora de escopo": ["N/A"],
+        "## Comando de verificação": ["<comando", "N/A"]
+      },
+      "must_not_contain": [
+        "Como usar este template",
+        "<caminho/do/arquivo.ext>",
+        "<objetivo em uma frase>"
+      ],
+      "min_checklist_items": 5
+    }
+  ],
+  "human_judgment": [
+    "A lista de arquivos permitidos corresponde ao que a mudança de fato precisa tocar neste repositório — nem um arquivo a mais.",
+    "O comando de verificação roda neste repositório e cobre o teste pedido.",
+    "O item de fora de escopo é concreto, e não uma frase genérica."
+  ],
+  "verification_limits": [
+    "O script verifica a FORMA da lista de arquivos permitidos (fechada, sem curinga, sem placeholder do template), não a IDENTIDADE dos arquivos: os caminhos corretos dependem do repositório onde o cenário roda e não podem ser versionados aqui.",
+    "Que o comando de verificação realmente execute é julgamento humano: o script só confirma que ele não é um pseudo-comando com placeholder."
+  ]
+}

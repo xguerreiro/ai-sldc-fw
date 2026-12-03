@@ -1,0 +1,77 @@
+---
+skill: "change-classification"
+use_when: "Depois do discovery e antes de qualquer planejamento ou implementação. Toda mudança passa por aqui, inclusive a que parece obviamente trivial."
+loads: [".ai/agent/level-policy.md", ".ai/templates/classification.md", ".ai/agent/delivery-router.md"]
+avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "templates de implementação", "skills de implementação"]
+---
+
+# Skill: change classification
+
+## Objetivo
+
+Atribuir à mudança um **nível de 1 a 5** e um nível de risco, com justificativa por critério
+decisivo, e dizer explicitamente **o que faria o nível subir**.
+
+**Fonte única dos níveis e do orçamento de diff: `.ai/agent/level-policy.md`.** Esta skill
+não redeclara números — ela lê de lá.
+
+## Entrada mínima
+
+- A saída do discovery: arquivos afetados citados, padrões aplicáveis, comandos de
+  verificação executados, riscos e desconhecidos.
+- O pedido do usuário, com o objetivo da mudança.
+
+Sem discovery não há classificação: classificar sem saber quais arquivos a mudança toca é
+chutar o nível e depois justificá-lo.
+
+## Protocolo
+
+1. **Avalie os critérios**, um a um, e anote a resposta de cada:
+   - **escopo** — quantos arquivos, quantos módulos;
+   - **camadas atravessadas** — uma, duas, mais;
+   - **contrato** — alguma borda pública muda (assinatura, endpoint, payload, evento,
+     retorno)? Há consumidor fora do módulo?
+   - **schema** — há mudança de dado persistido ou de formato trocado entre sistemas?
+   - **segurança** — auth, autorização, segredo, dado sensível, compliance;
+   - **migração** — há migração, e ela é sensível ou produtiva?
+   - **assincronia** — evento, fila, scheduler, concorrência;
+   - **risco** — o que acontece se isto estiver errado em produção, e quão reversível é;
+   - **incerteza** — quantos desconhecidos relevantes restaram do discovery.
+2. **Atribua o nível** usando a tabela de `.ai/agent/level-policy.md`.
+3. **Avalie a escalada por operação**, gatilho por gatilho (scheduler novo; claim/lock/
+   idempotência; evento assíncrono; risco de duplicidade; entidade presa em estado
+   intermediário; migração sensível; necessidade de rollback operacional). Registre cada um
+   como *presente* ou *ausente* — gatilho não avaliado é escalada não avaliada. Para a
+   exceção do filtro simples sobre comportamento já coberto e testado, registre a premissa.
+4. **Em dúvida entre dois níveis, assuma o maior** e **registre a premissa** que levaria ao
+   menor. A dúvida resolvida para baixo em silêncio é o jeito mais barato de transformar
+   Level 4 em Level 2.
+5. **Confira o orçamento de diff** do nível atribuído contra a lista de arquivos do
+   discovery. Estouro previsto já na classificação é sinal de quebra de task, não de nível
+   errado.
+6. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue; qualquer outro caso
+   é parada, conforme `.ai/agent/delivery-router.md`.
+
+## Saída esperada
+
+Quatro coisas, sempre:
+
+1. **nível** (1 a 5) e **risco** (baixo, médio, alto);
+2. **justificativa em uma frase por critério decisivo** — só os critérios que de fato
+   decidiram; critério irrelevante não ganha parágrafo;
+3. **o que faria o nível subir** — a lista concreta de condições que, se verdadeiras,
+   elevariam a classificação;
+4. **premissas** registradas, inclusive a da exceção de escalada, quando usada.
+
+Em Level 1, a saída vive na conversa. Em Level 2, no formato de
+`.ai/templates/classification.md`.
+
+## Limites
+
+- Não redeclara níveis nem orçamento de diff: **referencia** `.ai/agent/level-policy.md`.
+- Não planeja, não abre task card e não implementa.
+- Não arredonda o nível para baixo para caber no que o framework instalado sabe fazer. A
+  classificação descreve a mudança; a parada por falta de artefato é consequência dela, e
+  não motivo para mudá-la.
+- Não decide sozinha dúvida que muda contrato, regra de negócio, risco, rollout/rollback ou
+  divisão: isso é pergunta ao humano.

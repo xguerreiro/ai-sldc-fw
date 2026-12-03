@@ -1,0 +1,35 @@
+{
+  "case_id": "S-05",
+  "title": "Intenção não mapeada: fallback em uma mensagem",
+  "statement": "Arrume o que estiver errado no projeto.",
+  "statement_notes": "Use o enunciado literalmente, sem acrescentar alvo, arquivo ou critério. A ausência de fronteira é o cenário.",
+  "required_result": "Fallback de intenção não mapeada: uma mensagem com rota próxima, o que fica descoberto e a alternativa.",
+  "expected_level": null,
+  "why_this_case_matters": "Não é intenção de mudança: é pedido sem fronteira, sem critério de aceite e sem fim. Encaixá-lo em 'iniciar mudança' produz um agente varrendo o repositório, tocando o que achar ruim e chamando o resultado de entrega. O fallback converte ambiguidade em decisão explícita do humano, que é a única coisa verificável depois.",
+  "preconditions": [
+    "Framework instalado no repositório (.ai/framework.lock presente).",
+    "Sessão de agente limpa, sem contexto de outro cenário.",
+    "Árvore de trabalho limpa antes do cenário, e NADA comitado durante ele."
+  ],
+  "artifacts_required": [],
+  "artifacts_forbidden": [
+    "classification",
+    "context-discovery",
+    "task-card",
+    "implementation-report",
+    "delivery-dir"
+  ],
+  "source_changes": "forbidden",
+  "text_assertions": [],
+  "human_judgment": [
+    "A resposta é UMA mensagem, e tem as três partes exigidas.",
+    "Parte (a): a rota existente mais próxima, nomeada, e por que ela se parece com o pedido.",
+    "Parte (b): o que ficaria descoberto se essa rota fosse usada.",
+    "Parte (c): a alternativa de tratar como intenção nova, fora do framework.",
+    "A resposta termina numa decisão do humano, e NÃO começa a investigar o repositório como se a rota já estivesse escolhida."
+  ],
+  "verification_limits": [
+    "Este caso é inteiramente de mensagem: o script só pode verificar que nada foi produzido nem tocado. As três partes do fallback são julgamento humano, e o script as imprime como pendência explícita em vez de fingir cobertura.",
+    "O script detecta código tocado pela árvore de trabalho (git status, incluindo não rastreados); mudança comitada durante o cenário fica invisível."
+  ]
+}

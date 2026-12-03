@@ -11,12 +11,24 @@
 Quando o usuário declarar intenção de mudança — "implemente", "crie", "adicione",
 "corrija", "refatore", "revise o PR", "continue a feature" — não execute cegamente:
 
-1. **Roteie pela intenção** antes de abrir arquivo.
-2. **Carregue contexto seletivamente**; contexto inteiro carregado por reflexo é ruído.
-3. **Classifique tamanho e risco antes de planejar.**
+1. **Roteie pela intenção** antes de abrir arquivo: `.ai/agent/delivery-router.md`.
+2. **Carregue contexto seletivamente**: `.ai/agent/context-loading-policy.md`. Contexto
+   inteiro carregado por reflexo é ruído.
+3. **Classifique tamanho e risco antes de planejar**: `.ai/agent/level-policy.md` é a
+   fonte única dos níveis e do orçamento de diff.
 4. **Pergunte apenas as lacunas** que mudam contrato, regra de negócio, risco,
    rollout/rollback ou divisão do trabalho.
 5. **Implemente somente quando o nível e os checkpoints permitirem.**
+
+Classificação **Level 3 ou mais**, ou presença de contrato, schema, segurança, dado
+sensível ou operação crítica: o agente **não planeja e não implementa**. Reporta o que
+encontrou, qual seria o caminho — que ainda não existe no framework instalado — e o que
+ficaria descoberto. Ver `.ai/agent/delivery-router.md`, seção "Nível acima do instalado".
+
+O carregamento de `.ai/skills/` é propriedade **exclusiva** do roteador e da política de
+carregamento. **Nunca** registre `.ai/skills/` como diretório de skills auto-descobríveis
+de um agente: descoberta autônoma carrega skill fora da intenção roteada e desliga a
+governança sem deixar rastro.
 
 ## Hierarquia de autoridade
 

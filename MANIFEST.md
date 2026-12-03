@@ -28,13 +28,15 @@ vice-versa.
 
 <!-- aisldc:framework-paths:start -->
 framework/agent
+framework/commands
 framework/lint
+framework/skills
+framework/templates
 <!-- aisldc:framework-paths:end -->
 
-Os demais diretórios previstos pelo layout — `framework/skills`, `framework/templates`,
-`framework/commands`, `framework/metrics`, `framework/docs` — **ainda não existem** nesta
-versão. Cada um entra na lista normativa acima na fase que o cria, e não antes: caminho
-declarado aqui sem existir em disco reprova o check 2.
+Os demais diretórios previstos pelo layout — `framework/metrics` e `framework/docs` —
+**ainda não existem** nesta versão. Cada um entra na lista normativa acima na fase que o
+cria, e não antes: caminho declarado aqui sem existir em disco reprova o check 2.
 
 ## Classes de propriedade de arquivo
 
@@ -60,6 +62,25 @@ erro só no modo completo de `framework/lint/validate.sh`.
 | `.ai/skills/local/` | diretório vazio (marcador `.gitkeep`) |
 | `AGENTS.md` | `stubs/AGENTS.stub.md` |
 
+### Caminho REPOSITÓRIO dentro de destino FRAMEWORK
+
+Um caminho de classe REPOSITÓRIO mora **dentro** de um destino de classe FRAMEWORK:
+
+| Caminho REPOSITÓRIO | Destino FRAMEWORK que o contém |
+|---|---|
+| `.ai/skills/local` | `.ai/skills` (de `framework/skills`) |
+
+As duas classes se contradizem nesse ponto: `.ai/skills` é **sobrescrito** no upgrade e
+`.ai/skills/local` é **nunca tocado**. A sobrescrita é implementada por remoção do destino
+seguida de cópia, então, sem tratamento explícito, o upgrade apagaria o conteúdo local e o
+recriaria vazio — perda silenciosa de dado do repositório filho, que nem o `git status`
+acusaria, porque o marcador `.gitkeep` volta idêntico.
+
+A regra vigente é a da classe REPOSITÓRIO: **`.ai/skills/local` é preservado através da
+sincronização**. O `install.sh` guarda o caminho antes de remover o destino FRAMEWORK que o
+contém e o restaura depois da cópia (lista `FRAMEWORK_PRESERVE`). O comportamento tem caso
+falsificante no passo 5 de `checks/install-fixture.sh`.
+
 ## Exclusões dentro do payload
 
 Caminho que vive sob `framework/` e **não** é instalado no filho:
@@ -69,9 +90,8 @@ Caminho que vive sob `framework/` e **não** é instalado no filho:
 | `framework/examples/` | exemplares para few-shot e leitura humana no repositório central |
 | `framework/lint/validate-source.sh` | verifica a auto-consistência do repositório **central**; não tem alvo no filho |
 
-Exclusão não é caminho: a lista normativa continua sendo `framework/agent` e
-`framework/lint`. O instalador sincroniza o caminho inteiro e então remove as exclusões
-do destino.
+Exclusão não é caminho: a lista normativa continua sendo a do bloco acima. O instalador
+sincroniza o caminho inteiro e então remove as exclusões do destino.
 
 ## Check automático, nos dois sentidos
 

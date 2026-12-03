@@ -1,0 +1,121 @@
+# Context loading policy — carregar o mínimo que executa a etapa com segurança
+
+Contexto inteiro carregado por reflexo não é cautela: é ruído caro. A política é carregar o
+**menor** conjunto de arquivos capaz de executar a etapa atual com segurança — e ampliar
+sob demanda, com motivo.
+
+Esta política vale junto com `.ai/agent/delivery-router.md`: a rota diz qual etapa começou,
+esta política diz o que ler para executá-la.
+
+## Sempre carregar
+
+Quatro arquivos, em qualquer intenção:
+
+- `AGENTS.md` — regimento do repositório, hierarquia de autoridade, comandos verificados;
+- `.ai/agent/delivery-router.md` — a rota;
+- `.ai/agent/context-loading-policy.md` — esta política;
+- `.ai/agent/level-policy.md` — níveis e orçamento de diff.
+
+## Carregar por intenção
+
+Apenas arquivos que existem nesta versão do framework.
+
+### Iniciar mudança
+
+- `.ai/skills/context-discovery.md`
+- `.ai/skills/change-classification.md`
+- `.ai/agent/quality-model.md`
+- `.ai/templates/classification.md` — só se a classificação for registrada (Level 2+)
+- `.ai/templates/context-discovery.md` — só se o discovery virar artefato durável
+- `.ai/templates/task-card.md` — só quando um task card for realmente aberto
+
+### Implementar
+
+- `.ai/skills/scoped-implementation.md`
+- `.ai/skills/verification.md`
+- `.ai/templates/implementation-report.md` — só se houver relatório (Level 2+)
+- o task card da mudança corrente, quando existir
+
+### Verificar
+
+- `.ai/skills/verification.md`
+- a seção "Comandos do repositório" do `AGENTS.md`
+
+### Intenção não mapeada
+
+- `.ai/agent/delivery-router.md`, seção "Intenção não mapeada (fallback obrigatório)"
+
+Nada mais. O fallback termina numa pergunta ao humano, não numa investigação do
+repositório.
+
+## Carregar `.ai/context/` sob demanda, por tema
+
+`.ai/context/` é conhecimento do repositório, escrito por humano. **Não** se carrega
+inteiro. Carregue o arquivo do tema que a etapa toca:
+
+| Tema da mudança | Quando carregar |
+|---|---|
+| API, DTO, controller | a mudança cruza a borda de entrada do sistema |
+| banco, migration, repository | a mudança lê ou grava dado persistido |
+| evento, fila | a mudança produz ou consome mensagem |
+| scheduler, concorrência | a mudança roda fora de requisição, ou concorre |
+| estratégia de teste | a mudança precisa decidir **onde** o teste mora |
+| decisão arquitetural ampla | a mudança contradiz, ou depende de, uma decisão registrada |
+
+**Regra de leitura em dois tempos:** leia primeiro a seção `## Resumo` do arquivo.
+Prossiga para o resto **só** se o resumo indicar relevância para a etapa atual. Resumo que
+não se relaciona com a mudança encerra a leitura daquele arquivo — e isso é um resultado,
+não uma omissão.
+
+**Arquivos `*.summary.md` são proibidos** em `.ai/context/`. Resumo de resumo desatualiza
+sem que nada acuse, e passa a ensinar o repositório errado por few-shot. Se encontrar um,
+**trate como resíduo e reporte**: não o leia como fonte, não o atualize e não o use para
+decidir.
+
+## Nunca carregar por padrão
+
+- `docs/` do repositório filho;
+- `.ai/examples/`;
+- `.ai/deliveries/_archive/` — diretório com prefixo `_` não é entrega;
+- entregas que **não** sejam a ativa;
+- templates não usados na etapa atual;
+- skills não relacionadas à intenção roteada.
+
+"Por padrão" significa: sem um motivo nomeado na etapa. Com motivo nomeado — o usuário
+pediu, ou a etapa depende daquele arquivo — carregue e diga por quê.
+
+## Propriedade do carregamento (anti-bypass)
+
+O carregamento de `.ai/skills/*` é propriedade **exclusiva** de
+`.ai/agent/delivery-router.md` e desta política. Skill é carregada porque a **rota** pediu,
+nunca porque um mecanismo de descoberta a achou parecida com a conversa.
+
+**Nunca registre `.ai/skills/` como diretório de skills auto-descobríveis de um agente.**
+Nem em configuração de ferramenta, nem em caminho de busca, nem em instrução do tipo "leia
+todas as skills disponíveis".
+
+A razão é concreta: descoberta autônoma carrega skill **fora da intenção roteada**. Uma
+skill carregada por semelhança de texto traz consigo o seu protocolo, e esse protocolo
+passa a rodar sem ter passado pela classificação de nível, pelos gates e pelos checkpoints
+que a rota aplicaria. O resultado é um agente executando procedimento de entrega com a
+governança desligada — **bypass silencioso**, que não aparece em nenhum artefato porque
+nenhum artefato foi criado.
+
+**Se detectar carregamento de skill não previsto pela rota atual, pare e reporte.** Nomeie
+a skill, de onde ela veio e qual etapa estava em curso. Não continue "já que ela está
+carregada".
+
+## Regra de compactação
+
+Quando a conversa ficar longa e for preciso compactar, **preserve**:
+
+- o **objetivo** da mudança corrente;
+- as **decisões** tomadas e as premissas registradas;
+- o **status**: o que já foi feito, o que falta;
+- os **riscos** e os pontos abertos;
+- os **comandos de verificação** e o **baseline** capturado;
+- o **próximo passo**.
+
+**Não repita artefato completo sem necessidade.** Task card, classificação e relatório
+estão em disco: referencie o caminho em vez de recolar o conteúdo. Conteúdo recolado
+compete com o arquivo real pela autoridade, e a cópia na conversa é a que fica velha.

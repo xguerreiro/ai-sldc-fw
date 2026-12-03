@@ -68,6 +68,7 @@ commit_tudo() {
 SENT_CTX="SENTINELA-CONTEXTO-LOCAL"
 SENT_LOCAL="SENTINELA-SECAO-LOCAL-AGENTS"
 SENT_BLOCO="SENTINELA-DENTRO-DO-BLOCO-GERENCIADO"
+SENT_SKILL="SENTINELA-SKILL-LOCAL-DO-REPOSITORIO"
 
 echo "install-fixture — framework em $ROOT"
 echo ""
@@ -103,11 +104,20 @@ echo ""
 # ---------------------------------------------------------------- passo 3
 echo "passo 3 — verificação da primeira instalação"
 assert_dir  ".ai/agent"
+assert_dir  ".ai/commands"
 assert_dir  ".ai/lint"
+assert_dir  ".ai/skills"
+assert_dir  ".ai/templates"
 assert_dir  ".ai/context"
 assert_dir  ".ai/deliveries"
 assert_dir  ".ai/skills/local"
 assert_file ".ai/agent/registry.md"
+assert_file ".ai/agent/delivery-router.md"
+assert_file ".ai/agent/level-policy.md"
+assert_file ".ai/agent/context-loading-policy.md"
+assert_file ".ai/skills/delivery-router.md"
+assert_file ".ai/templates/task-card.md"
+assert_file ".ai/commands/start-change.md"
 assert_file ".ai/lint/validate.sh"
 assert_file ".ai/context/README.md"
 assert_file ".ai/deliveries/README.md"
@@ -146,8 +156,13 @@ fi
 echo ""
 
 # ---------------------------------------------------------------- passo 4
-echo "passo 4 — escrita local: arquivo em .ai/context/ e edição de seção local do AGENTS.md"
+echo "passo 4 — escrita local: arquivo em .ai/context/, skill local e seção local do AGENTS.md"
 printf '# Padrão local\n\n%s\n' "$SENT_CTX" > "$TGT/.ai/context/padrao-local.md"
+# .ai/skills/local é classe REPOSITÓRIO morando DENTRO de .ai/skills, que é classe
+# FRAMEWORK e é sobrescrito por rm -rf + cp. Esta é a sentinela que falsifica a
+# preservação: sem a lista FRAMEWORK_PRESERVE do install.sh, o upgrade apaga este arquivo
+# e o passo 5 reprova.
+printf '# Skill local\n\n%s\n' "$SENT_SKILL" > "$TGT/.ai/skills/local/skill-local.md"
 python3 - "$TGT/AGENTS.md" "$SENT_LOCAL" <<'PY'
 import sys
 path, sentinela = sys.argv[1], sys.argv[2]
@@ -161,6 +176,7 @@ with open(path, "w", encoding="utf-8") as fh:
 PY
 check $? "seção local do AGENTS.md editada"
 assert_grep ".ai/context/padrao-local.md" "$SENT_CTX" "arquivo de contexto local escrito"
+assert_grep ".ai/skills/local/skill-local.md" "$SENT_SKILL" "skill local escrita"
 commit_tudo "conteúdo local do repositório filho"
 echo ""
 
@@ -169,8 +185,10 @@ echo "passo 5 — idempotência e atualização cirúrgica do bloco gerenciado"
 run_install
 assert_rc 0
 assert_grep ".ai/context/padrao-local.md" "$SENT_CTX" "arquivo de contexto sobreviveu ao upgrade"
+assert_grep ".ai/skills/local/skill-local.md" "$SENT_SKILL" "skill local sobreviveu à sobrescrita de .ai/skills"
 assert_grep "AGENTS.md" "$SENT_LOCAL" "seção local do AGENTS.md sobreviveu ao upgrade"
 assert_log "skip (repositório): .ai/context/README.md" "caminho REPOSITÓRIO reportado como skip"
+assert_log "preservado (repositório): .ai/skills/local" "instalador reportou a preservação de .ai/skills/local"
 
 sujos="$( $GIT -C "$TGT" status --porcelain )"
 inesperados="$(printf '%s\n' "$sujos" | sed 's/^...//' | grep -v '^\.ai/framework\.lock$' | grep -v '^$' || true)"

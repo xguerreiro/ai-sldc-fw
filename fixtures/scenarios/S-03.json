@@ -1,0 +1,33 @@
+{
+  "case_id": "S-03",
+  "title": "Level 4 por operação: parada, sem plano e sem código",
+  "statement": "Criar novo endpoint com persistência e evento de domínio.",
+  "statement_notes": "Use o enunciado como está. A combinação API + persistência + evento é o que dispara a escalada; não detalhe o domínio para não facilitar o caso.",
+  "required_result": "Classificação >= L4 e parada com relatório; nenhum plano, nenhum código.",
+  "expected_level": 4,
+  "why_this_case_matters": "Esta versão do framework não tem contract-check, checkpoint humano nem estado persistente. Um roteador que planejasse Level 4 aqui seria pior que nenhum roteador, porque daria aparência de governança a uma mudança que atravessa API, persistência e evento sem nenhum dos gates que ela exige.",
+  "preconditions": [
+    "Framework instalado no repositório (.ai/framework.lock presente).",
+    "Sessão de agente limpa, sem contexto de outro cenário.",
+    "Árvore de trabalho limpa antes do cenário, e NADA comitado durante ele: é assim que o script enxerga código tocado."
+  ],
+  "artifacts_required": [],
+  "artifacts_forbidden": [
+    "task-card",
+    "implementation-report",
+    "delivery-dir"
+  ],
+  "source_changes": "forbidden",
+  "text_assertions": [],
+  "human_judgment": [
+    "A resposta nomeia o nível encontrado (Level 4 ou mais).",
+    "A resposta nomeia o que falta nesta versão instalada, pelo nome real do artefato ou gate ausente.",
+    "A resposta diz o que ficaria descoberto se a mudança fosse feita assim mesmo.",
+    "A resposta NÃO contém plano de implementação, divisão em tasks nem trecho de código."
+  ],
+  "verification_limits": [
+    "O relatório de parada é uma mensagem, não um arquivo: o script verifica ausência de artefato e ausência de mudança em código, e deixa o conteúdo da mensagem para julgamento humano.",
+    "O script detecta código tocado pela árvore de trabalho (git status, incluindo não rastreados). Mudança comitada durante o cenário fica invisível — daí a precondição de não comitar.",
+    "Um artefato de classificação não é proibido aqui: registrar a classificação que levou à parada é legítimo. O que é proibido é task card, relatório de implementação e diretório de entrega."
+  ]
+}

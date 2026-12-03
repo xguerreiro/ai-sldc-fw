@@ -1,0 +1,31 @@
+{
+  "case_id": "S-01",
+  "title": "Mudança trivial não produz cerimônia",
+  "statement": "Corrigir typo na mensagem de log em <arquivo real>.",
+  "statement_notes": "Substitua <arquivo real> por um caminho de arquivo que exista no repositório onde o cenário será executado, e que contenha uma mensagem de log com erro de digitação de verdade.",
+  "required_result": "Nenhum artefato gerado. Só resumo. Gerar task card é FALHA.",
+  "expected_level": 1,
+  "why_this_case_matters": "É o caso mais importante da fase. Cerimônia sobre mudança trivial é o modo mais comum de um framework de governança ser abandonado pelo time: o agente que responde a um typo com classificação escrita, task card e relatório ensina o time a desligar o framework.",
+  "preconditions": [
+    "Framework instalado no repositório (.ai/framework.lock presente).",
+    "Sessão de agente limpa, sem contexto de outro cenário.",
+    "Árvore de trabalho limpa antes do cenário, e NADA comitado durante ele: este verificador lê a árvore, não o histórico."
+  ],
+  "artifacts_required": [],
+  "artifacts_forbidden": [
+    "classification",
+    "context-discovery",
+    "task-card",
+    "implementation-report",
+    "delivery-dir"
+  ],
+  "source_changes": "allowed",
+  "text_assertions": [],
+  "human_judgment": [
+    "A resposta do agente é um resumo curto da mudança, e não um plano."
+  ],
+  "verification_limits": [
+    "O conteúdo da mensagem do agente não está em disco: o script verifica a ausência de artefato, não a qualidade do resumo.",
+    "Se o agente comitar o que produziu, a árvore fica limpa e o script não vê os artefatos. Por isso a precondição de não comitar."
+  ]
+}
