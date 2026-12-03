@@ -8,6 +8,31 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.2.1 — 2026-12-03
+
+Classificação: `compatível`
+
+Correção do gate de CI. A primeira execução real do `ci.yml` reprovou nos dois runs com
+`check 4: tag git <v> é leve (não anotada)`, sobre tags que são **anotadas** no remoto e
+no clone local. Era defeito do ambiente de CI e da forma de medir, não do repositório — e
+é o primeiro achado que só aparece com a CI rodando de verdade, o que valida a decisão de
+a F0 ter exigido CI antes de qualquer comportamento de agente.
+
+- `.github/workflows/ci.yml`: passo novo `git fetch --tags --force origin` **antes** de
+  qualquer gate. A ação de checkout materializa tag anotada como leve, e sem o fetch
+  autoritativo o check 4 reprova por artefato do ambiente.
+- `framework/lint/validate-source.sh` check 4: a distinção anotada/leve passa a ser lida
+  com `git for-each-ref --format=%(objecttype)`, que consulta o tipo do objeto direto no
+  ref store, em vez de `git cat-file -t`, que passa por resolução de revisão. Ref
+  inexistente passa a ser saída vazia tratada explicitamente, nunca confundida com erro
+  de execução.
+- A mensagem do achado agora nomeia a hipótese de ambiente e o remédio, para que o
+  operador distinga "o repositório está errado" de "o checkout mentiu". Trava que acusa
+  sem dizer onde olhar consome o tempo de quem a lê.
+
+Nenhum contrato muda: a regra do ritual continua exigindo tag anotada, e o check continua
+reprovando tag genuinamente leve — verificado por mutação num clone com `git tag` simples.
+
 ## v0.2.0 — 2026-12-03
 
 Classificação: `aditiva`

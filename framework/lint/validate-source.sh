@@ -287,22 +287,38 @@ alvo = latest or topo
 if alvo is None:
     achados.append("sem versão declarada: não há tag a confrontar")
 else:
+    # for-each-ref lê o tipo do objeto apontado DIRETO do ref store. `cat-file -t` passa
+    # por resolução de revisão e não distingue os dois casos com a mesma clareza.
     try:
-        tipo = subprocess.run(
-            ["git", "-C", root, "cat-file", "-t", "refs/tags/" + alvo],
+        ref = subprocess.run(
+            ["git", "-C", root, "for-each-ref", "--format=%(objecttype)",
+             "refs/tags/" + alvo],
             capture_output=True, text=True,
         )
     except Exception as exc:
         achados.append("git indisponível: %s" % exc.__class__.__name__)
     else:
-        if tipo.returncode != 0:
-            achados.append("tag git %s não existe neste repositório" % alvo)
+        if ref.returncode != 0:
+            achados.append(
+                "git for-each-ref falhou para a tag %s: %s"
+                % (alvo, ref.stderr.strip() or "sem mensagem")
+            )
         else:
-            t = tipo.stdout.strip()
-            if t == "commit":
-                achados.append("tag git %s é leve (não anotada); o ritual exige tag anotada" % alvo)
+            t = ref.stdout.strip()
+            if not t:
+                achados.append("tag git %s não existe neste repositório" % alvo)
+            elif t == "commit":
+                achados.append(
+                    "tag git %s é leve (não anotada); o ritual exige tag anotada. "
+                    "Em CI, confirme antes que o checkout trouxe os OBJETOS de tag: "
+                    "há ação de checkout que materializa tag anotada como leve, e o "
+                    "remédio é um `git fetch --tags --force` explícito antes do gate — "
+                    "sem ele este achado acusa o ambiente, não o repositório." % alvo
+                )
             elif t != "tag":
-                achados.append("tag git %s aponta para objeto de tipo %r, esperado 'tag'" % (alvo, t))
+                achados.append(
+                    "tag git %s tem objeto de tipo %r, esperado 'tag'" % (alvo, t)
+                )
 
 for a in achados:
     print("  check 4: " + a)

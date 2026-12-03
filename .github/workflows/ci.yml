@@ -21,6 +21,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: tags autoritativas (o checkout materializa tag anotada como leve)
+        run: git fetch --tags --force origin
+
       - name: validate-source (checks 1 a 4)
         run: bash framework/lint/validate-source.sh
 
