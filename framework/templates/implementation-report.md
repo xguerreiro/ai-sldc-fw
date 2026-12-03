@@ -1,5 +1,12 @@
 # Relatório de implementação — <TASK-NNN>
 
+> **Nome do arquivo da instância: `implementation-report-TASK-NNN.md`**, dentro de
+> `.ai/deliveries/<delivery-id>/` — por exemplo `implementation-report-TASK-001.md`.
+> O nome é contrato, não preferência: o verificador encontra este artefato por padrão
+> de nome. Instância fora do padrão existe em disco e é **invisível ao lint**, que é a
+> pior combinação possível — artefato presente e governança ausente, com aparência de
+> conformidade.
+
 > **Como usar este template.** Toda seção está marcada `(OBRIGATÓRIA)` ou
 > `(OPCIONAL — <condição que a torna obrigatória>)`. **Seção opcional não aplicável é
 > deletada**, nunca preenchida com `N/A`.

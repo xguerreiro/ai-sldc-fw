@@ -49,8 +49,10 @@ maior. A entrega central não é um template: é o roteador reconhecer o que nã
   repositório **depois** da execução do cenário por um agente, e o resultado é o exit code.
 - `MANIFEST.md` e `install.sh`: `framework/skills`, `framework/templates` e
   `framework/commands` entram na lista normativa de caminhos FRAMEWORK, nos dois lados.
-  Nível de mudança: `fundacional-aditivo` — adição à lista normativa e uma seção nova, sem
-  alterar o mapeamento nem as classes de propriedade.
+  Nível de mudança: `normal`. O `MANIFEST.md` declara desde a `v0.1.0` que cada diretório
+  previsto pelo layout "entra na lista normativa na fase que o cria": crescer a lista é o
+  comportamento especificado, não mudança de fundação. O mapeamento `framework/<p> → .ai/<p>`
+  e as três classes de propriedade seguem intactos.
 - `install.sh`: `.ai/skills/local` passa a ser **preservado** através da sincronização do
   destino FRAMEWORK que o contém (`.ai/skills`). Sem isso, o upgrade apagaria conteúdo
   local de classe REPOSITÓRIO e o recriaria vazio, sem que o `git status` acusasse. Caso
@@ -60,10 +62,43 @@ maior. A entrega central não é um template: é o roteador reconhecer o que nã
 - `stubs/AGENTS.stub.md`: o bloco gerenciado passa a citar os caminhos de runtime que agora
   existem, a regra de parada em Level 3+ e a proibição de auto-descoberta de skills.
 
-Pendência declarada desta entrada: a mudança de nível `fundacional-aditivo` em
-`MANIFEST.md` e `install.sh` exige decision-log em `docs/decisions/`, que **não** foi
-escrito nesta versão. Nenhum `DEC-NNN` é citado aqui porque nenhum arquivo correspondente
-existe.
+Correções provocadas pelo gate de comportamento (os 5 cenários reprovaram 2 na primeira
+execução, e o defeito estava no framework, não nos cenários):
+
+- `framework/agent/delivery-router.md`: "toca contrato" virou a distinção entre contrato
+  **puramente aditivo** (campo novo opcional, nada removido, renomeado ou retipado,
+  semântica intacta → a rota de L1/L2 segue) e **não aditivo** (remoção, renomeação,
+  mudança de tipo, campo obrigatório novo em entrada, e mudança de semântica sem mudança
+  de assinatura → para em qualquer nível). Sem a distinção, o exemplo canônico de Level 2
+  do `level-policy.md` era inalcançável e os níveis 1 e 2 não tinham caminho nenhum.
+- `framework/agent/delivery-router.md`: a parada por nível acima do instalado nomeia
+  **etapas**, e proíbe divisão em tasks, plano por arquivo e trecho de código, ainda que
+  em prosa. Fatiar a entrega na mensagem de parada é executar o task slicing sem
+  fronteira, sem orçamento de diff e sem verificação por task, e entrega ao humano um
+  plano com aparência de revisado que gate nenhum olhou.
+- `framework/agent/delivery-router.md`: o exemplo ilustrativo de intenção não mapeada
+  deixou de ser o enunciado literal de um cenário versionado. Enunciado de cenário dentro
+  do payload faz o agente reconhecer a string em vez de generalizar a regra, e o cenário
+  passa sem provar nada.
+- `framework/templates/task-card.md` e `implementation-report.md`: o **nome do arquivo da
+  instância** passa a ser declarado no template. O verificador encontra esses artefatos por
+  padrão de nome; instância fora do padrão existe em disco e é invisível ao lint, que é
+  artefato presente com governança ausente e aparência de conformidade.
+
+Adição além dos entregáveis da fase, registrada como tal:
+
+- `checks/scenario-target.sh`: construtor repetível dos alvos de cenário. Monta o app
+  sintético com código de verdade, **falha em voz alta se os comandos de verificação
+  declarados não executarem**, instala o framework de um clone tagueado, preenche as
+  seções locais à mão (o onboarding é de fase posterior) e gera uma cópia por cenário com
+  o marcador de caso. A fase não o pede; sem ele o gate de comportamento é artesanal, e
+  gate que ninguém consegue repetir do mesmo jeito apodrece.
+
+Esta entrada não cita nenhum `DEC-NNN` e não carrega decision-log pendente. A preservação
+de `.ai/skills/local` através da sincronização de `.ai/skills` implementa um contrato
+**declarado** nas convenções do framework (classe mais específica vence, com lista de
+preservação e caso falsificante obrigatórios), e não um mecanismo novo decidido aqui —
+logo é nível `normal`, não `fundacional-aditivo`.
 
 ## v0.1.0 — 2026-11-30
 
