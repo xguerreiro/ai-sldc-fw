@@ -17,33 +17,62 @@
 
   **Uma linha do gate da F2 segue aberta:** a prova "CI visto vermelho" — ver "Aberto"
   abaixo.
-- **F3 construída, gate verde na máquina local, TAG `v0.4.0` AINDA NÃO CRIADA.**
-  `validate-source.sh` com 8 checks: 7 PASS e o **check 4 FAIL apenas porque a tag
-  `v0.4.0` não existe** — é o único vermelho, e ele some no instante em que a tag anotada
-  for criada. Os outros gates: selftest 0 (182 casos), mutation 0 (137/148 = 92,6%, piso
-  85%), install-fixture 0 (8 passos), walking-skeleton 0 (7 passos), e `validate.sh` em
-  modo completo 0 contra um filho real montado por `checks/scenario-target.sh`.
+- **F3 concluída**, tag `v0.4.0` anotada, no remoto. Commit `2a2de29` em `main`, empurrado
+  com `git push --atomic origin main v0.4.0`. Gate de saída **verde inteiro na máquina
+  local, com a tag existindo**: `validate-source.sh` 8/8 checks PASS (o check 4 lê
+  `LATEST == topo do CHANGELOG == tag anotada: v0.4.0`), selftest 0 (182 casos), mutation 0
+  (137/148 = 92,6%, piso 85%), install-fixture 0 (8 passos), walking-skeleton 0 (7 passos),
+  e `validate.sh` em modo completo 0 contra um filho real montado por
+  `checks/scenario-target.sh`.
+
+  **Reproduzido pela CI**, não só na máquina local: os dois runs disparados pelo push
+  atômico fecharam **success** (`47222676610` em `main` e `47222676000` na tag) — ver a
+  tabela de âncoras externas, por id de run.
+- **F4 CONSTRUÍDA, não comitada e não tagueada.** Catálogo de 37 regras (26 + 11), suíte
+  adversarial de 241 casos com cobertura completa, 4 famílias de fixture em disco (107
+  casos), 11 cenários de harness, dois guards de `PLANNING` promovidos a `[ativo]`, e a
+  lacuna da F4 **fora** do `GAPS.md`. Ver "Próximo passo".
 
 ## Próximo passo
 
-1. **Conferir e taguear a F3.** Rodar os cinco gates pelo exit code, criar a tag anotada
-   `v0.4.0` e empurrar branch e tag **atomicamente**
-   (`git push --atomic origin <branch> v0.4.0`). Quem constrói não comita e não tagueia.
-2. **Depois**, abrir sessão nova e limpa na raiz deste repositório e colar, na mesma
-   mensagem, o `CONVENCOES.md` (o **corrigido** — o §4 ganhou a regra de aninhamento; não
-   use cópia antiga) e o prompt da **FASE 04**, ambos de
-   `/Users/guerreiro/developer/workspace/ai-delivery-framework/prompts/`.
+**A F4 está construída nesta árvore de trabalho e NÃO foi comitada nem tagueada**, porque
+quem constrói não comita e não tagueia. O que falta é a condução:
 
-**Ler APENAS esses dois arquivos daquele diretório.** A §12 proíbe consultar o framework de
-origem; explorá-lo contamina a entrega.
+1. **Conferir o gate de saída.** Na máquina local, com a árvore como está:
 
-### O que a F4 herda como obrigação de saída
+   | Gate | Resultado observado | Observação |
+   |---|---|---|
+   | `framework/lint/validate-source.sh` | **7 de 8 PASS** · check 4 FAIL | o check 4 reprova com `tag git v0.5.0 não existe neste repositório`. É o único motivo, e ele desaparece quando a tag for criada |
+   | `framework/lint/selftest-artifacts.py` | **0** · 241 casos, 0 regras sem falsificante e 0 sem legítimo | — |
+   | `checks/install-fixture.sh` | **0** · 8 passos | — |
+   | `checks/walking-skeleton.sh --check` | **0** · 7 lacunas, nenhuma `fecha em: F4` | a obrigação de saída da F4 está cumprida |
+   | `framework/lint/validate.sh` (modo completo) | **0** | contra um filho real montado por `checks/scenario-target.sh` |
+   | `checks/mutation.sh` | **ver a seção "Aberto"** | — |
 
-O `fixtures/walking-skeleton/GAPS.md` tem **8 lacunas**, e **1 delas é F4**:
-`PLANNING -> WAITING_HUMAN_CHECKPOINT`. O gate de saída da F4 exige que essa linha tenha
-**desaparecido** do `GAPS.md` — isto é, que a F4 faça o executor reclassificar a travessia
-de *fingida* para *coberta*. Lacuna que não some é fase que não terminou. Ver o passo 8 do
-ritual de release no `EVOLUTION.md`.
+2. **Criar a tag anotada `v0.5.0`** e confrontar o check 4 depois dela:
+
+   ```bash
+   git add -A && git commit -m "feat: planejamento proporcional, spec e contratos Level 3 (v0.5.0)"
+   git tag -a v0.5.0 -m "v0.5.0 — planejamento e contratos"
+   bash framework/lint/validate-source.sh    # agora 8/8
+   git push --atomic origin main v0.5.0
+   ```
+
+3. **Conferir o veredito dos dois runs de CI da `v0.5.0`, por id.** Relatório de agente é
+   insumo, não evidência (§9). Se algum vier vermelho, o remédio é **tag de correção**
+   (`v0.5.1`), nunca mover a `v0.5.0`.
+
+### O que a F5 herda como obrigação de saída
+
+O `GAPS.md` tem **7 lacunas**, e **1 delas é F5**: `WAITING_HUMAN_CHECKPOINT -> TASKING`. O
+gate de saída da F5 exige que essa linha tenha **desaparecido** — isto é, que a F5 faça o
+executor reclassificar a travessia de *fingida* para *coberta*. É o passo 8 do ritual de
+release no `EVOLUTION.md`.
+
+A F5 herda também o campo que a F4 deixou de propósito sem quem o escreva:
+**`planning.gate1_approved`**. O schema o tem, o guard o lê, a regra `planning-contract-gate`
+o cobra, e **nada o escreve**. Quem escreve é a skill de checkpoint da F5, e ela tem de
+escrevê-lo **com âncora externa** — não com uma paráfrase de aprovação.
 
 ## Por que sessão nova, e não continuar a anterior
 
@@ -70,9 +99,23 @@ notar.
   passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2** passos. As 7 outras
   provas de mutação deliberada da F2 foram executadas num clone descartável — nenhuma
   mutação tocou a árvore real, e `diff -r` confirmou.
-- **F9 exige instalar num repositório real que não é o dono do framework** — ver abaixo.
 - **F9 exige instalar num repositório real que não é o dono do framework** — é o gate que
   decide a `v1.0.0`, e não há repo para isso aqui.
+- **A medição do harness nunca foi executada, nem na F1, nem na F2, nem na F3, nem na F4.**
+  Ela depende de rodar um modelo em sessão limpa, 11 cenários × 5 execuções = **55**
+  gerações, e isso é manual. O `harness/run.sh` foi exercitado com outputs sintéticos nos
+  dois ramos de veredito, mas **exercitar o executor não é medir a taxa**. Nenhuma taxa foi
+  escrita em arquivo nenhum, porque taxa estimada é fabricação. **A dívida cresce a cada
+  fase** — eram 5 cenários na F1, são 11 agora — e o passo 2 do ritual de release diz que
+  template novo é o gatilho da medição.
+- **O cenário de comportamento `S-01` (anti-cerimônia) não foi reexecutado na F4.** Ele
+  exige sessão de agente limpa que não sabe que está sendo avaliada, e quem construiu a fase
+  não pode ser essa sessão. O alvo se monta com
+  `bash checks/scenario-target.sh <saida> S-01`, e o veredito sai por
+  `bash checks/anti-ceremony.sh <dir> --case S-01`. **É o cenário mais importante a
+  reexecutar depois desta fase**, porque a F4 acrescentou cinco skills de planejamento e
+  dois templates: o risco direto é o agente passar a especificar mudança trivial. O
+  cenário `H-11` existe pelo mesmo motivo, no eixo do harness.
 
 ## Decisões tomadas (não refazer)
 
@@ -109,6 +152,8 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47129256266` | `main` | `d12129b` | success | a fundação passa |
 | `47170400454` | `main` | `39ffb2f` | **success** | F2: os 4 passos do gate verdes na CI |
 | `47170400688` | tag `v0.3.0` | `39ffb2f` | **success** | idem, em run disparado por push de **tag** — que é o único tipo que já mostrou o defeito de "tag é leve" |
+| `47222676610` | `main` | `2a2de29` | **success** | F3: os **5** passos do gate verdes na CI. Primeiro run com o passo `walking-skeleton` e com o `mutation.sh` em 148 mutantes × 182 casos |
+| `47222676000` | tag `v0.4.0` | `2a2de29` | **success** | idem, em run disparado por push de **tag**. Confirma que `git fetch --tags --force origin` continua resolvendo "tag é leve" com 5 passos: o check 4 leu a tag como anotada |
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -119,9 +164,15 @@ não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin`
 gates. No run `47170400688` o log mostra `t [tag update] v0.3.0 -> v0.3.0` e o check 4
 lendo a tag como anotada: o remédio continua valendo.
 
-### O push atômico foi observado funcionando
+### O push atômico foi observado funcionando — duas vezes
 
-Os runs `47170400454` e `47170400688` foram disparados **no mesmo segundo**
+Na `v0.4.0`, `git push --atomic origin main v0.4.0` levou os dois refs numa operação só, e
+os runs `47222676610` e `47222676000` foram disparados pelo mesmo push. Verificado no
+remoto que a tag chegou **anotada**, e não leve: `refs/tags/v0.4.0` é o objeto `7a0ff08` e
+`refs/tags/v0.4.0^{}` desreferencia para `2a2de29`. Tag leve apontaria direto para o
+commit — e é esse o estado que o check 4 recusa.
+
+Antes dela, os runs `47170400454` e `47170400688` foram disparados **no mesmo segundo**
 (`2026-12-03T18:08:32Z`): os dois refs chegaram ao remoto numa operação só. Não houve a
 janela transitória em que `LATEST` já diz a versão nova e a tag ainda não existe — a janela
 que produziu dois vermelhos verdadeiros nesta linhagem. Ver `EVOLUTION.md`, "Push de branch
@@ -134,19 +185,34 @@ e tag é atômico".
 | 2 passos | `47159902184` (`b91b1e5`) | **13 s** |
 | 4 passos | `47170400454` (`39ffb2f`) | **4 min 45 s** |
 | 4 passos | `47170400688` (tag `v0.3.0`) | **5 min 09 s** |
-| 5 passos (F3) | ainda não rodou na CI | — |
+| 5 passos | `47222676000` (tag `v0.4.0`) | **9 min 19 s** |
+| 5 passos | `47222676610` (`main`, `2a2de29`) | **11 min 10 s** |
 
 Quase todo o acréscimo é `checks/mutation.sh`, que roda a suíte adversarial uma vez por
 mutante. O número está aqui porque cada fase acrescenta regras, e cada regra nova
 acrescenta chamadas de `achado(...)` — portanto mutantes.
 
-**O crescimento já é mensurável: 109 mutantes × 103 casos na F2 → 148 mutantes × 182 casos
-na F3.** Na máquina local o `mutation.sh` da F3 leva cerca de **5 minutos**; na CI, que é
-mais lenta, o passo deve ficar na casa dos 7 a 9 min, e o job inteiro perto de 10. **A
-decisão está chegando:** amostrar mutantes, paralelizar, ou mover a medição para um gate que
-não roda a cada push. Decidir antes de medir seria otimização prematura; decidir depois de o
-job passar de 15 min é tarde. **Reavaliar na F4**, com a duração real do primeiro run de
-5 passos em mãos.
+**O crescimento foi medido, e a decisão deixou de ser hipotética.** De 109 mutantes × 103
+casos na F2 para 148 mutantes × 182 casos na F3. A repartição do run `47222676000`, lida
+por passo com `gh run view --json jobs`:
+
+| Passo | Duração |
+|---|---|
+| `validate-source` (8 checks) | 9 s |
+| suíte adversarial | 9 s |
+| **`mutation.sh`** | **8 min 49 s** |
+| `install-fixture` (8 passos) | 2 s |
+| `walking-skeleton` (7 passos) | < 1 s |
+
+**O `mutation.sh` é 95% do job.** Os outros quatro gates somam 20 segundos. O job saiu de
+5 min 09 s (4 passos, F2) para 9 min 19 s — e o passo novo da F3 não teve nada a ver com
+isso: custou menos de um segundo.
+
+**Decidir agora, na F4, e não quando o job passar de 15 min:** o custo cresce como
+`mutantes × casos`, e as duas pontas crescem a cada fase. As saídas são amostrar mutantes
+com semente fixa, paralelizar por mutante, ou mover a medição para um gate que não roda a
+cada push (nightly, ou só em tag). A terceira é a mais barata e a mais perigosa: gate que
+não roda a cada push é gate que apodrece, e este framework existe para não ter desses.
 
 ## Follow-ups da F1 — absorvidos pela F2
 
@@ -156,6 +222,41 @@ job passar de 15 min é tarde. **Reavaliar na F4**, com a duração real do prim
   declarada: `HANDOFF.md`", e mora **lá** de propósito — isenção que mora no arquivo isento
   é autoconcedida. A isenção não cobre o check 7: este arquivo deixou de citar id de
   decisão sem arquivo em `docs/decisions/`.
+
+## Achados da F4 para a fase seguinte decidir
+
+1. **A F5 vai encontrar o esqueleto ambulante mentindo sobre o Definition of Ready.** O
+   `fixtures/walking-skeleton/task-card-TASK-001.md` tem o item
+   `- [ ] checkpoints obrigatórios aprovados` **desmarcado** — como o prompt da F4 exige —
+   e o estado declara `definition_of_ready: "done"` para a mesma task. **Hoje nada acusa**:
+   o guard `TASKING -> READY_FOR_IMPLEMENTATION` verifica a EXISTÊNCIA do card, e o
+   cruzamento com o checklist é da F6 (`dor-checklist-coherent`). Quando essa regra
+   nascer, ela vai reprovar o esqueleto — e é isso que ela tem de fazer. A F6 terá de
+   decidir entre (a) o esqueleto passar a marcar o item, o que exige o mecanismo de
+   checkpoint da F5 existir, ou (b) a travessia parar de declarar `done`. A contradição
+   está declarada no CHANGELOG da `v0.5.0`, em "Limites declarados", em vez de escondida.
+2. **`validate-source.sh` lê `rules.yaml` com `json.load` puro, sem detecção de chave
+   duplicada** — achado da F3, **ainda aberto**. A F4 acrescentou 11 regras ao catálogo, o
+   que aumenta a superfície: uma chave duplicada pode virar a `severity` ou a
+   `classe_isencao` de qualquer uma delas em silêncio. A F4 não fechou isto porque a trava
+   exigiria caso falsificante de **catálogo**, e o check 5 continua sem mecanismo de
+   fixture de catálogo. **A fase que criar esse mecanismo deve fechar isto na mesma
+   entrega.**
+3. **`spec-ears-format` é sensível a caixa, e isso é uma aposta.** O critério é prefixo de
+   linha com `O sistema DEVE`, `QUANDO`, `ENQUANTO` ou `SE` em maiúscula, porque comparar
+   sem caixa faria `Sem o campo X...` casar com o padrão `SE`. A aposta é que o modelo
+   copia a caixa do template. **Só a medição do harness (H-07 e H-08) diz se ela se
+   sustenta** — e, se não se sustentar, o conserto é no template, não na regra: o defeito é
+   presumido no framework até prova em contrário.
+4. **Três das cinco regras de spec não têm dono para três seções obrigatórias.**
+   `Objetivo`, `Premissas` e `Fora de escopo` não têm regra nesta versão, e spec sem
+   "Fora de escopo" passa no lint — declarado em `rules.yaml`
+   (`limite_declarado_spec_secoes`). A F7, que traz a lente adversarial de spec, é o lugar
+   natural para fechar, **se** a medição do harness mostrar que a ausência acontece na
+   prática. Criar a regra antes de medir seria gate sem evidência de que o defeito existe.
+5. **`tasks-parallel-disjoint` compara STRING de caminho, não arquivo.** `src/a.py` e
+   `./src/a.py` não se cruzam, e `src/` com `src/a.py` também não. É aviso, e o limite está
+   declarado — mas a fase que quiser promover a regra terá de normalizar o caminho primeiro.
 
 ## Achados da F3 para a fase seguinte decidir
 
