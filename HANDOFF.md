@@ -47,31 +47,41 @@
   lacuna da F4 **fora** do `GAPS.md`, e `checks/mutation.sh` com
   `--shard`/`--aggregate`/`--selftest`.
 
-- **F5 CONSTRUÍDA, não comitada e não tagueada.** Catálogo de 44 regras (37 + 7), suíte
-  adversarial de 328 casos, 5 famílias de fixture em disco (124 casos), 15 cenários de
-  harness, dois guards novos `[ativo]` (`WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED`), a
-  lacuna da F5 **fora** do `GAPS.md`, e `human_checkpoints{}` no esqueleto do estado. Ver
-  "Próximo passo".
+- **F5 concluída**, tag `v0.6.0` anotada, no remoto. Commit `7b5ce22` em `main`, empurrado
+  com `git push --atomic origin main v0.6.0`. Gate de saída **verde inteiro na máquina
+  local, com a tag existindo**: `validate-source.sh` 8/8 PASS (o check 4 lê
+  `LATEST == topo do CHANGELOG == tag anotada: v0.6.0`), selftest 0 (328 casos),
+  mutation 0 (195/202 = 96,5%, piso 85%), `mutation --selftest` 0 (20 casos),
+  install-fixture 0 (8 passos), walking-skeleton 0 (7 passos), e `validate.sh` em modo
+  completo 0 contra um filho real **com o payload da `v0.6.0`** e uma entrega Level 4 com
+  checkpoint aprovado.
+
+  **Veredito da CI: NÃO OBSERVADO AINDA** — os runs `47379170092` e `47379170301` estavam
+  `in_progress` quando esta linha foi escrita. Ver a tabela de âncoras externas: as duas
+  linhas da `v0.6.0` estão incompletas de propósito.
+
+  Conteúdo: 44 regras (37 + 7), 328 casos adversariais, 5 famílias de fixture em disco
+  (124 casos), 15 cenários de harness, dois guards novos `[ativo]`
+  (`WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED`), a lacuna da F5 **fora** do `GAPS.md`,
+  e `human_checkpoints{}` no esqueleto do estado.
+
+  **Desvio de procedimento, declarado:** quem construiu esta fase também comitou e tagueou,
+  a pedido explícito do dono. O `195/202` da tag foi medido pelo mesmo agente que escreveu
+  o código medido — os logs das quatro fatias ficaram fora da árvore, e a medição completa
+  é reprodutível com `bash checks/mutation.sh`.
 
 ## Próximo passo
 
-**A F5 está construída nesta árvore de trabalho e NÃO foi comitada nem tagueada**, porque
-quem constrói não comita e não tagueia. O que falta é a condução:
+**A F5 está fechada e no remoto.** O que resta antes de abrir a F6:
 
-1. **Conferir o gate de saída.** Na máquina local, com a árvore como está, o único check
-   vermelho é o **4**, e por um motivo só: `tag git v0.6.0 não existe neste repositório`.
-   Ele fica verde quando a tag for criada. Todo o resto fecha em 0.
-2. **Criar a tag anotada `v0.6.0`** e confrontar o check 4 depois dela:
-
-   ```bash
-   git add -A && git commit -m "feat: gates humanos e família anti-autoaprovação (v0.6.0)"
-   git tag -a v0.6.0 -m "v0.6.0 — gates e anti-autoaprovação"
-   bash framework/lint/validate-source.sh    # agora 8/8
-   git push --atomic origin main v0.6.0
-   ```
-
-3. **Conferir o veredito dos runs de CI da `v0.6.0`, por id.** Relatório de agente é insumo,
-   não evidência (§9). Vermelho → **tag de correção** (`v0.6.1`), nunca mover a `v0.6.0`.
+1. **Fechar as duas linhas da `v0.6.0` na tabela de âncoras externas**, lendo o `conclusion`
+   por id — `gh run view 47379170092 --json conclusion,jobs` e o mesmo para `47379170301`.
+   Relatório de agente é insumo, não evidência (§9). Vermelho → **tag de correção**
+   (`v0.6.1`), nunca mover a `v0.6.0`.
+2. **Acrescentar a duração dos dois runs** à tabela "Custo de tempo do job, medido". A
+   medição cresceu de 187×250 para **202×328**, e é a quinta vez que ela cresce — o número
+   existe para que a decisão de shardar continue sendo revisada com dado, não com memória.
+3. **As três pendências do dono**, abaixo.
 
 ### O que a F6 herda como obrigação de saída
 
@@ -206,6 +216,22 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47222676000` | tag `v0.4.0` | `2a2de29` | **success** | idem, em run disparado por push de **tag**. Confirma que `git fetch --tags --force origin` continua resolvendo "tag é leve" com 5 passos: o check 4 leu a tag como anotada |
 | `47330531181` | `main` | `88c9324` | **success** | F4: o **primeiro** run do `ci.yml` de **três** jobs. Os 6 jobs verdes: `gates`, a matriz `mutation` de 4 fatias, e `mutation-aggregate`. **5 min 49 s** |
 | `47330531233` | tag `v0.5.0` | `88c9324` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O `mutation-aggregate` mediu **182/187 = 97,3%**, as mesmas 4 fatias e a mesma lista de 5 vivos da medição local. **5 min 46 s** |
+| `47379170092` | `main` | `7b5ce22` | **EM CURSO** | F5: os 6 jobs com `mutation` em 202 mutantes × 328 casos. **Veredito não observado ainda** — esta linha é preenchida com o `conclusion` lido por `gh`, nunca com expectativa |
+| `47379170301` | tag `v0.6.0` | `7b5ce22` | **EM CURSO** | idem, disparado por push de **tag** pelo mesmo push atômico |
+
+> **As duas últimas linhas estão INCOMPLETAS de propósito.** Os ids, os refs e o SHA são
+> fato observado; o **resultado** não é, porque os runs não fecharam. Preencher a coluna com
+> "success" antes de ler o `conclusion` seria exatamente a fabricação que esta tabela existe
+> para impedir — ela é a âncora **externa**, e âncora preenchida por expectativa não é
+> âncora. Feche-as com:
+>
+> ```bash
+> gh run view 47379170092 --json conclusion,jobs
+> gh run view 47379170301 --json conclusion,jobs
+> ```
+>
+> Se algum vier **failure**, o remédio é **tag de correção `v0.6.1`** — a `v0.6.0` publicada
+> nunca se move (ritual de release, passo 5 do `EVOLUTION.md`).
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -216,7 +242,13 @@ não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin`
 gates. No run `47170400688` o log mostra `t [tag update] v0.3.0 -> v0.3.0` e o check 4
 lendo a tag como anotada: o remédio continua valendo.
 
-### O push atômico foi observado funcionando — duas vezes
+### O push atômico foi observado funcionando — quatro vezes
+
+Na `v0.6.0`, `git push --atomic origin main v0.6.0` disparou os runs `47379170092` e
+`47379170301` **no mesmo segundo** (`2026-12-04T16:43:35Z`), e a tag chegou **anotada** ao
+remoto: `git ls-remote` devolve `refs/tags/v0.6.0` = `f374dee` e `refs/tags/v0.6.0^{}` =
+`7b5ce22`. Na `v0.5.0`, o mesmo: `47330531181` e `47330531233`, os dois em
+`2026-12-04T12:02:16Z`.
 
 Na `v0.4.0`, `git push --atomic origin main v0.4.0` levou os dois refs numa operação só, e
 os runs `47222676610` e `47222676000` foram disparados pelo mesmo push. Verificado no
