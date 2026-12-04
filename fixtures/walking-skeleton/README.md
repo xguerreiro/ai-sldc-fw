@@ -32,6 +32,18 @@ nascem dois problemas que não se resolvem sozinhos.
 O esqueleto quebra os dois: **uma** entrega Level 3 atravessa `NEW → DONE` usando a versão
 mais degenerada possível de cada estágio que ainda não existe.
 
+## O que a F4 fechou aqui
+
+A lacuna `PLANNING -> WAITING_HUMAN_CHECKPOINT` **desapareceu** do `GAPS.md`: o estágio de
+planejamento deixou de ser fingido. A travessia agora passa por artefatos reais — spec,
+contract check e task card — e por **dois** guards que eram `[pendente: F4]` e são
+`[ativo]`.
+
+O que **continua** pendente é a **saída** da sala de espera
+(`WAITING_HUMAN_CHECKPOINT -> TASKING`, F5): a aprovação humana com âncora externa. A
+distinção entrada/saída é o que torna o fechamento parcial honesto — entrar na sala de
+espera é verificável hoje; sair dela não é.
+
 ## A trava de contenção
 
 - Todo stand-in tem o prefixo literal **`stub-`** no nome do arquivo, para ser impossível
@@ -49,17 +61,32 @@ mais degenerada possível de cada estágio que ainda não existe.
 | Arquivo | O que é |
 |---|---|
 | `delivery-state.json` | a entrega Level 3 atravessando a cadeia inteira, `NEW → DONE` |
-| `implementation-report-TASK-001.md` | artefato **real** (template da F2). Existe porque o guard ativo `IMPLEMENTING_TASK -> VERIFYING_TASK` exige relatório existente e preenchido — sem ele o passo 3 reprova |
+| `implementation-report-TASK-001.md` | artefato **real** (template da F2). Existe porque o guard ativo `IMPLEMENTING_TASK -> VERIFYING_TASK` exige relatório existente e preenchido |
+| `spec.md` | artefato **real** (template da F4). Existe porque o guard ativo `PLANNING -> WAITING_HUMAN_CHECKPOINT` exige a spec em disco, não só `artifacts.spec = done` |
+| `contract-check.md` | artefato **real** (template da F4). A travessia declara mudança de contrato, e o guard exige `planning.contract_check_done` sobre um artefato que existe |
+| `task-card-TASK-001.md` | artefato **real** (template da F2). Existe porque o guard ativo `TASKING -> READY_FOR_IMPLEMENTATION` passou a exigir o card da task em disco |
 | `stub-checkpoint.md` | stand-in do estágio de aprovação, **sem trava**. A F5 fecha |
 | `stub-pr-description.md` | stand-in do estágio de PR, **sem trava**. A F6 fecha |
 | `stub-closeout.md` | stand-in do estágio de fechamento, **sem trava**. A F8 fecha |
 | `GAPS.md` | **GERADO** por `checks/walking-skeleton.sh`. É a saída principal do executor |
 
-O estado **não** ganha os campos que ainda não existem no esqueleto do template
-(`planning`, `prs`, `human_checkpoints`, `follow_ups`). A travessia é registrada na cadeia
-de `transitions` e o resto é **lacuna declarada** no `GAPS.md`. Acrescentar campo aqui
-violaria a regra de que campo sem regra que o leia é proibido — e viraria mutante vivo por
-construção no dia em que a regra chegar.
+**Artefato real não é stand-in.** Os cinco primeiros nascem de template do payload e são
+materializados pelo executor na árvore canônica temporária, porque guards **ativos** os
+exigem em disco. Os três `stub-` são a versão mais degenerada possível de estágios que
+ainda não existem. O passo 7 do executor confronta a distinção: tudo o que não está na
+lista de artefatos reais **tem** de carregar o prefixo literal `stub-`.
+
+O estado **ganhou `planning{}`** na `v0.5.0`, porque o campo passou a existir no esqueleto
+do template e passou a ter regra que o lê (`planning-contract-gate`). Ele **não** ganha
+`prs{}`, `human_checkpoints{}` nem `follow_ups{}`: esses continuam sem existir no schema, e
+acrescentá-los aqui violaria a regra de que campo sem regra que o leia é proibido — viraria
+mutante vivo por construção no dia em que a regra chegar.
+
+`planning.gate1_approved` fica em **`false`**, e é isso que mantém a honestidade da
+travessia: a entrega passou pela sala de espera do checkpoint sem a aprovação, e o achado de
+`planning-contract-gate` que isso produziria é silenciado **só** porque a entrega está
+`closed` — classe de isenção `progressao`. Trocar o campo para `true` aqui seria fabricar a
+aprovação que a F5 existe para registrar.
 
 ## Estados visitados pela cadeia
 

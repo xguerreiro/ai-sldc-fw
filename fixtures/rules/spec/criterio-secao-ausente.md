@@ -1,0 +1,26 @@
+# Spec — exportar campanhas em CSV
+
+## Objetivo (OBRIGATÓRIA)
+
+Permitir que o time de marketing baixe a lista de campanhas sem pedir acesso ao banco.
+O pedido hoje chega por ticket e é atendido à mão, uma vez por semana.
+
+## Requisitos funcionais (OBRIGATÓRIA)
+
+- REQ-001: O sistema DEVE expor GET /campaigns/export devolvendo CSV das campanhas visíveis ao solicitante
+- REQ-002: SE a exportação exceder 10 mil linhas, ENTÃO o sistema DEVE responder 413 sem iniciar a leitura
+
+## Premissas (OBRIGATÓRIA)
+
+- o separador é vírgula — se falsa, impacto: planilhas em locale pt-BR abrem em uma coluna
+
+## Fora de escopo (OBRIGATÓRIA)
+
+- filtro por período na exportação
+
+## Rastreabilidade (OBRIGATÓRIA)
+
+| REQ | Task | Critério |
+|---|---|---|
+| REQ-001 | TASK-001 | 200 com duas linhas e cabeçalho |
+| REQ-002 | TASK-001 | 413 sem consulta de leitura |

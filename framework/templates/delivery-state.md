@@ -62,9 +62,19 @@ O bloco abaixo é a **fonte única dos enums** dos campos que ele declara — `s
     "exceeded": false,
     "justification": null
   },
+  "planning": {
+    "clarification_done": false,
+    "has_contract_change": false,
+    "contract_check_done": false,
+    "gate1_approved": false
+  },
   "artifacts": {
     "context_discovery": "pending|done|not_required",
-    "classification": "pending|done"
+    "classification": "pending|done",
+    "clarification": "pending|done|not_required",
+    "contract_check": "pending|done|not_required",
+    "spec": "pending|done|not_required",
+    "task_slicing": "pending|done|not_required"
   },
   "tasks": {
     "TASK-001": {
@@ -72,6 +82,7 @@ O bloco abaixo é a **fonte única dos enums** dos campos que ele declara — `s
       "status": "pending|ready|blocked|in_progress|done|reviewing|changes_requested",
       "blocked_by": [],
       "definition_of_ready": "pending|done",
+      "requirements": [],
       "diff_budget_expected_files": null,
       "diff_budget_exceeded": false,
       "incidental_findings": [],
@@ -93,7 +104,7 @@ valor.
 
 ### O que NÃO está no esqueleto, e por quê
 
-`planning{}`, `prs{}`, `human_checkpoints{}`, `follow_ups{}`, `verification_baseline{}`,
+`prs{}`, `human_checkpoints{}`, `follow_ups{}`, `verification_baseline{}`,
 `regressions_detected[]`, `cross_delivery_dependencies{}` e `artifact_retention{}` **não**
 existem nesta versão do schema. Cada um nasce na fase que cria a regra que o lê.
 
@@ -113,6 +124,53 @@ dos valores de fechamento é propriedade do **registry**
 (`.ai/agent/registry.md`, enum `delivery_final_status`), porque é lá que mora a regra de
 tolerância que depende dele. Valor fora desse enum é achado **e não concede isenção
 nenhuma**.
+
+### `artifacts{}` — quem lê cada chave, e as três que ninguém lê
+
+A regra deste schema é que **campo sem regra que o leia é campo que o agente preenche sem
+consequência**. Três chaves de `artifacts` estão hoje nessa situação, e isso está declarado
+aqui em vez de escondido:
+
+| Chave | Quem a lê |
+|---|---|
+| `context_discovery` | guard `DISCOVERY -> CLASSIFIED` |
+| `spec` | guard `PLANNING -> WAITING_HUMAN_CHECKPOINT` (exige `done` **e** `spec.md` em disco) |
+| `classification` | **ninguém** |
+| `clarification` | **ninguém** — o guard lê `planning.clarification_done`, que é o booleano |
+| `contract_check` | **ninguém** — o guard lê `planning.contract_check_done` |
+| `task_slicing` | **ninguém** |
+
+As quatro sem leitor existem porque as skills de planejamento as **escrevem**, e porque a
+situação de cada artefato é o que torna auditável a lista do que foi deliberadamente **não
+gerado** (`.ai/skills/artifact-selection.md`): `not_required` é a forma como essa decisão
+sobrevive à sessão.
+
+**Consequência aceita:** escrever `done` em qualquer uma das quatro não satisfaz gate
+nenhum, e escrever `pending` não bloqueia nada. O par booleano em `planning{}` é o que os
+guards leem, e é ele que tem regra. Quando uma dessas chaves ganhar gate, ela ganha
+**junto** a regra que a lê — não antes.
+
+### `planning{}`
+
+Quatro booleanos, e **nenhum deles aceita coerção**:
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `clarification_done` | `.ai/skills/delivery-clarification.md` | guard `PLANNING -> TASKING` |
+| `has_contract_change` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
+| `contract_check_done` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
+| `gate1_approved` | **ninguém, nesta versão** | `planning-contract-gate` e o guard `PLANNING -> TASKING` |
+
+**Ausência conta como `false`.** `0`, `1`, `"true"`, `"false"` e `"no"` **não** satisfazem
+nenhum gate: só `true` booleano satisfaz. A razão é a de sempre neste schema — quem escreve
+estes campos é o agente que é avaliado por eles, e coerção de tipo é a conveniência que abre
+a via de evasão.
+
+**`gate1_approved` existe no schema e no guard, e nada nesta versão o escreve.** É
+deliberado: o mecanismo de checkpoint humano nasce numa fase posterior, e até lá uma entrega
+Level 3 **com mudança de contrato não sai de `PLANNING`**. Isso não é lacuna a ser
+contornada escrevendo `true` no campo — é o framework recusando-se a deixar passar o que
+ainda não sabe aprovar.
 
 ## Regras de escrita do estado
 

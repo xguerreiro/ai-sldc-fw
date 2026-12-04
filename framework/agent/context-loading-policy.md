@@ -24,10 +24,53 @@ Apenas arquivos que existem nesta versão do framework.
 
 - `.ai/skills/context-discovery.md`
 - `.ai/skills/change-classification.md`
+- `.ai/skills/artifact-selection.md`
 - `.ai/agent/quality-model.md`
 - `.ai/templates/classification.md` — só se a classificação for registrada (Level 2+)
 - `.ai/templates/context-discovery.md` — só se o discovery virar artefato durável
 - `.ai/templates/task-card.md` — só quando um task card for realmente aberto
+
+Level 3 **não** carrega os artefatos de planejamento aqui: a classificação é que diz se a
+intenção segue para "Planejar Level 3", e carregar a spec antes de saber o nível é pagar o
+custo do planejamento em toda mudança trivial.
+
+### Planejar Level 3
+
+Carregado **em etapas**, não de uma vez. A etapa que ainda não começou não tem o seu
+template carregado, e o template de Level 4 não é carregado em nenhuma etapa.
+
+| Etapa | Carregar |
+|---|---|
+| seleção de artefatos | `.ai/skills/artifact-selection.md` |
+| clarificação | `.ai/skills/delivery-clarification.md` |
+| spec | `.ai/skills/spec-planning.md` + `.ai/templates/spec.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/contract-check.md` |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
+| escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
+| guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
+
+Mais `.ai/agent/registry.md` **uma vez**, na etapa da spec, pela faixa de `REQ-`
+(`001`–`099` funcional, `100`+ não funcional) e pela regra de não reutilização.
+
+**Não carregue o código fonte nesta intenção.** Planejar lê o resultado do discovery, que já
+citou os caminhos reais; reabrir os arquivos é refazer o discovery dentro do planejamento, e
+é o jeito mais rápido de a spec descrever o **como** em vez do **quê**.
+
+### Revisar spec
+
+- `.ai/deliveries/<delivery-id>/spec.md` — a spec, e é o artefato central;
+- `.ai/deliveries/<delivery-id>/delivery-state.json` — para o nível e as tasks declaradas,
+  que é o que a rastreabilidade afirma;
+- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a spec tocar contrato;
+- os arquivos de `.ai/context/` cujos temas a spec toca, pela tabela por tema mais abaixo,
+  e pela **regra de leitura em dois tempos**.
+
+**Nunca código.** Revisar spec é avaliar se o requisito está certo, não se a implementação
+o cumpre — ela não existe ainda. Abrir o código aqui troca a pergunta: o revisor passa a
+julgar viabilidade de implementação, que é a pergunta do design, e o requisito ruim
+atravessa a revisão sem ninguém tê-lo lido como requisito.
+
+E requisito ruim que passa custa a entrega inteira; código ruim que passa custa um PR.
 
 ### Implementar
 

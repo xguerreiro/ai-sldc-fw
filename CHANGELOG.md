@@ -8,6 +8,260 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.5.0 — 2026-12-03
+
+Classificação: `aditiva`
+
+**Planejamento proporcional, spec e contratos: o Level 3 fecha.** A mudança que atravessa
+duas camadas ou introduz caso de uso novo passa a ter **requisito identificado**, **contrato
+explicitado** e **tasks pequenas e prontas**, com o avanço travado por guard verificável. A
+partir daqui o roteador deixa de parar em L3 — e passa a parar em **L4**.
+
+O princípio que organiza a entrega: **requisito ruim que passa custa a entrega inteira;
+código ruim que passa custa um PR.** Por isso o investimento é em rastreabilidade (todo
+requisito tem ID, todo ID tem task) e em contrato (toda mudança de interface tem a lista de
+consumidores **encontrada por busca executada**, não presumida).
+
+E o contrapeso, que vale mais que tudo o que vem acima: **artefato que não reduz risco nem
+responde decisão é proibido.** Level 3 não é Level 4 com menos entusiasmo; é um conjunto
+menor de artefatos, e a spec é o **único** artefato de planejamento do nível.
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **37** (26 + **11 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- tabela `RULES` do motor: **37**, em sincronia bidirecional com o catálogo, na classe e na
+  classe de isenção;
+- classe das regras novas: **portada 2** (`spec-req-ids`, `spec-traceability`, as duas com
+  `vigencia_erro: DEC-002`) · **portada_aviso 4** (`spec-ears-format`,
+  `spec-acceptance-testable`, `spec-line-budget`, `tasks-parallel-disjoint`) ·
+  **contrato_novo 5** (`contract-consumers-evidence`, `contract-breaking-versioning`,
+  `task-requirements-link`, `planning-contract-gate`, `task-card-exists`);
+- classe de isenção: **progressão 3 · integridade 34**. As três primeiras regras de
+  progressão do framework são `planning-contract-gate`, `task-requirements-link` e
+  `task-card-exists`;
+- suíte adversarial: **250 casos** (182 + **68 novos**) — 177 falsificantes + 73 legítimos;
+  **116** vêm de artefatos em disco (`state` 48 · `planning` 26 · `spec` 23 ·
+  `contract` 19); **0** regras sem caso falsificante e **0** sem caso legítimo;
+- **cada uma das 37 chamadas de `achado(...)` das 11 regras novas tem fragmento de mensagem
+  asseverado na suíte.** Chamada de achado sem fragmento asseverado é mutante vivo por
+  construção: removê-la não muda nada que a suíte possa observar;
+- mutation: **182/187 mortos = 97,3%** · piso declarado **85%** (era 137/148 = 92,6%).
+  Medido **duas vezes, pelos dois caminhos**: a medição completa (**14 min 23 s** local) e
+  as 4 fatias somadas pelo `--aggregate` (**5 min 02 s** local, em paralelo) chegam ao
+  mesmo 182/187 e à mesma lista de 5 vivos;
+- `checks/mutation.sh --selftest`: **20 casos** · 4 aprovações e **16 recusas** esperadas,
+  cada uma aferida por exit code;
+- estados declarados: **18** (inalterado) · arestas com situação declarada: **21** —
+  **12 ativas** (eram 10) e **9 pendentes de fase futura** (eram 11);
+- campos no topo do esqueleto do estado: **19** (eram 18) · `artifacts` com **6** chaves
+  (eram 2) · `planning` com **4** · item de `tasks` com **9** (eram 8). **Nenhum** campo
+  sem regra que o leia;
+- checks de auto-consistência do repositório central: **8** (inalterado);
+- `checks/walking-skeleton.sh`: **7 passos** · **7 lacunas** no `GAPS.md` (eram 8) —
+  F5 1 · F6 4 · F8 2. **A lacuna da F4 desapareceu**, que é o passo 8 do ritual de release
+  funcionando;
+- cenários de harness: **11** (`H-01` a `H-11`). A medição do harness **não foi
+  executada**: depende de rodar um modelo, e isso é manual. O executor foi exercitado com
+  outputs sintéticos nos **dois** ramos de veredito dos cenários novos (`lint` aprovando e
+  reprovando, `sem-artefato` aprovando e reprovando).
+
+### Entregáveis
+
+- `framework/templates/spec.md`: **6** seções `(OBRIGATÓRIA)`, requisitos em **EARS** com
+  os cinco padrões declarados, critérios `Dado`/`Quando`/`Então`, premissas com impacto se
+  falsas, fora de escopo não vazio e rastreabilidade. Teto de **40 linhas** para Level 3.
+- `framework/templates/contract-check.md`: **4** seções `(OBRIGATÓRIA)` — superfície
+  afetada, antes × depois, **consumers encontrados** e compatibilidade — mais duas
+  `(OPCIONAL)` que são **deletadas** quando não se aplicam. A seção de consumers exige o
+  **comando de busca executado** em bloco ` ```bash `: `nenhum` só vale acompanhado do
+  comando que não encontrou nada.
+- **Cinco skills de planejamento.** `artifact-selection` (as **duas** listas: o que será
+  gerado e o que foi deliberadamente **não** gerado, com o motivo em uma linha cada);
+  `delivery-clarification` (filtro das cinco coisas, perguntas em **uma** mensagem com o
+  default de cada uma, regra de altitude de 5 perguntas); `spec-planning` (modo Planner, não
+  implementa código); `contract-check` (**prepara** a decisão de contrato, não a toma);
+  `task-slicing` (feature grande não vira task grande; arquivos permitidos disjuntos entre
+  tasks paralelas; o item `- [ ] checkpoints obrigatórios aprovados` entra **desmarcado** e
+  não é removido).
+- **Onze regras novas**, cada uma com executor real, caso falsificante com assert por **id
+  E fragmento de mensagem**, e exemplar conforme em disco.
+- **Crescimento do estado**: `planning{}` com quatro booleanos, quatro chaves novas em
+  `artifacts{}`, e `requirements: []` por task. **Coerção não abre gate**: ausência conta
+  como `false`, e `0`, `1`, `"true"`, `"false"` e `"no"` **não** satisfazem — só o booleano
+  `true`. A **divisão TIPO × GATE** é deliberada: o tipo dos quatro booleanos é
+  `integridade` (`state-form-comprehensible`, nunca silencia) e o gate é `progressao`
+  (`planning-contract-gate`, silencia em entrega parada). Sem ela, um
+  `gate1_approved: "true"` numa entrega `frozen` não seria acusado por ninguém.
+- **`planning.gate1_approved` existe no schema e no guard, e NADA nesta versão o escreve.**
+  É deliberado e está declarado em quatro lugares: no template, no guard, na skill de
+  contract check e em `DEC-004`. A consequência é que entrega Level 3 **com mudança de
+  contrato não sai de `PLANNING`** — vai para `WAITING_HUMAN_CHECKPOINT` e fica lá. O
+  framework não deixa passar o que ainda não sabe aprovar.
+- **Dois guards promovidos** em `framework/agent/state-machine.md`:
+  `PLANNING -> WAITING_HUMAN_CHECKPOINT` e `PLANNING -> TASKING` saem de `[pendente: F4]`
+  para `[ativo]`. A **entrada** na sala de espera é verificável agora (spec em disco,
+  clarificação feita, contract check feito); a **saída** dela segue `[pendente: F5]`, porque
+  depende de aprovação humana com âncora externa. E
+  `TASKING -> READY_FOR_IMPLEMENTATION` passa a exigir o **task card em disco**, não só o
+  campo do estado.
+- `fixtures/rules/spec/`, `fixtures/rules/contract/` e `fixtures/rules/planning/`:
+  **68 casos** em disco. O par de controle de contrato está lá — `aditiva` com a seção de
+  versionamento **deletada** passa, `breaking` com ela **preenchida** passa, e `breaking`
+  sem ela reprova. E o par de controle da isenção, em **dois casos sobre o mesmo estado
+  `frozen`**: gate aberto **sem** achado de progressão, e spec de REQ duplicado **com**
+  achado de integridade. Os dois juntos são necessários, e isso foi **medido**: sem o
+  segundo, inverter a comparação de classe em `silenciada_por_estado` atravessa a suíte
+  inteira viva.
+- **Um caso com DUAS entregas**, o único da suíte: `FEATURE-001` congelada com o gate aberto
+  e `FEATURE-002` **aberta** com o gate aberto. A isenção por estado é **por entrega**, e
+  sem este caso o casamento de prefixo de caminho nunca é exercitado de forma
+  discriminativa — esvaziar aquela guarda silenciaria a entrega aberta junto com a
+  congelada e atravessaria a suíte inteira. Também **medido** por mutation, não deduzido.
+- `framework/lint/selftest-artifacts.py`: `--fixtures` passa a aceitar o **pai**
+  (`fixtures/rules`) e descobrir cada família por `MANIFEST.json` presente. Enumerar as
+  famílias no chamador seria família nova que ninguém acrescenta — e que não roda sem a
+  ausência aparecer em lugar nenhum.
+- `fixtures/walking-skeleton/`: ganha **spec, contract check e task card reais**, dos
+  templates desta versão. O estágio de planejamento **deixou de ser fingido**, e é isso que
+  faz a linha `fecha em: F4` desaparecer do `GAPS.md`. `gate1_approved` fica em `false` de
+  propósito: a travessia passou pela sala de espera sem a aprovação, e o achado que isso
+  produziria é silenciado **só** porque a entrega está `closed`.
+- `docs/decisions/DEC-004-crescimento-aditivo-do-schema-de-planejamento.md`: por que o
+  crescimento é `fundacional-aditivo` e não `fundacional`; por que a `schema_version`
+  **permanece** `1.0`; e por que `gate1_approved` entra agora mesmo sem ninguém que o
+  escreva.
+- `framework/agent/delivery-router.md`: o caminho L3 completo, e a distinção entre as **duas
+  paradas** — "nível acima do instalado" (o artefato não existe) e "gate pendente" (o
+  artefato existe e falta a decisão humana). Confundi-las faz o agente reportar errado.
+- `framework/agent/context-loading-policy.md`: entradas "Planejar Level 3" (carregamento
+  **em etapas**, template da etapa que não começou não é carregado) e "Revisar spec"
+  (**nunca código** — abrir o código troca a pergunta de "o requisito está certo?" para "a
+  implementação é viável?", e o requisito ruim atravessa a revisão sem ninguém tê-lo lido
+  como requisito).
+- `framework/agent/level-policy.md`: a seção do Level 3 passa de "artefatos criados na F4"
+  para o fluxo real, em 8 passos nomeando skill e template de cada um.
+- `framework/agent/registry.md`: a unicidade de `REQ-` dentro da entrega deixa de ser só
+  regra escrita e passa a ser **verificada** (`spec-req-ids`), e o fechamento
+  requisito ↔ task também (`spec-traceability`). Mais três enums delegados novos e a
+  descrição das três regras de progressão.
+- `framework/commands/plan-delivery.md` e `framework/commands/slice-tasks.md`.
+- `harness/scenarios/H-07` a `H-11`: dois de spec (caminho principal e padrão **Indesejado**),
+  dois de contract check (**par de controle** `aditiva` × `breaking`, que verifica que a
+  seção opcional é **deletada** em vez de fabricada) e um de **anti-cerimônia** (Level 1 não
+  gera spec — veredito `sem-artefato`).
+
+### `checks/mutation.sh` ganha `--shard`, e o piso continua global
+
+A medição cresceu com o catálogo — 109×103 mutantes × casos na `v0.3.0`, 148×182 na
+`v0.4.0`, **187×250** agora — e passou de **14 min** na máquina local. A CI é mais lenta, e
+o job de 5 passos da `v0.4.0` já levava 9 min 19 s.
+
+**A saída óbvia era amostrar mutantes, e ela é a errada.** Os dois furos que esta entrega
+achou vinham de `guarda-esvaziada:linha-363` e `comparacao-invertida-igual:linha-363` —
+**trocas de guarda e de comparação**, não `achado-removido`. Qualquer amostragem que
+privilegiasse a família óbvia teria perdido exatamente os dois defeitos que importavam.
+Shardar mantém a medição **completa** e divide só o tempo.
+
+| Modo | O que faz |
+|---|---|
+| `mutation.sh` | medição completa, com veredito de piso. **Inalterado** |
+| `mutation.sh --shard I/N --out DIR` | roda a fatia e **grava a contagem bruta**. NÃO emite veredito de piso |
+| `mutation.sh --aggregate DIR` | soma as fatias e **decide o piso**. É o único que decide |
+| `mutation.sh --selftest` | prova que o agregador morde: 20 casos, < 1 s |
+
+**O piso é global, e só o `--aggregate` o afere.** Fatia que compara a própria taxa com o
+piso é um gate **diferente** do declarado, e nesta árvore a diferença é visível: a fatia 1
+fecha em **100%** e a fatia 3 em **93,6%**, com o total em **97,3%**.
+
+**A fatia é round-robin, não bloco contíguo.** O gerador emite os mutantes agrupados por
+família; em blocos, uma fatia inteira seria de uma família só e a sua lista de vivos
+enganaria quem a lê. A partição foi verificada exata — nenhum mutante perdido ou repetido —
+para `N` = 1, 2, 3, 4, 5, 8 e 190, inclusive `N` maior que o número de mutantes.
+
+**O agregador é fail-closed, e o motivo é concreto: medição incompleta parece MELHOR, não
+pior.** Apagando a fatia 3 desta árvore — a que carrega 3 dos 5 vivos — a soma das outras
+três lê **98,6%**, *acima* da verdade e acima do piso. Por isso fatia ausente, repetida,
+discordante de `N`, discordante do piso, com total zero, com a lista de vivos que não fecha
+com a contagem, ou ilegível é **FAIL**, nunca "medição parcial". Cada um desses ramos tem
+caso falsificante em `--selftest`, aferido por exit code — fail-closed afirmado em
+comentário é fail-closed não verificado.
+
+`.github/workflows/ci.yml` passa de **um** job para **três**: `gates` (os outros quatro
+executores mais o `--selftest` do agregador), `mutation` (matriz de 4 fatias,
+`fail-fast: false`) e `mutation-aggregate` (o veredito, com `if: !cancelled()` para que uma
+fatia vermelha produza o diagnóstico "fatia AUSENTE" em vez de ser pulada). **O job
+`mutation-aggregate` tem de entrar nos checks obrigatórios da proteção de branch** — exigir
+só `gates` deixaria o piso fora da proteção.
+
+### Os cinco mutantes vivos, nominalmente
+
+`checks/mutation.sh` deixou **5 de 187** vivos, e cada um tem o motivo escrito aqui em vez
+de ser apresentado como "a suíte está completa". Nenhum deles é regra desta fase sem caso.
+
+| Mutante | Por que sobrevive |
+|---|---|
+| `True-virou-False:linha-354` | a troca cai **dentro de uma docstring** (`"""True quando o achado é dispensado..."""`). Equivalente de verdade: mutar prosa não muda comportamento |
+| `or-virou-and:linha-703` | `valor.strip() or "(vazio)"` → `and`. Muda **só o texto** da mensagem quando o valor não é vazio, e o fragmento asseverado é a parte estável da frase. Equivalente cosmético |
+| `achado-removido:linha-599` | exige `.ai/deliveries/` **ilegível**, e `chmod 000` não produz isso quando o processo roda como root — que é como a CI roda. **Herdado da `v0.4.0`**, mesmo motivo |
+| `achado-removido:linha-1086` | o `except ValueError` genérico de `ler_estado`, alcançável só por um `ValueError` que **não** é `JSONDecodeError`. Com `json.loads` não há entrada que chegue lá: ramo defensivo |
+| `achado-removido:linha-2151` | o achado interno de `protegido()`, que só dispara se uma regra **levantar exceção** — e o motor é construído para não levantar. **Herdado da `v0.4.0`** |
+
+**Dois mutantes que estavam vivos foram mortos por fixture nova, e nos dois casos a
+medição achou o furo antes de qualquer raciocínio:**
+
+1. esvaziar a guarda de **casamento de prefixo** em `silenciada_por_estado` atravessava a
+   suíte inteira, porque **nenhum caso tinha duas entregas**. A isenção por estado é *por
+   entrega*, e com uma entrega só o prefixo nunca é exercitado de forma discriminativa. O
+   caso novo põe `FEATURE-001` congelada ao lado de `FEATURE-002` aberta, as duas com o
+   gate aberto, e exige que só a segunda seja acusada;
+2. inverter a comparação de **classe de isenção** também atravessava, porque faltava o
+   segundo lado do par de controle — a entrega `frozen` com spec de `REQ` duplicado, que
+   prova que achado de **integridade** sobrevive ao `final_status`.
+
+### Falso-positivo evitado por construção
+
+**O cabeçalho de tabela é identificado por POSIÇÃO, nunca pelo texto da célula.** A
+primeira linha de cada tabela markdown é descartada como cabeçalho, e a regra não pergunta
+se a célula diz `REQ` ou `Consumer`.
+
+A alternativa — reconhecer o cabeçalho pelo rótulo — produziria falso-positivo sobre
+mudança **cosmética**: uma rastreabilidade com `| Requisito | Tarefa | ... |` viraria uma
+linha de dado, e `spec-traceability` acusaria "um requisito chamado *Requisito* que ninguém
+declarou". Falso-positivo é o que ensina o time a desligar o lint, e esse apareceria sobre
+um artefato correto que só renomeou uma coluna. Há caso legítimo em disco para as duas
+tabelas, com a coluna renomeada.
+
+### Limites declarados, não fingidos como cobertura
+
+- **As regras de spec não cobrem toda seção `(OBRIGATÓRIA)` do template.** `Objetivo`,
+  `Premissas` e `Fora de escopo` não têm regra nesta versão: spec sem "Fora de escopo" passa
+  no lint. Declarado em `rules.yaml` (`limite_declarado_spec_secoes`).
+- **`spec-ears-format` verifica forma, nunca semântica.** "O sistema DEVE fazer tudo" passa.
+  Distinguir requisito bom de requisito ruim não é decidível por regra, e fingir que é
+  produziria um gate que aprova prosa vazia com aparência de verificação.
+- **`spec-line-budget` não morde em Level 4 e 5**: esta versão não declara teto para esses
+  níveis, e inventar um aqui seria regra sem dono. Morde em Level 3 e em nível
+  indeterminado (fail-closed).
+- **`task-card-exists` morde a partir do Level 2.** Level 1 não gera artefato durável
+  nenhum, e exigir card ali contradiria o princípio anti-cerimônia.
+- **`tasks-parallel-disjoint` trata como paralelas duas tasks sem dependência declarada em
+  nenhum dos dois lugares** (`blocked_by` do estado e seção `Dependências` do card). É
+  intencional: dependência não declarada é dependência que o merge descobre.
+- **Quatro chaves de `artifacts{}` não têm leitor: `classification` (herdada da `v0.4.0`),
+  `clarification`, `contract_check` e `task_slicing`.** Escrever `done` nelas não satisfaz
+  gate nenhum. Os guards leem o par booleano de `planning{}`, que é o que tem regra. As
+  chaves existem porque as skills as escrevem e porque `not_required` é como a decisão de
+  **não gerar** um artefato sobrevive à sessão. Declarado em
+  `framework/templates/delivery-state.md`, seção "`artifacts{}` — quem lê cada chave".
+- **O cruzamento do checklist do card com `definition_of_ready` do estado NÃO existe nesta
+  versão.** O guard `TASKING -> READY_FOR_IMPLEMENTATION` verifica a **existência** do
+  arquivo, e o item `- [ ] checkpoints obrigatórios aprovados` fica desmarcado num card cuja
+  task declara `definition_of_ready: done`. A contradição é visível e está aqui em vez de
+  escondida.
+
 ## v0.4.0 — 2026-12-03
 
 Classificação: `aditiva`

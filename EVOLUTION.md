@@ -40,6 +40,24 @@ anunciados como verificados sem nenhum script atrás: uma release saiu com duas 
 `### breaking` e bump MENOR, e uma decisão autodeclarada `fundacional` sem arquivo. O
 `EVOLUTION.md` dizia a regra certa. Dizer não é executar.
 
+### O mutation local e o mutation da CI medem a mesma coisa por caminhos diferentes
+
+Localmente, `bash checks/mutation.sh` faz a medição **completa** e emite o veredito do piso
+— é o passo 1 do ritual e não mudou.
+
+Na CI a mesma medição roda **shardada**: 4 fatias em paralelo (`--shard I/4 --out`) mais um
+job de agregação (`--aggregate`) que soma e decide. **O veredito do piso é do agregador, e
+só dele**: fatia que julga a própria taxa é um gate diferente do declarado.
+
+Os dois caminhos foram confrontados na `v0.5.0` e chegaram ao mesmo número — 182/187 — com a
+mesma lista de mutantes vivos. Quando divergirem, o defeito é no sharding e não no piso:
+confronte rodando a medição completa localmente.
+
+**Consequência para a proteção de branch:** o job `mutation-aggregate` tem de estar entre os
+checks obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção, e o
+aparato que mede o furo da suíte ficaria verde por não ser olhado — que é a classe de
+defeito que o passo 7 deste ritual existe para não ter.
+
 ### Push de branch e tag é atômico
 
 ```bash

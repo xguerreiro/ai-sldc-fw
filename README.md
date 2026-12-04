@@ -6,11 +6,19 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.4.0):** o framework tem **memória entre sessões**. Existe um
-> artefato de estado por entrega (`.ai/deliveries/<id>/delivery-state.json`), uma máquina
-> de estados com 18 estados e pré-condições declaradas, e um conjunto de regras que
-> **recusa estado malformado em vez de passar calado**. A partir daqui o repositório filho
-> responde a "onde paramos?".
+> **Estado nesta versão (v0.5.0):** o **Level 3 está fechado**. A mudança que atravessa
+> duas camadas ou introduz caso de uso novo tem requisito com id em EARS, contrato
+> explicitado com os consumidores **encontrados por busca executada**, e tasks pequenas com
+> fronteira declarada — com o avanço travado por guard verificável. O framework também tem
+> memória entre sessões (`.ai/deliveries/<id>/delivery-state.json`), uma máquina de 18
+> estados com pré-condições declaradas, e regras que **recusam estado malformado em vez de
+> passar calado**.
+>
+> O roteador **para em Level 4**, nomeando o nível e os artefatos que faltam. E há uma
+> segunda parada, de natureza diferente: entrega Level 3 **com mudança de contrato** fica
+> na sala de espera do checkpoint humano, porque `planning.gate1_approved` é exigido pelo
+> guard e **nada nesta versão o escreve**. É deliberado — o framework não deixa passar o
+> que ainda não sabe aprovar.
 
 ## Mapa de diretórios
 
@@ -40,7 +48,7 @@ repositório central. Ver `MANIFEST.md`, seção "Exclusões dentro do payload".
 Na **raiz** do repositório que vai receber o framework:
 
 ```bash
-AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.4.0
+AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.5.0
 ```
 
 A tag é obrigatória. O script é apenas o bootstrap: o conteúdo instalado vem sempre do

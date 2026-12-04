@@ -1,0 +1,371 @@
+{
+  "_formato": [
+    "Artefatos em disco, consumidos por framework/lint/selftest-artifacts.py com",
+    "--fixtures (que recebe fixtures/rules e descobre este subdiretório pelo MANIFEST).",
+    "Cada caso monta a árvore base da suíte e sobrescreve os caminhos declarados em",
+    "'arquivos' (caminho na árvore -> arquivo deste diretório).",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id",
+    "da regra E por fragmento — assert só pelo id mascara regra que reprova por outro",
+    "motivo, e foi assim que sete resultados falsos entraram na suíte original.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "Estes casos cruzam o ESTADO com artefatos em disco, e é por isso que quase todos",
+    "mapeiam spec.md junto: as três regras de progressão desta família afirmam coisas",
+    "sobre a RELAÇÃO entre o estado e o que existe no diretório da entrega.",
+    "O caso task-requirements-link/sem-spec-em-disco é o único que OMITE a spec de",
+    "propósito: requisito apontado sem spec em disco é id sem dono, e tem de reprovar.",
+    "O par de controle da isenção está aqui: frozen-gate-aberto.json prova que achado de",
+    "PROGRESSÃO silencia em entrega congelada, enquanto o caso equivalente de spec em",
+    "fixtures/rules/spec/ prova que achado de INTEGRIDADE sobrevive ao mesmo campo.",
+    "O par de controle da isenção está COMPLETO aqui, e são DOIS casos sobre o MESMO estado",
+    "frozen: legitimo-frozen-silencia-progressao prova que achado de PROGRESSÃO silencia, e",
+    "spec-req-ids/frozen-NAO-silencia-integridade prova que achado de INTEGRIDADE sobrevive",
+    "ao mesmo final_status. Sem o segundo, inverter a comparação de classe em",
+    "silenciada_por_estado passa pela suíte inteira — foi medido por mutation.",
+    "DUAS ENTREGAS, e é o único caso da suíte que tem duas: FEATURE-001 frozen com o gate",
+    "aberto e FEATURE-002 ABERTA com o gate aberto. A isenção por estado é POR ENTREGA, e",
+    "sem este caso o casamento de prefixo de caminho em silenciada_por_estado nunca é",
+    "exercitado de forma discriminativa — esvaziar aquela guarda silencia a entrega aberta",
+    "junto com a congelada e atravessa a suíte inteira viva. Medido por mutation."
+  ],
+  "casos": [
+    {
+      "nome": "disco/planning-contract-gate/gate1-false",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-false.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.gate1_approved = False"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/gate1-ausente",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-ausente.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.gate1_approved = ausente (conta como false)"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/coercao-inteiro-1",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-inteiro.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.gate1_approved = 1 (inteiro)"
+        ],
+        [
+          "state-form-comprehensible",
+          "planning.gate1_approved veio como inteiro"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/coercao-string-true",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-string-true.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.gate1_approved = 'true' (string)"
+        ],
+        [
+          "state-form-comprehensible",
+          "planning.gate1_approved veio como string"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/coercao-string-no",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-string-no.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.gate1_approved = 'no' (string)"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/contract-check-nao-feito",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-contract-check-false.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "planning.contract_check_done ="
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/legitimo-gate-aprovado",
+      "regra": "planning-contract-gate",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      }
+    },
+    {
+      "nome": "disco/planning-contract-gate/legitimo-sala-de-espera",
+      "regra": "planning-contract-gate",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-na-sala-de-espera.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      }
+    },
+    {
+      "nome": "disco/planning-contract-gate/legitimo-sem-mudanca-de-contrato",
+      "regra": "planning-contract-gate",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-sem-mudanca-de-contrato.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      }
+    },
+    {
+      "nome": "disco/planning-contract-gate/legitimo-frozen-silencia-progressao",
+      "regra": "planning-contract-gate",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "proibidas": [
+        "planning-contract-gate",
+        "task-requirements-link"
+      ]
+    },
+    {
+      "nome": "disco/task-requirements-link/lista-vazia-em-l3",
+      "regra": "task-requirements-link",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-vazio.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "task-requirements-link",
+          "requirements vazio"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/task-requirements-link/campo-ausente-em-l3",
+      "regra": "task-requirements-link",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-ausente.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "task-requirements-link",
+          "SEM o campo requirements"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/task-requirements-link/req-fora-da-spec",
+      "regra": "task-requirements-link",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-fora-da-spec.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "task-requirements-link",
+          "que NÃO está declarado em spec.md"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/task-requirements-link/sem-spec-em-disco",
+      "regra": "task-requirements-link",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      },
+      "espera": [
+        [
+          "task-requirements-link",
+          "e a entrega NÃO tem spec.md em disco"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/task-requirements-link/legitimo-conforme",
+      "regra": "task-requirements-link",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      }
+    },
+    {
+      "nome": "disco/task-requirements-link/legitimo-lista-vazia-em-l2",
+      "regra": "task-requirements-link",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-vazio-em-level-2.json"
+      }
+    },
+    {
+      "nome": "disco/task-card-exists/dor-done-sem-card",
+      "regra": "task-card-exists",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-card.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "task-card-exists",
+          "SEM task-card-TASK-002.md no diretório da entrega"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/task-card-exists/legitimo-card-presente",
+      "regra": "task-card-exists",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      }
+    },
+    {
+      "nome": "disco/task-card-exists/legitimo-level-1-nao-gera-card",
+      "regra": "task-card-exists",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-card-em-level-1.json"
+      }
+    },
+    {
+      "nome": "disco/tasks-parallel-disjoint/paralelas-com-arquivo-em-comum",
+      "regra": "tasks-parallel-disjoint",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
+      },
+      "espera": [
+        [
+          "tasks-parallel-disjoint",
+          "declaram o mesmo arquivo permitido"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/tasks-parallel-disjoint/legitimo-arquivos-disjuntos",
+      "regra": "tasks-parallel-disjoint",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-arquivo-proprio.md"
+      }
+    },
+    {
+      "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-no-blocked-by",
+      "regra": "tasks-parallel-disjoint",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-dependentes.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
+      }
+    },
+    {
+      "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-no-card",
+      "regra": "tasks-parallel-disjoint",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo-com-dependencia.md"
+      }
+    },
+    {
+      "nome": "disco/spec-req-ids/frozen-NAO-silencia-integridade",
+      "regra": "spec-req-ids",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio-req-duplicado.md"
+      },
+      "espera": [
+        [
+          "spec-req-ids",
+          "REQ duplicado na spec: REQ-001"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/state-form-comprehensible/requirements-como-string",
+      "regra": "state-form-comprehensible",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-como-string.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "state-form-comprehensible",
+          "tasks.TASK-001.requirements veio como string"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/planning-contract-gate/isencao-nao-vaza-entre-entregas",
+      "regra": "planning-contract-gate",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-002/delivery-state.json": "segunda-entrega-aberta-gate-aberto.json",
+        ".ai/deliveries/FEATURE-002/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "planning-contract-gate",
+          "com status 'IMPLEMENTING_TASK'"
+        ]
+      ]
+    }
+  ]
+}

@@ -12,7 +12,6 @@
 
 ## Lacunas abertas
 
-- [ ] PLANNING -> WAITING_HUMAN_CHECKPOINT · fingido: a spec de planejamento não existe; nenhum stand-in foi produzido · fecha em: F4 · regra prevista: planning-spec-complete
 - [ ] WAITING_HUMAN_CHECKPOINT -> TASKING · fingido: aprovação humana fingida em stub-checkpoint.md, sem âncora externa · fecha em: F5 · regra prevista: checkpoint-approval-anchored
 - [ ] VERIFYING_TASK -> PREPARING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
 - [ ] PREPARING_PR -> REVIEWING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
@@ -25,8 +24,7 @@
 
 | Fase | Lacunas |
 |---|---|
-| F4 | 1 |
 | F5 | 1 |
 | F6 | 4 |
 | F8 | 2 |
-| **total** | **8** |
+| **total** | **7** |

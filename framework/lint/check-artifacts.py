@@ -68,6 +68,17 @@ RULES = {
     "state-canonical-location": "contrato_novo",
     "task-status-enum": "contrato_novo",
     "state-transition-registered": "contrato_novo",
+    "spec-req-ids": "portada",
+    "spec-traceability": "portada",
+    "spec-ears-format": "portada_aviso",
+    "spec-acceptance-testable": "portada_aviso",
+    "spec-line-budget": "portada_aviso",
+    "contract-consumers-evidence": "contrato_novo",
+    "contract-breaking-versioning": "contrato_novo",
+    "task-requirements-link": "contrato_novo",
+    "planning-contract-gate": "contrato_novo",
+    "task-card-exists": "contrato_novo",
+    "tasks-parallel-disjoint": "portada_aviso",
 }
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
@@ -95,6 +106,14 @@ RULES_ISENCAO = {
     "state-canonical-location": "integridade",
     "task-status-enum": "integridade",
     "state-transition-registered": "integridade",
+    # As TRÊS primeiras regras de classe `progressao` do framework. Elas existem para
+    # impedir que a entrega AVANCE sem gate, e entrega parada não avança: silenciam em
+    # entrega com final_status no enum. As regras de spec e de contract-check NÃO entram
+    # aqui — spec com REQ duplicado continua errada numa entrega congelada, e por isso
+    # ficam no default `integridade`.
+    "planning-contract-gate": "progressao",
+    "task-requirements-link": "progressao",
+    "task-card-exists": "progressao",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -160,11 +179,75 @@ FINAL_STATUS_FAMILIA_FECHADA = "closed"
 STATUS_TERMINAIS = ("DONE", "CLOSEOUT", "MERGED_OR_ACCEPTED")
 STATUS_TERMINAL_PREFIXO = "BLOCKED"
 
+# ------------------------------------------- planejamento Level 3: spec e contract check
+# Nomes de instância dos dois artefatos de planejamento. O nome é CONTRATO: o verificador
+# encontra o artefato por nome, e instância fora do padrão existe em disco e é invisível ao
+# lint — artefato presente com governança ausente, que é a pior combinação possível.
+SPEC_NOME = "spec.md"
+CONTRATO_NOME = "contract-check.md"
+
+# Teto de linhas da spec em Level 3. O teto é do template (framework/templates/spec.md), e a
+# regra que o lê é AVISO: spec de 42 linhas não deve bloquear ninguém.
+SPEC_TETO_LINHAS = 40
+SPEC_NIVEL_DO_TETO = 3
+
+# Os cinco padrões EARS, reduzidos aos QUATRO prefixos de linha que os distinguem.
+# A verificação é de FORMA, por prefixo de linha, com fronteira de palavra e SENSÍVEL A
+# CAIXA — o template escreve as palavras-chave em maiúscula. Não é NLP e não afere a
+# correção semântica do requisito: "O sistema DEVE fazer tudo" passa pela forma.
+RE_EARS = re.compile(r"^(?:O sistema DEVE|QUANDO|ENQUANTO|SE)\b")
+EARS_PREFIXOS = ("O sistema DEVE", "QUANDO", "ENQUANTO", "SE")
+
+# Item de requisito: "- REQ-NNN: <texto>". O id é capturado com o alfabeto permissivo de
+# RE_ID de propósito: id malformado continua sendo RECONHECIDO como requisito (quem acusa o
+# formato é id-format), e assim um REQ-1 duplicado não escapa de spec-req-ids por não casar.
+RE_REQ_ITEM = re.compile(r"^(REQ-[A-Za-z0-9]+)\s*:\s*(.*)$")
+RE_TASK_ID = re.compile(r"\bTASK-[A-Za-z0-9]+\b")
+
+# Palavras de um critério de aceite testável. Ausência de qualquer uma é achado.
+CRITERIO_PALAVRAS = ("Dado", "Quando", "Então")
+CRITERIO_PALAVRAS_SEM_ACENTO = {"Então": "Entao"}
+
+# Enum de compatibilidade do contract check. Proprietário: o template
+# (framework/templates/contract-check.md). As formas sem acento entram porque o valor é
+# escrito à mão por quem preenche, e recusar "compativel" seria falso-positivo.
+COMPAT_ENUM = ("aditiva", "compatível", "compativel", "breaking")
+COMPAT_BREAKING = "breaking"
+
+# Resposta legítima para "nenhum consumidor encontrado". Só vale ACOMPANHADA do comando de
+# busca: "não há consumidor" é afirmação forte, e o que a sustenta é a busca que voltou
+# vazia — nomeada, copiável e re-executável por quem revisa.
+CONSUMERS_NENHUM = ("nenhum", "nenhum encontrado", "nenhum consumidor", "nenhuma")
+
+# Campos booleanos de planning{}. COERÇÃO NÃO ABRE GATE: ausência conta como false, e 0, 1,
+# "true", "false" e "no" NÃO satisfazem. Só o booleano true satisfaz.
+PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "contract_check_done",
+                   "gate1_approved")
+
+# Nível mínimo em que cada trava de planejamento morde.
+NIVEL_PLANEJAMENTO = 3   # task-requirements-link
+NIVEL_CARD = 2           # task-card-exists — ver limite_declarado_card_level_1
+
+# Status que contam como "pós-PLANNING" para planning-contract-gate. Derivado da ORDEM do
+# enum, nunca de uma lista escrita à mão que drifta do esqueleto.
+#
+# Duas exclusões, e as duas são deliberadas:
+#   WAITING_HUMAN_CHECKPOINT  é a SALA DE ESPERA do próprio gate: é onde a entrega fica
+#                             legitimamente parada esperando a aprovação. Acusá-la ali
+#                             transformaria o lugar certo de esperar em achado.
+#   BLOCKED*                  entrega bloqueada não avançou: o bloqueio é o oposto de
+#                             passar pelo gate sem satisfazê-lo.
+STATUS_POS_PLANNING = tuple(
+    s for s in STATUS_ENUM[STATUS_ENUM.index("PLANNING") + 1:]
+    if s != "WAITING_HUMAN_CHECKPOINT" and not s.startswith(STATUS_TERMINAL_PREFIXO)
+)
+
 # Formas do estado, por campo. Governa TIPO; a semântica é das regras. Validada ANTES das
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
 ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions")
-ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks")
+ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning")
+TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
 
@@ -246,11 +329,21 @@ CFG = {
 }
 ACHADOS = []
 
+# Memo da leitura de texto, por caminho relativo. Zerado a cada execução de avaliar().
+TEXTO_LIDO = {}
+
 # Prefixos de diretório de entrega cujo estado declara final_status DENTRO do enum. Só
 # esses concedem isenção, e só às regras de classe `progressao`. Valor desconhecido em
 # final_status NÃO entra aqui: valor fora do enum não concede a isenção que o valor
 # canônico concederia.
 ENTREGAS_ISENTAS = set()
+
+# Fatos por diretório de entrega, montados UMA vez e cruzados pelas regras de planejamento:
+# o estado lido pelo leitor único, os ids de task com card em disco, o nível, e os REQ
+# declarados na spec. Existe porque três regras desta fase afirmam coisas sobre a RELAÇÃO
+# entre o estado e os artefatos em disco, e uma regra que reabre o arquivo por conta própria
+# é a segunda leitura que discorda da primeira em silêncio.
+CONTEXTO_ENTREGA = {}
 
 
 def classe_de_isencao(regra):
@@ -312,13 +405,22 @@ def ler_bytes(rel):
 
 
 def ler_texto(rel):
-    """Devolve o texto do arquivo, ou None registrando achado com id próprio."""
+    """Devolve o texto do arquivo, ou None registrando achado com id próprio.
+
+    LEITURA ÚNICA POR CAMINHO, memoizada. Dois caminhos do motor leem o mesmo artefato na
+    mesma execução — a spec é lida pelas regras de spec e também para extrair os REQ que as
+    regras de estado cruzam — e sem a memoização um arquivo ilegível produziria o MESMO
+    achado duas vezes. Achado repetido não é fail-open, mas é ruído que faz o leitor
+    desconfiar da contagem, e contradiz o princípio de leitor único que o estado já segue."""
+    if rel in TEXTO_LIDO:
+        return TEXTO_LIDO[rel]
+    TEXTO_LIDO[rel] = None
     bruto, erro = ler_bytes(rel)
     if bruto is None:
         achado("file-encoding-utf8", rel, "arquivo ilegível (%s)" % erro)
         return None
     try:
-        return bruto.decode("utf-8")
+        texto = bruto.decode("utf-8")
     except UnicodeDecodeError as exc:
         achado(
             "file-encoding-utf8",
@@ -327,6 +429,8 @@ def ler_texto(rel):
             "framework é UTF-8 sem BOM" % exc.start,
         )
         return None
+    TEXTO_LIDO[rel] = texto
+    return texto
 
 
 def desmarcar(valor):
@@ -1057,6 +1161,27 @@ def regra_state_form(rel, dados):
                        "item de tasks %r veio como %s e as regras o percorrem como "
                        "objeto: forma não compreendida é ERRO"
                        % (tid, _tipo(tasks[tid])))
+                continue
+            for campo in TASK_FORMAS_LISTA:
+                if campo in tasks[tid] and not isinstance(tasks[tid][campo], list):
+                    achado("state-form-comprehensible", rel,
+                           "tasks.%s.%s veio como %s e as regras o percorrem como lista: "
+                           "forma não compreendida é ERRO"
+                           % (tid, campo, _tipo(tasks[tid][campo])))
+    # FORMA dos booleanos de planning{}. A divisão é deliberada e é a que o fail-closed
+    # exige: TIPO é integridade (nunca silencia, nem em entrega congelada) e GATE é
+    # progressão (silencia em entrega parada). Sem esta checagem, um
+    # gate1_approved: "true" numa entrega frozen não seria acusado por ninguém — o gate
+    # silenciaria e o tipo não teria dono.
+    planning = dados.get("planning")
+    if isinstance(planning, dict):
+        for campo in PLANNING_CAMPOS:
+            if campo in planning and not isinstance(planning[campo], bool):
+                achado("state-form-comprehensible", rel,
+                       "planning.%s veio como %s (%r), esperado booleano: coerção NÃO "
+                       "abre gate — 0, 1, \"true\", \"false\" e \"no\" não satisfazem, "
+                       "e ausência conta como false"
+                       % (campo, _tipo(planning[campo]), planning[campo]))
 
 
 def regra_state_required_fields(rel, dados):
@@ -1253,6 +1378,495 @@ def regra_state_transition_registered(rel, dados):
                % (status, ultimo))
 
 
+# ------------------------------------------- spec e contract check: leitura compartilhada
+def secoes_de_requisitos(secs):
+    """As duas seções que declaram requisito: a obrigatória e a opcional."""
+    out = []
+    for titulo in ("requisitos funcionais", "requisitos não funcionais",
+                   "requisitos nao funcionais"):
+        s = secao_por_titulo(secs, titulo)
+        if s is not None and s not in out:
+            out.append(s)
+    return out
+
+
+def requisitos_da_spec(secs):
+    """[(lineno, req_id, texto, titulo_da_secao)] e [(lineno, valor_bruto, titulo)].
+
+    O segundo elemento são os itens de lista das seções de requisito que NÃO casam com
+    'REQ-NNN: <texto>': item de requisito sem id é achado, nunca 'nenhum requisito'."""
+    com_id, sem_id = [], []
+    for s in secoes_de_requisitos(secs):
+        for n, valor in itens_lista(s["corpo"]):
+            bruto = sem_enfase(valor)
+            m = RE_REQ_ITEM.match(bruto)
+            if m is None:
+                if not eh_placeholder(valor):
+                    sem_id.append((n, bruto, s["titulo"]))
+                continue
+            com_id.append((n, m.group(1), m.group(2).strip(), s["titulo"]))
+    return com_id, sem_id
+
+
+def linhas_de_tabela(corpo, com_cabecalho=False):
+    """Linhas de DADO de tabela markdown, já separadas em células.
+
+    A linha de separador (`|---|---|`) é descartada, e a PRIMEIRA linha de cada tabela é
+    descartada como CABEÇALHO — por posição, nunca pelo texto da célula.
+
+    Identificar o cabeçalho pelo rótulo ("a primeira célula diz 'REQ'") produz
+    falso-positivo em artefato que só renomeou a coluna: `| Requisito | Task | ... |` viraria
+    uma linha de dado, e a regra de rastreabilidade acusaria um requisito chamado
+    "Requisito" que ninguém declarou. Falso-positivo é o que ensina o time a desligar o
+    lint, e aqui ele apareceria sobre uma mudança cosmética.
+
+    Tabela nova começa a cada quebra de sequência de linhas `|`, então duas tabelas na mesma
+    seção têm cada uma o seu cabeçalho descartado."""
+    out = []
+    dentro = False
+    for n, linha in corpo:
+        t = linha.strip()
+        if not t.startswith("|"):
+            dentro = False
+            continue
+        celulas = [c.strip() for c in t.strip("|").split("|")]
+        if celulas and all(re.match(r"^:?-{2,}:?$", c or "-") for c in celulas):
+            continue
+        if not dentro:
+            dentro = True
+            if not com_cabecalho:
+                continue   # cabeçalho, descartado por POSIÇÃO
+        out.append((n, celulas))
+    return out
+
+
+# ------------------------------------------------------------------------ regras de spec
+def regra_spec_req_ids(rel, secs):
+    """Todo requisito tem REQ-NNN, e nenhum id se repete na entrega."""
+    if not secoes_de_requisitos(secs):
+        achado("spec-req-ids", rel,
+               "seção obrigatória ausente: 'Requisitos funcionais' — spec sem requisito "
+               "não tem o que rastrear")
+        return
+    com_id, sem_id = requisitos_da_spec(secs)
+    for n, bruto, titulo in sem_id:
+        achado("spec-req-ids", rel,
+               "linha %d: item de requisito sem id REQ-NNN na seção %r: %r — ID único por "
+               "entrega é o que torna a rastreabilidade verificável" % (n, titulo, bruto))
+    obrig = secao_por_titulo(secs, "requisitos funcionais")
+    if obrig is not None and not [x for x in com_id if x[3] == obrig["titulo"]]:
+        achado("spec-req-ids", rel,
+               "seção 'Requisitos funcionais' (linha %d) sem nenhum requisito com id: "
+               "seção presente e vazia é valor presente, não ausência" % obrig["linha"])
+    vistos = {}
+    for n, rid, _texto, _titulo in com_id:
+        if rid in vistos:
+            achado("spec-req-ids", rel,
+                   "linha %d: REQ duplicado na spec: %s já aparece na linha %d — REQ- "
+                   "nunca é reutilizado, e um id que significou duas coisas torna "
+                   "qualquer auditoria de cobertura inconclusiva" % (n, rid, vistos[rid]))
+            continue
+        vistos[rid] = n
+
+
+def regra_spec_ears_format(rel, secs):
+    """Forma EARS por PREFIXO DE LINHA. Não afere correção semântica do requisito."""
+    com_id, _sem_id = requisitos_da_spec(secs)
+    for n, rid, texto, _titulo in com_id:
+        bruto = desmarcar(texto)
+        if eh_placeholder(bruto):
+            continue  # placeholder é assunto de quem preenche, não de forma EARS
+        if RE_EARS.match(bruto) is None:
+            achado("spec-ears-format", rel,
+                   "linha %d: %s não usa nenhum dos 5 padrões EARS: %r — a linha tem de "
+                   "começar por %s"
+                   % (n, rid, bruto[:80], " | ".join(repr(p) for p in EARS_PREFIXOS)))
+
+
+def regra_spec_acceptance_testable(rel, secs):
+    """Todo critério tem Dado, Quando e Então."""
+    s = secao_por_titulo(secs, "critérios de aceite", "criterios de aceite")
+    if s is None:
+        achado("spec-acceptance-testable", rel,
+               "seção obrigatória ausente: 'Critérios de aceite' — requisito sem critério "
+               "testável é intenção, não requisito")
+        return
+    blocos = []
+    atual = None
+    for n, linha in s["corpo"]:
+        if linha.startswith("### "):
+            if atual is not None:
+                blocos.append(atual)
+            atual = {"titulo": linha[4:].strip(), "linha": n, "corpo": []}
+            continue
+        if atual is not None:
+            atual["corpo"].append((n, linha))
+    if atual is not None:
+        blocos.append(atual)
+    if not blocos:
+        achado("spec-acceptance-testable", rel,
+               "seção 'Critérios de aceite' (linha %d) sem nenhum bloco de critério "
+               "'### REQ-NNN': um bloco por requisito" % s["linha"])
+        return
+    for bloco in blocos:
+        valores = [sem_enfase(v) for _n, v in itens_lista(bloco["corpo"])]
+        for palavra in CRITERIO_PALAVRAS:
+            alternativa = CRITERIO_PALAVRAS_SEM_ACENTO.get(palavra)
+            formas = [palavra] + ([alternativa] if alternativa else [])
+            if any(v.startswith(f) for v in valores for f in formas):
+                continue
+            achado("spec-acceptance-testable", rel,
+                   "critério %r (linha %d) sem a linha %r: critério testável é quem lê "
+                   "sabe qual teste escrever"
+                   % (bloco["titulo"], bloco["linha"], palavra))
+
+
+def regra_spec_line_budget(rel, texto, nivel):
+    """Teto de 40 linhas em Level 3. AVISO de propósito: 42 linhas não bloqueia ninguém."""
+    total = len(texto.splitlines())
+    if total <= SPEC_TETO_LINHAS:
+        return
+    if isinstance(nivel, bool) or not isinstance(nivel, int):
+        nivel_texto = "indeterminado (sem estado utilizável na entrega)"
+    elif nivel == SPEC_NIVEL_DO_TETO:
+        nivel_texto = "3"
+    else:
+        # LIMITE DECLARADO: o teto é do Level 3. Level 4 e 5 não têm teto declarado nesta
+        # versão, e inventar um aqui seria regra sem dono.
+        return
+    achado("spec-line-budget", rel,
+           "spec com %d linhas e o teto do Level %s é %d: spec que não cabe no teto é "
+           "sinal de Level 4, e a saída é voltar à classificação — não encolher o texto "
+           "para caber" % (total, nivel_texto, SPEC_TETO_LINHAS))
+
+
+def regra_spec_traceability(rel, secs, tasks_conhecidas):
+    """Sem REQ órfão e sem task fantasma, nos dois sentidos."""
+    s = secao_por_titulo(secs, "rastreabilidade")
+    if s is None:
+        achado("spec-traceability", rel,
+               "seção obrigatória ausente: 'Rastreabilidade' — sem ela não existe "
+               "fechamento entre requisito e task")
+        return
+    com_id, _sem = requisitos_da_spec(secs)
+    declarados = [rid for _n, rid, _tx, _tt in com_id]
+
+    na_tabela = {}
+    tasks_citadas = []
+    linhas = linhas_de_tabela(s["corpo"])
+    for n, celulas in linhas:
+        if not celulas:
+            continue
+        primeira = sem_enfase(celulas[0])
+        if len(celulas) < 2:
+            achado("spec-traceability", rel,
+                   "linha %d: linha da rastreabilidade sem as colunas REQ e Task: %s"
+                   % (n, " | ".join(celulas)))
+            continue
+        if eh_placeholder(celulas[0]):
+            achado("spec-traceability", rel,
+                   "linha %d: coluna REQ da rastreabilidade não preenchida" % n)
+            continue
+        na_tabela.setdefault(primeira, n)
+        tarefa = sem_enfase(celulas[1])
+        if eh_placeholder(celulas[1]):
+            achado("spec-traceability", rel,
+                   "linha %d: %s na rastreabilidade sem task: REQ sem task é REQ órfão"
+                   % (n, primeira))
+            continue
+        for m in RE_TASK_ID.finditer(tarefa):
+            tasks_citadas.append((n, m.group(0)))
+
+    if not na_tabela:
+        achado("spec-traceability", rel,
+               "seção 'Rastreabilidade' (linha %d) sem nenhuma linha de dado: tabela "
+               "presente e vazia é valor presente, não ausência" % s["linha"])
+
+    for rid in declarados:
+        if rid not in na_tabela:
+            achado("spec-traceability", rel,
+                   "REQ órfão: %s está declarado nos requisitos e AUSENTE da "
+                   "rastreabilidade — requisito sem task é requisito que ninguém vai "
+                   "implementar" % rid)
+    for rid in sorted(na_tabela, key=lambda r: na_tabela[r]):
+        if rid not in declarados:
+            achado("spec-traceability", rel,
+                   "linha %d: %s aparece na rastreabilidade e NÃO está declarado em "
+                   "nenhuma seção de requisitos" % (na_tabela[rid], rid))
+    for n, tid in tasks_citadas:
+        if tid in tasks_conhecidas:
+            continue
+        achado("spec-traceability", rel,
+               "linha %d: task fantasma na rastreabilidade: %s não existe no estado da "
+               "entrega nem tem task-card-%s.md em disco" % (n, tid, tid))
+
+
+# --------------------------------------------------------------- regras de contract check
+def regra_contract_consumers_evidence(rel, secs):
+    """Tabela de consumers preenchida E bloco de comando de busca não vazio."""
+    s = secao_por_titulo(secs, "consumers encontrados")
+    if s is None:
+        achado("contract-consumers-evidence", rel,
+               "seção obrigatória ausente: 'Consumers encontrados' — lista de consumidores "
+               "escrita de memória não afirma nada verificável")
+        return
+
+    blocos = blocos_de_codigo(s["corpo"])
+    if blocos and blocos[-1] is None:
+        achado("contract-consumers-evidence", rel,
+               "seção 'Consumers encontrados' (linha %d) com cerca de código aberta e "
+               "nunca fechada: forma não compreendida" % s["linha"])
+        blocos = [b for b in blocos if b is not None]
+    comandos = []
+    for bloco in blocos:
+        for n, linha in bloco:
+            tx = linha.strip()
+            if not tx or tx.startswith("#"):
+                continue
+            comandos.append((n, tx))
+    if not comandos:
+        achado("contract-consumers-evidence", rel,
+               "seção 'Consumers encontrados' (linha %d) sem bloco de comando de busca "
+               "com conteúdo: o comando usado é OBRIGATÓRIO, e busca não registrada é "
+               "busca não executada" % s["linha"])
+    else:
+        for n, tx in comandos:
+            if eh_placeholder(tx):
+                achado("contract-consumers-evidence", rel,
+                       "linha %d: comando de busca ainda é o placeholder do template: %s "
+                       "— placeholder não é busca executada" % (n, tx))
+
+    nenhum = False
+    linhas_de_dado = 0
+    for n, celulas in linhas_de_tabela(s["corpo"]):
+        if not celulas:
+            continue
+        primeira = sem_enfase(celulas[0])
+        if primeira.lower() in CONSUMERS_NENHUM:
+            nenhum = True
+            continue
+        if eh_placeholder(celulas[0]):
+            achado("contract-consumers-evidence", rel,
+                   "linha %d: linha da tabela de consumers com o placeholder do template: "
+                   "%s" % (n, primeira or "(vazio)"))
+            continue
+        linhas_de_dado += 1
+    if not nenhum:
+        for _n, valor in itens_lista(s["corpo"]):
+            if sem_enfase(valor).lower() in CONSUMERS_NENHUM:
+                nenhum = True
+                break
+    if not nenhum:
+        for n, linha in s["corpo"]:
+            if sem_enfase(linha).lower() in CONSUMERS_NENHUM:
+                nenhum = True
+                break
+
+    if linhas_de_dado == 0 and not nenhum:
+        achado("contract-consumers-evidence", rel,
+               "seção 'Consumers encontrados' (linha %d) sem nenhum consumer e sem a "
+               "palavra 'nenhum': tabela vazia não é 'nenhum consumidor', é seção não "
+               "preenchida" % s["linha"])
+
+
+def regra_contract_breaking_versioning(rel, secs):
+    """Classificação breaking exige a seção de versionamento PREENCHIDA."""
+    s = secao_por_titulo(secs, "compatibilidade")
+    if s is None:
+        achado("contract-breaking-versioning", rel,
+               "seção obrigatória ausente: 'Compatibilidade' — contrato sem classificação "
+               "de compatibilidade é contrato não avaliado")
+        return
+    itens = campo_de_item(s["corpo"], "classificação", "classificacao")
+    if not itens:
+        achado("contract-breaking-versioning", rel,
+               "seção 'Compatibilidade' (linha %d) sem a linha 'Classificação': ausência "
+               "de classificação é achado, nunca 'não é breaking'" % s["linha"])
+        return
+    breaking = False
+    for n, valor in itens:
+        bruto = sem_enfase(valor)
+        if eh_placeholder(valor):
+            achado("contract-breaking-versioning", rel,
+                   "linha %d: 'Classificação' é placeholder: %s" % (n, bruto or "(vazio)"))
+            continue
+        if bruto.lower() not in COMPAT_ENUM:
+            achado("contract-breaking-versioning", rel,
+                   "linha %d: classificação %r fora do vocabulário do template (%s)"
+                   % (n, bruto, ", ".join(COMPAT_ENUM)))
+            continue
+        if bruto.lower() == COMPAT_BREAKING:
+            breaking = True
+    if not breaking:
+        return
+    v = secao_por_titulo(secs, "versionamento e convivência",
+                         "versionamento e convivencia")
+    if v is None:
+        achado("contract-breaking-versioning", rel,
+               "classificação `breaking` e a seção 'Versionamento e convivência' está "
+               "AUSENTE: breaking sem estratégia de convivência e sem prazo de remoção é "
+               "quebra sem plano")
+        return
+    for chaves, rotulo in ((("estratégia", "estrategia"), "Estratégia"),
+                           (("prazo de remoção do antigo", "prazo de remocao do antigo",
+                             "prazo de remoção", "prazo de remocao"),
+                            "Prazo de remoção do antigo")):
+        linhas = campo_de_item(v["corpo"], *chaves)
+        if not linhas:
+            achado("contract-breaking-versioning", rel,
+                   "classificação `breaking` e a seção 'Versionamento e convivência' "
+                   "(linha %d) sem a linha %r" % (v["linha"], rotulo))
+            continue
+        for n, valor in linhas:
+            if eh_placeholder(valor):
+                achado("contract-breaking-versioning", rel,
+                       "linha %d: classificação `breaking` e %r não preenchido: %s"
+                       % (n, rotulo, sem_enfase(valor) or "(vazio)"))
+
+
+# ----------------------------------------------- regras de planejamento sobre o ESTADO
+def _planning_de(dados):
+    p = dados.get("planning")
+    return p if isinstance(p, dict) else {}
+
+
+def _verdadeiro_estrito(valor):
+    """Só o booleano True satisfaz. Ausência conta como False; 0, 1, "true", "false" e
+    "no" NÃO satisfazem. Coerção é a conveniência que abre a via de evasão."""
+    return valor is True
+
+
+def _descreve_valor(planning, campo):
+    if campo not in planning:
+        return "ausente (conta como false)"
+    valor = planning[campo]
+    if valor is True:
+        return "true"
+    return "%r (%s) — só o booleano true satisfaz" % (valor, _tipo(valor))
+
+
+def regra_planning_contract_gate(rel, dados):
+    """has_contract_change com status pós-PLANNING exige contract_check_done E
+    gate1_approved, os dois como booleano true."""
+    status = dados.get("status")
+    if not isinstance(status, str) or status not in STATUS_POS_PLANNING:
+        return
+    planning = _planning_de(dados)
+    if not _verdadeiro_estrito(planning.get("has_contract_change")):
+        return
+    faltando = [c for c in ("contract_check_done", "gate1_approved")
+                if not _verdadeiro_estrito(planning.get(c))]
+    if not faltando:
+        return
+    achado("planning-contract-gate", rel,
+           "planning.has_contract_change = true com status %r (pós-PLANNING) e o gate não "
+           "está satisfeito: %s. Mudança de contrato não passa de PLANNING sem o Gate 1 "
+           "aprovado — e nesta versão NADA escreve gate1_approved, o que é deliberado: o "
+           "framework não deixa passar o que ainda não sabe aprovar"
+           % (status, "; ".join("planning.%s = %s" % (c, _descreve_valor(planning, c))
+                                for c in faltando)))
+
+
+def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
+    """Em Level 3+, task com DoR done tem requirements não vazio apontando REQ da spec."""
+    nivel = dados.get("level")
+    if isinstance(nivel, bool) or not isinstance(nivel, int) \
+            or nivel < NIVEL_PLANEJAMENTO:
+        return
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado de state-form-comprehensible
+    for tid in sorted(tasks):
+        task = tasks[tid]
+        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
+            continue
+        if "requirements" not in task:
+            achado("task-requirements-link", rel,
+                   "task %s com definition_of_ready done em Level %d e SEM o campo "
+                   "requirements: campo ausente que dispensaria um gate conta como "
+                   "presente e obrigatório" % (tid, nivel))
+            continue
+        reqs = task["requirements"]
+        if not isinstance(reqs, list):
+            continue  # forma já é achado
+        if not reqs:
+            achado("task-requirements-link", rel,
+                   "task %s com definition_of_ready done em Level %d e requirements "
+                   "vazio: task sem requisito é task que ninguém pediu, e lista vazia é "
+                   "valor presente, não ausência" % (tid, nivel))
+            continue
+        if not spec_existe:
+            achado("task-requirements-link", rel,
+                   "task %s aponta requisito (%s) e a entrega NÃO tem %s em disco: "
+                   "requisito sem spec é id sem dono"
+                   % (tid, ", ".join(str(r) for r in reqs), SPEC_NOME))
+            continue
+        for req in reqs:
+            if isinstance(req, str) and req in spec_reqs:
+                continue
+            achado("task-requirements-link", rel,
+                   "task %s aponta o requisito %r, que NÃO está declarado em %s"
+                   % (tid, req, SPEC_NOME))
+
+
+def regra_task_card_exists(rel, dados, cards):
+    """Task com DoR done tem task-card-<TASK>.md em disco.
+
+    LIMITE DECLARADO: só morde em Level >= 2. Level 1 não gera artefato durável nenhum
+    (framework/agent/level-policy.md), e exigir card ali contradiria o princípio
+    anti-cerimônia que o framework inteiro existe para preservar."""
+    nivel = dados.get("level")
+    if isinstance(nivel, bool) or not isinstance(nivel, int) or nivel < NIVEL_CARD:
+        return
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return
+    for tid in sorted(tasks):
+        task = tasks[tid]
+        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
+            continue
+        if tid in cards:
+            continue
+        achado("task-card-exists", rel,
+               "task %s com definition_of_ready done e SEM task-card-%s.md no diretório "
+               "da entrega: task declarada pronta sem o card que declara a fronteira é "
+               "prontidão sem fronteira" % (tid, tid))
+
+
+def regra_tasks_parallel_disjoint(rel_dir, cards_arquivos, dependencias):
+    """Tasks paralelas têm arquivos permitidos disjuntos.
+
+    Paralelas = nenhuma aparece na dependência da outra, direta ou transitivamente.
+    Interseção entre paralelas é conflito de merge agendado no lugar mais caro."""
+    ids = sorted(cards_arquivos)
+    if len(ids) < 2:
+        return
+
+    alcanca = {}
+    for tid in ids:
+        vistos, pilha = set(), list(dependencias.get(tid, ()))
+        while pilha:
+            atual = pilha.pop()
+            if atual in vistos:
+                continue
+            vistos.add(atual)
+            pilha.extend(dependencias.get(atual, ()))
+        alcanca[tid] = vistos
+
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if b in alcanca.get(a, ()) or a in alcanca.get(b, ()):
+                continue
+            comuns = sorted(cards_arquivos[a] & cards_arquivos[b])
+            if not comuns:
+                continue
+            achado("tasks-parallel-disjoint", rel_dir,
+                   "tasks paralelas %s e %s declaram o mesmo arquivo permitido: %s — "
+                   "tasks sem dependência entre si precisam de arquivos DISJUNTOS, ou a "
+                   "dependência tem de ser declarada em blocked_by"
+                   % (a, b, ", ".join(comuns)))
+
+
 # --------------------------------------------- estado da entrega: descoberta e lugar
 def _tem_componente_morto(partes):
     """Diretório com prefixo '_' é NÃO-ENTREGA (arquivo morto) nos dois lados, lint e
@@ -1314,10 +1928,15 @@ def regra_state_canonical_location(rel, ext):
 
 
 def avaliar_estado(rel, ext):
-    regra_state_canonical_location(rel, ext)
+    canonico = regra_state_canonical_location(rel, ext)
     dados, _dup = ler_estado(rel)
     if dados is None:
         return
+    if canonico:
+        # O estado canônico da entrega fica disponível para as regras de PLANEJAMENTO, que
+        # cruzam o estado com artefatos em disco (spec.md, task-card-*.md). A leitura
+        # continua ÚNICA: nenhuma regra reabre o arquivo por conta própria.
+        CONTEXTO_ENTREGA.setdefault("/".join(rel.split("/")[:3]), {})["estado"] = dados
     # ORDEM NÃO NEGOCIÁVEL: forma, depois status e level, e só então o campo que concede
     # isenção. Na origem, com final_status: frozen, um status: "LIXO" e um level: 99
     # passavam, porque o campo que concede isenção era lido ANTES dos campos que dizem se
@@ -1341,7 +1960,7 @@ def avaliar_estado(rel, ext):
 
 
 # ------------------------------------------------------------------------- orquestração
-def avaliar_markdown_de_entrega(rel):
+def avaliar_markdown_de_entrega(rel, ctx):
     texto = ler_texto(rel)
     if texto is None:
         return
@@ -1356,6 +1975,147 @@ def avaliar_markdown_de_entrega(rel):
     if nome.startswith("implementation-report-"):
         regra_report_baseline(rel, secs)
         regra_report_diff(rel, secs)
+    if nome == SPEC_NOME:
+        regra_spec_req_ids(rel, secs)
+        regra_spec_ears_format(rel, secs)
+        regra_spec_acceptance_testable(rel, secs)
+        regra_spec_line_budget(rel, texto, ctx.get("level"))
+        regra_spec_traceability(rel, secs, ctx.get("tasks_conhecidas", frozenset()))
+    if nome == CONTRATO_NOME:
+        regra_contract_consumers_evidence(rel, secs)
+        regra_contract_breaking_versioning(rel, secs)
+
+
+# -------------------------------------------- contexto por entrega: o cruzamento de fatos
+def ids_de_card(rel_dir):
+    """Ids de task que têm card em disco, lidos do NOME do arquivo."""
+    out = set()
+    for rel in arquivos_em(rel_dir, ".md"):
+        nome = os.path.basename(rel)
+        if not nome.startswith("task-card-"):
+            continue
+        base = nome[len("task-card-"):-len(".md")]
+        if RE_TASK_ID.match(base):
+            out.add(base)
+    return out
+
+
+def _secoes_de(rel):
+    texto = ler_texto(rel)
+    if texto is None:
+        return None
+    return secoes(texto)
+
+
+def reqs_da_spec_em_disco(rel_dir):
+    """(existe, conjunto de REQ declarados). A leitura é de FATO, não de declaração do
+    estado: artifacts.spec = done com spec.md ausente não cria requisito nenhum."""
+    rel = rel_dir + "/" + SPEC_NOME
+    if not os.path.isfile(abs_de(rel)):
+        return False, frozenset()
+    secs = _secoes_de(rel)
+    if secs is None:
+        return True, frozenset()
+    com_id, _sem = requisitos_da_spec(secs)
+    return True, frozenset(rid for _n, rid, _tx, _tt in com_id)
+
+
+def arquivos_permitidos_por_task(rel_dir):
+    """{TASK-NNN: {arquivos permitidos}} e {TASK-NNN: {dependências declaradas}}.
+
+    A dependência vem de DOIS lugares, e isso é deliberado: blocked_by do estado (quando
+    há estado) e a seção 'Dependências' do card. Ler só um dos dois faria duas tasks
+    sequenciais passarem por paralelas sempre que o estado fosse opcional."""
+    arquivos, deps = {}, {}
+    for rel in arquivos_em(rel_dir, ".md"):
+        nome = os.path.basename(rel)
+        if not nome.startswith("task-card-"):
+            continue
+        tid = nome[len("task-card-"):-len(".md")]
+        if not RE_TASK_ID.match(tid):
+            continue
+        secs = _secoes_de(rel)
+        if secs is None:
+            continue
+        s = secao_por_titulo(secs, "arquivos permitidos")
+        conjunto = set()
+        if s is not None:
+            for _n, valor in itens_lista(s["corpo"]):
+                if eh_placeholder(valor):
+                    continue
+                bruto = desmarcar(valor)
+                if not bruto or any(c in bruto.lower()
+                                    for c in ("*", "?", "...", "etc")):
+                    continue
+                conjunto.add(bruto.split()[0].rstrip(",;."))
+        arquivos[tid] = conjunto
+        d = secao_por_titulo(secs, "dependências", "dependencias")
+        alvo = deps.setdefault(tid, set())
+        if d is not None:
+            for _n, valor in itens_lista(d["corpo"]):
+                for m in RE_TASK_ID.finditer(desmarcar(valor)):
+                    if m.group(0) != tid:
+                        alvo.add(m.group(0))
+    return arquivos, deps
+
+
+def contexto_de_entrega(rel_dir):
+    """Os fatos que as regras de planejamento cruzam. Montado UMA vez por entrega."""
+    ctx = CONTEXTO_ENTREGA.setdefault(rel_dir, {})
+    estado = ctx.get("estado")
+    cards = ids_de_card(rel_dir)
+    nivel = None
+    tasks_do_estado = set()
+    if isinstance(estado, dict):
+        valor = estado.get("level")
+        if not isinstance(valor, bool) and isinstance(valor, int):
+            nivel = valor
+        tasks = estado.get("tasks")
+        if isinstance(tasks, dict):
+            tasks_do_estado = set(tasks)
+    existe, reqs = reqs_da_spec_em_disco(rel_dir)
+    ctx["level"] = nivel
+    ctx["cards"] = cards
+    ctx["tasks_conhecidas"] = frozenset(cards | tasks_do_estado)
+    ctx["spec_existe"] = existe
+    ctx["spec_reqs"] = reqs
+    return ctx
+
+
+def avaliar_tasks_paralelas(rel_dir, ctx):
+    """Lê os cards, funde as dependências dos DOIS lugares, e aplica a regra.
+
+    A leitura mora aqui, e não em `avaliar`, para que ela corra sob o MESMO `protegido`
+    da regra. Um try/except próprio ao lado dele produziria um `achado(...)` que nenhuma
+    entrada alcança — e chamada de achado inalcançável é mutante vivo por construção:
+    removê-la não muda nada que a suíte possa observar."""
+    arquivos, deps = arquivos_permitidos_por_task(rel_dir)
+    estado = ctx.get("estado")
+    if isinstance(estado, dict) and isinstance(estado.get("tasks"), dict):
+        for tid in sorted(estado["tasks"]):
+            task = estado["tasks"][tid]
+            if not isinstance(task, dict):
+                continue
+            bloqueios = task.get("blocked_by")
+            if not isinstance(bloqueios, list):
+                continue
+            alvo = deps.setdefault(tid, set())
+            for b in bloqueios:
+                if isinstance(b, str) and b != tid:
+                    alvo.add(b)
+    regra_tasks_parallel_disjoint(rel_dir, arquivos, deps)
+
+
+def avaliar_planejamento_do_estado(rel_dir, ctx):
+    """As três regras de classe `progressao`, que leem o estado e cruzam com o disco."""
+    estado = ctx.get("estado")
+    if not isinstance(estado, dict):
+        return
+    rel = rel_dir + "/" + ESTADO_NOME
+    regra_planning_contract_gate(rel, estado)
+    regra_task_requirements_link(rel, estado, ctx.get("spec_reqs", frozenset()),
+                                 ctx.get("spec_existe", False))
+    regra_task_card_exists(rel, estado, ctx.get("cards", frozenset()))
 
 
 def avaliar_contexto(rel):
@@ -1410,14 +2170,25 @@ def aplicar_isencao_por_estado():
 def avaliar(root):
     CFG["root"] = root
     ENTREGAS_ISENTAS.clear()
-    # Os estados vêm PRIMEIRO: é a leitura que popula ENTREGAS_ISENTAS, e a isenção só é
-    # aplicada no fim, por aplicar_isencao_por_estado.
+    CONTEXTO_ENTREGA.clear()
+    TEXTO_LIDO.clear()
+    # Os estados vêm PRIMEIRO: é a leitura que popula ENTREGAS_ISENTAS e o CONTEXTO_ENTREGA,
+    # e a isenção só é aplicada no fim, por aplicar_isencao_por_estado.
     for rel, ext in estados_encontrados():
         protegido("estado de entrega", rel, avaliar_estado, rel, ext,
                   regra="state-form-comprehensible")
     for rel_dir in diretorios_de_entrega():
+        CONTEXTO_ENTREGA.setdefault(rel_dir, {})
+        protegido("contexto da entrega", rel_dir, contexto_de_entrega, rel_dir,
+                  regra="state-form-comprehensible")
+        ctx = CONTEXTO_ENTREGA.get(rel_dir, {})
         for rel in arquivos_em(rel_dir, ".md"):
-            protegido("artefato de entrega", rel, avaliar_markdown_de_entrega, rel)
+            protegido("artefato de entrega", rel, avaliar_markdown_de_entrega, rel, ctx)
+        protegido("planejamento da entrega", rel_dir + "/" + ESTADO_NOME,
+                  avaliar_planejamento_do_estado, rel_dir, ctx,
+                  regra="planning-contract-gate")
+        protegido("tasks paralelas da entrega", rel_dir, avaliar_tasks_paralelas,
+                  rel_dir, ctx, regra="tasks-parallel-disjoint")
         for rel in arquivos_em(rel_dir, ".json"):
             # delivery-state.json tem leitor e regras PRÓPRIOS (as regras state-*). Avaliá-lo
             # aqui também produziria duas regras dizendo a mesma coisa sobre o mesmo arquivo,

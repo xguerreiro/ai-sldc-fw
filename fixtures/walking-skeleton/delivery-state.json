@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-03T18:40:00Z",
+  "updated_at": "2026-12-03T19:20:00Z",
   "updated_by": "checks/walking-skeleton.sh",
   "id": "FEATURE-003",
   "title": "esqueleto ambulante: entrega Level 3 atravessando NEW ate DONE",
@@ -26,7 +26,8 @@
   ],
   "usage_log": [],
   "assumptions": [
-    "os estagios de planejamento, aprovacao, PR e fechamento foram FINGIDOS: ver GAPS.md"
+    "os estagios de aprovacao, PR e fechamento foram FINGIDOS: ver GAPS.md",
+    "o estagio de planejamento NAO e fingido: spec.md, contract-check.md e o task card sao artefatos reais dos templates da v0.5.0"
   ],
   "open_questions": [],
   "diff_budget": {
@@ -34,9 +35,19 @@
     "exceeded": false,
     "justification": null
   },
+  "planning": {
+    "clarification_done": true,
+    "has_contract_change": true,
+    "contract_check_done": true,
+    "gate1_approved": false
+  },
   "artifacts": {
     "context_discovery": "done",
-    "classification": "done"
+    "classification": "done",
+    "clarification": "done",
+    "contract_check": "done",
+    "spec": "done",
+    "task_slicing": "done"
   },
   "tasks": {
     "TASK-001": {
@@ -44,6 +55,7 @@
       "status": "done",
       "blocked_by": [],
       "definition_of_ready": "done",
+      "requirements": ["REQ-001", "REQ-002"],
       "diff_budget_expected_files": 3,
       "diff_budget_exceeded": false,
       "incidental_findings": [],

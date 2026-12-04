@@ -37,11 +37,15 @@
       "AUSÊNCIA DO CAMPO SIGNIFICA integridade. É o default fail-closed: regra que esquecer de",
       "se declarar NÃO ganha isenção de graça. O check 5 confronta este campo com a tabela",
       "RULES_ISENCAO do motor, nos dois sentidos.",
-      "NESTA VERSÃO NENHUMA REGRA É CLASSE progressao: as travas de progressão (gate pendente,",
-      "sala de espera, DoR cruzado com o card) nascem nas fases que criam os campos que elas",
-      "leem. O ramo de silenciamento existe no motor e é exercitado pela suíte na direção que",
-      "importa — um caso prova que achado de INTEGRIDADE sobrevive a final_status: frozen.",
-      "Declarado aqui em vez de fingido como cobertura."
+      "AS TRÊS REGRAS DE CLASSE progressao desta versão são planning-contract-gate,",
+      "task-requirements-link e task-card-exists: todas existem para impedir que a entrega",
+      "AVANCE sem gate, e entrega com final_status no enum não avança. As regras de spec e de",
+      "contract-check NÃO são de progressão — spec com REQ duplicado continua errada numa",
+      "entrega congelada, e por isso ficam no default integridade.",
+      "A divisão TIPO x GATE é deliberada nos campos de planning{}: o TIPO dos quatro",
+      "booleanos é verificado por state-form-comprehensible (integridade, nunca silencia) e o",
+      "GATE por planning-contract-gate (progressão, silencia em entrega parada). Sem essa",
+      "divisão, um gate1_approved: \"true\" numa entrega frozen não seria acusado por ninguém."
     ],
     "regra_constitucional": [
       "NÃO EXISTE REGRA COM severity: erro E SEM executado_por. A combinação é recusada pelo gate",
@@ -100,6 +104,53 @@
       "Duplicar a verificação nos dois lugares criaria duas cópias da mesma regra em linguagens",
       "diferentes — a classe de defeito que derrubou a regra de versão de schema no framework de",
       "origem: a trava existia em dois lugares e concordava em nenhum."
+    ],
+    "limite_declarado_spec_secoes": [
+      "AS REGRAS DE SPEC NÃO COBREM TODA SEÇÃO (OBRIGATÓRIA) DO TEMPLATE. Cobertas:",
+      "'Requisitos funcionais' (spec-req-ids), 'Critérios de aceite'",
+      "(spec-acceptance-testable) e 'Rastreabilidade' (spec-traceability) — cada uma delas",
+      "acusa a própria ausência e o próprio vazio.",
+      "NÃO cobertas: 'Objetivo', 'Premissas' e 'Fora de escopo'. Nenhuma regra desta versão",
+      "acusa a ausência dessas três seções nem o seu preenchimento com placeholder.",
+      "Consequência aceita: spec sem 'Fora de escopo' passa no lint. O limite está declarado",
+      "aqui em vez de fingido como cobertura — e o harness, que roda um modelo de verdade",
+      "contra o template, é o que mede se a ausência acontece na prática."
+    ],
+    "limite_declarado_spec_line_budget": [
+      "spec-line-budget conta as linhas do ARQUIVO INTEIRO e é AVISO: spec de 42 linhas não",
+      "deve bloquear ninguém. O teto declarado pelo template é do Level 3.",
+      "Morde em Level 3 e em entrega cujo nível NÃO pôde ser lido (fail-closed: ausência de",
+      "nível não dispensa o teto, porque spec é artefato de Level 3 e acima).",
+      "NÃO morde em Level 4 e 5: esta versão do framework não declara teto para esses",
+      "níveis, e inventar um aqui seria regra sem dono."
+    ],
+    "limite_declarado_card_level_1": [
+      "task-card-exists morde a partir do Level 2. Level 1 não gera artefato durável nenhum",
+      "(framework/agent/level-policy.md: nem task card, nem classificação escrita, nem",
+      "diretório de entrega), e exigir card ali contradiria o princípio anti-cerimônia.",
+      "Consequência aceita e declarada: estado Level 1 com task em definition_of_ready done e",
+      "sem card não é acusado por esta regra."
+    ],
+    "limite_declarado_ears_forma": [
+      "spec-ears-format verifica FORMA, nunca correção semântica do requisito. O critério é",
+      "PREFIXO DE LINHA com fronteira de palavra, sensível a caixa, sobre o texto que vem",
+      "depois de 'REQ-NNN:': 'O sistema DEVE', 'QUANDO', 'ENQUANTO' ou 'SE'.",
+      "Consequência aceita: 'O sistema DEVE fazer tudo' passa. Distinguir requisito bom de",
+      "requisito ruim não é decidível por regra, e fingir que é produziria a pior das",
+      "combinações — um gate que aprova prosa vazia com aparência de verificação.",
+      "A sensibilidade a caixa é deliberada: o template escreve as palavras-chave em",
+      "maiúscula, e comparar sem caixa faria 'Sem o campo X...' casar com o padrão 'SE'."
+    ],
+    "limite_declarado_tasks_paralelas": [
+      "tasks-parallel-disjoint deriva a relação de dependência de DOIS lugares, e o faz",
+      "porque ler só um deles produziria falso-positivo em massa: tasks.<id>.blocked_by do",
+      "estado (quando há estado — em Level 1 e 2 ele é opcional) e a seção 'Dependências' do",
+      "próprio card. A relação é transitiva.",
+      "Consequência aceita: duas tasks SEM dependência declarada em nenhum dos dois lugares",
+      "são tratadas como PARALELAS, e interseção de arquivos entre elas é achado. Isso é",
+      "intencional — dependência não declarada é dependência que o merge descobre.",
+      "A regra é AVISO: interseção de arquivo permitido é sinal forte de conflito agendado,",
+      "mas a divisão de tasks é decisão de quem planeja, não de um verificador."
     ]
   },
   "regras": [
@@ -321,6 +372,99 @@
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
       "classe_isencao": "integridade"
+    },
+    {
+      "id": "spec-req-ids",
+      "target": ".ai/deliveries/*/spec.md",
+      "check": "Todo requisito das seções 'Requisitos funcionais' e 'Requisitos não funcionais' tem id REQ-NNN, e nenhum id se repete na entrega. Item de requisito sem id é achado; seção 'Requisitos funcionais' ausente ou presente-e-vazia é achado. REQ- nunca é reutilizado: um id que significou duas coisas torna qualquer auditoria de cobertura inconclusiva.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002"
+    },
+    {
+      "id": "spec-traceability",
+      "target": ".ai/deliveries/*/spec.md",
+      "check": "A tabela de rastreabilidade fecha nos dois sentidos: nenhum REQ declarado fica fora dela (REQ órfão), nenhum REQ aparece nela sem estar declarado, e toda TASK citada existe no estado da entrega OU tem task-card-<TASK>.md em disco (task fantasma). Tabela presente e vazia é achado: vazio é valor presente, não ausência.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002"
+    },
+    {
+      "id": "spec-ears-format",
+      "target": ".ai/deliveries/*/spec.md",
+      "check": "Todo requisito usa um dos 5 padrões EARS, verificado por PREFIXO DE LINHA sensível a caixa: 'O sistema DEVE', 'QUANDO', 'ENQUANTO' ou 'SE'. Verifica FORMA, nunca correção semântica — ver limite_declarado_ears_forma.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "spec-acceptance-testable",
+      "target": ".ai/deliveries/*/spec.md",
+      "check": "Todo bloco '### REQ-NNN' da seção 'Critérios de aceite' tem as três linhas Dado, Quando e Então. Seção ausente é achado; seção sem nenhum bloco é achado. Critério sem Então não é critério: é intenção.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "spec-line-budget",
+      "target": ".ai/deliveries/*/spec.md",
+      "check": "A spec cabe em 40 linhas quando o nível da entrega é 3 ou não pôde ser lido. Conta as linhas do arquivo inteiro. Ver limite_declarado_spec_line_budget.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "contract-consumers-evidence",
+      "target": ".ai/deliveries/*/contract-check.md",
+      "check": "A seção 'Consumers encontrados' tem bloco de código com comando de busca NÃO VAZIO e NÃO PLACEHOLDER, e declara ou ao menos um consumer ou a palavra 'nenhum'. 'nenhum' só vale ACOMPANHADO do comando que não encontrou nada: 'não há consumidor' é afirmação forte, e a única coisa que a sustenta é a busca que voltou vazia — nomeada, copiável e re-executável por quem revisa.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "contract-breaking-versioning",
+      "target": ".ai/deliveries/*/contract-check.md",
+      "check": "A seção 'Compatibilidade' declara a classificação no vocabulário do template (aditiva | compatível | breaking), e classificação `breaking` exige a seção 'Versionamento e convivência' PRESENTE e com Estratégia e Prazo de remoção do antigo preenchidos. Ausência de classificação é achado, nunca 'não é breaking'.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "task-requirements-link",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Em Level 3 e acima, toda task com definition_of_ready done tem requirements NÃO VAZIO apontando REQ que existe em spec.md. Campo ausente é achado (ausência que dispensaria um gate conta como presente e obrigatório); lista vazia é achado (vazio é valor presente); requirements apontando REQ sem spec em disco é achado, porque requisito sem spec é id sem dono.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "planning-contract-gate",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "planning.has_contract_change = true com status pós-PLANNING exige planning.contract_check_done E planning.gate1_approved, os dois como booleano true. COERÇÃO NÃO ABRE GATE: ausência conta como false, e 0, 1, \"true\", \"false\" e \"no\" não satisfazem. O conjunto de status pós-PLANNING é derivado da ORDEM do enum do esqueleto e exclui WAITING_HUMAN_CHECKPOINT (a sala de espera do próprio gate) e BLOCKED* (entrega bloqueada não avançou).",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "task-card-exists",
+      "target": ".ai/deliveries/**/delivery-state.json + .ai/deliveries/*/task-card-*.md",
+      "check": "Toda task com definition_of_ready done tem task-card-<TASK-NNN>.md no diretório da entrega. Task declarada pronta sem o card que declara a fronteira é prontidão sem fronteira. Morde a partir do Level 2 — ver limite_declarado_card_level_1.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "tasks-parallel-disjoint",
+      "target": ".ai/deliveries/*/",
+      "check": "Tasks PARALELAS — nenhuma na dependência da outra, direta ou transitivamente — têm listas de arquivos permitidos DISJUNTAS. A dependência é lida de tasks.<id>.blocked_by e da seção 'Dependências' do card. Ver limite_declarado_tasks_paralelas.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
     }
   ]
 }

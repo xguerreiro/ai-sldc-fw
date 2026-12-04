@@ -92,15 +92,43 @@ existe como template nesta versão do framework.
 
 **Quando usar.** A mudança atravessa **duas** camadas ou introduz caso de uso novo.
 
-**Fluxo esperado.** Discovery com evidência citada → classificação com gatilhos de escalada
-avaliados um a um → divisão em tasks com fronteira declarada → implementação por task →
-verificação por task → relatório por task.
+**Fluxo esperado.** Este é o fluxo real, e o roteador o executa:
+
+1. **Discovery** com evidência citada (`.ai/skills/context-discovery.md`).
+2. **Classificação** com os gatilhos de escalada avaliados um a um
+   (`.ai/skills/change-classification.md`).
+3. **Seleção de artefatos** (`.ai/skills/artifact-selection.md`): a lista do que será
+   gerado **e** a lista do que foi deliberadamente **não** gerado, com o motivo de cada
+   omissão em uma linha.
+4. **Clarificação** (`.ai/skills/delivery-clarification.md`): em **uma** mensagem, só o que
+   muda contrato, regra de negócio, risco, rollout/rollback ou divisão — cada pergunta com
+   o default que será assumido sem resposta. O resto vira premissa explícita. Grava
+   `planning.clarification_done`.
+5. **Spec** (`.ai/skills/spec-planning.md` + `.ai/templates/spec.md`): requisitos com
+   `REQ-NNN` em EARS, critérios `Dado`/`Quando`/`Então`, rastreabilidade sem REQ órfão nem
+   task fantasma, teto de **40 linhas**. Grava `artifacts.spec`.
+6. **Contract check, somente se a mudança tocar contrato**
+   (`.ai/skills/contract-check.md` + `.ai/templates/contract-check.md`): consumidores
+   encontrados por **busca executada e registrada**, antes × depois, e a classificação
+   `aditiva | compatível | breaking`. Grava `planning.has_contract_change` e
+   `planning.contract_check_done`.
+7. **Fatiamento** (`.ai/skills/task-slicing.md`): tasks pequenas, com arquivos permitidos
+   em lista fechada, `requirements` apontando os `REQ` da spec, e **arquivos disjuntos
+   entre tasks paralelas**. Grava `artifacts.task_slicing`.
+8. **Implementação, verificação e relatório por task**, como em Level 2.
 
 **O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para produzir todo
-o conjunto de artefatos "por segurança".
+o conjunto de artefatos "por segurança". **A spec é o único artefato de planejamento deste
+nível.** Design doc, delivery map, estratégia de PR, análise de risco e plano de rollback
+são Level 4 e acima, e não existem nesta versão instalada.
 
-> Os artefatos deste nível são criados a partir da F4; nesta versão do framework o roteador
-> para e reporta.
+**Onde o Level 3 para, e por que a parada é correta.** Entrega Level 3 **com mudança de
+contrato** não sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`, e
+**nada nesta versão do framework escreve esse campo** — o mecanismo de checkpoint humano é
+de fase posterior. A entrega entra na **sala de espera** (`WAITING_HUMAN_CHECKPOINT`) e
+fica lá. Isso é o framework recusando-se a deixar passar o que ainda não sabe aprovar, e a
+saída não é escrever `true` no campo: é conduzir a aprovação fora do framework, com os
+olhos abertos, ou esperar o mecanismo.
 
 ## Level 4
 
@@ -113,8 +141,9 @@ implementação, estratégia de PR, risco e rollback declarados.
 **O que NÃO gerar.** Implementação. Enquanto o contrato não estiver explicitado e
 verificado, não existe mudança de Level 4 segura para codar.
 
-> Os artefatos deste nível são criados a partir da F4; nesta versão do framework o roteador
-> para e reporta.
+> **Nesta versão do framework o roteador para em Level 4 e reporta.** O contrato já tem
+> artefato (`.ai/templates/contract-check.md`), mas estratégia de PR, análise de risco e
+> plano de rollback não existem — e sem eles o nível não está coberto.
 
 ## Level 5
 
@@ -128,8 +157,9 @@ orçamento de diff passar de 6 arquivos numa task.
 **O que NÃO gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
 não é lacuna de documentação: é impedimento.
 
-> Os artefatos deste nível são criados a partir da F4; nesta versão do framework o roteador
-> para e reporta.
+> **Nesta versão do framework o roteador para em Level 5 e reporta.** O registro de
+> aprovação humana com âncora externa não existe: `planning.gate1_approved` está no schema
+> e no guard, e nada o escreve.
 
 ## Escalada por operação
 

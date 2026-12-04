@@ -7,6 +7,26 @@
 # Nenhum passo com "|| true". Nenhum consumo de saída por "tail". O job falha se
 # qualquer exit code for diferente de zero. Os passos são SEPARADOS de propósito: quando
 # um quebra, o nome do passo já diz qual aparato caiu.
+#
+# ===================================================================== TRÊS JOBS, E POR QUÊ
+# O mutation saiu do job `gates` e virou uma matriz de 4 fatias mais um job de agregação.
+# Motivo medido: a medição cresceu de 109x103 mutantes x casos na v0.3.0 para 187x250 na
+# v0.5.0 — 14 min 23 s na máquina local, e a CI é mais lenta. As 4 fatias em paralelo
+# levaram 5 min 02 s na mesma máquina; em runners separados a divisão é melhor.
+#
+# A ALTERNATIVA ERRADA ERA AMOSTRAR. Os dois furos que a v0.5.0 achou vinham de
+# `guarda-esvaziada` e `comparacao-invertida-igual`, NÃO de `achado-removido`: qualquer
+# amostragem que privilegiasse a família óbvia teria perdido exatamente os dois defeitos
+# que importavam. Shardar mantém a medição completa e divide só o tempo.
+#
+# O VEREDITO DO PISO É DO JOB `mutation-aggregate`, E SÓ DELE. Fatia que julga a própria
+# taxa é um gate diferente do declarado — nesta árvore, a fatia 1 fecha em 100% e a fatia 3
+# em 93,6%, com o total em 97,3%. O agregador é fail-closed: fatia ausente, repetida ou
+# discordante é FAIL, e `mutation.sh --selftest` prova cada um desses ramos por exit code.
+#
+# ATENÇÃO DE PROTEÇÃO DE BRANCH: `mutation-aggregate` tem de estar entre os checks
+# obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção — e o job
+# que mede o piso ficaria verde por não ser olhado.
 name: ci
 
 on:
@@ -31,11 +51,51 @@ jobs:
       - name: suíte adversarial do motor de lint
         run: python3 framework/lint/selftest-artifacts.py
 
-      - name: mutation (mede o furo da suíte; piso declarado 85%)
-        run: bash checks/mutation.sh
+      - name: agregador de mutation morde (20 casos, < 1 s)
+        run: bash checks/mutation.sh --selftest
 
       - name: install-fixture (8 passos)
         run: bash checks/install-fixture.sh
 
       - name: walking-skeleton (composição da máquina de estados, 7 passos)
         run: bash checks/walking-skeleton.sh --check
+
+  mutation:
+    # Mede o furo da suíte, em fatias. NENHUMA fatia emite veredito de piso.
+    runs-on: ubuntu-latest
+    strategy:
+      # fail-fast: false de propósito — uma fatia que cai não pode cancelar as outras, ou
+      # a lista de mutantes vivos chega incompleta a quem for investigar.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: mutation — fatia ${{ matrix.shard }}/4
+        run: bash checks/mutation.sh --shard ${{ matrix.shard }}/4 --out fatias
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-fatia-${{ matrix.shard }}
+          path: fatias/
+          if-no-files-found: error
+
+  mutation-aggregate:
+    # O VEREDITO DO PISO. `if: !cancelled()` de propósito: com uma fatia vermelha, este job
+    # roda e diz "fatia AUSENTE" em vez de ser pulado — o diagnóstico é melhor, e o run
+    # continua vermelho pelo job da fatia.
+    needs: mutation
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mutation-fatia-*
+          merge-multiple: true
+          path: fatias
+
+      - name: mutation — soma das fatias e veredito do piso (85%)
+        run: bash checks/mutation.sh --aggregate fatias

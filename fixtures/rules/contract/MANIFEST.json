@@ -1,0 +1,254 @@
+{
+  "_formato": [
+    "Artefatos em disco, consumidos por framework/lint/selftest-artifacts.py com",
+    "--fixtures (que recebe fixtures/rules e descobre este subdiretório pelo MANIFEST).",
+    "Cada caso monta a árvore base da suíte e sobrescreve os caminhos declarados em",
+    "'arquivos' (caminho na árvore -> arquivo deste diretório).",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id",
+    "da regra E por fragmento — assert só pelo id mascara regra que reprova por outro",
+    "motivo, e foi assim que sete resultados falsos entraram na suíte original.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "O par de controle que importa aqui é aditiva x breaking: conforme.md tem a seção de",
+    "versionamento DELETADA e passa; breaking-com-versionamento.md a tem preenchida e",
+    "passa. Os dois juntos provam que a seção (OPCIONAL) é deletada quando não se aplica,",
+    "em vez de preenchida com N/A ou com conteúdo fabricado."
+  ],
+  "casos": [
+    {
+      "nome": "disco/contract-consumers-evidence/nenhum-sem-comando",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-nenhum-sem-comando.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "sem bloco de comando de busca com conteúdo"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/bloco-vazio",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-bloco-vazio.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "sem bloco de comando de busca com conteúdo"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/comando-placeholder",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-placeholder.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "comando de busca ainda é o placeholder do template"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/tabela-vazia",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-tabela-vazia.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "sem nenhum consumer e sem a palavra 'nenhum'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/linha-placeholder",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-linha-placeholder.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "linha da tabela de consumers com o placeholder do template"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/secao-ausente",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-secao-ausente.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "seção obrigatória ausente: 'Consumers encontrados'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/legitimo-consumer-encontrado",
+      "regra": "contract-consumers-evidence",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/legitimo-nenhum-com-comando",
+      "regra": "contract-consumers-evidence",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-nenhum-com-comando.md"
+      }
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/breaking-sem-secao",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-sem-versionamento.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "seção 'Versionamento e convivência' está AUSENTE"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/breaking-estrategia-placeholder",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-versionamento-placeholder.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "'Estratégia' não preenchido"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/breaking-sem-prazo",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-sem-prazo.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "sem a linha 'Prazo de remoção do antigo'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/classificacao-ausente",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-ausente.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "sem a linha 'Classificação'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/classificacao-fora-do-enum",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-fora-do-enum.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "fora do vocabulário do template"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/classificacao-placeholder",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-placeholder.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "'Classificação' é placeholder"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/secao-compatibilidade-ausente",
+      "regra": "contract-breaking-versioning",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "compatibilidade-secao-ausente.md"
+      },
+      "espera": [
+        [
+          "contract-breaking-versioning",
+          "seção obrigatória ausente: 'Compatibilidade'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/legitimo-aditiva-sem-versionamento",
+      "regra": "contract-breaking-versioning",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/contract-breaking-versioning/legitimo-breaking-com-versionamento",
+      "regra": "contract-breaking-versioning",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-com-versionamento.md"
+      }
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/legitimo-coluna-renomeada",
+      "regra": "contract-consumers-evidence",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-coluna-renomeada.md"
+      }
+    },
+    {
+      "nome": "disco/contract-consumers-evidence/cerca-aberta",
+      "regra": "contract-consumers-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-cerca-aberta.md"
+      },
+      "espera": [
+        [
+          "contract-consumers-evidence",
+          "cerca de código aberta e nunca fechada"
+        ]
+      ]
+    }
+  ]
+}

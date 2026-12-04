@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-02-10T10:00:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "exportar campanhas em CSV",
+  "status": "TASKING",
+  "level": 3,
+  "risk": "medium",
+  "current_stage": "fatiamento",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-02-10T09:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-02-10T09:05:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "PLANNING",
+      "at": "2026-02-10T09:10:00Z"
+    },
+    {
+      "from": "PLANNING",
+      "to": "WAITING_HUMAN_CHECKPOINT",
+      "at": "2026-02-10T09:20:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_CHECKPOINT",
+      "to": "TASKING",
+      "at": "2026-02-10T09:40:00Z"
+    }
+  ],
+  "usage_log": [],
+  "assumptions": [],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 2,
+    "exceeded": false,
+    "justification": null
+  },
+  "planning": {
+    "clarification_done": true,
+    "has_contract_change": false,
+    "contract_check_done": false,
+    "gate1_approved": false
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done",
+    "clarification": "done",
+    "contract_check": "not_required",
+    "spec": "done",
+    "task_slicing": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "ler as campanhas visiveis",
+      "status": "ready",
+      "blocked_by": [],
+      "definition_of_ready": "done",
+      "requirements": [
+        "REQ-001"
+      ],
+      "diff_budget_expected_files": 1,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [],
+      "pr": null
+    }
+  },
+  "final_status": null,
+  "next_action": "implementar a TASK-001 dentro dos arquivos permitidos do card"
+}

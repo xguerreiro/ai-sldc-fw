@@ -713,11 +713,14 @@ cobertura = {}
 casos = 0
 de_disco = None
 if os.path.isfile(sp):
-    # --fixtures é passado EXPLICITAMENTE: no repositório central os artefatos de estado em
-    # disco são obrigatórios, e a suíte trata a ausência deles como erro em vez de "sem
-    # casos". Ausência de medição não é aprovação.
+    # --fixtures é passado EXPLICITAMENTE, e aponta o PAI: no repositório central os
+    # artefatos em disco são obrigatórios, e a suíte trata a ausência deles como erro em vez
+    # de "sem casos". Apontar o pai em vez de enumerar as famílias (state, spec, contract,
+    # planning) é deliberado: família nova que ninguém acrescenta ao chamador é família que
+    # não roda, e a ausência não apareceria em lugar nenhum. Ausência de medição não é
+    # aprovação.
     proc = subprocess.run(
-        [sys.executable, sp, "--fixtures", os.path.join(root, "fixtures", "rules", "state")],
+        [sys.executable, sp, "--fixtures", os.path.join(root, "fixtures", "rules")],
         capture_output=True, text=True, cwd=root)
     if proc.returncode != 0:
         achados.append("suíte adversarial reprovou (exit %d). Saída:" % proc.returncode)
@@ -755,7 +758,7 @@ if os.path.isfile(sp):
     elif anunciado != casos:
         achados.append("a suíte anuncia CASOS_EXECUTADOS=%d e declarou %d linhas CASO"
                        % (anunciado, casos))
-    # Os artefatos de estado em disco (fixtures/rules/state/) são obrigatórios aqui. Zero
+    # Os artefatos em disco (fixtures/rules/*/) são obrigatórios aqui. Zero
     # casos de disco significa que o diretório sumiu, ou que o manifesto esvaziou, e os
     # casos adversariais em profundidade deixaram de rodar sem nada acusar.
     for linha in proc.stdout.splitlines():
@@ -764,10 +767,10 @@ if os.path.isfile(sp):
             de_disco = int(m.group(1))
     if de_disco is None:
         achados.append("a suíte não anunciou CASOS_DE_DISCO=<n>: não há como saber se os "
-                       "artefatos de fixtures/rules/state/ foram exercitados")
+                       "artefatos de fixtures/rules/*/ foram exercitados")
     elif de_disco == 0:
-        achados.append("CASOS_DE_DISCO=0: fixtures/rules/state/ não contribuiu com nenhum "
-                       "caso. Ausência de medição não é aprovação")
+        achados.append("CASOS_DE_DISCO=0: nenhum subdiretório de fixtures/rules/ "
+                       "contribuiu com caso. Ausência de medição não é aprovação")
 
 for rid in sorted(tabela):
     tipos = cobertura.get(rid, set())
@@ -802,7 +805,7 @@ for a in achados:
 if achados:
     raise SystemExit(1)
 print("  check 6: suíte adversarial exit 0 · %d casos correlacionados a regra "
-      "(%d vindos de fixtures/rules/state/)" % (casos, de_disco or 0))
+      "(%d vindos de fixtures/rules/*/)" % (casos, de_disco or 0))
 print("  check 6: cobertura completa: %d regras, cada uma com falsificante E legítimo"
       % len(tabela))
 print("  check 6: exemplar conforme passa limpo em --severity erro")

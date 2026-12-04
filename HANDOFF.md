@@ -29,7 +29,7 @@
   atômico fecharam **success** (`47222676610` em `main` e `47222676000` na tag) — ver a
   tabela de âncoras externas, por id de run.
 - **F4 CONSTRUÍDA, não comitada e não tagueada.** Catálogo de 37 regras (26 + 11), suíte
-  adversarial de 241 casos com cobertura completa, 4 famílias de fixture em disco (107
+  adversarial de 250 casos com cobertura completa, 4 famílias de fixture em disco (116
   casos), 11 cenários de harness, dois guards de `PLANNING` promovidos a `[ativo]`, e a
   lacuna da F4 **fora** do `GAPS.md`. Ver "Próximo passo".
 
@@ -43,11 +43,13 @@ quem constrói não comita e não tagueia. O que falta é a condução:
    | Gate | Resultado observado | Observação |
    |---|---|---|
    | `framework/lint/validate-source.sh` | **7 de 8 PASS** · check 4 FAIL | o check 4 reprova com `tag git v0.5.0 não existe neste repositório`. É o único motivo, e ele desaparece quando a tag for criada |
-   | `framework/lint/selftest-artifacts.py` | **0** · 241 casos, 0 regras sem falsificante e 0 sem legítimo | — |
+   | `framework/lint/selftest-artifacts.py` | **0** · 250 casos, 0 regras sem falsificante e 0 sem legítimo | — |
    | `checks/install-fixture.sh` | **0** · 8 passos | — |
    | `checks/walking-skeleton.sh --check` | **0** · 7 lacunas, nenhuma `fecha em: F4` | a obrigação de saída da F4 está cumprida |
    | `framework/lint/validate.sh` (modo completo) | **0** | contra um filho real montado por `checks/scenario-target.sh` |
-   | `checks/mutation.sh` | **ver a seção "Aberto"** | — |
+   | `checks/mutation.sh` | **0** · 182/187 = **97,3%**, piso 85% | 5 mutantes vivos, cada um nomeado com o motivo no CHANGELOG da `v0.5.0` |
+   | `checks/mutation.sh --selftest` | **0** · 20 casos (4 aprovações, 16 recusas) | prova que o agregador de fatias morde |
+   | `--shard I/4` ×4 + `--aggregate` | **0** · 182/187 = **97,3%** | o caminho shardado chega ao MESMO número e à mesma lista de vivos |
 
 2. **Criar a tag anotada `v0.5.0`** e confrontar o check 4 depois dela:
 
@@ -101,6 +103,11 @@ notar.
   mutação tocou a árvore real, e `diff -r` confirmou.
 - **F9 exige instalar num repositório real que não é o dono do framework** — é o gate que
   decide a `v1.0.0`, e não há repo para isso aqui.
+- **A proteção de branch precisa passar a incluir `mutation-aggregate`.** O `ci.yml` saiu
+  de **um** job para **três**, e o veredito do piso de mutation mora no job de agregação.
+  Exigir só `gates` deixaria o piso fora da proteção — e o aparato que mede o furo da suíte
+  ficaria verde por não ser olhado. **É configuração do remoto, não do repositório: só o
+  dono pode fazer.**
 - **A medição do harness nunca foi executada, nem na F1, nem na F2, nem na F3, nem na F4.**
   Ela depende de rodar um modelo em sessão limpa, 11 cenários × 5 execuções = **55**
   gerações, e isso é manual. O `harness/run.sh` foi exercitado com outputs sintéticos nos
@@ -214,6 +221,42 @@ com semente fixa, paralelizar por mutante, ou mover a medição para um gate que
 cada push (nightly, ou só em tag). A terceira é a mais barata e a mais perigosa: gate que
 não roda a cada push é gate que apodrece, e este framework existe para não ter desses.
 
+#### DECIDIDO NA F4: paralelizar por mutante — `--shard` + `--aggregate`
+
+A segunda saída. O `mutation.sh` ganhou `--shard I/N --out DIR` (roda a fatia e grava a
+contagem bruta, **sem** veredito de piso), `--aggregate DIR` (soma as fatias e **decide** o
+piso) e `--selftest` (20 casos que provam que o agregador recusa conjunto incompleto). O
+`ci.yml` passou a 3 jobs: `gates`, matriz `mutation` de 4 fatias, e `mutation-aggregate`.
+
+**A primeira saída — amostrar — foi rejeitada com evidência, não por gosto.** Os dois furos
+que a F4 achou vinham de `guarda-esvaziada:linha-363` e
+`comparacao-invertida-igual:linha-363`: **trocas de guarda e de comparação**, não
+`achado-removido`. Qualquer amostragem que privilegiasse a família óbvia — e é a óbvia,
+porque é a que a linhagem anterior deixou viva — teria perdido exatamente os dois defeitos
+que importavam nesta fase.
+
+Números locais desta árvore, com 187 mutantes × 250 casos:
+
+| Caminho | Duração | Resultado |
+|---|---|---|
+| medição completa | **14 min 23 s** | 182/187 = 97,3% |
+| 4 fatias em paralelo + agregação | **5 min 02 s** | 182/187 = 97,3%, mesma lista de vivos |
+
+O ganho local foi 2,9× e não 4× porque as quatro fatias disputam os mesmos núcleos; na CI
+cada fatia é um runner próprio.
+
+**Duas armadilhas que o desenho evita, e as duas são verificadas:**
+
+1. **Piso por fatia não é o piso declarado.** Nesta árvore a fatia 1 fecha em **100%** e a
+   fatia 3 em **93,6%**, com o total em **97,3%**. Por isso a fatia **nunca** emite veredito,
+   e `--shard` sem `--out` é erro de uso.
+2. **Medição incompleta parece MELHOR, não pior.** Apagando a fatia 3 — a que carrega 3 dos
+   5 vivos — a soma das outras três lê **98,6%**, acima da verdade e acima do piso. Por isso
+   o agregador é fail-closed em sete ramos, cada um com caso em `--selftest`.
+
+**Falta uma coisa, e ela é do dono:** incluir `mutation-aggregate` nos checks obrigatórios
+da proteção de branch. Ver "Aberto".
+
 ## Follow-ups da F1 — absorvidos pela F2
 
 - **Push atômico de branch e tag**: entrou no `EVOLUTION.md`, seção "Push de branch e tag
@@ -254,7 +297,22 @@ não roda a cada push é gate que apodrece, e este framework existe para não te
    (`limite_declarado_spec_secoes`). A F7, que traz a lente adversarial de spec, é o lugar
    natural para fechar, **se** a medição do harness mostrar que a ausência acontece na
    prática. Criar a regra antes de medir seria gate sem evidência de que o defeito existe.
-5. **`tasks-parallel-disjoint` compara STRING de caminho, não arquivo.** `src/a.py` e
+5. **Quatro chaves de `artifacts{}` não têm leitor, e o prompt da F4 pediu três delas.**
+   `classification` (herdada da F3), `clarification`, `contract_check` e `task_slicing`:
+   escrever `done` nelas não satisfaz gate nenhum, porque os guards leem o par booleano de
+   `planning{}`. O §4 do prompt da F4 lista as chaves **e** diz "acrescente só o que tem
+   regra nesta fase" — as duas exigências não cabem juntas, e a escolha foi **acrescentar e
+   declarar o limite** em `framework/templates/delivery-state.md`, porque a situação de cada
+   artefato é o que torna auditável a lista do que foi deliberadamente não gerado
+   (`not_required`). A fase que der gate a uma dessas chaves tem de trazer a regra junto.
+6. **O achado nº 2 da F3 piorou, e de propósito: são CINCO guards ativos com predicado
+   escrito e não exercitado**, não quatro. `PLANNING -> TASKING` entrou na lista porque a
+   cadeia do esqueleto sai de `PLANNING` pela **sala de espera**, não direto para `TASKING`
+   — que é o comportamento correto para uma entrega com mudança de contrato. Fechar isso
+   exige uma **segunda** cadeia de fixture (um ramo Level 3 **sem** contrato, que saia
+   direto para `TASKING`), e a F4 não a pediu. O executor imprime a lista nominal em vez de
+   fingir cobertura.
+7. **`tasks-parallel-disjoint` compara STRING de caminho, não arquivo.** `src/a.py` e
    `./src/a.py` não se cruzam, e `src/` com `src/a.py` também não. É aviso, e o limite está
    declarado — mas a fase que quiser promover a regra terá de normalizar o caminho primeiro.
 

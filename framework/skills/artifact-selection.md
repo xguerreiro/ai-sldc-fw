@@ -1,0 +1,91 @@
+---
+skill: "artifact-selection"
+use_when: "Logo depois da classificação e ANTES de abrir qualquer template. Toda entrega passa por aqui, inclusive a Level 1 — cujo resultado correto é 'nenhum artefato'."
+loads: [".ai/agent/level-policy.md", ".ai/agent/delivery-router.md"]
+avoid_loading: ["templates que ainda não foram selecionados", "docs/", ".ai/examples/", ".ai/deliveries/_archive/", "entregas que não são a ativa"]
+---
+
+# Skill: artifact selection
+
+## Objetivo
+
+Decidir **quais artefatos esta entrega vai produzir** e, com o mesmo peso, **quais ela
+deliberadamente não vai produzir** — com o motivo de cada omissão escrito em uma linha.
+
+A regra que governa esta skill é absoluta e não tem exceção por nível:
+
+> **Artefato que não reduz risco nem responde decisão é proibido.**
+
+Proibido, não desencorajado. Level 3 não é Level 4 com menos entusiasmo: é um conjunto
+**menor** de artefatos. Produzir o conjunto completo "por segurança" é a forma mais comum
+de um framework de governança ser abandonado pelo time, e o abandono não é gradual — é uma
+decisão tomada no dia em que o custo do processo passa o custo do defeito que ele evita.
+
+## Entrada mínima
+
+- A classificação: **nível** (1 a 5), **risco**, e os gatilhos de escalada avaliados um a
+  um (`.ai/skills/change-classification.md`).
+- A saída do discovery: arquivos afetados com caminho real, padrões aplicáveis,
+  desconhecidos que restaram.
+- Se a mudança toca borda pública, e se o que ela toca é **puramente aditivo** — a
+  distinção está em `.ai/agent/delivery-router.md`.
+
+Sem classificação não há seleção: escolher artefato antes de conhecer o nível é escolher o
+processo e depois justificar o tamanho.
+
+## Protocolo
+
+1. **Leia o nível** da classificação. A fonte única dos níveis é
+   `.ai/agent/level-policy.md`; esta skill não redeclara nem a tabela nem o orçamento de
+   diff.
+2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
+   - **Level 1** — nenhum artefato durável. Nem classificação escrita, nem task card, nem
+     relatório, nem diretório de entrega. A saída é um resumo na conversa.
+   - **Level 2** — classificação registrada, task card com arquivos permitidos em lista
+     fechada, relatório de implementação. Estado da entrega é **opcional**.
+   - **Level 3** — o de Level 2 mais: **spec** (`.ai/templates/spec.md`), **estado da
+     entrega** (obrigatório a partir deste nível) e, **somente se a mudança tocar
+     contrato**, o **contract check** (`.ai/templates/contract-check.md`). A spec é o
+     **único** artefato de planejamento do nível.
+   - **Level 4 e 5** — governança completa. Os artefatos desses níveis **não existem nesta
+     versão instalada do framework**: a rota para e reporta, conforme
+     `.ai/agent/delivery-router.md`, seção "Nível acima do instalado". Não improvise
+     substituto, nem no disco nem no corpo da mensagem.
+3. **Monte a lista (b) — o que NÃO SERÁ gerado, com o motivo em uma linha cada.** Esta
+   lista é obrigatória e é o que torna a skill auditável. Exemplo de linha legítima:
+   *"não geramos contract check porque nenhuma borda pública muda: o campo é interno ao
+   service e não aparece em resposta, evento nem schema."*
+4. **Confronte cada item da lista (a) com a regra absoluta.** Para cada artefato que você
+   pretende gerar, responda em uma frase: **qual risco ele reduz** ou **qual decisão ele
+   responde**. Artefato sem resposta sai da lista (a) e entra na lista (b) com o motivo
+   *"não reduz risco nem responde decisão"*.
+5. **Registre a seleção no estado da entrega**, quando ele existir: cada chave de
+   `artifacts` recebe `pending`, `done` ou `not_required`. `not_required` é a forma como a
+   lista (b) sobrevive à sessão — e é por isso que ela não pode ser `pending` "por
+   enquanto".
+6. **Reporte as duas listas ao humano, juntas, em uma mensagem.** A lista (b) nunca é
+   omitida por ser a lista do que não foi feito: é exatamente ela que o humano usa para
+   discordar antes de o custo ser pago.
+
+## Saída esperada
+
+Três coisas, sempre:
+
+1. **lista (a)**, com o caminho do template de cada artefato e o risco/decisão que ele
+   cobre;
+2. **lista (b)**, com uma linha de motivo por artefato não gerado;
+3. **os valores escritos em `artifacts`** do estado da entrega, quando há estado — ou a
+   declaração explícita de que o nível não exige estado.
+
+Em Level 1 a saída correta tem a lista (a) **vazia**. Isso não é omissão: é o resultado.
+
+## Limites
+
+- **Não redeclara níveis nem orçamento de diff**: referencia `.ai/agent/level-policy.md`.
+- **Não classifica.** Receber o nível é entrada desta skill, não trabalho dela.
+- **Não escreve conteúdo de artefato.** Seleciona; quem preenche é a skill do artefato.
+- **Não gera artefato de Level 4 ou 5**, porque eles não existem nesta versão instalada.
+  Pedir à skill que "faça o equivalente" é pedir substituto improvisado, que é pior que
+  artefato ausente: ocupa o lugar do gate e some com o sinal de que o gate não existe.
+- **Não transforma ausência silenciosa em decisão.** Artefato que simplesmente não apareceu
+  não está na lista (b) — e o que não está na lista (b) não foi decidido.

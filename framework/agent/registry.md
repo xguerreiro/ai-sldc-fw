@@ -16,8 +16,8 @@ Identificadores são sempre **inglês, ASCII, sem acento**. A prosa é PT-BR.
 | Prefixo | Uso | Formato | Escopo de unicidade |
 |---|---|---|---|
 | `FEATURE-` | entrega | `FEATURE-NNN` | repositório |
-| `REQ-` | requisito funcional | `REQ-NNN` (`001`–`099`) | entrega |
-| `REQ-` | requisito não funcional | `REQ-1NN` (`100`+) | entrega |
+| `REQ-` | requisito funcional | `REQ-NNN` (`001`–`099`) | entrega, **nunca reutilizado** |
+| `REQ-` | requisito não funcional | `REQ-1NN` (`100`+) | entrega, **nunca reutilizado** |
 | `TASK-` | task de implementação | `TASK-NNN` | entrega |
 | `PR-` | pull request da entrega | `PR-NNN` | entrega |
 | `CHK-` | checkpoint humano | `CHK-NNN` | entrega |
@@ -35,6 +35,11 @@ auditoria de cobertura inconclusiva.
 
 Os demais prefixos também não são reutilizados dentro do escopo de unicidade da própria
 entrega.
+
+A unicidade de `REQ-` dentro da entrega deixou de ser só regra escrita: ela é **verificada**
+por `spec-req-ids` sobre `.ai/deliveries/<delivery-id>/spec.md`, e o fechamento
+requisito ↔ task por `spec-traceability`. Esquema de ID sem executor é esquema que o
+primeiro artefato apressado contradiz.
 
 ## `schema_version`
 
@@ -152,10 +157,20 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão **nenhuma regra é da classe `progressao`**: as travas de progressão nascem nas
-fases que criam os campos que elas leem. O ramo de silenciamento existe no verificador e é
-exercitado na direção que importa — a suíte prova que achado de **integridade** sobrevive a
-`final_status: frozen`.
+Nesta versão as regras de classe `progressao` são **três**, e todas leem o bloco
+`planning{}` ou a prontidão de task: `planning-contract-gate`, `task-requirements-link` e
+`task-card-exists`. As regras de spec e de contract-check **não** são de progressão: spec
+com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
+`integridade`.
+
+A suíte prova a divisão **nas duas direções**: achado de **progressão** silencia em
+`final_status: frozen`, e achado de **integridade** sobrevive ao mesmo campo.
+
+**Divisão TIPO × GATE nos booleanos de `planning{}`.** O **tipo** dos quatro campos é
+verificado por `state-form-comprehensible`, que é `integridade` e nunca silencia; o **gate**
+por `planning-contract-gate`, que é `progressao` e silencia em entrega parada. Sem essa
+divisão, um `gate1_approved: "true"` numa entrega `frozen` não seria acusado por ninguém —
+o gate silenciaria e o tipo não teria dono.
 
 ## Enums com proprietário delegado
 
@@ -175,6 +190,9 @@ contrato.
 | status de checkpoint (`human_checkpoints.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F5 |
 | status de follow-up (`follow_ups.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F8 |
 | classificação de retenção de artefato | `.ai/agent/artifact-retention.md` | — criado na F8 |
+| padrões EARS de requisito | `.ai/templates/spec.md` (nota da seção de requisitos) | vigente |
+| compatibilidade de contrato (`aditiva \| compatível \| breaking`) | `.ai/templates/contract-check.md` (seção Compatibilidade) | vigente |
+| situação de artefato de planejamento (`artifacts.*`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 
 As três últimas linhas de enum do estado descrevem vocabulário que **não existe em lugar
 nenhum** nesta versão — nem aqui, nem no esqueleto. O enum chega **junto com o seu campo**,

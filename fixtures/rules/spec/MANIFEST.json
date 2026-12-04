@@ -1,0 +1,305 @@
+{
+  "_formato": [
+    "Artefatos em disco, consumidos por framework/lint/selftest-artifacts.py com",
+    "--fixtures (que recebe fixtures/rules e descobre este subdiretório pelo MANIFEST).",
+    "Cada caso monta a árvore base da suíte e sobrescreve os caminhos declarados em",
+    "'arquivos' (caminho na árvore -> arquivo deste diretório).",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id",
+    "da regra E por fragmento — assert só pelo id mascara regra que reprova por outro",
+    "motivo, e foi assim que sete resultados falsos entraram na suíte original.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "O nível da entrega NÃO é declarado nestes casos: a árvore base da suíte não tem",
+    "delivery-state.json. É deliberado — spec-line-budget tem de morder com o nível",
+    "indeterminado (fail-closed), e é isso que o caso acima-do-teto prova.",
+    "TASK-001 é conhecida porque a árvore base traz task-card-TASK-001.md: é o que faz o",
+    "caso task-fantasma isolar TASK-009 em vez de acusar as duas."
+  ],
+  "casos": [
+    {
+      "nome": "disco/spec-req-ids/duplicado",
+      "regra": "spec-req-ids",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "req-duplicado.md"
+      },
+      "espera": [
+        [
+          "spec-req-ids",
+          "REQ duplicado na spec: REQ-001"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-req-ids/item-sem-id",
+      "regra": "spec-req-ids",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "req-sem-id.md"
+      },
+      "espera": [
+        [
+          "spec-req-ids",
+          "item de requisito sem id REQ-NNN"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-req-ids/secao-presente-e-vazia",
+      "regra": "spec-req-ids",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "req-secao-vazia.md"
+      },
+      "espera": [
+        [
+          "spec-req-ids",
+          "sem nenhum requisito com id"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-req-ids/secao-ausente",
+      "regra": "spec-req-ids",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "requisitos-secao-ausente.md"
+      },
+      "espera": [
+        [
+          "spec-req-ids",
+          "seção obrigatória ausente: 'Requisitos funcionais'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-req-ids/legitimo-conforme",
+      "regra": "spec-req-ids",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/spec-traceability/req-orfao",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "req-orfao.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "REQ órfão: REQ-002"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/task-fantasma",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "task-fantasma.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "task fantasma na rastreabilidade: TASK-009"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/req-nao-declarado",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-nao-declarada.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "REQ-003 aparece na rastreabilidade e NÃO está declarado"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/tabela-presente-e-vazia",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-vazia.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "sem nenhuma linha de dado"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/secao-ausente",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-ausente.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "seção obrigatória ausente: 'Rastreabilidade'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/legitimo-conforme",
+      "regra": "spec-traceability",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/spec-ears-format/prosa",
+      "regra": "spec-ears-format",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "ears-prosa.md"
+      },
+      "espera": [
+        [
+          "spec-ears-format",
+          "não usa nenhum dos 5 padrões EARS"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-ears-format/legitimo-ubiquo-e-indesejado",
+      "regra": "spec-ears-format",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/spec-acceptance-testable/sem-entao",
+      "regra": "spec-acceptance-testable",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "criterio-sem-entao.md"
+      },
+      "espera": [
+        [
+          "spec-acceptance-testable",
+          "sem a linha 'Então'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-acceptance-testable/secao-ausente",
+      "regra": "spec-acceptance-testable",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "criterio-secao-ausente.md"
+      },
+      "espera": [
+        [
+          "spec-acceptance-testable",
+          "seção obrigatória ausente: 'Critérios de aceite'"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-acceptance-testable/secao-sem-bloco",
+      "regra": "spec-acceptance-testable",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "criterio-secao-sem-bloco.md"
+      },
+      "espera": [
+        [
+          "spec-acceptance-testable",
+          "sem nenhum bloco de critério"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-acceptance-testable/legitimo-conforme",
+      "regra": "spec-acceptance-testable",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/spec-line-budget/acima-do-teto",
+      "regra": "spec-line-budget",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "acima-do-teto.md"
+      },
+      "espera": [
+        [
+          "spec-line-budget",
+          "e o teto do Level"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-line-budget/legitimo-dentro-do-teto",
+      "regra": "spec-line-budget",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+      }
+    },
+    {
+      "nome": "disco/spec-traceability/legitimo-coluna-renomeada",
+      "regra": "spec-traceability",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-coluna-renomeada.md"
+      }
+    },
+    {
+      "nome": "disco/spec-traceability/coluna-req-nao-preenchida",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-req-vazio.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "coluna REQ da rastreabilidade não preenchida"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/req-sem-task",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-sem-task.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "na rastreabilidade sem task: REQ sem task é REQ órfão"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/spec-traceability/linha-sem-as-colunas",
+      "regra": "spec-traceability",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-linha-curta.md"
+      },
+      "espera": [
+        [
+          "spec-traceability",
+          "linha da rastreabilidade sem as colunas REQ e Task"
+        ]
+      ]
+    }
+  ]
+}

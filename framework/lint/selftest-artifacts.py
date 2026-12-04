@@ -170,9 +170,17 @@ REPORT = ENTREGA + "/implementation-report-TASK-001.md"
 CONTEXTO = ".ai/context/arquitetura.md"
 ESTADO = ENTREGA + "/delivery-state.json"
 
-# Diretório de artefatos de estado em disco (repositório CENTRAL). Carregado quando existe,
-# e OBRIGATÓRIO quando --fixtures é passado explicitamente — o check 6 o passa.
-FIXTURES_PADRAO = os.path.join(AQUI, "..", "..", "fixtures", "rules", "state")
+# Diretório de artefatos em disco (repositório CENTRAL). Carregado quando existe, e
+# OBRIGATÓRIO quando --fixtures é passado explicitamente — o check 6 o passa.
+#
+# O diretório pode ser um conjunto de casos (tem MANIFEST.json próprio) ou o PAI de vários
+# (fixtures/rules/, com um subdiretório por família de artefato: state, spec, contract,
+# planning). A descoberta é de um nível, por MANIFEST.json presente, e é fail-closed: pai
+# sem nenhum subdiretório manifestado é ERRO quando --fixtures foi pedido, nunca "sem
+# casos". Passar o pai em vez de enumerar os filhos existe por um motivo concreto: família
+# nova de fixture que ninguém acrescenta ao chamador é família que não roda, e a ausência
+# não apareceria em lugar nenhum.
+FIXTURES_PADRAO = os.path.join(AQUI, "..", "..", "fixtures", "rules")
 
 
 def _versao_do_motor(caminho):
@@ -1039,18 +1047,42 @@ legitimo("state-canonical-location/archive-nao-e-entrega", "state-canonical-loca
 
 # ------------------------------------------------------------- casos de estado em disco
 def carregar_fixtures_de_disco(diretorio, obrigatorio):
-    """Carrega os casos declarados em fixtures/rules/state/MANIFEST.json.
+    """Carrega os casos de disco de `diretorio`, ou de cada subdiretório manifestado dele.
 
-    Fail-closed: manifesto ilegível, caso malformado ou artefato citado e inexistente é
-    ERRO que interrompe a suíte — caso que não aplicou o delta testaria a árvore base e
-    passaria por engano."""
+    Fail-closed em todas as pontas: diretório pedido e inexistente, pai sem nenhum
+    subdiretório manifestado, manifesto ilegível, caso malformado ou artefato citado e
+    inexistente é ERRO que interrompe a suíte — caso que não aplicou o delta testaria a
+    árvore base e passaria por engano."""
+    if os.path.isfile(os.path.join(diretorio, "MANIFEST.json")):
+        return _carregar_um_manifesto(diretorio, obrigatorio)
+    if not os.path.isdir(diretorio):
+        if obrigatorio:
+            raise AssertionError(
+                "diretório de fixtures ausente: %s. --fixtures foi pedido "
+                "explicitamente, então a ausência é erro, não 'sem casos'" % diretorio)
+        return 0
+    filhos = sorted(n for n in os.listdir(diretorio)
+                    if os.path.isfile(os.path.join(diretorio, n, "MANIFEST.json")))
+    if not filhos:
+        if obrigatorio:
+            raise AssertionError(
+                "%s não tem MANIFEST.json nem nenhum subdiretório com MANIFEST.json. "
+                "--fixtures foi pedido explicitamente, então a ausência é erro, não "
+                "'sem casos'" % diretorio)
+        return 0
+    total = 0
+    for nome in filhos:
+        total += _carregar_um_manifesto(os.path.join(diretorio, nome), True)
+    return total
+
+
+def _carregar_um_manifesto(diretorio, obrigatorio):
     manifesto = os.path.join(diretorio, "MANIFEST.json")
     if not os.path.isdir(diretorio) or not os.path.isfile(manifesto):
         if obrigatorio:
             raise AssertionError(
-                "fixtures de estado ausentes: %s não tem MANIFEST.json. --fixtures foi "
-                "pedido explicitamente, então a ausência é erro, não 'sem casos'"
-                % diretorio)
+                "fixtures ausentes: %s não tem MANIFEST.json. --fixtures foi pedido "
+                "explicitamente, então a ausência é erro, não 'sem casos'" % diretorio)
         return 0
     with open(manifesto, encoding="utf-8") as fh:
         dados = json.load(fh)
@@ -1213,9 +1245,10 @@ def main(argv=None):
     ap.add_argument("--caso", default=None,
                     help="roda só os casos cujo nome contém esta substring")
     ap.add_argument("--fixtures", default=None,
-                    help="diretório de artefatos de estado em disco "
-                         "(fixtures/rules/state). Passado explicitamente, a ausência é "
-                         "ERRO: ausência de medição não é aprovação.")
+                    help="diretório de artefatos em disco (fixtures/rules, ou um dos seus "
+                         "subdiretórios). Dado o pai, cada subdiretório com MANIFEST.json "
+                         "é carregado. Passado explicitamente, a ausência é ERRO: "
+                         "ausência de medição não é aprovação.")
     args = ap.parse_args(argv)
 
     motor = os.path.abspath(args.engine)
@@ -1235,7 +1268,7 @@ def main(argv=None):
         de_disco = carregar_fixtures_de_disco(diretorio_fixtures,
                                               obrigatorio=args.fixtures is not None)
     except (AssertionError, ValueError, OSError) as exc:
-        sys.stderr.write("erro ao carregar os fixtures de estado: %s\n" % exc)
+        sys.stderr.write("erro ao carregar os fixtures de disco: %s\n" % exc)
         return 1
 
     regras = regras_do_motor(motor)

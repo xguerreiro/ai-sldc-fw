@@ -122,7 +122,12 @@ if ! command -v python3 >/dev/null 2>&1; then
   aviso "python3 ausente:   state-required-fields, state-status-enum, state-level-valid,"
   aviso "python3 ausente:   state-final-status-enum, state-final-status-coherent,"
   aviso "python3 ausente:   state-schema-current, state-canonical-location,"
-  aviso "python3 ausente:   task-status-enum, state-transition-registered"
+  aviso "python3 ausente:   task-status-enum, state-transition-registered,"
+  aviso "python3 ausente:   spec-req-ids, spec-traceability, spec-ears-format,"
+  aviso "python3 ausente:   spec-acceptance-testable, spec-line-budget,"
+  aviso "python3 ausente:   contract-consumers-evidence, contract-breaking-versioning,"
+  aviso "python3 ausente:   task-requirements-link, planning-contract-gate,"
+  aviso "python3 ausente:   task-card-exists, tasks-parallel-disjoint"
   aviso "python3 ausente: e a camada 1 de .ai/metrics/verify.sh também NÃO rodou."
   aviso "python3 ausente: instale python3 e rode de novo antes de chamar este gate verde."
 elif [ ! -f "$MOTOR" ]; then

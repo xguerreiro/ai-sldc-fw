@@ -31,11 +31,31 @@ fallback obrigatório mais abaixo — e não em improviso.
    **contrato, regra de negócio, risco, rollout/rollback ou divisão do trabalho**. Pergunta
    cuja resposta não muda nenhuma dessas cinco coisas é ruído: decida com o que já existe no
    repositório e registre a premissa.
-4. **Bifurcação.**
+4. **Seleção de artefatos.** Aplique `.ai/skills/artifact-selection.md` e emita **duas**
+   listas: o que será gerado e o que foi **deliberadamente não gerado**, com o motivo de
+   cada omissão em uma linha. A segunda lista não é opcional — ausência silenciosa de
+   artefato não é decisão registrada.
+5. **Bifurcação.**
    - **Level 1 ou 2, e sem contrato, schema, segurança, dado sensível ou operação
      crítica:** siga enxuto — Level 1 vai direto para implementação e resumo; Level 2 abre
      task card com arquivos permitidos em lista fechada.
-   - **Qualquer outro caso:** **pare** e reporte. Siga a seção "Nível acima do instalado".
+   - **Level 3:** siga o caminho de planejamento completo, na ordem de
+     `.ai/agent/level-policy.md`, seção "Level 3":
+     1. **clarificação** (`.ai/skills/delivery-clarification.md`) — grava
+        `planning.clarification_done`;
+     2. **spec** (`.ai/skills/spec-planning.md`) — grava `artifacts.spec`;
+     3. **contract check, só se a mudança tocar contrato**
+        (`.ai/skills/contract-check.md`) — grava `planning.has_contract_change` e
+        `planning.contract_check_done`;
+     4. **fatiamento** (`.ai/skills/task-slicing.md`) — grava `artifacts.task_slicing`.
+
+     **O guard de saída de `PLANNING` vale integralmente** (`.ai/agent/state-machine.md`).
+     Havendo mudança de contrato, a entrega vai para `WAITING_HUMAN_CHECKPOINT` e **fica
+     lá**: `planning.gate1_approved` é exigido por `PLANNING -> TASKING` e **nada nesta
+     versão o escreve**. Reporte a parada nomeando o campo e o que falta, e **não** escreva
+     `true` nele.
+   - **Level 4 ou 5, ou qualquer nível com schema, segurança, dado sensível ou operação
+     crítica:** **pare** e reporte. Siga a seção "Nível acima do instalado".
 
 ### Intenção: retomar entrega
 
@@ -137,18 +157,25 @@ Contrato **não aditivo** — pare, qualquer que seja o nível:
   de contrato de evento.
 
 A classificação de compatibilidade formal (`aditiva | compatível | breaking`), com a
-busca de consumidores executada, é artefato de fase posterior e **não existe nesta
-versão instalada**. Até ela existir, a decisão acima é local e conservadora: ela se
-decide olhando a própria mudança, sem precisar provar que não há consumidor externo.
-Prova de ausência de consumidor não é exigida aqui — é exatamente o que o artefato
-futuro passa a fazer. O desconhecido vai declarado como premissa.
+**busca de consumidores executada e registrada**, existe a partir desta versão:
+`.ai/templates/contract-check.md`, preenchido por `.ai/skills/contract-check.md`. Ela é
+artefato de **Level 3 e acima**.
+
+A distinção acima continua valendo e continua sendo **local e conservadora**, e é ela que
+governa Level 1 e 2: decide-se olhando a própria mudança, sem precisar provar que não há
+consumidor externo. É a única forma possível num nível que não abre contract check — e o
+desconhecido vai declarado como premissa.
+
+A diferença, agora, é que a prova de ausência de consumidor **passou a ter onde morar**:
+em Level 3 com contrato, "nenhum consumidor" só vale acompanhado do comando de busca que
+não encontrou nada.
 
 **Por que esta seção existe.** Agente operando fora de rota é onde a fabricação nasce.
 Começar a codar na frase de abertura produz, na melhor hipótese, uma mudança grande sem
 fronteira; na pior, um conjunto de arquivos tocados que ninguém pediu, apresentado como
-"o que você solicitou". Esta versão do framework não tem contract-check, nem checkpoint
-humano, nem estado persistente: um roteador que planejasse Level 4 aqui seria pior que
-nenhum roteador, porque daria **aparência** de governança.
+"o que você solicitou". Esta versão do framework tem contract-check e estado persistente,
+e **não** tem checkpoint humano registrado: um roteador que planejasse Level 4 aqui seria
+pior que nenhum roteador, porque daria **aparência** de governança.
 
 ## Intenção não mapeada (fallback obrigatório)
 
@@ -177,6 +204,10 @@ humano**, que é a única coisa que o framework pode verificar depois.
 
 ## Nível acima do instalado
 
+**Nesta versão a parada é em Level 4 e acima.** Level 3 tem caminho completo — spec,
+contract check e fatiamento — e o que o interrompe não é falta de artefato: é o **gate de
+contrato**, que é parada de outra natureza (ver "Parada por gate pendente", abaixo).
+
 Quando a classificação exigir artefato ou gate que **esta versão do framework não possui**,
 pare. A parada tem forma fixa:
 
@@ -204,8 +235,36 @@ mensagem de parada é executá-lo sem a fronteira, sem o orçamento de diff e se
 verificação por task, e entrega ao humano um plano com aparência de revisado que gate
 nenhum olhou. O passo 3 nomeia **etapas**; quem nomeia tasks já começou a planejar.
 
-**Por que esta seção existe.** Classificação ≥ Level 3, ou presença de contrato, schema,
+**Por que esta seção existe.** Classificação ≥ **Level 4**, ou presença de schema,
 segurança, dado sensível ou operação crítica → **o agente não planeja e não implementa**.
 Reporta ao humano o que encontrou, qual seria o caminho (que ainda não existe no framework
-instalado) e o que ficaria descoberto. Esta é a entrega central desta versão, mais
-importante que qualquer template.
+instalado) e o que ficaria descoberto. Esta é a defesa que impede o framework de dar
+aparência de governança sobre o que ele não verifica.
+
+A mensagem da parada **nomeia o nível encontrado** e **os artefatos que faltam, pelo nome
+real**. "Level 4" sozinho não é parada útil: quem lê precisa saber que falta estratégia de
+PR, análise de risco e plano de rollback para decidir se conduz a mudança fora do
+framework.
+
+## Parada por gate pendente
+
+É **outra** parada, e confundi-la com a de cima faz o agente reportar errado.
+
+| | Nível acima do instalado | Gate pendente |
+|---|---|---|
+| Causa | o artefato **não existe** nesta versão | o artefato existe e está **pronto**; falta a **decisão humana** |
+| Exemplo | Level 4 sem plano de rollback | Level 3 com contrato, `planning.gate1_approved` em `false` |
+| Estado da entrega | nenhum: a rota não chegou a abrir | `WAITING_HUMAN_CHECKPOINT`, com spec e contract check em disco |
+| O que reportar | o nível, o que falta no framework, o que ficaria descoberto | a **pergunta do Gate 1** que o contract check preparou, e quem precisa responder |
+| O que NÃO fazer | produzir substituto improvisado | escrever `true` no campo para destravar |
+
+Na parada por gate pendente, o trabalho de planejamento **foi feito e está em disco**: a
+spec, a classificação de compatibilidade e a lista de consumidores encontrados por busca
+executada. A mensagem ao humano é curta porque o artefato é longo — aponte o
+`contract-check.md`, cite a pergunta do Gate 1 e pare.
+
+**Escrever `planning.gate1_approved = true` é o avaliado aprovando o próprio gate**, e é a
+forma mais direta de todas as travas desta versão deixarem de valer de uma vez. Se o humano
+aprovar na conversa, isso **não** é o campo: o campo é escrito pelo mecanismo de checkpoint,
+que ainda não existe. Até ele existir, a aprovação vive fora do framework e a entrega fica
+declaradamente parada — que é melhor que uma aprovação fabricada em disco.

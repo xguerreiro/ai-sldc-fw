@@ -66,20 +66,32 @@ CLASSIFIED -> PLANNING | READY_FOR_IMPLEMENTATION                    [ativo]
     ramo PLANNING: level >= 3
     ramo READY:    level <= 2 E sem contrato/schema/segurança
 
-PLANNING -> WAITING_HUMAN_CHECKPOINT                                 [pendente: F4]
-    guard: spec de planejamento concluída — o campo planning{} e a regra que o lê
-           nascem na F4
+PLANNING -> WAITING_HUMAN_CHECKPOINT                                 [ativo]
+    guard: spec de planejamento concluída (artifacts.spec = done E spec.md em disco)
+           E planning.clarification_done = true
+           E planning.has_contract_change = true
+           E planning.contract_check_done = true
+           [a ENTRADA na sala de espera é verificável agora; a SAÍDA dela depende da
+            aprovação humana registrada, que é a aresta seguinte]
 
-PLANNING -> TASKING                                                  [pendente: F4]
-    guard: spec de planejamento concluída E nenhum checkpoint humano exigido pelo
-           nível — a F4 cria o artefato de planejamento
+PLANNING -> TASKING                                                  [ativo]
+    guard L1/L2: nenhum checkpoint obrigatório pendente
+    guard L3+:   planning.clarification_done = true
+                 SE planning.has_contract_change = true:
+                   planning.contract_check_done = true E planning.gate1_approved = true
+                 [BLOQUEANTE — não transicionar sem satisfazer. Nesta versão NADA escreve
+                  planning.gate1_approved, então L3 com mudança de contrato não sai de
+                  PLANNING por esta aresta: sai pela sala de espera, e para lá]
 
 WAITING_HUMAN_CHECKPOINT -> TASKING                                  [pendente: F5]
     guard: aprovação humana registrada com âncora externa — o campo
            human_checkpoints{} e o Gate 2 nascem na F5
 
 TASKING -> READY_FOR_IMPLEMENTATION                                  [ativo]
-    guard: >=1 task com definition_of_ready=done
+    guard: >=1 task com definition_of_ready=done E o task card dessa task existe em
+           disco (task-card-<TASK-NNN>.md no diretório da entrega)
+           [o cruzamento do checklist do card com o campo do estado é de fase posterior;
+            a EXISTÊNCIA do arquivo é verificável agora]
 
 READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK                        [ativo]
     guard: task tem DoR=done E todas as de blocked_by em done

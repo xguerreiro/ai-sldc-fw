@@ -59,6 +59,14 @@ README = os.path.join(ESQUELETO, "README.md")
 GAPS = os.path.join(ESQUELETO, "GAPS.md")
 ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-003")
 
+# Artefatos REAIS do esqueleto: produzidos a partir de template do payload, não stand-in.
+# Eles são materializados na árvore canônica porque guards ATIVOS os exigem em disco —
+# o relatório (IMPLEMENTING_TASK -> VERIFYING_TASK), o card (TASKING -> READY) e a spec
+# (PLANNING -> WAITING_HUMAN_CHECKPOINT). Stand-in NÃO entra aqui: o passo 7 exige que
+# tudo o que não está nesta lista carregue o prefixo literal `stub-`.
+ARTEFATOS_REAIS = ("spec.md", "contract-check.md")
+PREFIXOS_REAIS = ("implementation-report-", "task-card-")
+
 falhas = []
 RE_ARESTA = re.compile(
     r"^(?P<de>[A-Z][A-Z_]*)\s*->\s*(?P<para>[^\[]+?)\s*(?:\[(?P<marca>[^\]]+)\])?\s*$")
@@ -170,7 +178,7 @@ os.makedirs(destino, exist_ok=True)
 if os.path.isfile(ESTADO):
     shutil.copy(ESTADO, os.path.join(destino, "delivery-state.json"))
 for nome in sorted(os.listdir(ESQUELETO)) if os.path.isdir(ESQUELETO) else []:
-    if nome.startswith("implementation-report-"):
+    if nome in ARTEFATOS_REAIS or any(nome.startswith(pre) for pre in PREFIXOS_REAIS):
         shutil.copy(os.path.join(ESQUELETO, nome), os.path.join(destino, nome))
 
 try:
@@ -297,9 +305,44 @@ try:
     def guard_tasking(st):
         prontas = [t for t, d in tasks_de(st).items()
                    if isinstance(d, dict) and d.get("definition_of_ready") == "done"]
-        if prontas:
-            return True, "tasks com DoR=done: %s" % ", ".join(sorted(prontas))
-        return False, "nenhuma task com definition_of_ready=done"
+        if not prontas:
+            return False, "nenhuma task com definition_of_ready=done"
+        com_card, sem_card = [], []
+        for tid in sorted(prontas):
+            if os.path.isfile(os.path.join(destino, "task-card-%s.md" % tid)):
+                com_card.append(tid)
+            else:
+                sem_card.append(tid)
+        if not com_card:
+            return False, ("task(s) com DoR=done e SEM task card em disco: %s — o guard "
+                           "exige o card da task, não só o campo do estado"
+                           % ", ".join(sem_card))
+        return True, "tasks com DoR=done e card em disco: %s" % ", ".join(com_card)
+
+
+    def guard_sala_de_espera(st):
+        """Entrada em WAITING_HUMAN_CHECKPOINT.
+
+        A ENTRADA é verificável agora: spec concluída em disco, clarificação feita e
+        contract check feito sobre uma mudança que declara contrato. A SAÍDA depende da
+        aprovação humana com âncora externa, que é a aresta seguinte e segue pendente."""
+        art = st.get("artifacts")
+        valor = art.get("spec") if isinstance(art, dict) else None
+        if valor != "done":
+            return False, "artifacts.spec = %r; exigido done" % valor
+        if not os.path.isfile(os.path.join(destino, "spec.md")):
+            return False, ("artifacts.spec = done e spec.md NÃO existe no diretório da "
+                           "entrega: declaração do avaliado sobre si mesmo sem o artefato "
+                           "que ela afirma")
+        planning = st.get("planning")
+        if not isinstance(planning, dict):
+            return False, "planning veio como %s, esperado objeto" % type(planning).__name__
+        for campo in ("clarification_done", "has_contract_change", "contract_check_done"):
+            if planning.get(campo) is not True:
+                return False, ("planning.%s = %r; só o booleano true satisfaz (coerção "
+                               "não abre gate)" % (campo, planning.get(campo)))
+        return True, ("spec em disco, clarificação feita e contract check feito sobre "
+                      "mudança de contrato declarada")
 
     def guard_implementar(st):
         tarefas = tasks_de(st)
@@ -363,6 +406,34 @@ try:
         return False, ("entrada/saída de BLOCKED_BY_REGRESSION sem motivo registrado em "
                        "open_questions: bloqueio invisível não é bloqueio tratado")
 
+    def guard_planning_tasking(st):
+        """Saída de PLANNING direto para TASKING, sem passar pela sala de espera.
+
+        L1/L2: nenhum checkpoint obrigatório pendente.
+        L3+:   clarificação feita E, havendo mudança de contrato, contract check feito E
+               Gate 1 aprovado. Nesta versão NADA escreve gate1_approved, então esta aresta
+               é intransponível para L3 com contrato — e é correto que seja."""
+        planning = st.get("planning")
+        if not isinstance(planning, dict):
+            planning = {}
+        nivel = st.get("level")
+        if isinstance(nivel, bool) or not isinstance(nivel, int):
+            return False, "level %r não é inteiro de 1 a 5" % nivel
+        if nivel < 3:
+            return True, "Level %d: nenhum checkpoint obrigatório pendente" % nivel
+        if planning.get("clarification_done") is not True:
+            return False, ("planning.clarification_done = %r; só o booleano true satisfaz"
+                           % planning.get("clarification_done"))
+        if planning.get("has_contract_change") is not True:
+            return True, ("Level %d sem mudança de contrato e clarificação feita" % nivel)
+        faltando = [c for c in ("contract_check_done", "gate1_approved")
+                    if planning.get(c) is not True]
+        if faltando:
+            return False, ("mudança de contrato declarada e %s"
+                           % "; ".join("planning.%s = %r" % (c, planning.get(c))
+                                       for c in faltando))
+        return True, "Level %d com contrato, contract check feito e Gate 1 aprovado" % nivel
+
     RISK_ENUM = ("low", "medium", "high", "critical")
 
     PREDICADOS = {
@@ -370,6 +441,8 @@ try:
         ("DISCOVERY", "CLASSIFIED"): guard_discovery,
         ("CLASSIFIED", "PLANNING"): guard_classified_planning,
         ("CLASSIFIED", "READY_FOR_IMPLEMENTATION"): guard_classified_ready,
+        ("PLANNING", "WAITING_HUMAN_CHECKPOINT"): guard_sala_de_espera,
+        ("PLANNING", "TASKING"): guard_planning_tasking,
         ("TASKING", "READY_FOR_IMPLEMENTATION"): guard_tasking,
         ("READY_FOR_IMPLEMENTATION", "IMPLEMENTING_TASK"): guard_implementar,
         ("IMPLEMENTING_TASK", "VERIFYING_TASK"): guard_verificar,
@@ -426,14 +499,16 @@ try:
     # ============================================================================ passo 4
     sys.stdout.write("passo 4 — guards PENDENTES atravessados, registrados em GAPS.md\n")
 
+    # A entrada da F4 saiu desta tabela porque a lacuna dela FECHOU: o estágio de
+    # planejamento deixou de ser fingido (spec.md, contract-check.md e o task card são
+    # artefatos reais dos templates), e as duas arestas de saída de PLANNING estão
+    # [ativo]. Lacuna fechada não tem linha no burndown.
     FINGIDO = {
-        4: "a spec de planejamento não existe; nenhum stand-in foi produzido",
         5: "aprovação humana fingida em stub-checkpoint.md, sem âncora externa",
         6: "estágio de PR fingido em stub-pr-description.md, sem evidência de independência",
         8: "fechamento fingido em stub-closeout.md, sem follow-up e sem retenção",
     }
     REGRA_PREVISTA = {
-        4: "planning-spec-complete",
         5: "checkpoint-approval-anchored",
         6: "pr-independence-evidence",
         8: "closeout-follow-ups-resolved",
@@ -573,7 +648,8 @@ try:
         for nome in sorted(os.listdir(ESQUELETO)):
             if nome in ("README.md", "GAPS.md", "delivery-state.json"):
                 continue
-            if nome.startswith("implementation-report-"):
+            if nome in ARTEFATOS_REAIS or any(nome.startswith(pre)
+                                              for pre in PREFIXOS_REAIS):
                 continue
             if not nome.startswith("stub-"):
                 falha("7", "arquivo %r no esqueleto sem o prefixo literal 'stub-': "
