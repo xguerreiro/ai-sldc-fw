@@ -28,41 +28,44 @@
   **Reproduzido pela CI**, não só na máquina local: os dois runs disparados pelo push
   atômico fecharam **success** (`47222676610` em `main` e `47222676000` na tag) — ver a
   tabela de âncoras externas, por id de run.
-- **F4 CONSTRUÍDA, não comitada e não tagueada.** Catálogo de 37 regras (26 + 11), suíte
-  adversarial de 250 casos com cobertura completa, 4 famílias de fixture em disco (116
-  casos), 11 cenários de harness, dois guards de `PLANNING` promovidos a `[ativo]`, e a
-  lacuna da F4 **fora** do `GAPS.md`. Ver "Próximo passo".
+- **F4 concluída**, tag `v0.5.0` anotada, no remoto. Commit `88c9324` em `main`, empurrado
+  com `git push --atomic origin main v0.5.0`. Gate de saída **verde inteiro na máquina
+  local, com a tag existindo**: `validate-source.sh` 8/8 PASS (o check 4 lê
+  `LATEST == topo do CHANGELOG == tag anotada: v0.5.0`), selftest 0 (250 casos),
+  mutation 0 (182/187 = 97,3%, piso 85%), `mutation --selftest` 0 (20 casos),
+  install-fixture 0 (8 passos), walking-skeleton 0 (7 passos), e `validate.sh` em modo
+  completo 0 contra um filho real.
+
+  **Reproduzido pela CI** com o `ci.yml` novo de **três** jobs: os dois runs do push atômico
+  fecharam **success** com os **6 jobs** cada (`47330531181` em `main` e `47330531233` na
+  tag). O `mutation-aggregate` da CI mediu **182/187 = 97,3%** com as mesmas quatro fatias
+  (47/47 · 46/47 · 44/47 · 45/46) e a **mesma lista de 5 vivos** da medição local — três
+  caminhos independentes no mesmo número.
+
+  Conteúdo: 37 regras (26 + 11), 250 casos adversariais, 4 famílias de fixture em disco
+  (116 casos), 11 cenários de harness, dois guards de `PLANNING` promovidos a `[ativo]`, a
+  lacuna da F4 **fora** do `GAPS.md`, e `checks/mutation.sh` com
+  `--shard`/`--aggregate`/`--selftest`.
 
 ## Próximo passo
 
-**A F4 está construída nesta árvore de trabalho e NÃO foi comitada nem tagueada**, porque
-quem constrói não comita e não tagueia. O que falta é a condução:
+**A F4 está fechada e no remoto.** O que resta antes de abrir a F5 são três coisas, e as
+três são do dono:
 
-1. **Conferir o gate de saída.** Na máquina local, com a árvore como está:
+1. **Incluir `mutation-aggregate` nos checks obrigatórios da proteção de branch.** O
+   `ci.yml` saiu de um job para três, e o veredito do piso de mutation mora no job de
+   agregação. Exigir só `gates` deixaria o piso fora da proteção. É configuração do remoto.
+2. **Reexecutar o `S-01` (anti-cerimônia)** numa sessão de agente limpa. É o cenário mais
+   importante a rodar depois desta fase: a F4 acrescentou **cinco** skills de planejamento e
+   **dois** templates, e o risco direto é o agente passar a especificar mudança trivial.
+   Monte o alvo com `bash checks/scenario-target.sh <saida> S-01` e leia o veredito por
+   `bash checks/anti-ceremony.sh <dir> --case S-01`.
+3. **Medir o harness.** A dívida é de **55** gerações (11 cenários × 5 execuções) e nunca
+   foi paga, em nenhuma fase. Se o tempo for o limite, os **três** que eu rodaria primeiro
+   são `H-11` (anti-cerimônia), `H-09` e `H-10` (o par de controle da seção deletada): são
+   os cujo defeito-alvo **já aconteceu** na linhagem de origem com consequência medida.
 
-   | Gate | Resultado observado | Observação |
-   |---|---|---|
-   | `framework/lint/validate-source.sh` | **7 de 8 PASS** · check 4 FAIL | o check 4 reprova com `tag git v0.5.0 não existe neste repositório`. É o único motivo, e ele desaparece quando a tag for criada |
-   | `framework/lint/selftest-artifacts.py` | **0** · 250 casos, 0 regras sem falsificante e 0 sem legítimo | — |
-   | `checks/install-fixture.sh` | **0** · 8 passos | — |
-   | `checks/walking-skeleton.sh --check` | **0** · 7 lacunas, nenhuma `fecha em: F4` | a obrigação de saída da F4 está cumprida |
-   | `framework/lint/validate.sh` (modo completo) | **0** | contra um filho real montado por `checks/scenario-target.sh` |
-   | `checks/mutation.sh` | **0** · 182/187 = **97,3%**, piso 85% | 5 mutantes vivos, cada um nomeado com o motivo no CHANGELOG da `v0.5.0` |
-   | `checks/mutation.sh --selftest` | **0** · 20 casos (4 aprovações, 16 recusas) | prova que o agregador de fatias morde |
-   | `--shard I/4` ×4 + `--aggregate` | **0** · 182/187 = **97,3%** | o caminho shardado chega ao MESMO número e à mesma lista de vivos |
-
-2. **Criar a tag anotada `v0.5.0`** e confrontar o check 4 depois dela:
-
-   ```bash
-   git add -A && git commit -m "feat: planejamento proporcional, spec e contratos Level 3 (v0.5.0)"
-   git tag -a v0.5.0 -m "v0.5.0 — planejamento e contratos"
-   bash framework/lint/validate-source.sh    # agora 8/8
-   git push --atomic origin main v0.5.0
-   ```
-
-3. **Conferir o veredito dos dois runs de CI da `v0.5.0`, por id.** Relatório de agente é
-   insumo, não evidência (§9). Se algum vier vermelho, o remédio é **tag de correção**
-   (`v0.5.1`), nunca mover a `v0.5.0`.
+Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 05**.
 
 ### O que a F5 herda como obrigação de saída
 
@@ -161,6 +164,8 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47170400688` | tag `v0.3.0` | `39ffb2f` | **success** | idem, em run disparado por push de **tag** — que é o único tipo que já mostrou o defeito de "tag é leve" |
 | `47222676610` | `main` | `2a2de29` | **success** | F3: os **5** passos do gate verdes na CI. Primeiro run com o passo `walking-skeleton` e com o `mutation.sh` em 148 mutantes × 182 casos |
 | `47222676000` | tag `v0.4.0` | `2a2de29` | **success** | idem, em run disparado por push de **tag**. Confirma que `git fetch --tags --force origin` continua resolvendo "tag é leve" com 5 passos: o check 4 leu a tag como anotada |
+| `47330531181` | `main` | `88c9324` | **success** | F4: o **primeiro** run do `ci.yml` de **três** jobs. Os 6 jobs verdes: `gates`, a matriz `mutation` de 4 fatias, e `mutation-aggregate`. **5 min 49 s** |
+| `47330531233` | tag `v0.5.0` | `88c9324` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O `mutation-aggregate` mediu **182/187 = 97,3%**, as mesmas 4 fatias e a mesma lista de 5 vivos da medição local. **5 min 46 s** |
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -194,6 +199,8 @@ e tag é atômico".
 | 4 passos | `47170400688` (tag `v0.3.0`) | **5 min 09 s** |
 | 5 passos | `47222676000` (tag `v0.4.0`) | **9 min 19 s** |
 | 5 passos | `47222676610` (`main`, `2a2de29`) | **11 min 10 s** |
+| **3 jobs, mutation shardado** | `47330531181` (`main`, `88c9324`) | **5 min 49 s** |
+| **3 jobs, mutation shardado** | `47330531233` (tag `v0.5.0`, `88c9324`) | **5 min 46 s** |
 
 Quase todo o acréscimo é `checks/mutation.sh`, que roda a suíte adversarial uma vez por
 mutante. O número está aqui porque cada fase acrescenta regras, e cada regra nova
@@ -253,6 +260,18 @@ cada fatia é um runner próprio.
 2. **Medição incompleta parece MELHOR, não pior.** Apagando a fatia 3 — a que carrega 3 dos
    5 vivos — a soma das outras três lê **98,6%**, acima da verdade e acima do piso. Por isso
    o agregador é fail-closed em sete ramos, cada um com caso em `--selftest`.
+
+**Confirmado na CI, no primeiro run do `ci.yml` de três jobs** (`47330531181` e
+`47330531233`): o job inteiro caiu de **11 min 10 s** para **5 min 49 s**, e isso com
+250 casos no lugar de 182 e 187 mutantes no lugar de 148. Sem shardar, o passo de mutation
+sozinho — que era 8 min 49 s em 148×182 — sairia perto de 15 min em 187×250.
+
+A repartição das fatias na CI, por job: 4 min 05 s · 4 min 11 s · 3 min 44 s · 5 min 34 s,
+mais **8 segundos** de agregação. A fatia mais lenta governa o tempo do run, que é o
+comportamento esperado de matriz.
+
+E o número fechou nos **três** caminhos: medição completa local, fatias locais somadas, e
+fatias da CI somadas — 182/187 = 97,3%, com a mesma lista de 5 vivos.
 
 **Falta uma coisa, e ela é do dono:** incluir `mutation-aggregate` nos checks obrigatórios
 da proteção de branch. Ver "Aberto".
