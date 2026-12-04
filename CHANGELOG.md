@@ -8,6 +8,217 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.7.0 — 2026-12-04
+
+Classificação: `aditiva`
+
+**Autor não é revisor, e "já estava falhando" não é mais uma frase.** Esta versão fecha o
+ciclo da task até o merge — PR preparado, PR revisado contra a task, triagem automática
+feita por quem **não** escreveu o código, e regressão classificada contra uma lista
+capturada antes — e fecha, no caminho, as **duas autoavaliações** que eram o caminho mais
+curto para o merge.
+
+**A primeira é autor == revisor.** Uma AI Review feita na mesma sessão que implementou herda
+todas as premissas do autor, inclusive as erradas: ela não revisa, **relê**. E o artefato
+produzido tem a **mesma forma** nos dois casos. Na linhagem de origem o campo que registrava
+o modo tinha as consequências **invertidas** — `self_reviewed` emitia aviso e `independent`
+não emitia nada —, então **o modo honesto custava mais que o modo falso**, e o campo passou a
+medir coragem em vez de independência.
+
+A correção é a assimetria inversa, e ela é **estrutural**:
+
+| Situação | Consequência | Promovível por `--severity erro`? |
+|---|---|---|
+| `ai_review_mode: independent` **sem** `independence_evidence` | **erro** | — |
+| `ai_review_mode: self_reviewed` | **aviso**, em toda ocorrência, inclusive L1/L2 | **não** |
+
+**A segunda é "já estava falhando".** Relabelar uma regressão como pré-existente passava em
+todos os gates e levava direto a `PREPARING_PR`. O baseline existia como **prosa** no resumo
+e no relatório; nesta versão ele é `verification_baseline{}` — comando, instante da captura e
+a **lista nominal** dos testes que já falhavam —, e `type: preexisting` só vale para teste
+presente naquela lista.
+
+A correção das duas é a mesma, e é a regra geral deste framework: **comparar com algo que
+existia antes** (baseline) ou **com algo que mora fora** (âncora).
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **57** (44 + **13 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- suíte adversarial: **430 casos** (**299** falsificantes + **131** legítimos), dos quais
+  **134** vindos de artefato em disco, em **6** famílias de fixture;
+- cobertura: **0** regras sem caso falsificante, **0** sem caso legítimo, **0** órfãs;
+- `checks/walking-skeleton.sh`: **7 passos**, 0 falhas · **25** arestas com situação
+  declarada — **21 ativas**, **4 pendentes**, as quatro de F8;
+- `fixtures/walking-skeleton/GAPS.md`: **2** lacunas (eram 6). As **quatro** do estágio de PR
+  desapareceram;
+- `checks/mutation.sh`: **239/246 = 97,2%** (piso **85%**) · `mutation --selftest`: **20 casos**, 0 falhas. **Os 7 mutantes vivos são EXATAMENTE os 7 da `v0.6.0`**, com o motivo inalterado: **zero mutante novo sobreviveu**;
+- `checks/install-fixture.sh`: **8 passos**, 0 falhas;
+- `framework/lint/validate-source.sh`: **8 checks**, todos PASS;
+- `grep -rn "OBRIGATÓRIA em L" framework/templates/`: **0** ocorrências;
+- cenários de harness: **21** (`H-01` a `H-21`), **6 novos**. A medição do harness **não foi
+  executada nesta entrega**: ela exige rodar um modelo cinco vezes por cenário, e o executor
+  (`harness/run.sh`) está pronto e verde na leitura das 21 configurações.
+
+### A assimetria, provada por exit code
+
+Os dois estados abaixo diferem em **um** campo, e o gate os trata de forma oposta:
+
+| Estado | Achado | Exit |
+|---|---|---|
+| `ai_review_mode: independent`, `independence_evidence: null` | `ai-review-independence-evidence` em **erro** | **1** |
+| `ai_review_mode: self_reviewed`, `independence_evidence: null`, com `--severity erro` | `ai-review-self-reviewed-warning` em **aviso** | **0** |
+
+É a prova de que declarar a verdade **não custa mais** que declarar independência que não
+houve — e de que nenhuma flag de severidade inverte isso de volta.
+
+### Entregáveis
+
+- **`framework/templates/pr-description.md`** (novo, copiado verbatim): perfil proporcional,
+  com a seção **"O que este PR NÃO garante"** cujo vazio é reprovação, e o breaking change
+  que só aceita `nenhum` acompanhado dos consumidores verificados.
+- **`framework/templates/pr-review.md`** (novo, copiado verbatim): o diff concreto contra
+  task, contrato e padrões, com decisão de **um** valor do enum.
+- **`framework/templates/ai-review.md`** (novo, copiado verbatim): nove seções de achado, cada
+  uma com conteúdo **ou** a palavra `nenhum`, e a seção de modo marcada
+  `(OPCIONAL — obrigatória se Level 4 ou 5)` — **nunca** `(OBRIGATÓRIA em L4/5)`.
+- **`framework/skills/pr-preparation.md`** (nova): monta o PR e **não revisa**. Não escreve
+  `ai_review_mode` nem `independence_evidence`: quem prepara o PR não declara como ele foi
+  revisado.
+- **`framework/skills/pr-review.md`** (nova): compara o **diff real** com a task, o contrato
+  e os testes. Limite declarado: não substitui a decisão humana de merge.
+- **`framework/skills/ai-review.md`** (nova): o protocolo começa **pela sessão**, não pelo
+  diff — em L4/5, sessão ou sub-agente novo, e o `implementation-report` do autor **não**
+  entra no carregamento inicial.
+- **`framework/skills/verification.md`** (atualizada): o passo 0 passou de prosa a **dado
+  estruturado**, e a regressão virou **entrada** em vez de frase.
+- **`framework/commands/prepare-pr.md`** e **`framework/commands/review-pr.md`** (novos).
+- **`prs{}`, `verification_baseline{}` e `regressions_detected[]` no esqueleto do estado**, os
+  três com a tabela de quem escreve cada campo e qual regra o lê.
+- **Gate 3 com mecanismo** em `framework/agent/human-gates.md`: ele **reusa** o registro de
+  checkpoint, porque a decisão de merge é decisão humana como as dos Gates 1 e 2.
+- **Guards promovidos e endurecidos** em `framework/agent/state-machine.md`:
+  - as **quatro** arestas do estágio de PR saíram de `[pendente: F6]` para `[ativo]`;
+  - `TASKING -> READY_FOR_IMPLEMENTATION` ganhou **a metade que faltava**: o card da task sem
+    item de checklist desmarcado, em L3+;
+  - **três** arestas novas `[ativo]`: `WAITING_HUMAN_REVIEW -> IMPLEMENTING_TASK`,
+    `WAITING_HUMAN_REVIEW -> BLOCKED` e `MERGED_OR_ACCEPTED -> READY_FOR_IMPLEMENTATION`.
+- **Treze regras novas**, cada uma com executor, caso falsificante e exemplar conforme:
+
+| id | o que verifica | classe | isenção |
+|---|---|---|---|
+| `pr-status-enum` | `prs.*.status` no enum do esqueleto; campo ausente e valor falsy são achado | `contrato_novo` | integridade |
+| `state-pr-reference` | task com `pr` aponta PR existente; **e** L4/5 em fase de PR tem ≥1 PR declarado — **omitir o bloco não isenta** | `contrato_novo` | integridade |
+| `ai-review-mode-required` | L4/5 com a **ENTREGA** em fase de PR exige `ai_review_mode` no enum. Valor fora do enum conta como **independente** (fail-closed) | `contrato_novo` | progressão |
+| `ai-review-independence-evidence` | `independent` exige `independence_evidence`. **Sem piso de nível** | `contrato_novo` | integridade |
+| `ai-review-self-reviewed-warning` | `self_reviewed` gera **aviso sempre**, não promovível | `contrato_novo` | integridade |
+| `dor-checklist-coherent` | L3+: DoR `done` exige o card **sem** `- [ ]` desmarcado fora de bloco de código | `contrato_novo` | progressão |
+| `regression-against-baseline` | `type: preexisting` exige o teste no baseline; tipo fora do vocabulário é achado | `contrato_novo` | integridade |
+| `baseline-before-first-task` | L3+: task em `in_progress` ou além exige `command` e `captured_at` | `contrato_novo` | progressão |
+| `enum-ai-review` | a recomendação é **um** valor do enum | `portada` | integridade |
+| `enum-pr-review` | a decisão é **um** valor do enum | `portada` | integridade |
+| `ai-review-sections-filled` | toda seção obrigatória com conteúdo ou `nenhum` | `contrato_novo` | integridade |
+| `pr-not-guarantees-filled` | "O que este PR NÃO garante" não vazia | `contrato_novo` | integridade |
+| `pr-breaking-declared` | breaking declarado; `nenhum` exige os consumidores | `contrato_novo` | integridade |
+
+- **`docs/decisions/DEC-006-autor-nao-e-revisor.md`** (novo): a assimetria corrigida, o
+  baseline como dado, e os quatro limites aceitos por escrito.
+- **Seis cenários de harness novos** (`H-16` a `H-21`), chegando a **21**.
+
+### O gatilho que não pode ser escolhido pelo avaliado
+
+Na linhagem de origem, `ai-review-mode-required` olhava `prs.*.status` — e o valor `"open"`,
+**valor canônico do próprio template**, isentava o PR do AI Review inteiro.
+
+Nesta árvore o gatilho é o `status` da **ENTREGA**, derivado da ordem do enum do esqueleto a
+partir de `REVIEWING_PR`. A prova está em dois lugares, e as duas são falsificantes:
+`fixtures/rules/pr/status-open-sem-modo.json` e o caso inline
+`ai-review-mode-required/status-open-do-pr-nao-isenta`, os dois com assert pelo fragmento
+`VALOR CANÔNICO DE PR NÃO ISENTA`.
+
+**Regra geral que sai disto, e vale para toda fase seguinte:** quando o gatilho de uma regra
+é um campo que o avaliado escolhe, ele escolhe o valor que isenta.
+
+### O par que define a fase: a isenção partida nas duas classes certas
+
+Dois arquivos, o **mesmo** `final_status: frozen`, o **mesmo** status terminal, a **mesma**
+cadeia. A única diferença é a **classe** do defeito:
+
+| Caso | O que prova |
+|---|---|
+| `fixtures/rules/pr/frozen-sem-modo.json` | entrega congelada em L4 **sem** `ai_review_mode`: **zero** achados. Congelar sem o AI Review é legítimo — a entrega parou de avançar, e era disso que o gate tratava |
+| `fixtures/rules/pr/frozen-independent-sem-ancora.json` | a mesma entrega congelada declarando `independent` **sem** âncora: achado de integridade, em **erro**. A declaração falsa não deixa de ser falsa porque a entrega fechou |
+
+Sem o par, inverter a comparação de classe em `silenciada_por_estado` atravessaria a suíte
+viva.
+
+### Limites declarados, não fingidos como cobertura
+
+Seis chaves novas em `_semantica` de `framework/lint/rules.yaml`, e nenhuma delas é
+comentário de código:
+
+| Chave | O que declara |
+|---|---|
+| `limite_declarado_self_reviewed_aviso` | o aviso de `self_reviewed` é **não promovível**, e entrega inteira em modo degradado **não** bloqueia o gate. É deliberado: o framework recusa o degradado **silencioso**, não o degradado |
+| `limite_declarado_ancora_de_independencia` | a âncora é aferida por **forma**, nunca por conferibilidade: `independence_evidence: "deadbeef"` **passa**, e o caso está na suíte como **legítimo-conhecido** |
+| `limite_declarado_ai_review_modo_no_artefato` | a seção "Modo de revisão" **não** é cobrada no artefato — cobrá-la empurraria uma execução Level 3 a **fabricar** `self_reviewed` numa seção que deveria ter sido deletada |
+| `limite_declarado_dor_delegacao` | `dor-checklist-coherent` **não** acusa a ausência do card: isso é de `task-card-exists`. Delegação declarada, para que a trava não exista em dois lugares e concorde em nenhum |
+| `limite_declarado_fase_de_pr` | o gatilho é a fase da **entrega**; `PREPARING_PR` fica **fora** do conjunto, porque a AI Review acontece em `REVIEWING_PR` |
+| `limite_declarado_baseline_retroativo` | a regra afere a **presença** do baseline, não o **instante**: um `captured_at` retroagido passa. O que o reduz é a lista — retroagir obriga a também fabricar `failing_tests` |
+
+### Os sete mutantes vivos são os MESMOS sete, e isso é o resultado
+
+**Nenhum mutante novo sobreviveu.** As **35** chamadas de `achado(...)` das regras novas, as
+condições de nível, os gatilhos de fase e as comparações de enum foram todas mortas pela
+suíte — e os 7 sobreviventes são, nome por nome e motivo por motivo, os 7 declarados na
+`v0.6.0`:
+
+| Mutante | Por que sobrevive |
+|---|---|
+| `achado-removido:858` | o ramo que exige `.ai/deliveries/` **ilegível**, que `chmod 000` não produz quando o processo roda como root — e é assim que a CI roda |
+| `achado-removido:1345` | o `except ValueError` genérico de `ler_estado`, inalcançável porque `JSONDecodeError` é subclasse dele e é capturada antes |
+| `achado-removido:3353` | o achado interno de `protegido()`, que só dispara se uma regra levantar exceção |
+| `or-virou-and:962` | um `valor.strip() or "(vazio)"` que muda só o texto da mensagem |
+| `True-virou-False:569` | cai **dentro da docstring** de `silenciada_por_estado` |
+| `True-virou-False:624` | cai **dentro da docstring** de `gh_disponivel` |
+| `False-virou-True:648` | o `valor = False` do `except Exception` da detecção de `gh` — exercitá-lo exige um `gh` que exista, seja executável e **falhe na execução**, e produzir isso é dependente de plataforma. Caso flaky é pior que mutante vivo declarado |
+
+Os cinco primeiros são equivalentes de verdade ou dependem de ambiente que a CI não produz;
+os dois de docstring provam a mesma coisa pela enésima vez — mutar prosa não muda
+comportamento.
+
+### Correção forçada pelo gate, declarada
+
+O gate de saída desta fase exige `grep -rn "OBRIGATÓRIA em L" framework/templates/` **vazio**,
+e duas ocorrências vinham da `v0.6.0`, em `framework/templates/human-checkpoint.md`:
+`## Citação literal (OBRIGATÓRIA em Level 3+ ...)` e
+`## Âncora externa (OBRIGATÓRIA em Level 5; ...)`.
+
+Os dois cabeçalhos estavam **fora do enum de marcação** do framework —
+`(OBRIGATÓRIA)` ou `(OPCIONAL — <condição>)` —, e a consequência não era só cosmética:
+`RE_MARCA_SECAO` do motor **não normaliza** aquela forma, então o título daquelas duas seções
+carregava o marcador inteiro e nenhuma regra futura as encontraria por
+`secao_por_titulo`.
+
+Os dois foram convertidos para `(OPCIONAL — obrigatória em ...)`, **com a condição preservada
+palavra por palavra**, no template e no artefato do esqueleto que o espelha. Nenhum
+verificador, caso de suíte ou cenário de harness ancorava naqueles cabeçalhos — conferido por
+`grep` antes da mudança.
+
+### O que esta versão NÃO fez, e por quê
+
+- **`MERGED_OR_ACCEPTED -> CLOSEOUT` continua `[pendente: F8]`.** O roteiro desta fase pedia
+  a aresta ativa com o guard "todas as tasks em done E todos os PRs em merged" — que é
+  verificável agora —, mas o guard **declarado** na máquina de estados é a conjunção disso
+  **com** "follow-ups levantados", e `follow_ups{}` nasce na F8. Ativar meio guard é anunciar
+  o gate inteiro. A lacuna segue no `GAPS.md`, nomeada, com a fase que a fecha.
+- **A seção "Modo de revisão" do ai-review não é cobrada no artefato** (ver os limites
+  declarados).
+- **A medição do harness não foi executada.** O executor está verde; rodar um modelo cinco
+  vezes em 21 cenários é trabalho de operador, não de gate.
+
 ## v0.6.0 — 2026-12-04
 
 Classificação: `aditiva`

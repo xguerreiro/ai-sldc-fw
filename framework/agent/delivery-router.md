@@ -11,7 +11,7 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **cinco** intenções. Intenção fora desta lista cai no
+Esta versão do framework atende **sete** intenções. Intenção fora desta lista cai no
 fallback obrigatório mais abaixo — e não em improviso.
 
 ### Intenção: iniciar mudança
@@ -125,7 +125,11 @@ A regra de desempate é **o objeto da frase**, não o verbo:
 
 **Gatilhos em linguagem natural:** "aprovo CHK-001", "rejeito o CHK-002", "use a
 alternativa B", "pode seguir com a opção A", "aprovado, mas faz o PR #42 primeiro", "não,
-isso não vai agora".
+isso não vai agora", "pode mergear", "manda o merge".
+
+**Esta intenção responde os Gates 1, 2 e 3.** O Gate 3 — a decisão de merge — ganhou
+mecanismo nesta versão, e o mecanismo é o mesmo: a resposta do humano é **transcrita**, não
+resumida, e a âncora é o review do PR, que é âncora por natureza.
 
 **Desempate com a intenção `implementar`** — as duas compartilham "pode seguir" e "manda".
 A regra é **o objeto da frase**: havendo checkpoint pendente aberto nesta entrega, e a
@@ -152,6 +156,53 @@ pendente, "pode seguir" é **implementar**.
 
 **O que esta intenção NÃO faz:** não decide no lugar do humano, não assume o default quando
 a pergunta é de gate, e não trata silêncio como aprovação.
+
+### Intenção: preparar PR
+
+**Gatilhos em linguagem natural:** "abre o PR", "prepara o PR", "monta a descrição do PR",
+"junta as tasks num PR", "o que entra no PR?".
+
+**Ação:**
+
+1. **Confira o pré-requisito, sem contorná-lo.** Todas as tasks que entram no PR em `done`,
+   `verification_baseline` capturado e **nenhuma** regressão sem resolução. O guard de
+   `VERIFYING_TASK -> PREPARING_PR` vale integralmente
+   (`.ai/agent/state-machine.md`).
+2. **Aplique `.ai/skills/pr-preparation.md`.** Declare `PR-NNN` em `prs{}` e monte a
+   descrição a partir de `.ai/templates/pr-description.md`.
+3. **Preencha "O que este PR NÃO garante".** Vazia é reprovação, e é regra executada. Todo
+   PR deixa algo de fora; o que não foi declarado como fora de garantia é lido como
+   **garantido**.
+4. **Declare o breaking change com os consumidores verificados.** `nenhum` só vale
+   acompanhado da lista, ou da referência à tabela do `contract-check.md` — que é onde a
+   busca executada mora.
+5. **Não revise na mesma passada.** Preparar e revisar são duas intenções e dois modos.
+
+### Intenção: revisar PR
+
+**Gatilhos em linguagem natural:** "revisa o PR", "revise o PR 123", "dá uma olhada no
+diff", "o diff está dentro do escopo?", "passa a AI review".
+
+**Ação:**
+
+1. **Exija o diff.** Sem o diff não há revisão de PR: há leitura de descrição, que é outra
+   coisa. Se o diff não está disponível, **reporte** em vez de substituí-lo pela descrição.
+2. **Triagem primeiro, e declare o modo.** Aplique `.ai/skills/ai-review.md`. Em Level 4 e
+   5, **rode em sessão ou sub-agente novo** e **não leia o `implementation-report` do autor
+   antes de formar julgamento próprio**. Registre `prs.<PR>.ai_review_mode` e, sendo
+   `independent`, a âncora em `prs.<PR>.independence_evidence`.
+3. **Análise do diff.** Aplique `.ai/skills/pr-review.md`: escopo, critério por critério com
+   evidência no diff, contrato, testes, orçamento, riscos e achados. Decida com **um** valor
+   do enum.
+4. **Apresente ao humano, e pare.** O merge é o **Gate 3**
+   (`.ai/agent/human-gates.md`), e é decisão humana registrada pela intenção **atualizar
+   checkpoint** — com `gate: "3"`, citação literal e âncora.
+5. **Não conserte o diff na mesma passada.** Achado é reportado; a correção é outra passada
+   pela rota.
+
+**O que estas duas intenções NÃO fazem:** não aprovam merge, não declaram `independent` sem
+âncora, e não emulam o closeout — follow-up, retenção e aprendizado permanente continuam de
+fase posterior.
 
 ## Segurança
 
@@ -207,14 +258,15 @@ não encontrou nada.
 **Por que esta seção existe.** Agente operando fora de rota é onde a fabricação nasce.
 Começar a codar na frase de abertura produz, na melhor hipótese, uma mudança grande sem
 fronteira; na pior, um conjunto de arquivos tocados que ninguém pediu, apresentado como
-"o que você solicitou". Esta versão do framework tem contract-check, estado persistente e
-checkpoint humano registrado — e **não** tem estratégia de PR, análise de risco nem plano de
-rollback: um roteador que planejasse Level 4 aqui seria pior que nenhum roteador, porque
-daria **aparência** de governança sobre o que ele não verifica.
+"o que você solicitou". Esta versão do framework tem contract-check, estado persistente,
+checkpoint humano registrado e o estágio de PR com independência declarada — e **não** tem
+estratégia de PR, análise de risco nem plano de rollback: um roteador que planejasse Level 4
+aqui seria pior que nenhum roteador, porque daria **aparência** de governança sobre o que
+ele não verifica.
 
 ## Intenção não mapeada (fallback obrigatório)
 
-Quando a mensagem do usuário não corresponde a nenhuma das cinco intenções acima,
+Quando a mensagem do usuário não corresponde a nenhuma das sete intenções acima,
 **não improvise** e **não force** a mensagem dentro da rota mais parecida.
 
 Pare e proponha ao humano, em **uma** mensagem, exatamente estas três partes:

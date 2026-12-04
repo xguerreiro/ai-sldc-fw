@@ -1538,6 +1538,819 @@ falsificante("state-form-comprehensible/decision-ref-como-numero",
 legitimo("state-form-comprehensible/checkpoint-conforme", "state-form-comprehensible",
          com_estado(estado_l3()))
 
+# ==================================================== estágio de PR: a família do revisor
+# Base LEVEL 4 própria, e pelo mesmo motivo das anteriores: o achado observado tem de vir
+# do DELTA e de nada mais. A task fica em definition_of_ready: "pending" de propósito — é
+# o que mantém task-requirements-link, task-card-exists e dor-checklist-coherent caladas
+# enquanto os campos de `prs{}` e do baseline são exercitados. Os casos de
+# dor-checklist-coherent moram em fixtures/rules/pr/, onde cabe o estado INTEIRO com a spec
+# e o card ao lado.
+
+CADEIA_PR = [
+    {"from": "NEW", "to": "DISCOVERY", "at": "2026-04-01T09:00:00Z"},
+    {"from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-04-01T09:05:00Z"},
+    {"from": "CLASSIFIED", "to": "PLANNING", "at": "2026-04-01T09:10:00Z"},
+    {"from": "PLANNING", "to": "TASKING", "at": "2026-04-01T09:20:00Z"},
+    {"from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-04-01T09:30:00Z"},
+    {"from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK",
+     "at": "2026-04-01T09:40:00Z"},
+    {"from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-04-01T10:00:00Z"},
+    {"from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-04-01T10:20:00Z"},
+    {"from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-04-01T10:30:00Z"},
+]
+
+# Âncora de independência de exemplo. É URL sintética de repositório inexistente, pelo mesmo
+# motivo de ANCORA_OK: a regra afere FORMA de âncora, e um caso que apontasse para um run
+# real criaria dependência de rede num verificador que roda offline.
+ANCORA_INDEPENDENCIA = "<https://github.com/org/repo/actions/runs/900002>"
+
+TESTE_DO_BASELINE = "tests/test_legado.py::test_formato_antigo"
+
+BASELINE_OK = {
+    "command": "python3 -m pytest tests -q",
+    "captured_at": "2026-04-01T09:15:00Z",
+    "failing_tests": [TESTE_DO_BASELINE],
+}
+
+PR_OK = {
+    "title": "versionar o payload do evento campaign.updated",
+    "tasks": ["TASK-001"],
+    "status": "reviewing",
+    "human_review_required": True,
+    "merge_order_position": 1,
+    "ai_review_mode": "independent",
+    "independence_evidence": ANCORA_INDEPENDENCIA,
+}
+
+ESTADO_L4_DADOS = {
+    "schema_version": SCHEMA_VERSION,
+    "updated_at": "2026-04-01T10:30:00Z",
+    "updated_by": "agente",
+    "id": "FEATURE-001",
+    "title": "versionar o payload do evento campaign.updated",
+    "status": "REVIEWING_PR",
+    "level": 4,
+    "risk": "high",
+    "current_stage": "revisao do PR-001",
+    "transitions": CADEIA_PR,
+    "usage_log": [],
+    "assumptions": [],
+    "open_questions": [],
+    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
+                    "justification": None},
+    "planning": {"clarification_done": True, "has_contract_change": False,
+                 "contract_check_done": False, "gate1_approved": False},
+    "artifacts": {"context_discovery": "done", "classification": "done",
+                  "clarification": "done", "contract_check": "not_required",
+                  "spec": "done", "task_slicing": "done"},
+    "tasks": {
+        "TASK-001": {
+            "title": "versionar o payload do evento",
+            "status": "done",
+            "blocked_by": [],
+            "definition_of_ready": "pending",
+            "requirements": [],
+            "diff_budget_expected_files": 2,
+            "diff_budget_exceeded": False,
+            "incidental_findings": [],
+            "pr": "PR-001",
+        }
+    },
+    "prs": {"PR-001": dict(PR_OK)},
+    "verification_baseline": dict(BASELINE_OK),
+    "regressions_detected": [
+        {"test": TESTE_DO_BASELINE, "type": "preexisting",
+         "resolution": "accepted_as_breaking"}
+    ],
+    "final_status": None,
+    "next_action": "apresentar o PR-001 para a decisao humana de merge",
+}
+
+
+def pr(**campos):
+    """Overrides do item PR-001. KeyError REMOVE a chave."""
+    return campos
+
+
+def estado_l4(item=None, sem_prs=False, baseline=None, sem_baseline=False, **campos):
+    """Texto JSON do estado L4 conforme, com os deltas aplicados."""
+    dados = json.loads(json.dumps(ESTADO_L4_DADOS))
+    if sem_prs:
+        dados.pop("prs", None)
+    elif item is not None:
+        alvo = dados["prs"]["PR-001"]
+        for chave, valor in item.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    if sem_baseline:
+        dados.pop("verification_baseline", None)
+    elif baseline is not None:
+        alvo = dados["verification_baseline"]
+        for chave, valor in baseline.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+# ---------------------------------------------------------------------- pr-status-enum
+falsificante("pr-status-enum/caixa-trocada", "pr-status-enum",
+             com_estado(estado_l4(pr(status="Merged"))),
+             fragmento="fora do enum do esqueleto")
+
+falsificante("pr-status-enum/campo-ausente", "pr-status-enum",
+             com_estado(estado_l4(pr(status=KeyError))),
+             fragmento="sem o campo status")
+
+falsificante("pr-status-enum/status-null", "pr-status-enum",
+             com_estado(estado_l4(pr(status=None))),
+             fragmento="com status falsy")
+
+falsificante("pr-status-enum/status-vazio", "pr-status-enum",
+             com_estado(estado_l4(pr(status=""))),
+             fragmento="com status falsy")
+
+legitimo("pr-status-enum/conforme", "pr-status-enum", com_estado(estado_l4()))
+
+# ------------------------------------------------------------------- state-pr-reference
+# OMITIR O BLOCO NÃO ISENTA. É o caso mais importante da regra, pela mesma razão do bloco de
+# checkpoint: a saída mais curta para o agente não é escrever um valor que isenta, é não
+# escrever o bloco — e aí as cinco regras que percorrem prs{} passam CALADAS.
+falsificante("state-pr-reference/bloco-ausente-em-l4-na-fase-de-pr",
+             "state-pr-reference",
+             com_estado(estado_l4(sem_prs=True,
+                                  tasks={"TASK-001": {"title": "x", "status": "done",
+                                                      "blocked_by": [],
+                                                      "definition_of_ready": "pending",
+                                                      "requirements": [],
+                                                      "incidental_findings": [],
+                                                      "pr": None}})),
+             fragmento="OMITIR O BLOCO NÃO ISENTA")
+
+falsificante("state-pr-reference/task-aponta-pr-inexistente", "state-pr-reference",
+             com_estado(estado_l4(
+                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
+                                     "definition_of_ready": "pending",
+                                     "requirements": [], "incidental_findings": [],
+                                     "pr": "PR-009"}})),
+             fragmento="aponta o PR 'PR-009'")
+
+falsificante("state-pr-reference/task-com-pr-em-placeholder", "state-pr-reference",
+             com_estado(estado_l4(
+                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
+                                     "definition_of_ready": "pending",
+                                     "requirements": [], "incidental_findings": [],
+                                     "pr": "<PR-NNN>"}})),
+             fragmento="placeholder")
+
+falsificante("state-pr-reference/task-com-pr-de-tipo-errado", "state-pr-reference",
+             com_estado(estado_l4(
+                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
+                                     "definition_of_ready": "pending",
+                                     "requirements": [], "incidental_findings": [],
+                                     "pr": 1}})),
+             fragmento="com pr de tipo inteiro")
+
+legitimo("state-pr-reference/conforme", "state-pr-reference", com_estado(estado_l4()))
+
+# Level 3 em fase de PR SEM bloco prs: a perna (b) morde a partir do Level 4, e o estado é
+# opcional em L1/L2 — exigir o bloco em L3 seria exigir o estágio de PR formal num nível que
+# o level-policy não obriga a ter PR declarado.
+legitimo("state-pr-reference/level-3-sem-bloco-nao-e-achado", "state-pr-reference",
+         com_estado(estado_l4(
+             sem_prs=True, level=3,
+             tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
+                                 "definition_of_ready": "pending", "requirements": [],
+                                 "incidental_findings": [], "pr": None}})))
+
+# --------------------------------------------------------------- ai-review-mode-required
+# VALOR CANÔNICO DE PR NÃO ISENTA. `open` é valor do próprio esqueleto, e na origem ele
+# isentava o PR do AI Review inteiro — porque o gatilho era o status do PR, que é um campo
+# que o avaliado escolhe.
+falsificante("ai-review-mode-required/status-open-do-pr-nao-isenta",
+             "ai-review-mode-required",
+             com_estado(estado_l4(pr(status="open", ai_review_mode=None,
+                                     independence_evidence=None))),
+             fragmento="VALOR CANÔNICO DE PR NÃO ISENTA")
+
+falsificante("ai-review-mode-required/modo-ausente-em-l5", "ai-review-mode-required",
+             com_estado(estado_l4(pr(ai_review_mode=KeyError,
+                                     independence_evidence=None), level=5)),
+             fragmento="SEM ai_review_mode")
+
+# Caixa trocada: NÃO é independent e NÃO concede a dispensa que a ausência concederia em
+# L1/L2 — conta como independente para a regra de evidência, e por isso o caso espera DOIS
+# achados. É o mesmo movimento de `"Approved"` na família do checkpoint.
+falsificante("ai-review-mode-required/caixa-trocada-nao-desliga-a-ancora",
+             "ai-review-mode-required",
+             com_estado(estado_l4(pr(ai_review_mode="Independent",
+                                     independence_evidence=None))),
+             espera=[("ai-review-mode-required", "fora do enum"),
+                     ("ai-review-independence-evidence",
+                      "que conta como independente (fail-closed)")])
+
+legitimo("ai-review-mode-required/conforme", "ai-review-mode-required",
+         com_estado(estado_l4()))
+
+legitimo("ai-review-mode-required/level-3-nao-exige-modo", "ai-review-mode-required",
+         com_estado(estado_l4(pr(ai_review_mode=None, independence_evidence=None),
+                              level=3)))
+
+# PREPARING_PR não está no conjunto de fase de PR: a AI Review acontece em REVIEWING_PR, e
+# cobrar o modo antes de a revisão existir seria cobrar artefato de etapa que não começou.
+legitimo("ai-review-mode-required/preparing-pr-ainda-nao-exige-modo",
+         "ai-review-mode-required",
+         com_estado(estado_l4(pr(ai_review_mode=None, independence_evidence=None),
+                              status="PREPARING_PR", transitions=CADEIA_PR[:-1])))
+
+# ------------------------------------------------------ ai-review-independence-evidence
+falsificante("ai-review-independence-evidence/independent-sem-ancora",
+             "ai-review-independence-evidence",
+             com_estado(estado_l4(pr(independence_evidence=None))),
+             fragmento="SEM independence_evidence")
+
+falsificante("ai-review-independence-evidence/campo-ausente",
+             "ai-review-independence-evidence",
+             com_estado(estado_l4(pr(independence_evidence=KeyError))),
+             fragmento="SEM independence_evidence")
+
+falsificante("ai-review-independence-evidence/ancora-em-placeholder",
+             "ai-review-independence-evidence",
+             com_estado(estado_l4(pr(
+                 independence_evidence="<id de sub-agente | link de run>"))),
+             fragmento="placeholder")
+
+# SEM PISO DE NÍVEL, e é o ponto: declarar independência é afirmação forte em QUALQUER
+# nível. Em Level 2 as regras de progressão do estágio de PR silenciam, e esta não.
+falsificante("ai-review-independence-evidence/level-2-tambem-exige-ancora",
+             "ai-review-independence-evidence",
+             com_estado(estado_l4(pr(independence_evidence=None), level=2)),
+             fragmento="SEM independence_evidence")
+
+legitimo("ai-review-independence-evidence/autolink-e-ancora-valida",
+         "ai-review-independence-evidence", com_estado(estado_l4()))
+
+legitimo("ai-review-independence-evidence/self-reviewed-nao-exige-ancora",
+         "ai-review-independence-evidence",
+         com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                 independence_evidence=None))))
+
+legitimo("ai-review-independence-evidence/modo-nulo-nao-exige-ancora",
+         "ai-review-independence-evidence",
+         com_estado(estado_l4(pr(ai_review_mode=None, independence_evidence=None),
+                              level=3)))
+
+# ------------------------------------------------------ ai-review-self-reviewed-warning
+# AVISO, e exit 0. A assimetria é o mecanismo: independent sem âncora é ERRO e self_reviewed
+# é AVISO, para que declarar a verdade não custe mais que declarar independência que não
+# houve.
+falsificante("ai-review-self-reviewed-warning/em-l4-sai-em-aviso",
+             "ai-review-self-reviewed-warning",
+             com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                     independence_evidence=None))),
+             fragmento="modo DEGRADADO",
+             severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
+             exit_esperado=0)
+
+# EM TODA OCORRÊNCIA, inclusive em Level 1: o degradado é declarado em qualquer nível.
+falsificante("ai-review-self-reviewed-warning/em-l1-tambem-avisa",
+             "ai-review-self-reviewed-warning",
+             com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                     independence_evidence=None), level=1)),
+             fragmento="modo DEGRADADO",
+             severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
+             exit_esperado=0)
+
+# O CASO QUE DEFINE A REGRA: --severity erro NÃO promove este aviso. Promovê-lo faria o modo
+# honesto bloquear enquanto `independent` com âncora fabricada passa — o defeito da origem
+# com os papéis trocados.
+falsificante("ai-review-self-reviewed-warning/severity-erro-nao-promove",
+             "ai-review-self-reviewed-warning",
+             com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                     independence_evidence=None))),
+             fragmento="modo DEGRADADO", severidade="erro",
+             severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
+             exit_esperado=0)
+
+legitimo("ai-review-self-reviewed-warning/independent-nao-gera-aviso",
+         "ai-review-self-reviewed-warning", com_estado(estado_l4()))
+
+# ---------------------------------------------------------- baseline-before-first-task
+falsificante("baseline-before-first-task/bloco-ausente-com-task-em-andamento",
+             "baseline-before-first-task",
+             com_estado(estado_l4(sem_baseline=True, regressions_detected=[])),
+             fragmento="SEM o bloco verification_baseline")
+
+falsificante("baseline-before-first-task/command-ausente",
+             "baseline-before-first-task",
+             com_estado(estado_l4(baseline={"command": KeyError})),
+             fragmento="verification_baseline.command ausente")
+
+falsificante("baseline-before-first-task/captured-at-nulo",
+             "baseline-before-first-task",
+             com_estado(estado_l4(baseline={"captured_at": None})),
+             fragmento="verification_baseline.captured_at ausente")
+
+falsificante("baseline-before-first-task/command-em-placeholder",
+             "baseline-before-first-task",
+             com_estado(estado_l4(baseline={"command": "<comando de teste>"})),
+             fragmento="placeholder")
+
+falsificante("baseline-before-first-task/task-em-in-progress-ja-exige",
+             "baseline-before-first-task",
+             com_estado(estado_l4(
+                 sem_baseline=True, regressions_detected=[],
+                 tasks={"TASK-001": {"title": "x", "status": "in_progress",
+                                     "blocked_by": [],
+                                     "definition_of_ready": "pending",
+                                     "requirements": [], "incidental_findings": [],
+                                     "pr": "PR-001"}})),
+             fragmento="task já começada (TASK-001)")
+
+legitimo("baseline-before-first-task/conforme", "baseline-before-first-task",
+         com_estado(estado_l4()))
+
+# L1/L2 isentos: o estado é OPCIONAL nesses níveis (level-policy), e exigir o campo onde o
+# arquivo é opcional seria exigir o arquivo pela porta de trás.
+legitimo("baseline-before-first-task/level-2-isento", "baseline-before-first-task",
+         com_estado(estado_l4(sem_baseline=True, level=2, regressions_detected=[])))
+
+# Task que não começou não exige baseline: a captura é ANTES da primeira task, não antes do
+# planejamento.
+legitimo("baseline-before-first-task/task-pendente-nao-exige",
+         "baseline-before-first-task",
+         com_estado(estado_l4(
+             sem_baseline=True, regressions_detected=[],
+             tasks={"TASK-001": {"title": "x", "status": "ready", "blocked_by": [],
+                                 "definition_of_ready": "pending",
+                                 "requirements": [], "incidental_findings": [],
+                                 "pr": "PR-001"}})))
+
+# ---------------------------------------------------------- regression-against-baseline
+falsificante("regression-against-baseline/preexisting-fora-do-baseline",
+             "regression-against-baseline",
+             com_estado(estado_l4(regressions_detected=[
+                 {"test": "tests/test_novo.py::test_quebrou", "type": "preexisting",
+                  "resolution": "accepted_as_breaking"}])),
+             fragmento="NÃO está em verification_baseline.failing_tests")
+
+falsificante("regression-against-baseline/tipo-com-hifen-nao-escapa",
+             "regression-against-baseline",
+             com_estado(estado_l4(regressions_detected=[
+                 {"test": TESTE_DO_BASELINE, "type": "pre-existing",
+                  "resolution": "fixed"}])),
+             fragmento="fora do vocabulário")
+
+falsificante("regression-against-baseline/preexisting-sem-nome-de-teste",
+             "regression-against-baseline",
+             com_estado(estado_l4(regressions_detected=[
+                 {"test": "<nome>", "type": "preexisting", "resolution": "fixed"}])),
+             fragmento="sem o NOME do teste")
+
+# TIPO ERRADO NÃO LEVANTA EXCEÇÃO E NÃO VIRA AUSÊNCIA SILENCIOSA: a lista conhecida fica
+# vazia, o `preexisting` é reprovado, e o tipo tem achado próprio.
+falsificante("regression-against-baseline/failing-tests-com-tipo-errado",
+             "regression-against-baseline",
+             com_estado(estado_l4(baseline={"failing_tests": 42})),
+             espera=[("regression-against-baseline", "capturados: nenhum"),
+                     ("state-form-comprehensible",
+                      "verification_baseline.failing_tests veio como inteiro")])
+
+legitimo("regression-against-baseline/conforme", "regression-against-baseline",
+         com_estado(estado_l4()))
+
+# Só `preexisting` depende do baseline. Uma regressão assumida como mudança de semântica não
+# precisa estar na lista — ela é o oposto disso.
+legitimo("regression-against-baseline/semantic-change-nao-exige-baseline",
+         "regression-against-baseline",
+         com_estado(estado_l4(regressions_detected=[
+             {"test": "tests/test_novo.py::test_quebrou", "type": "semantic_change",
+              "resolution": "accepted_as_breaking"}])))
+
+legitimo("regression-against-baseline/lista-vazia-nao-e-achado",
+         "regression-against-baseline",
+         com_estado(estado_l4(regressions_detected=[])))
+
+# ----------------- state-form-comprehensible: a FORMA de prs{}, do baseline e da regressão
+for rotulo, valor in (("como-string", "PR-001 mergeado"), ("como-lista", ["PR-001"])):
+    falsificante("state-form-comprehensible/prs-%s" % rotulo,
+                 "state-form-comprehensible",
+                 com_estado(estado_l4(prs=valor)),
+                 fragmento="container 'prs' veio como")
+
+falsificante("state-form-comprehensible/item-de-pr-como-escalar",
+             "state-form-comprehensible",
+             com_estado(estado_l4(prs={"PR-001": "merged"})),
+             fragmento="item de prs 'PR-001' veio como string")
+
+for rotulo, valor in (("numero", 42), ("booleano", True), ("lista", []), ("objeto", {})):
+    falsificante("state-form-comprehensible/ai-review-mode-%s" % rotulo,
+                 "state-form-comprehensible",
+                 com_estado(estado_l4(pr(ai_review_mode=valor))),
+                 fragmento="prs.PR-001.ai_review_mode veio como")
+
+falsificante("state-form-comprehensible/independence-evidence-como-numero",
+             "state-form-comprehensible",
+             com_estado(estado_l4(pr(independence_evidence=12345))),
+             fragmento="prs.PR-001.independence_evidence veio como")
+
+falsificante("state-form-comprehensible/pr-tasks-como-string",
+             "state-form-comprehensible",
+             com_estado(estado_l4(pr(tasks="TASK-001"))),
+             fragmento="prs.PR-001.tasks veio como string")
+
+# COERÇÃO NÃO DISPENSA a revisão humana: "false" string é valor presente, de tipo errado.
+for rotulo, valor in (("string-false", "false"), ("inteiro-zero", 0), ("nulo", None)):
+    falsificante("state-form-comprehensible/human-review-required-%s" % rotulo,
+                 "state-form-comprehensible",
+                 com_estado(estado_l4(pr(human_review_required=valor))),
+                 fragmento="prs.PR-001.human_review_required veio como")
+
+falsificante("state-form-comprehensible/failing-tests-item-de-tipo-errado",
+             "state-form-comprehensible",
+             com_estado(estado_l4(baseline={"failing_tests": [42]},
+                                  regressions_detected=[])),
+             fragmento="verification_baseline.failing_tests[0] veio como inteiro")
+
+falsificante("state-form-comprehensible/baseline-command-como-lista",
+             "state-form-comprehensible",
+             com_estado(estado_l4(baseline={"command": ["pytest"]})),
+             fragmento="verification_baseline.command veio como lista")
+
+falsificante("state-form-comprehensible/regressions-detected-como-objeto",
+             "state-form-comprehensible",
+             com_estado(estado_l4(regressions_detected={"test": "x"})),
+             fragmento="campo 'regressions_detected' veio como objeto")
+
+falsificante("state-form-comprehensible/entrada-de-regressao-como-string",
+             "state-form-comprehensible",
+             com_estado(estado_l4(regressions_detected=["test_quebrou"])),
+             fragmento="regressions_detected[0] veio como string")
+
+falsificante("state-form-comprehensible/entrada-de-regressao-com-test-numerico",
+             "state-form-comprehensible",
+             com_estado(estado_l4(regressions_detected=[
+                 {"test": 42, "type": "flaky", "resolution": "fixed"}])),
+             fragmento="regressions_detected[0].test veio como inteiro")
+
+legitimo("state-form-comprehensible/estagio-de-pr-conforme", "state-form-comprehensible",
+         com_estado(estado_l4()))
+
+# ------------------------------------------- composto: tipo errado não apaga diagnóstico
+# O par do caso de delivery-json-shape, agora DENTRO do estado: `failing_tests: 42` levantava
+# TypeError na origem e descartava TODOS os achados já acumulados. Com duas entregas no
+# repositório, a outra perdia o diagnóstico dela.
+_duas_pr = com_estado(estado_l4(baseline={"failing_tests": 42}))
+_duas_pr[".ai/deliveries/FEATURE-002/task-card-TASK-002.md"] = seccao_fora(
+    troca(TASK_CARD_OK, "# TASK-001", "# TASK-002"), "Fora de escopo")
+caso("composto/failing-tests-de-tipo-errado-nao-apaga-a-outra-entrega",
+     "state-form-comprehensible", "falsificante", _duas_pr,
+     espera=[("state-form-comprehensible",
+              "verification_baseline.failing_tests veio como inteiro"),
+             ("regression-against-baseline", "capturados: nenhum"),
+             ("task-card-out-of-scope",
+              "seção obrigatória ausente: 'Fora de escopo'")],
+     exit_esperado=1)
+
+
+# ====================================== artefatos do estágio de PR: ai-review e pr-review
+# Instâncias CONFORMES dos três templates da v0.7.0, com as notas de citação (`>`) do
+# template removidas — nota instrui quem preenche, não quem lê o resultado — e com as seções
+# opcionais não aplicáveis DELETADAS, nunca preenchidas com "N/A".
+
+AI_REVIEW_OK = """# AI Review — PR-001
+
+## Modo de revisão
+
+- Modo: independent
+- Âncora de independência: https://github.com/org/repo/actions/runs/900002
+
+## Scope creep
+
+nenhum
+
+## Ausência de teste
+
+nenhum
+
+## Contrato divergente
+
+nenhum
+
+## Arquitetura violada
+
+nenhum
+
+## Edge case
+
+campanha sem nenhuma tag devolve lista vazia, e o teste cobre o caso
+
+## Orçamento de diff
+
+nenhum
+
+## Risco operacional
+
+nenhum
+
+## Rollback
+
+nenhum
+
+## Descrição × diff
+
+nenhum
+
+## Recomendação
+
+ok_for_human_review
+"""
+
+# O MESMO artefato em Level 3, com a seção de modo DELETADA. É o par de controle do defeito
+# da origem: um cabeçalho escrito fora do enum de marcação fez uma execução Level 3
+# FABRICAR `self_reviewed` numa seção que deveria ter sido apagada.
+AI_REVIEW_L3_OK = seccao_fora(AI_REVIEW_OK, "Modo de revisão")
+
+PR_DESCRIPTION_OK = """# PR — versionar o payload do evento campaign.updated
+
+## O que muda
+
+O evento `campaign.updated` passa a sair versionado, sem remover a forma anterior.
+
+## Tasks incluídas
+
+- TASK-001 — `.ai/deliveries/FEATURE-001/task-card-TASK-001.md`
+
+## Requisitos atendidos
+
+- REQ-001
+
+## O que este PR garante
+
+- o consumidor que lê a forma anterior continua recebendo exatamente o mesmo payload
+
+## O que este PR NÃO garante
+
+- não remove a forma anterior do payload: a remoção é outra entrega, com outro prazo
+
+## Breaking change
+
+- Classificação: nenhum
+- Consumidores verificados: os dois parceiros da tabela de `contract-check.md`
+
+## Como verificar
+
+```bash
+python3 -m pytest tests -q
+```
+
+## Checklist
+
+- [x] diff dentro dos arquivos permitidos da task
+- [x] critérios de aceite cobertos por teste
+- [x] orçamento de diff respeitado ou excesso justificado
+- [x] contrato conferido contra o contract-check
+- [x] achados incidentais registrados, não corrigidos aqui
+"""
+
+PR_REVIEW_OK = """# PR Review — PR-001
+
+## Escopo
+
+- Arquivos permitidos pela task: 2
+- Arquivos tocados pelo diff: 2
+- Fora dos permitidos: nenhum
+
+## Aderência aos critérios de aceite
+
+| Critério | Atendido | Evidência no diff |
+|---|---|---|
+| o GET devolve `tags` | sim | `src/a.py:12` |
+
+## Testes
+
+- Existem testes para os critérios: sim
+- Cobrem o caminho de falha: sim
+
+## Orçamento de diff
+
+- Esperado: 2 · Real: 2 · Excesso justificado: não aplicável
+
+## Riscos não tratados
+
+- nenhum
+
+## Achados
+
+| Severidade | Achado | Arquivo |
+|---|---|---|
+| menor | o nome `t` não diz o que a variável guarda | `src/a.py:20` |
+
+## Decisão
+
+approve_with_notes
+"""
+
+AI_REVIEW = ENTREGA + "/ai-review-PR-001.md"
+PR_DESCRIPTION = ENTREGA + "/pr-description-PR-001.md"
+PR_REVIEW = ENTREGA + "/pr-review-PR-001.md"
+
+
+def com_ai_review(conteudo):
+    return arvore_com(base(), AI_REVIEW, conteudo)
+
+
+def com_pr_description(conteudo):
+    return arvore_com(base(), PR_DESCRIPTION, conteudo)
+
+
+def com_pr_review(conteudo):
+    return arvore_com(base(), PR_REVIEW, conteudo)
+
+
+# ------------------------------------------------------------- ai-review-sections-filled
+falsificante("ai-review-sections-filled/secao-vazia", "ai-review-sections-filled",
+             com_ai_review(troca(
+                 AI_REVIEW_OK,
+                 "## Edge case\n\ncampanha sem nenhuma tag devolve lista vazia, e o "
+                 "teste cobre o caso\n",
+                 "## Edge case\n\n")),
+             fragmento="está VAZIA")
+
+falsificante("ai-review-sections-filled/secao-ausente", "ai-review-sections-filled",
+             com_ai_review(seccao_fora(AI_REVIEW_OK, "Rollback")),
+             fragmento="seção obrigatória ausente do ai-review: 'rollback'")
+
+falsificante("ai-review-sections-filled/secao-so-com-nota-conta-como-vazia",
+             "ai-review-sections-filled",
+             com_ai_review(troca(AI_REVIEW_OK,
+                                 "## Risco operacional\n\nnenhum\n",
+                                 "## Risco operacional\n\n> procurei e não achei\n")),
+             fragmento="está VAZIA")
+
+# `nenhum` é CONTEÚDO: é o resultado "procurei e não achei". Recusá-lo empurraria o agente a
+# inventar achado, que é o oposto do objetivo da triagem.
+legitimo("ai-review-sections-filled/nenhum-e-conteudo-valido",
+         "ai-review-sections-filled", com_ai_review(AI_REVIEW_OK))
+
+# O PAR DE CONTROLE do defeito da origem: em Level 3 a seção de modo é opcional e NÃO
+# aplicável, logo é DELETADA — e esta regra não a cobra, de propósito.
+legitimo("ai-review-sections-filled/secao-de-modo-deletada-em-l3",
+         "ai-review-sections-filled", com_ai_review(AI_REVIEW_L3_OK))
+
+# ------------------------------------------------------------------------ enum-ai-review
+falsificante("enum-ai-review/dois-valores-na-linha", "enum-ai-review",
+             com_ai_review(troca(AI_REVIEW_OK, "\nok_for_human_review\n",
+                                 "\nok_for_human_review / request_changes\n")),
+             fragmento="valores do enum na mesma linha")
+
+falsificante("enum-ai-review/valor-fora-do-enum", "enum-ai-review",
+             com_ai_review(troca(AI_REVIEW_OK, "\nok_for_human_review\n", "\nlgtm\n")),
+             fragmento="fora do enum")
+
+falsificante("enum-ai-review/placeholder-do-template", "enum-ai-review",
+             com_ai_review(troca(
+                 AI_REVIEW_OK, "\nok_for_human_review\n",
+                 "\n<ok_for_human_review | request_changes | needs_human_judgment>\n")),
+             fragmento="placeholder")
+
+falsificante("enum-ai-review/recomendacao-com-prosa-ao-redor", "enum-ai-review",
+             com_ai_review(troca(
+                 AI_REVIEW_OK, "\nok_for_human_review\n",
+                 "\nok_for_human_review\n\nmas com ressalva sobre o nome da variável\n")),
+             fragmento="linhas de conteúdo")
+
+legitimo("enum-ai-review/conforme", "enum-ai-review", com_ai_review(AI_REVIEW_OK))
+
+# Seção ausente é de ai-review-sections-filled: esta regra avalia o VALOR, e duas regras
+# dizendo a mesma coisa sobre o mesmo fato é como regra drifta.
+legitimo("enum-ai-review/secao-ausente-e-da-outra-regra", "enum-ai-review",
+         com_ai_review(seccao_fora(AI_REVIEW_OK, "Recomendação")))
+
+# ------------------------------------------------------------------------ enum-pr-review
+falsificante("enum-pr-review/secao-ausente", "enum-pr-review",
+             com_pr_review(seccao_fora(PR_REVIEW_OK, "Decisão")),
+             fragmento="seção obrigatória ausente do pr-review")
+
+falsificante("enum-pr-review/dois-valores-na-linha", "enum-pr-review",
+             com_pr_review(troca(PR_REVIEW_OK, "\napprove_with_notes\n",
+                                 "\napprove / request_changes\n")),
+             fragmento="valores do enum na mesma linha")
+
+falsificante("enum-pr-review/valor-fora-do-enum", "enum-pr-review",
+             com_pr_review(troca(PR_REVIEW_OK, "\napprove_with_notes\n",
+                                 "\nmerged\n")),
+             fragmento="fora do enum")
+
+falsificante("enum-pr-review/placeholder-do-template", "enum-pr-review",
+             com_pr_review(troca(
+                 PR_REVIEW_OK, "\napprove_with_notes\n",
+                 "\n<approve | approve_with_notes | request_changes>\n")),
+             fragmento="placeholder")
+
+falsificante("enum-pr-review/secao-vazia", "enum-pr-review",
+             com_pr_review(troca(PR_REVIEW_OK, "\napprove_with_notes\n", "\n")),
+             fragmento="está VAZIA")
+
+# A FRONTEIRA COM SUBLINHADO: `approve_with_notes` é UM valor, e não dois. Sem o `_` na
+# classe de fronteira, `approve` casaria dentro dele e uma decisão legítima seria acusada de
+# declarar duas.
+legitimo("enum-pr-review/approve-with-notes-e-um-valor-so", "enum-pr-review",
+         com_pr_review(PR_REVIEW_OK))
+
+legitimo("enum-pr-review/approve-with-required-follow-up-e-um-valor-so",
+         "enum-pr-review",
+         com_pr_review(troca(PR_REVIEW_OK, "\napprove_with_notes\n",
+                             "\napprove_with_required_follow_up\n")))
+
+# ------------------------------------------------------------- pr-not-guarantees-filled
+falsificante("pr-not-guarantees-filled/secao-vazia", "pr-not-guarantees-filled",
+             com_pr_description(troca(
+                 PR_DESCRIPTION_OK,
+                 "## O que este PR NÃO garante\n\n- não remove a forma anterior do "
+                 "payload: a remoção é outra entrega, com outro prazo\n",
+                 "## O que este PR NÃO garante\n\n")),
+             fragmento="vazia é REPROVAÇÃO")
+
+falsificante("pr-not-guarantees-filled/secao-ausente", "pr-not-guarantees-filled",
+             com_pr_description(seccao_fora(PR_DESCRIPTION_OK,
+                                            "O que este PR NÃO garante")),
+             fragmento="seção obrigatória ausente da descrição de PR")
+
+falsificante("pr-not-guarantees-filled/so-placeholder", "pr-not-guarantees-filled",
+             com_pr_description(troca(
+                 PR_DESCRIPTION_OK,
+                 "- não remove a forma anterior do payload: a remoção é outra entrega, "
+                 "com outro prazo",
+                 "- <limite explícito>")),
+             fragmento="só com placeholder")
+
+legitimo("pr-not-guarantees-filled/conforme", "pr-not-guarantees-filled",
+         com_pr_description(PR_DESCRIPTION_OK))
+
+# ----------------------------------------------------------------- pr-breaking-declared
+falsificante("pr-breaking-declared/nenhum-sem-consumidores", "pr-breaking-declared",
+             com_pr_description(troca(
+                 PR_DESCRIPTION_OK,
+                 "- Consumidores verificados: os dois parceiros da tabela de "
+                 "`contract-check.md`\n", "")),
+             fragmento="NÃO tem a linha 'Consumidores verificados'")
+
+falsificante("pr-breaking-declared/nenhum-com-consumidores-em-placeholder",
+             "pr-breaking-declared",
+             com_pr_description(troca(
+                 PR_DESCRIPTION_OK,
+                 "- Consumidores verificados: os dois parceiros da tabela de "
+                 "`contract-check.md`",
+                 "- Consumidores verificados: <lista, ou referência à tabela do "
+                 "contract-check>")),
+             fragmento="'Consumidores verificados' em placeholder")
+
+falsificante("pr-breaking-declared/classificacao-em-placeholder",
+             "pr-breaking-declared",
+             com_pr_description(troca(PR_DESCRIPTION_OK,
+                                      "- Classificação: nenhum",
+                                      "- Classificação: <nenhum | sim>")),
+             fragmento="em placeholder")
+
+falsificante("pr-breaking-declared/classificacao-fora-do-vocabulario",
+             "pr-breaking-declared",
+             com_pr_description(troca(PR_DESCRIPTION_OK,
+                                      "- Classificação: nenhum",
+                                      "- Classificação: talvez")),
+             fragmento="fora do vocabulário")
+
+falsificante("pr-breaking-declared/secao-ausente", "pr-breaking-declared",
+             com_pr_description(seccao_fora(PR_DESCRIPTION_OK, "Breaking change")),
+             fragmento="seção obrigatória ausente da descrição de PR: 'Breaking change'")
+
+falsificante("pr-breaking-declared/linha-de-classificacao-ausente",
+             "pr-breaking-declared",
+             com_pr_description(troca(PR_DESCRIPTION_OK,
+                                      "- Classificação: nenhum\n", "")),
+             fragmento="sem a linha 'Classificação'")
+
+legitimo("pr-breaking-declared/conforme", "pr-breaking-declared",
+         com_pr_description(PR_DESCRIPTION_OK))
+
+# `sim` NÃO exige a linha de consumidores: quem declara que quebra já declarou o que
+# importa. A exigência existe para a afirmação FORTE, que é a de que não quebra nada.
+legitimo("pr-breaking-declared/sim-nao-exige-consumidores", "pr-breaking-declared",
+         com_pr_description(troca(
+             troca(PR_DESCRIPTION_OK, "- Classificação: nenhum",
+                   "- Classificação: sim"),
+             "- Consumidores verificados: os dois parceiros da tabela de "
+             "`contract-check.md`\n", "")))
+
+
 # ------------------------------------------------------------- casos de estado em disco
 def carregar_fixtures_de_disco(diretorio, obrigatorio):
     """Carrega os casos de disco de `diretorio`, ou de cada subdiretório manifestado dele.

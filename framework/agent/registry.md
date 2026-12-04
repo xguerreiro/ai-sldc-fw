@@ -33,10 +33,12 @@ status; requisito removido mantém o número e some do escopo. Reciclar número 
 rastro: um `REQ-007` que significou duas coisas em momentos diferentes torna qualquer
 auditoria de cobertura inconclusiva.
 
-A regra vale **inclusive contra o próprio roteiro do framework**, e já foi exercida: o
-roteiro da `v0.6.0` pedia a decisão de aprovação verificável como `DEC-004`, número que
-estava ocupado desde a `v0.5.0`. Ela nasceu como `DEC-005`, com a nota de numeração no
-próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
+A regra vale **inclusive contra o próprio roteiro do framework**, e já foi exercida
+**duas vezes**: o roteiro da `v0.6.0` pedia a decisão de aprovação verificável como
+`DEC-004`, número ocupado desde a `v0.5.0`, e ela nasceu como `DEC-005`; o roteiro da
+`v0.7.0` pediu a decisão de autor-não-é-revisor como `DEC-005`, número que a própria
+`v0.6.0` acabara de ocupar, e ela nasceu como `DEC-006`. Nos dois casos a nota de numeração
+está no próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
 e o formato do decision-log (`.ai/templates/decision-log.md`) diz o que fazer quando uma
 decisão substitui outra: muda de status e **aponta a substituta**, nunca é apagada.
 
@@ -132,6 +134,70 @@ coisa no campo para a entrega se declarar fora do alcance das travas.
 `CLOSEOUT`, `MERGED_OR_ACCEPTED` ou `BLOCKED*`. Entrega que declara fechamento com
 `status: IMPLEMENTING_TASK` declara fechamento e avanço ao mesmo tempo.
 
+### `ai_review_mode`
+
+Modo em que a AI Review de um PR foi executada, no campo `prs.*.ai_review_mode` do
+`.ai/deliveries/<delivery-id>/delivery-state.json`.
+
+| Valor | Significado |
+|---|---|
+| `independent` | a revisão correu em **sessão ou sub-agente novo**, sem receber o `implementation-report` do autor antes de formar julgamento próprio. Exige **âncora**: id de sub-agente, link de run, ou timestamp de sessão distinta |
+| `self_reviewed` | modo **degradado**: a revisão correu na **mesma sessão que implementou**. É permitido quando não há mecanismo de sub-agente, e é **sempre declarado** — nunca silencioso |
+
+**Declarar o modo é obrigatório em Level 4 e 5.** `null` no campo, numa entrega Level 4/5
+em fase de PR, é achado de `ai-review-mode-required` — ausência não é "não houve revisão";
+é revisão sem dizer quem a fez.
+
+**A assimetria das duas consequências é deliberada**, e é a correção central desta versão:
+
+| Situação | Consequência |
+|---|---|
+| `independent` **sem** `independence_evidence` | **erro** |
+| `self_reviewed` | **aviso**, sempre, em toda ocorrência, inclusive L1/L2 — e **não** promovido por `--severity erro` |
+
+Na linhagem de origem era o contrário na prática: `self_reviewed` emitia aviso e
+`independent` não emitia nada. **O modo honesto custava mais que o modo falso**, e o campo
+passou a medir coragem em vez de independência. Ver
+`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework.
+
+**Regra de valor desconhecido.** Valor fora deste enum é achado **e conta como
+`independent`** para a regra de evidência: trocar a caixa de uma letra (`"Independent"`)
+não desliga a exigência de âncora.
+
+### `ai_review_recommendation`
+
+Recomendação registrada na seção "Recomendação" do `ai-review-<PR-NNN>.md`.
+
+| Valor | Significado |
+|---|---|
+| `ok_for_human_review` | a triagem não encontrou bloqueante; o PR pode seguir para a decisão humana |
+| `request_changes` | há achado que deve ser tratado antes de o humano gastar atenção |
+| `needs_human_judgment` | a triagem encontrou algo que ela **não** pode decidir — risco de produto, arquitetura ou segurança |
+
+**É UM único valor.** Dois valores na linha é achado de `enum-ai-review`: na origem a
+regra só verificava pertinência, e `approve / request_changes` passava — quem lê não sabe
+qual dos dois vale.
+
+**AI Review é triagem, e nenhum destes valores aprova merge.** `ok_for_human_review` diz
+que a triagem terminou, não que a mudança é aceitável.
+
+### `pr_review_decision`
+
+Decisão registrada na seção "Decisão" do `pr-review-<PR-NNN>.md`.
+
+| Valor | Significado |
+|---|---|
+| `approve` | o diff corresponde ao que a task pediu, sem ressalva |
+| `approve_with_notes` | corresponde, e há observação que **não** bloqueia |
+| `approve_with_required_follow_up` | corresponde, e há follow-up **obrigatório** — a dívida é registrada, não esquecida |
+| `request_changes` | o diff **não** corresponde ao combinado; há mudança a fazer antes de seguir |
+| `needs_human_judgment` | a análise encontrou algo que ela não decide |
+
+**É UM único valor**, pela mesma razão, e com a mesma regra (`enum-pr-review`).
+
+**Nenhum destes valores é o merge.** PR Review é **análise do diff contra o combinado**; o
+merge é o Gate 3, decidido por humano (`.ai/agent/human-gates.md`).
+
 ### Tolerância de schema por estado da entrega
 
 O eixo da tolerância é o **estado da entrega**, nunca a idade do schema:
@@ -164,9 +230,10 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **cinco**: `planning-contract-gate`,
-`task-requirements-link`, `task-card-exists`, `checkpoint-required-approved` e
-`waiting-room-transition`. Todas existem para impedir que a entrega **avance** sem gate — e
+Nesta versão as regras de classe `progressao` são **oito**: `planning-contract-gate`,
+`task-requirements-link`, `task-card-exists`, `checkpoint-required-approved`,
+`waiting-room-transition`, `ai-review-mode-required`, `dor-checklist-coherent` e
+`baseline-before-first-task`. Todas existem para impedir que a entrega **avance** sem gate — e
 entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
 spec com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
 `integridade`.
@@ -177,6 +244,15 @@ que o gate tratava), enquanto **congelar uma entrega com citação fabricada nã
 fabricação não deixa de ser fabricação porque a entrega fechou. Por isso
 `checkpoint-quote-paraphrase`, `checkpoint-decision-quote`, `checkpoint-decision-ref`,
 `checkpoint-status-enum` e `gate1-written-by-checkpoint` são `integridade`.
+
+A família do **PR** se divide pela mesma linha, e o par que a prova é o mesmo movimento:
+**congelar uma entrega sem o AI Review é legítimo** (a entrega parou de avançar), enquanto
+**congelar uma entrega que declara `independent` sem âncora não é** — a independência
+declarada e não havida não deixa de ser declaração falsa porque a entrega fechou. Por isso
+`ai-review-mode-required`, `dor-checklist-coherent` e `baseline-before-first-task` são
+`progressao`, e `pr-status-enum`, `state-pr-reference`,
+`ai-review-independence-evidence`, `ai-review-self-reviewed-warning` e
+`regression-against-baseline` são `integridade`.
 
 A suíte prova a divisão **nas duas direções**: achado de **progressão** silencia em
 `final_status: frozen`, e achado de **integridade** sobrevive ao mesmo campo.
@@ -201,7 +277,8 @@ contrato.
 | nível de risco (`risk`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 | transições e pré-condições | `.ai/agent/state-machine.md` | vigente |
 | níveis (1–5) e orçamento de diff | `.ai/agent/level-policy.md` | vigente |
-| status de PR (`prs.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo `prs{}`, na F6 |
+| status de PR (`prs.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
+| tipo e resolução de regressão (`regressions_detected[].type` e `.resolution`) | `.ai/templates/delivery-state.md`, seção `regressions_detected[]` | vigente |
 | status de checkpoint (`human_checkpoints.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 | gates humanos e condição de obrigatoriedade de cada um | `.ai/agent/human-gates.md` | vigente |
 | status de follow-up (`follow_ups.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F8 |
@@ -215,12 +292,25 @@ nenhum** nesta versão — nem aqui, nem no esqueleto. O enum chega **junto com 
 na fase que cria a regra que o lê. Campo no schema sem regra que o leia é campo que o agente
 preenche sem consequência.
 
-**O status de checkpoint saiu dessa condição nesta versão:** o campo
-`human_checkpoints{}` passou a existir no esqueleto e passou a ter **sete** regras que o
-leem, então o enum passou a ser **vigente** — e, como todos os outros, ele é lido **do
-esqueleto JSON do template** com `json.loads`, nunca redeclarado aqui. A constante
-`CHECKPOINT_STATUS_ENUM` do verificador é confrontada com o esqueleto pelo check 1 de
-`validate-source.sh`, exatamente como `STATUS_ENUM` e `TASK_STATUS_ENUM`.
+**O status de checkpoint saiu dessa condição na versão anterior, e o status de PR saiu
+nesta:** os campos `human_checkpoints{}` e `prs{}` passaram a existir no esqueleto e
+passaram a ter regra que os lê — sete e cinco, respectivamente —, então os dois enums
+passaram a ser **vigentes**. Como todos os outros, eles são lidos **do esqueleto JSON do
+template** com `json.loads`, nunca redeclarados aqui. As constantes
+`CHECKPOINT_STATUS_ENUM` e `PR_STATUS_ENUM` do verificador são confrontadas com o esqueleto
+pelo check 1 de `validate-source.sh`, exatamente como `STATUS_ENUM` e `TASK_STATUS_ENUM`.
+
+**Os três enums de revisão são a exceção, e a exceção é declarada:** `ai_review_mode`,
+`ai_review_recommendation` e `pr_review_decision` são **de propriedade deste registry**, e
+não do esqueleto. O motivo é que o esqueleto declara `ai_review_mode: null` — o valor do PR
+ainda não revisado — e os outros dois não vivem no estado, mas em seções de artefato. O que
+cada valor **significa** é o que decide a consequência, e isso mora aqui. As constantes do
+verificador são confrontadas com este arquivo pelo check 1, valor por valor, do mesmo jeito
+que `CONTEXT_PATTERN_STATUS`.
+
+Pela mesma lógica, `regressions_detected[].type` e `.resolution` ficam com o **template**:
+o esqueleto declara a lista **vazia**, então não há enum a extrair com `json.loads`, e o
+vocabulário mora na seção que descreve a entrada.
 
 Duas regras de higiene para esta tabela, ambas vindas de defeito real em framework
 anterior:

@@ -6,28 +6,36 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.6.0):** há **aprovação humana que o agente não pode fabricar**.
-> Quatro gates estão declarados (`framework/agent/human-gates.md`) e os **dois primeiros**
-> têm mecanismo: escopo e contrato (Gate 1) e decisão técnica (Gate 2). O registro exige a
-> **citação literal** de quem aprovou e, sempre que o repositório tem `gh`, a **âncora
-> externa** — que é a única camada de evidência que mora fora do arquivo que o agente
-> escreve.
+> **Estado nesta versão (v0.7.0):** o ciclo da task vai até o **merge**, e as duas
+> autoavaliações que levavam até lá estão fechadas.
 >
-> O Level 3 continua fechado — requisito com id em EARS, contrato com os consumidores
-> **encontrados por busca executada**, tasks pequenas com fronteira declarada — e agora
-> **passa**: `planning.gate1_approved` ganhou quem o escreve, e é **um** lugar só. Escrever
-> `true` no campo sem o checkpoint que o escreveu é achado.
+> **Autor não é revisor.** A AI Review declara em que modo correu, e a consequência dos dois
+> modos é deliberadamente **assimétrica**: `independent` **sem** âncora de independência é
+> **erro**; `self_reviewed` é **aviso** — sempre, em toda ocorrência, e **não promovível** por
+> nenhuma opção de severidade. Sem essa segunda metade, declarar independência sai mais
+> barato que declarar a verdade, e foi assim que o campo passou a medir coragem na linhagem
+> de origem.
 >
-> O roteador **para em Level 4**, nomeando o nível e os artefatos que faltam. A segunda
-> parada, por **gate pendente**, continua existindo e mudou de natureza: a entrega fica na
-> sala de espera do checkpoint — e, havendo checkpoint obrigatório pendente, esse é o
-> **único** ramo válido a partir de `PLANNING`. Ela sai de lá pela resposta do humano.
+> **"Já estava falhando" deixou de ser uma frase.** O baseline é
+> `verification_baseline{}` — comando, instante da captura e a **lista nominal** dos testes
+> que já falhavam, capturada antes da primeira task —, e `type: preexisting` só vale para
+> teste presente naquela lista.
 >
-> **O teto está declarado.** A blocklist de paráfrase é lista fechada, não julgamento: um
-> verificador independente escreveu 18 paráfrases novas na linhagem de origem e 16 passaram.
-> É o teto da trava, não um defeito dela — e é por isso que o caminho para endurecê-la é
-> exigir a âncora externa, não acrescentar regex. Ver
-> `docs/decisions/DEC-005-aprovacao-verificavel.md`.
+> Três gates têm mecanismo (`framework/agent/human-gates.md`): escopo e contrato (Gate 1),
+> decisão técnica (Gate 2) e **PR review** (Gate 3) — que reusa o mesmo registro de
+> checkpoint, porque a decisão de merge é decisão humana como as outras duas. O **Gate 4**
+> (Learning) segue declarado e sem mecanismo.
+>
+> O registro de aprovação exige a **citação literal** de quem aprovou e, sempre que o
+> repositório tem `gh`, a **âncora externa** — a única camada de evidência que mora fora do
+> arquivo que o agente escreve. O Level 3 **passa**, com `planning.gate1_approved` escrito por
+> **um** lugar só; o roteador **para em Level 4**, nomeando o nível e os artefatos que faltam.
+>
+> **Os tetos estão declarados**, e não são poucos: a blocklist de paráfrase é lista fechada
+> (18 paráfrases novas, 16 passaram na origem); a âncora de independência é aferida por
+> **forma**, não por conferibilidade; e o baseline é aferido pela **presença**, não pelo
+> instante. Ver `docs/decisions/DEC-005-aprovacao-verificavel.md` e
+> `docs/decisions/DEC-006-autor-nao-e-revisor.md`.
 
 ## Mapa de diretórios
 
@@ -57,7 +65,7 @@ repositório central. Ver `MANIFEST.md`, seção "Exclusões dentro do payload".
 Na **raiz** do repositório que vai receber o framework:
 
 ```bash
-AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.6.0
+AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.7.0
 ```
 
 A tag é obrigatória. O script é apenas o bootstrap: o conteúdo instalado vem sempre do

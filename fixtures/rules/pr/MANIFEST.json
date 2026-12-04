@@ -1,0 +1,165 @@
+{
+  "_formato": [
+    "Artefatos em disco da família do ESTÁGIO DE PR, consumidos por",
+    "framework/lint/selftest-artifacts.py com --fixtures (que recebe fixtures/rules e",
+    "descobre este subdiretório pelo MANIFEST). Cada caso monta a árvore base da suíte e",
+    "sobrescreve os caminhos declarados em 'arquivos'.",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id da",
+    "regra E por fragmento — assert só pelo id mascara regra que reprova por outro motivo.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "ESTADOS INTEIROS, não deltas de uma linha: os casos desta família afirmam coisas sobre a",
+    "RELAÇÃO entre o bloco prs{}, o campo definition_of_ready do estado e o CHECKLIST que",
+    "vive no task card — e o cruzamento com o card em disco é justamente o que nenhuma",
+    "versão anterior fazia.",
+    "O PAR QUE DEFINE A FASE está aqui, e são DOIS casos sobre o MESMO final_status, o MESMO",
+    "status terminal e a MESMA cadeia: frozen-sem-modo.json prova que achado de PROGRESSÃO",
+    "silencia em entrega congelada (congelar sem o AI Review é legítimo, porque a entrega",
+    "parou de avançar), e frozen-independent-sem-ancora.json prova que achado de INTEGRIDADE",
+    "sobrevive ao mesmo campo (congelar declarando independência que não houve não é). A",
+    "única diferença entre os dois arquivos é a CLASSE do defeito.",
+    "ancora-de-independencia-opaca.json é LEGÍTIMO-CONHECIDO, não falsificante: o limite está",
+    "declarado em framework/lint/rules.yaml (limite_declarado_ancora_de_independencia), e um",
+    "caso falsificante que a regra não pode satisfazer seria trava anunciada e não cumprida."
+  ],
+  "casos": [
+    {
+      "nome": "disco/dor-checklist-coherent/card-com-item-desmarcado",
+      "regra": "dor-checklist-coherent",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-desmarcado.json",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-desmarcado.md",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "espera": [
+        [
+          "dor-checklist-coherent",
+          "item de checklist DESMARCADO"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/dor-checklist-coherent/item-desmarcado-dentro-de-bloco-de-codigo",
+      "regra": "dor-checklist-coherent",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-coerente.json",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-em-bloco-de-codigo.md",
+        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+      },
+      "proibidas": [
+        "dor-checklist-coherent"
+      ]
+    },
+    {
+      "nome": "disco/dor-checklist-coherent/level-2-isento",
+      "regra": "dor-checklist-coherent",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-em-level-2.json",
+        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-desmarcado.md"
+      },
+      "proibidas": [
+        "dor-checklist-coherent"
+      ]
+    },
+    {
+      "nome": "disco/ai-review-mode-required/status-open-do-pr-nao-isenta",
+      "regra": "ai-review-mode-required",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-open-sem-modo.json"
+      },
+      "espera": [
+        [
+          "ai-review-mode-required",
+          "VALOR CANÔNICO DE PR NÃO ISENTA"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/state-pr-reference/bloco-prs-ausente-em-l4",
+      "regra": "state-pr-reference",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "prs-ausente-em-l4.json"
+      },
+      "espera": [
+        [
+          "state-pr-reference",
+          "OMITIR O BLOCO NÃO ISENTA"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/regression-against-baseline/preexisting-fora-do-baseline",
+      "regra": "regression-against-baseline",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "preexisting-fora-do-baseline.json"
+      },
+      "espera": [
+        [
+          "regression-against-baseline",
+          "NÃO está em verification_baseline.failing_tests"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/par-frozen/progressao-silencia-com-o-modo-ausente",
+      "regra": "ai-review-mode-required",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-sem-modo.json"
+      },
+      "proibidas": [
+        "ai-review-mode-required",
+        "baseline-before-first-task",
+        "dor-checklist-coherent"
+      ]
+    },
+    {
+      "nome": "disco/par-frozen/integridade-sobrevive-a-independencia-sem-ancora",
+      "regra": "ai-review-independence-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-independent-sem-ancora.json"
+      },
+      "espera": [
+        [
+          "ai-review-independence-evidence",
+          "SEM independence_evidence"
+        ]
+      ]
+    },
+    {
+      "nome": "disco/ai-review-independence-evidence/ancora-opaca-passa-limite-declarado",
+      "regra": "ai-review-independence-evidence",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "ancora-de-independencia-opaca.json"
+      },
+      "proibidas": [
+        "ai-review-independence-evidence"
+      ]
+    },
+    {
+      "nome": "disco/estagio-de-pr/conforme",
+      "regra": "state-pr-reference",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      },
+      "proibidas": [
+        "state-pr-reference",
+        "pr-status-enum",
+        "ai-review-mode-required",
+        "ai-review-independence-evidence",
+        "ai-review-self-reviewed-warning",
+        "baseline-before-first-task",
+        "regression-against-baseline",
+        "dor-checklist-coherent"
+      ]
+    }
+  ]
+}

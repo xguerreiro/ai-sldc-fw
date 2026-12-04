@@ -55,6 +55,7 @@ TEMPLATE = "framework/templates/delivery-state.md"
 REGISTRY = "framework/agent/registry.md"
 
 achados = []
+texto_template = ""
 RE_BLOCO = re.compile(r"^```json\s*$(.*?)^```\s*$", re.M | re.S)
 
 # ------------------------------------------------------------------ esqueleto do template
@@ -65,6 +66,7 @@ if not os.path.isfile(tp):
                    % TEMPLATE)
 else:
     texto = open(tp, encoding="utf-8").read()
+    texto_template = texto
     blocos = RE_BLOCO.findall(texto)
     if len(blocos) != 1:
         achados.append("%s: esperado exatamente um bloco de esqueleto em cerca json "
@@ -159,6 +161,7 @@ if esqueleto is not None and motor_mod is not None:
         ("RISK_ENUM", enum_do_esqueleto("risk")),
         ("CHECKPOINT_STATUS_ENUM",
          enum_do_esqueleto("human_checkpoints", "CHK-001", "status")),
+        ("PR_STATUS_ENUM", enum_do_esqueleto("prs", "PR-001", "status")),
     ]
     for nome, do_esqueleto in pares:
         do_motor = getattr(motor_mod, nome, None)
@@ -181,6 +184,39 @@ if esqueleto is not None and motor_mod is not None:
             "state-level-valid procura um placeholder que o template não escreve"
             % (placeholder_motor, placeholder_esq))
 
+# -------------- vocabulários do estágio de PR: constante do motor x proprietário
+# Três enums com proprietário no REGISTRY (não estão no esqueleto, porque o esqueleto
+# declara ai_review_mode: null — o valor do PR ainda não revisado) e dois com proprietário
+# na linha "Formato de entrada de regressions_detected" do TEMPLATE (o esqueleto declara a
+# lista VAZIA, então não há enum a extrair com json.loads).
+#
+# Nos dois casos o confronto é por PRESENÇA LITERAL do valor no arquivo proprietário, que é
+# o mesmo arranjo de AGENTS_PLACEHOLDERS x stub: constante no motor, confronto no gate.
+# Constante sem confronto drifta em silêncio, e foi assim que uma versão vigente se tornou
+# três na linhagem de origem.
+if motor_mod is not None:
+    PROPRIETARIOS = (
+        ("AI_REVIEW_MODE_ENUM", REGISTRY, registry_texto),
+        ("AI_REVIEW_RECOMMENDATION_ENUM", REGISTRY, registry_texto),
+        ("PR_REVIEW_DECISION_ENUM", REGISTRY, registry_texto),
+        ("REGRESSION_TYPE_ENUM", TEMPLATE, texto_template),
+        ("REGRESSION_RESOLUTION_ENUM", TEMPLATE, texto_template),
+    )
+    for nome, dono, conteudo in PROPRIETARIOS:
+        valores = getattr(motor_mod, nome, None)
+        if not isinstance(valores, (list, tuple)) or not valores:
+            achados.append("%s sem a constante %s utilizável" % (VERIFIER, nome))
+            continue
+        if not conteudo:
+            achados.append("%s ausente ou ilegível: a constante %s do motor não tem "
+                           "proprietário com o que ser confrontada" % (dono, nome))
+            continue
+        for v in valores:
+            if not isinstance(v, str) or ("`%s`" % v) not in conteudo:
+                achados.append(
+                    "%s do motor tem %r, que NÃO aparece como valor em %s, que é o "
+                    "proprietário do vocabulário" % (nome, v, dono))
+
 # ------------------------------ final_status: constante do motor x enum do registry
 if motor_mod is not None and registry_texto:
     valores = getattr(motor_mod, "FINAL_STATUS_ENUM", None)
@@ -198,9 +234,13 @@ for a in achados:
 if achados:
     raise SystemExit(1)
 print("  check 1: versão vigente do schema em UM valor nos três lugares: %r" % v_motor)
-print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM, CHECKPOINT_STATUS_ENUM e "
-      "LEVEL_PLACEHOLDER do motor em sincronia com o esqueleto do template")
+print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM, CHECKPOINT_STATUS_ENUM, "
+      "PR_STATUS_ENUM e LEVEL_PLACEHOLDER do motor em sincronia com o esqueleto do "
+      "template")
 print("  check 1: FINAL_STATUS_ENUM do motor x registry: sem drift")
+print("  check 1: AI_REVIEW_MODE_ENUM, AI_REVIEW_RECOMMENDATION_ENUM e "
+      "PR_REVIEW_DECISION_ENUM x registry · REGRESSION_TYPE_ENUM e "
+      "REGRESSION_RESOLUTION_ENUM x template: sem drift")
 PYC1
 then echo "check 1 — PASS"; else echo "check 1 — FAIL"; FAIL=1; fi
 

@@ -63,8 +63,37 @@ contradição que nada acusava, porque o cruzamento do card com o campo do estad
 fabricação: existe o `CHK-001` aprovado que o justifica. A F6 encontra o esqueleto coerente
 em vez de ter de escolher entre duas saídas ruins.
 
-**Toda a FEATURE-003 é sintética, e a âncora externa de `CHK-001` também.** A entrega
-nunca existiu e o repositório da URL não existe — está declarado no próprio
+## O que a F6 fechou aqui
+
+As **quatro** lacunas do estágio de PR **desapareceram** do `GAPS.md`:
+`VERIFYING_TASK -> PREPARING_PR`, `PREPARING_PR -> REVIEWING_PR`,
+`REVIEWING_PR -> WAITING_HUMAN_REVIEW` e `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED`. O
+estágio de PR deixou de ser fingido. Quatro mudanças, e as quatro são verificáveis:
+
+1. **`stub-pr-description.md` foi DELETADO**, não melhorado — o mesmo movimento do
+   `stub-checkpoint.md` na F5. No lugar dele há **três** artefatos reais dos templates da
+   `v0.7.0`: `pr-description-PR-001.md`, `pr-review-PR-001.md` e `ai-review-PR-001.md`.
+2. **O estado ganhou `prs{}`, `verification_baseline{}` e `regressions_detected[]`**,
+   porque os três campos passaram a existir no esqueleto do template e passaram a ter
+   regra que os lê.
+3. **O Gate 3 ganhou mecanismo**, e ele reusa o registro de checkpoint: `CHK-002` é um
+   checkpoint de `gate: "3"` aprovado com citação literal e âncora. É o guard de
+   `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` que o cobra.
+4. **O `task-card-TASK-001.md` continua com o checklist inteiro marcado** — e agora isso é
+   **verificado**: a regra `dor-checklist-coherent` nasceu nesta versão e cruza o campo
+   `definition_of_ready` do estado com o checklist do card. A contradição que a F4 anunciou
+   e a F5 fechou no caminho passou a ter executor.
+
+**`ai_review_mode` fica NULO de propósito, e isso é o oposto de uma lacuna.** Esta entrega
+é **Level 3**, onde o modo é `(OPCIONAL — obrigatória se Level 4 ou 5)` — e a seção "Modo de
+revisão" do `ai-review-PR-001.md` está **DELETADA**, como manda o template. Preenchê-la
+aqui exigiria declarar `independent` e **inventar** a âncora que o nível não pede, que é
+exatamente a fabricação que a `v0.7.0` existe para tornar caro. O ramo `independent` é
+coberto pela suíte adversarial e por `fixtures/rules/pr/`, onde a âncora pode ser sintética
+sem se apresentar como travessia real.
+
+**Toda a FEATURE-003 é sintética, e as âncoras externas de `CHK-001` e `CHK-002` também.** A entrega
+nunca existiu e o repositório das URLs não existe — está declarado no próprio
 `assumptions` do estado. O que o executor exerce aqui é o **formato** da âncora, que é o
 que a regra `checkpoint-decision-ref` afere; conferir a referência do outro lado exigiria
 rede dentro de um gate, e o limite está declarado em `framework/lint/rules.yaml`
@@ -91,22 +120,27 @@ rede dentro de um gate, e o limite está declarado em `framework/lint/rules.yaml
 | `spec.md` | artefato **real** (template da F4). Existe porque o guard ativo `PLANNING -> WAITING_HUMAN_CHECKPOINT` exige a spec em disco, não só `artifacts.spec = done` |
 | `contract-check.md` | artefato **real** (template da F4). A travessia declara mudança de contrato, e o guard exige `planning.contract_check_done` sobre um artefato que existe |
 | `task-card-TASK-001.md` | artefato **real** (template da F2). Existe porque o guard ativo `TASKING -> READY_FOR_IMPLEMENTATION` passou a exigir o card da task em disco |
-| `human-checkpoint-CHK-001.md` | artefato **real** (template da F5). O estágio de aprovação deixou de ser fingido |
-| `stub-pr-description.md` | stand-in do estágio de PR, **sem trava**. A F6 fecha |
+| `human-checkpoint-CHK-001.md` | artefato **real** (template da F5). O Gate 1, com citação literal e âncora |
+| `human-checkpoint-CHK-002.md` | artefato **real** (template da F5). O **Gate 3**, que ganhou mecanismo na F6 |
+| `pr-description-PR-001.md` | artefato **real** (template da F6). O guard `PREPARING_PR -> REVIEWING_PR` o exige em disco |
+| `pr-review-PR-001.md` | artefato **real** (template da F6). O diff conferido contra a task |
+| `ai-review-PR-001.md` | artefato **real** (template da F6), com a seção de modo **deletada** porque a entrega é Level 3 |
 | `stub-closeout.md` | stand-in do estágio de fechamento, **sem trava**. A F8 fecha |
 | `GAPS.md` | **GERADO** por `checks/walking-skeleton.sh`. É a saída principal do executor |
 
-**Artefato real não é stand-in.** Os cinco artefatos reais nascem de template do payload e
-são materializados pelo executor na árvore canônica temporária, porque guards **ativos** os
-exigem em disco. Os **dois** `stub-` restantes são a versão mais degenerada possível de
-estágios que ainda não existem. O passo 7 do executor confronta a distinção: tudo o que não
-está na lista de artefatos reais **tem** de carregar o prefixo literal `stub-`.
+**Artefato real não é stand-in.** Os **nove** artefatos reais nascem de template do payload
+e são materializados pelo executor na árvore canônica temporária, porque guards **ativos**
+os exigem em disco. O `stub-closeout.md` é o **último** stand-in, e é a versão mais
+degenerada possível de um estágio que ainda não existe. O passo 7 do executor confronta a
+distinção: tudo o que não está na lista de artefatos reais **tem** de carregar o prefixo
+literal `stub-`.
 
-O estado **ganhou `planning{}`** na `v0.5.0` e **`human_checkpoints{}`** na `v0.6.0`, nos
-dois casos porque o campo passou a existir no esqueleto do template e passou a ter regra que
-o lê. Ele **não** ganha `prs{}` nem `follow_ups{}`: esses continuam sem existir no schema, e
-acrescentá-los aqui violaria a regra de que campo sem regra que o leia é proibido — viraria
-mutante vivo por construção no dia em que a regra chegar.
+O estado **ganhou `planning{}`** na `v0.5.0`, **`human_checkpoints{}`** na `v0.6.0` e
+**`prs{}`, `verification_baseline{}` e `regressions_detected[]`** na `v0.7.0` — em todos os
+casos porque o campo passou a existir no esqueleto do template e passou a ter regra que o
+lê. Ele **não** ganha `follow_ups{}`: esse continua sem existir no schema, e acrescentá-lo
+aqui violaria a regra de que campo sem regra que o leia é proibido — viraria mutante vivo
+por construção no dia em que a regra chegar.
 
 `planning.gate1_approved` saiu de `false` para **`true`** na `v0.6.0`, e a travessia ficou
 MAIS honesta, não menos. Antes, a entrega tinha passado pela sala de espera **sem** a

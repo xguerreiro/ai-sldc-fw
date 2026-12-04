@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-04-10T11:00:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "exportar campanhas em CSV",
+  "status": "MERGED_OR_ACCEPTED",
+  "level": 4,
+  "risk": "high",
+  "current_stage": "congelada apos o merge",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-04-10T09:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-04-10T09:05:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "PLANNING",
+      "at": "2026-04-10T09:10:00Z"
+    },
+    {
+      "from": "PLANNING",
+      "to": "TASKING",
+      "at": "2026-04-10T09:20:00Z"
+    },
+    {
+      "from": "TASKING",
+      "to": "READY_FOR_IMPLEMENTATION",
+      "at": "2026-04-10T09:30:00Z"
+    },
+    {
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK",
+      "at": "2026-04-10T09:40:00Z"
+    },
+    {
+      "from": "IMPLEMENTING_TASK",
+      "to": "VERIFYING_TASK",
+      "at": "2026-04-10T10:00:00Z"
+    },
+    {
+      "from": "VERIFYING_TASK",
+      "to": "PREPARING_PR",
+      "at": "2026-04-10T10:20:00Z"
+    },
+    {
+      "from": "PREPARING_PR",
+      "to": "REVIEWING_PR",
+      "at": "2026-04-10T10:30:00Z"
+    },
+    {
+      "from": "REVIEWING_PR",
+      "to": "WAITING_HUMAN_REVIEW",
+      "at": "2026-04-10T10:40:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_REVIEW",
+      "to": "MERGED_OR_ACCEPTED",
+      "at": "2026-04-10T11:00:00Z"
+    }
+  ],
+  "usage_log": [],
+  "assumptions": [],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 1,
+    "exceeded": false,
+    "justification": null
+  },
+  "planning": {
+    "clarification_done": true,
+    "has_contract_change": false,
+    "contract_check_done": false,
+    "gate1_approved": false
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done",
+    "clarification": "done",
+    "contract_check": "not_required",
+    "spec": "done",
+    "task_slicing": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "exportar as campanhas visiveis em CSV",
+      "status": "done",
+      "blocked_by": [],
+      "definition_of_ready": "pending",
+      "requirements": [],
+      "diff_budget_expected_files": 1,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [],
+      "pr": "PR-001"
+    }
+  },
+  "final_status": "frozen",
+  "next_action": "nenhuma: entrega congelada",
+  "prs": {
+    "PR-001": {
+      "title": "exportar campanhas em CSV",
+      "tasks": [
+        "TASK-001"
+      ],
+      "status": "merged",
+      "human_review_required": true,
+      "merge_order_position": 1,
+      "ai_review_mode": "independent",
+      "independence_evidence": null
+    }
+  },
+  "verification_baseline": {
+    "command": "python3 -m pytest tests -q",
+    "captured_at": "2026-04-10T09:15:00Z",
+    "failing_tests": [
+      "tests/test_legado.py::test_formato_antigo"
+    ]
+  },
+  "regressions_detected": []
+}

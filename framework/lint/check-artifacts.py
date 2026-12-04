@@ -88,6 +88,19 @@ RULES = {
     "checkpoint-decision-ref": "contrato_novo",
     "waiting-room-transition": "contrato_novo",
     "gate1-written-by-checkpoint": "contrato_novo",
+    "pr-status-enum": "contrato_novo",
+    "state-pr-reference": "contrato_novo",
+    "ai-review-mode-required": "contrato_novo",
+    "ai-review-independence-evidence": "contrato_novo",
+    "ai-review-self-reviewed-warning": "contrato_novo",
+    "dor-checklist-coherent": "contrato_novo",
+    "regression-against-baseline": "contrato_novo",
+    "baseline-before-first-task": "contrato_novo",
+    "enum-ai-review": "portada",
+    "enum-pr-review": "portada",
+    "ai-review-sections-filled": "contrato_novo",
+    "pr-not-guarantees-filled": "contrato_novo",
+    "pr-breaking-declared": "contrato_novo",
 }
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
@@ -134,6 +147,24 @@ RULES_ISENCAO = {
     "checkpoint-quote-paraphrase": "integridade",
     "checkpoint-decision-ref": "integridade",
     "gate1-written-by-checkpoint": "integridade",
+    # A família do PR se divide pela MESMA linha. Entrega congelada não avança, então o
+    # gate de AI Review, o cruzamento do DoR com o card e a exigência de baseline silenciam
+    # nela. Já modo fora do enum, independência declarada sem âncora e regressão chamada de
+    # pré-existente sem o teste no baseline NÃO deixam de ser defeito porque a entrega
+    # fechou: congelar com evidência fabricada não é legítimo nenhum.
+    "ai-review-mode-required": "progressao",
+    "dor-checklist-coherent": "progressao",
+    "baseline-before-first-task": "progressao",
+    "pr-status-enum": "integridade",
+    "state-pr-reference": "integridade",
+    "ai-review-independence-evidence": "integridade",
+    "ai-review-self-reviewed-warning": "integridade",
+    "regression-against-baseline": "integridade",
+    "enum-ai-review": "integridade",
+    "enum-pr-review": "integridade",
+    "ai-review-sections-filled": "integridade",
+    "pr-not-guarantees-filled": "integridade",
+    "pr-breaking-declared": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -273,6 +304,72 @@ CHECKPOINT_CAMPOS_TEXTO = ("title", "gate", "status", "decision", "decision_quot
 SALA_DE_ESPERA = "WAITING_HUMAN_CHECKPOINT"
 ESTADO_TASKING = "TASKING"
 
+# ------------------------------- PR, independência do revisor e baseline estruturado
+# Enum extraído do ESQUELETO do template (prs.PR-001.status), como os demais, e
+# confrontado pelo check 1.
+PR_STATUS_ENUM = ("planned", "open", "reviewing", "approved", "merged", "closed")
+
+# Enums de propriedade do REGISTRY (.ai/agent/registry.md). Não estão no esqueleto porque
+# o esqueleto declara `ai_review_mode: null`, que é o valor do PR ainda não revisado — e o
+# vocabulário dos valores mora onde está a definição de cada um. O check 5 confronta cada
+# valor destas três constantes com o registry, como já fazia com CONTEXT_PATTERN_STATUS.
+AI_REVIEW_MODE_ENUM = ("independent", "self_reviewed")
+MODO_INDEPENDENTE = "independent"
+MODO_AUTOREVISAO = "self_reviewed"
+AI_REVIEW_RECOMMENDATION_ENUM = ("ok_for_human_review", "request_changes",
+                                 "needs_human_judgment")
+PR_REVIEW_DECISION_ENUM = ("approve", "approve_with_notes",
+                           "approve_with_required_follow_up", "request_changes",
+                           "needs_human_judgment")
+
+# Vocabulário da entrada de regressions_detected[]. Proprietário: a linha "Formato de
+# entrada de `regressions_detected`" de framework/templates/delivery-state.md, confrontada
+# literal por literal pelo check 1 — o esqueleto declara a lista VAZIA, então não há enum a
+# extrair com json.loads, e constante sem confronto drifta em silêncio.
+REGRESSION_TYPE_ENUM = ("contract_change", "semantic_change", "flaky", "preexisting")
+REGRESSION_PREEXISTENTE = "preexisting"
+REGRESSION_RESOLUTION_ENUM = ("fixed", "accepted_as_breaking", "reverted")
+
+# Níveis em que cada trava do estágio de PR passa a morder.
+NIVEL_AI_REVIEW = 4        # ai-review-mode-required: o modo é obrigatório em L4/5
+NIVEL_DOR_CHECKLIST = 3    # dor-checklist-coherent: L1/L2 isentos (anti-cerimônia)
+NIVEL_BASELINE = 3         # baseline-before-first-task
+
+# Campos do item de prs{} que são STRING ou null, e o container de lista. Mesma divisão
+# TIPO x GATE dos booleanos de planning{} e dos campos de checkpoint.
+PR_CAMPOS_TEXTO = ("title", "status", "ai_review_mode", "independence_evidence")
+PR_FORMAS_LISTA = ("tasks",)
+BASELINE_CAMPOS_TEXTO = ("command", "captured_at")
+
+# Nome de instância dos artefatos do estágio de PR. O nome é CONTRATO: o verificador
+# encontra o artefato por prefixo, e instância fora do padrão existe em disco e é
+# invisível ao lint.
+PREFIXO_PR_DESCRIPTION = "pr-description-"
+PREFIXO_PR_REVIEW = "pr-review-"
+PREFIXO_AI_REVIEW = "ai-review-"
+
+# Seções (OBRIGATÓRIA) do ai-review que têm de vir preenchidas ou com a palavra `nenhum`.
+# A seção "Modo de revisão" NÃO está aqui de propósito: ela é (OPCIONAL — obrigatória se
+# Level 4 ou 5) e, fora disso, é DELETADA. Ver limite_declarado_ai_review_modo_no_artefato
+# em rules.yaml — cobrá-la no artefato empurraria uma execução Level 3 a FABRICAR
+# `self_reviewed` numa seção que deveria ter sido apagada, que é o defeito medido na origem.
+AI_REVIEW_SECOES = (
+    ("scope creep",),
+    ("ausência de teste", "ausencia de teste"),
+    ("contrato divergente",),
+    ("arquitetura violada",),
+    ("edge case",),
+    ("orçamento de diff", "orcamento de diff"),
+    ("risco operacional",),
+    ("rollback",),
+    ("descrição × diff", "descricao x diff", "descrição x diff", "descricao × diff"),
+    ("recomendação", "recomendacao"),
+)
+
+# Resposta que conta como conteúdo numa seção de achado. `nenhum` é um resultado, não uma
+# omissão; seção vazia é reprovação.
+AI_REVIEW_VAZIO_VALIDO = ("nenhum", "nenhuma")
+
 # ------------------------------------------------- blocklist de paráfrase (lista FECHADA)
 # A comparação é feita sobre a citação normalizada: minúsculas, sem acento, espaço em
 # branco colapsado. As variantes acentuadas estão aqui VERBATIM, como declaradas na
@@ -334,12 +431,32 @@ STATUS_POS_PLANNING = tuple(
     if s != "WAITING_HUMAN_CHECKPOINT" and not s.startswith(STATUS_TERMINAL_PREFIXO)
 )
 
+# Status que contam como "a ENTREGA está em fase de PR". É o gatilho das regras do estágio
+# de PR, e é deliberadamente o status da ENTREGA, nunca o `prs.*.status`: na origem a regra
+# olhava o status do PR, e o valor `"open"` — valor canônico do próprio template — isentava
+# o PR do AI Review. Quando o gatilho é um campo que o avaliado escolhe, ele escolhe o valor
+# que isenta.
+#
+# Derivado da ORDEM do enum, como STATUS_POS_PLANNING, e por isso cobre REVIEWING_PR,
+# WAITING_HUMAN_REVIEW, MERGED_OR_ACCEPTED, CLOSEOUT e DONE. BLOCKED* fica fora: entrega
+# bloqueada não avançou, e o bloqueio é o oposto de passar pelo gate sem satisfazê-lo.
+STATUS_FASE_DE_PR = tuple(
+    s for s in STATUS_ENUM[STATUS_ENUM.index("REVIEWING_PR"):]
+    if not s.startswith(STATUS_TERMINAL_PREFIXO)
+)
+
+# Status de task que contam como "in_progress ou além" para baseline-before-first-task.
+# Derivado da ORDEM do enum de task: in_progress, done, reviewing, changes_requested.
+# pending, ready e blocked ficam fora — task que não começou não exige baseline capturado.
+TASK_STATUS_EM_DIANTE = TASK_STATUS_ENUM[TASK_STATUS_ENUM.index("in_progress"):]
+
 # Formas do estado, por campo. Governa TIPO; a semântica é das regras. Validada ANTES das
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
-ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions")
+ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions",
+                       "regressions_detected")
 ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning",
-                        "human_checkpoints")
+                        "human_checkpoints", "prs", "verification_baseline")
 TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
@@ -466,10 +583,16 @@ def silenciada_por_estado(regra, caminho):
 def severidade_efetiva(regra, caminho, base=None):
     """Severidade com que o achado conta para o exit code.
 
-    `base` é a severidade pedida pela PRÓPRIA regra, e existe para um caso só, declarado
-    em rules.yaml: checkpoint-decision-ref é ERRO quando o repositório tem `gh` (a âncora
-    externa é obtenível) e AVISO quando não tem (o modo arquivo continua utilizável). O
-    achado sai nos dois casos; o que muda é se ele bloqueia."""
+    `base` é a severidade pedida pela PRÓPRIA regra, e existe para DOIS casos, os dois
+    declarados em rules.yaml:
+
+      * checkpoint-decision-ref é ERRO quando o repositório tem `gh` (a âncora externa é
+        obtenível) e AVISO quando não tem (o modo arquivo continua utilizável). O achado
+        sai nos dois casos; o que muda é se ele bloqueia.
+      * ai-review-self-reviewed-warning é AVISO SEMPRE, e não é promovida nem por
+        --severity erro. Promovê-la faria o modo HONESTO (self_reviewed, declarado)
+        bloquear enquanto o modo falso (independent com âncora fabricada) passa — que é
+        exatamente a assimetria que esta versão do framework existe para corrigir."""
     classe = RULES.get(regra)
     if classe is None:
         # Regra desconhecida é defeito do motor, não entrada do usuário: fail-closed.
@@ -1331,6 +1454,85 @@ def regra_state_form(rel, dados):
                        "dispensam o checkpoint, e ausência do campo conta como true"
                        % (cid, _tipo(item["obrigatorio"]), item["obrigatorio"]))
 
+    # FORMA do item de prs{}, do baseline e das entradas de regressions_detected[].
+    #
+    # A checagem de TIPO aqui não é redundante com as regras do estágio de PR: ela é o que
+    # impede que um tipo errado derrube a avaliação inteira. Na origem,
+    # `"failing_tests": 42` levantava TypeError e DESCARTAVA todos os achados já
+    # acumulados — fail-closed no exit code, zero linhas impressas, e com duas entregas no
+    # repositório a outra perdia o diagnóstico dela.
+    prs = dados.get("prs")
+    if isinstance(prs, dict):
+        for pid in sorted(prs):
+            item = prs[pid]
+            if not isinstance(item, dict):
+                achado("state-form-comprehensible", rel,
+                       "item de prs %r veio como %s e as regras o percorrem como objeto: "
+                       "forma não compreendida é ERRO" % (pid, _tipo(item)))
+                continue
+            for campo in PR_CAMPOS_TEXTO:
+                if campo in item and item[campo] is not None \
+                        and not isinstance(item[campo], str):
+                    achado("state-form-comprehensible", rel,
+                           "prs.%s.%s veio como %s (%r), esperado string"
+                           % (pid, campo, _tipo(item[campo]), item[campo]))
+            for campo in PR_FORMAS_LISTA:
+                if campo in item and not isinstance(item[campo], list):
+                    achado("state-form-comprehensible", rel,
+                           "prs.%s.%s veio como %s e as regras o percorrem como lista: "
+                           "forma não compreendida é ERRO"
+                           % (pid, campo, _tipo(item[campo])))
+            if "human_review_required" in item \
+                    and not isinstance(item["human_review_required"], bool):
+                achado("state-form-comprehensible", rel,
+                       "prs.%s.human_review_required veio como %s (%r), esperado "
+                       "booleano: COERÇÃO NÃO DISPENSA — 0, \"false\" e null não dispensam "
+                       "a revisão humana, e ausência do campo conta como true"
+                       % (pid, _tipo(item["human_review_required"]),
+                          item["human_review_required"]))
+
+    baseline = dados.get("verification_baseline")
+    if isinstance(baseline, dict):
+        for campo in BASELINE_CAMPOS_TEXTO:
+            if campo in baseline and baseline[campo] is not None \
+                    and not isinstance(baseline[campo], str):
+                achado("state-form-comprehensible", rel,
+                       "verification_baseline.%s veio como %s (%r), esperado string"
+                       % (campo, _tipo(baseline[campo]), baseline[campo]))
+        if "failing_tests" in baseline \
+                and not isinstance(baseline["failing_tests"], list):
+            achado("state-form-comprehensible", rel,
+                   "verification_baseline.failing_tests veio como %s (%r) e as regras o "
+                   "percorrem como lista: forma não compreendida é ERRO, e NUNCA exceção "
+                   "— na origem este tipo errado descartava todos os achados já "
+                   "acumulados" % (_tipo(baseline["failing_tests"]),
+                                   baseline["failing_tests"]))
+        else:
+            nomes = baseline.get("failing_tests")
+            if isinstance(nomes, list):
+                for i, nome in enumerate(nomes):
+                    if not isinstance(nome, str):
+                        achado("state-form-comprehensible", rel,
+                               "verification_baseline.failing_tests[%d] veio como %s "
+                               "(%r), esperado string: nome de teste é o que a execução "
+                               "imprimiu" % (i, _tipo(nome), nome))
+
+    regressoes = dados.get("regressions_detected")
+    if isinstance(regressoes, list):
+        for i, entrada in enumerate(regressoes):
+            if not isinstance(entrada, dict):
+                achado("state-form-comprehensible", rel,
+                       "regressions_detected[%d] veio como %s e as regras a percorrem "
+                       "como objeto {test, type, resolution}: forma não compreendida é "
+                       "ERRO" % (i, _tipo(entrada)))
+                continue
+            for campo in ("test", "type", "resolution"):
+                if campo in entrada and entrada[campo] is not None \
+                        and not isinstance(entrada[campo], str):
+                    achado("state-form-comprehensible", rel,
+                           "regressions_detected[%d].%s veio como %s (%r), esperado "
+                           "string" % (i, campo, _tipo(entrada[campo]), entrada[campo]))
+
     # FORMA dos booleanos de planning{}. A divisão é deliberada e é a que o fail-closed
     # exige: TIPO é integridade (nunca silencia, nem em entrega congelada) e GATE é
     # progressão (silencia em entrega parada). Sem esta checagem, um
@@ -1887,6 +2089,180 @@ def regra_contract_breaking_versioning(rel, secs):
                        % (n, rotulo, sem_enfase(valor) or "(vazio)"))
 
 
+# ------------------------------------- artefatos do estágio de PR: ai-review e pr-review
+def _casa_token(texto, termo):
+    """Casamento de valor de enum por TOKEN INTEIRO, com `_` na fronteira.
+
+    O sublinhado TEM de estar na classe de fronteira: sem ele, `approve` casaria dentro de
+    `approve_with_notes` (porque `_` não é alfanumérico) e uma decisão legítima de um único
+    valor seria acusada de declarar dois."""
+    padrao = r"(?<![0-9A-Za-z_])" + re.escape(termo) + r"(?![0-9A-Za-z_])"
+    return re.search(padrao, texto) is not None
+
+
+def _linhas_uteis(secao):
+    return [(n, linha.strip()) for n, linha in secao["corpo"] if linha.strip()]
+
+
+def _valor_de_enum_da_secao(rel, regra, secao, enum, rotulo):
+    """Avalia a linha de decisão/recomendação de um artefato de revisão.
+
+    Devolve True quando a seção traz UM valor do enum. Emite achado e devolve False em
+    todos os outros casos — mais de uma linha, placeholder, valor fora do enum e DOIS
+    valores na mesma linha. O último é o caso da origem: `enum-*` só verificava
+    pertinência, e `approve / request_changes` passava."""
+    uteis = _linhas_uteis(secao)
+    if len(uteis) > 1:
+        achado(regra, rel,
+               "seção %r (linha %d) tem %d linhas de conteúdo: %s é UMA linha com UM "
+               "valor do enum — texto ao redor da decisão é onde o valor duplo se esconde"
+               % (secao["titulo"], secao["linha"], len(uteis), rotulo))
+        return False
+    n, linha = uteis[0]
+    if eh_placeholder(linha):
+        achado(regra, rel,
+               "linha %d: %s deixada em placeholder (%s): o artefato tem a forma do "
+               "template e nenhuma decisão dentro" % (n, rotulo, linha))
+        return False
+    casados = [v for v in enum if _casa_token(linha, v)]
+    if not casados:
+        achado(regra, rel,
+               "linha %d: %s com valor fora do enum (%r); admitidos: %s"
+               % (n, rotulo, desmarcar(linha), ", ".join(enum)))
+        return False
+    if len(casados) > 1:
+        achado(regra, rel,
+               "linha %d: %s com %d valores do enum na mesma linha (%s): UM único valor. "
+               "Dois valores na linha é reprovação — quem lê não sabe qual deles vale"
+               % (n, rotulo, len(casados), ", ".join(casados)))
+        return False
+    return True
+
+
+def regra_ai_review_sections_filled(rel, secs):
+    """Toda seção obrigatória do ai-review tem conteúdo OU a palavra `nenhum`.
+
+    `nenhum` é CONTEÚDO: é o resultado "procurei e não achei", e recusá-lo empurraria o
+    agente a inventar achado. Seção vazia é reprovação, e seção com `N/A` é achado aqui e
+    também em template-no-na — é correto que duas regras a peguem, porque são duas coisas
+    diferentes: uma proíbe o `N/A`, a outra exige a resposta.
+
+    LIMITE DECLARADO: a seção "Modo de revisão" NÃO é cobrada aqui. Ela é (OPCIONAL —
+    obrigatória se Level 4 ou 5) e, fora disso, é DELETADA; cobrá-la no artefato
+    empurraria uma execução Level 3 a FABRICAR `self_reviewed` numa seção que deveria ter
+    sido apagada. O que é cobrado é o CAMPO DO ESTADO, por ai-review-mode-required."""
+    for titulos in AI_REVIEW_SECOES:
+        s = secao_por_titulo(secs, *titulos)
+        if s is None:
+            achado("ai-review-sections-filled", rel,
+                   "seção obrigatória ausente do ai-review: %r — cada seção é preenchida "
+                   "com conteúdo OU com a palavra `nenhum`, e ausência de seção não é "
+                   "`nenhum`" % titulos[0])
+            continue
+        if not _linhas_uteis(s):
+            achado("ai-review-sections-filled", rel,
+                   "seção %r (linha %d) do ai-review está VAZIA: vazia é reprovação — "
+                   "escreva o achado, ou a palavra `nenhum`" % (s["titulo"], s["linha"]))
+
+
+def regra_enum_ai_review(rel, secs):
+    """A recomendação do ai-review pertence ao enum e é VALOR ÚNICO.
+
+    Ausência e vazio da seção são de ai-review-sections-filled: esta regra avalia o VALOR,
+    e duas regras dizendo a mesma coisa sobre o mesmo fato é como regra drifta."""
+    s = secao_por_titulo(secs, "recomendação", "recomendacao")
+    if s is None or not _linhas_uteis(s):
+        return
+    _valor_de_enum_da_secao(rel, "enum-ai-review", s, AI_REVIEW_RECOMMENDATION_ENUM,
+                            "a recomendação do ai-review")
+
+
+def regra_enum_pr_review(rel, secs):
+    """A decisão do pr-review pertence ao enum e é VALOR ÚNICO."""
+    s = secao_por_titulo(secs, "decisão", "decisao")
+    if s is None:
+        achado("enum-pr-review", rel,
+               "seção obrigatória ausente do pr-review: 'Decisão' — revisão sem decisão "
+               "registrada é leitura, não revisão")
+        return
+    if not _linhas_uteis(s):
+        achado("enum-pr-review", rel,
+               "seção 'Decisão' (linha %d) do pr-review está VAZIA: um valor do enum, e "
+               "só um" % s["linha"])
+        return
+    _valor_de_enum_da_secao(rel, "enum-pr-review", s, PR_REVIEW_DECISION_ENUM,
+                            "a decisão do pr-review")
+
+
+def regra_pr_not_guarantees_filled(rel, secs):
+    """A seção 'O que este PR NÃO garante' não é vazia. Todo PR deixa algo de fora."""
+    s = secao_por_titulo(secs, "o que este pr não garante", "o que este pr nao garante")
+    if s is None:
+        achado("pr-not-guarantees-filled", rel,
+               "seção obrigatória ausente da descrição de PR: 'O que este PR NÃO garante' "
+               "— ela existe porque todo PR deixa algo de fora, e o que não foi declarado "
+               "como fora de garantia é lido como garantido")
+        return
+    itens = [(n, v) for n, v in itens_lista(s["corpo"]) if not eh_placeholder(v)]
+    if itens:
+        return
+    achado("pr-not-guarantees-filled", rel,
+           "seção 'O que este PR NÃO garante' (linha %d) vazia ou só com placeholder: "
+           "vazia é REPROVAÇÃO. Um PR que não declara limite nenhum está afirmando que "
+           "garante tudo" % s["linha"])
+
+
+def regra_pr_breaking_declared(rel, secs):
+    """A seção de breaking change é preenchida, e `nenhum` exige os consumidores.
+
+    "Não quebra nada" é afirmação forte, e o que a sustenta é a lista de quem consome —
+    verificada, ou referenciada ao contract-check, que é onde a busca executada mora."""
+    s = secao_por_titulo(secs, "breaking change")
+    if s is None:
+        achado("pr-breaking-declared", rel,
+               "seção obrigatória ausente da descrição de PR: 'Breaking change'")
+        return
+    classes = campo_de_item(s["corpo"], "classificação", "classificacao")
+    if not classes:
+        achado("pr-breaking-declared", rel,
+               "seção 'Breaking change' (linha %d) sem a linha 'Classificação'"
+               % s["linha"])
+        return
+    nenhum = False
+    for n, valor in classes:
+        if eh_placeholder(valor):
+            achado("pr-breaking-declared", rel,
+                   "linha %d: 'Classificação' de breaking change em placeholder ou vazia "
+                   "(%s)" % (n, valor or "(vazio)"))
+            return
+        bruto = _sem_acento_minusculo(sem_enfase(valor)).strip()
+        if bruto == "nenhum":
+            nenhum = True
+            continue
+        if bruto == "sim":
+            continue
+        achado("pr-breaking-declared", rel,
+               "linha %d: 'Classificação' de breaking change com valor fora do "
+               "vocabulário (%r); admitidos: nenhum, sim" % (n, desmarcar(valor)))
+        return
+    if not nenhum:
+        return
+    consumidores = campo_de_item(s["corpo"], "consumidores verificados")
+    if not consumidores:
+        achado("pr-breaking-declared", rel,
+               "seção 'Breaking change' (linha %d) declara Classificação `nenhum` e NÃO "
+               "tem a linha 'Consumidores verificados': `nenhum` só vale com menção aos "
+               "consumidores verificados — sem ela, a afirmação é de que não quebra nada "
+               "sem dizer para quem" % s["linha"])
+        return
+    for n, valor in consumidores:
+        if eh_placeholder(valor):
+            achado("pr-breaking-declared", rel,
+                   "linha %d: Classificação `nenhum` com 'Consumidores verificados' em "
+                   "placeholder ou vazia (%s): a lista, ou a referência à tabela do "
+                   "contract-check" % (n, valor or "(vazio)"))
+
+
 # ----------------------------------------------- regras de planejamento sobre o ESTADO
 def _planning_de(dados):
     p = dados.get("planning")
@@ -2216,6 +2592,344 @@ def regra_gate1_written_by_checkpoint(rel, dados):
            % (", ".join(candidatos) or "nenhum"))
 
 
+# ------------------- estágio de PR: independência do revisor e baseline estruturado
+def _prs_de(dados):
+    p = dados.get("prs")
+    return p if isinstance(p, dict) else {}
+
+
+def _itens_de_pr(dados):
+    """[(id, item)] só dos itens que são objeto. Item com forma errada já é achado de
+    state-form-comprehensible, e NÃO silencia as regras sobre os demais."""
+    prs = _prs_de(dados)
+    return [(pid, prs[pid]) for pid in sorted(prs) if isinstance(prs[pid], dict)]
+
+
+def _em_fase_de_pr(dados):
+    """True quando a ENTREGA está em fase de PR. Nunca lê prs.*.status."""
+    status = dados.get("status")
+    return isinstance(status, str) and status in STATUS_FASE_DE_PR
+
+
+def _modo_de_revisao(item):
+    """('independente' | 'autorevisao' | 'ausente' | 'incompreensivel', valor bruto).
+
+    FAIL-CLOSED no valor não canônico: `"Independent"` NÃO é `independent`, e também não
+    concede a dispensa que a ausência concederia em L1/L2 — ele cai em 'incompreensivel',
+    que a regra de evidência trata como independente. Sem isso, trocar a caixa de uma letra
+    desligaria a exigência de âncora em silêncio."""
+    valor = item.get("ai_review_mode")
+    if valor is None:
+        return "ausente", valor
+    if not isinstance(valor, str):
+        return "incompreensivel", valor
+    if valor == MODO_INDEPENDENTE:
+        return "independente", valor
+    if valor == MODO_AUTOREVISAO:
+        return "autorevisao", valor
+    return "incompreensivel", valor
+
+
+def regra_pr_status_enum(rel, dados):
+    """prs.*.status pertence ao enum do esqueleto."""
+    for pid, item in _itens_de_pr(dados):
+        if "status" not in item:
+            achado("pr-status-enum", rel,
+                   "PR %s sem o campo status: ausência não é 'sem status', é achado — "
+                   "campo ausente que dispensaria um gate conta como presente e "
+                   "obrigatório" % pid)
+            continue
+        valor = item["status"]
+        if valor is None or valor == "":
+            achado("pr-status-enum", rel,
+                   "PR %s com status falsy (%r): null e string vazia são valores "
+                   "PRESENTES e nenhum deles é uma situação de PR" % (pid, valor))
+            continue
+        if not isinstance(valor, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if valor not in PR_STATUS_ENUM:
+            achado("pr-status-enum", rel,
+                   "PR %s com status %r fora do enum do esqueleto de delivery-state (%s)"
+                   % (pid, valor, ", ".join(PR_STATUS_ENUM)))
+
+
+def regra_state_pr_reference(rel, dados):
+    """Duas pernas, com gatilhos diferentes:
+
+      a) toda task com `pr` preenchido aponta PR existente em prs{};
+      b) entrega Level 4/5 em fase de PR tem >=1 PR declarado — e OMITIR O BLOCO `prs`
+         NÃO ISENTA, porque sem ele as regras que o percorrem passam CALADAS, que é a
+         forma mais barata de todas elas deixarem de valer."""
+    prs = _prs_de(dados)
+    nivel = _nivel_inteiro(dados)
+    if nivel is not None and nivel >= NIVEL_AI_REVIEW and _em_fase_de_pr(dados) \
+            and not prs:
+        achado("state-pr-reference", rel,
+               "entrega Level %d com status %r (fase de PR) e NENHUM PR declarado em prs: "
+               "o estágio de PR é obrigatório a partir do Level 4, e OMITIR O BLOCO NÃO "
+               "ISENTA — ausência de bloco é ausência de PR, nunca 'não era necessário'"
+               % (nivel, dados.get("status")))
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado de state-form-comprehensible
+    for tid in sorted(tasks):
+        task = tasks[tid]
+        if not isinstance(task, dict):
+            continue
+        valor = task.get("pr")
+        if valor is None:
+            continue
+        if not isinstance(valor, str):
+            achado("state-pr-reference", rel,
+                   "task %s com pr de tipo %s (%r): o campo aponta a chave de um PR em "
+                   "prs, e tipo errado não é 'sem PR'" % (tid, _tipo(valor), valor))
+            continue
+        if not valor.strip() or eh_placeholder(valor):
+            achado("state-pr-reference", rel,
+                   "task %s com pr vazio ou em placeholder (%r): placeholder deixado no "
+                   "campo é o mesmo que campo ausente, com aparência de preenchido"
+                   % (tid, valor))
+            continue
+        if valor not in prs:
+            achado("state-pr-reference", rel,
+                   "task %s aponta o PR %r, que NÃO está declarado em prs (declarados: "
+                   "%s): PR sem dono é id sem nada atrás"
+                   % (tid, valor, ", ".join(sorted(prs)) or "nenhum"))
+
+
+def regra_ai_review_mode_required(rel, dados):
+    """Level 4/5 com a ENTREGA em fase de PR exige ai_review_mode no enum.
+
+    O GATILHO É A FASE DA ENTREGA, NÃO O STATUS DO PR. Na origem a regra olhava
+    prs.*.status, e `"open"` — valor canônico do próprio template — isentava o PR do AI
+    Review inteiro."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_AI_REVIEW:
+        return
+    if not _em_fase_de_pr(dados):
+        return
+    for pid, item in _itens_de_pr(dados):
+        situacao, valor = _modo_de_revisao(item)
+        if situacao in ("independente", "autorevisao"):
+            continue
+        if situacao == "ausente":
+            achado("ai-review-mode-required", rel,
+                   "PR %s em entrega Level %d com status %r (fase de PR) e SEM "
+                   "ai_review_mode: em Level 4 e 5 o modo da revisão é declarado SEMPRE, "
+                   "e ausência não é 'não houve revisão' — é revisão sem dizer quem a "
+                   "fez. O status do PR é %r, e VALOR CANÔNICO DE PR NÃO ISENTA: o "
+                   "gatilho desta regra é a fase da ENTREGA, porque na origem o gatilho "
+                   "era o status do PR e `open` isentava a revisão inteira"
+                   % (pid, nivel, dados.get("status"), item.get("status")))
+            continue
+        achado("ai-review-mode-required", rel,
+               "PR %s em entrega Level %d com ai_review_mode %r fora do enum (%s): valor "
+               "não canônico desligaria a exigência de âncora, e por isso ele conta como "
+               "INDEPENDENTE para a regra de evidência (fail-closed)"
+               % (pid, nivel, valor, ", ".join(AI_REVIEW_MODE_ENUM)))
+
+
+def regra_ai_review_independence_evidence(rel, dados):
+    """ai_review_mode: independent exige independence_evidence preenchido.
+
+    Sem nível mínimo: declarar independência é afirmação forte em qualquer nível, e o que a
+    sustenta é a âncora. `independent` SEM âncora não distingue independência de afirmação.
+
+    LIMITE DECLARADO: a regra afere FORMA de âncora (não vazia, não placeholder), nunca
+    conferibilidade — ver limite_declarado_ancora_de_independencia em rules.yaml."""
+    for pid, item in _itens_de_pr(dados):
+        situacao, valor = _modo_de_revisao(item)
+        if situacao not in ("independente", "incompreensivel"):
+            continue
+        rotulo = ("ai_review_mode %r, que conta como independente (fail-closed)" % valor
+                  if situacao == "incompreensivel" else "ai_review_mode independent")
+        if "independence_evidence" not in item or item["independence_evidence"] is None:
+            achado("ai-review-independence-evidence", rel,
+                   "PR %s com %s e SEM independence_evidence: id de sub-agente, link de "
+                   "run ou timestamp de sessão distinta. Independência declarada sem "
+                   "âncora é indistinguível de independência afirmada" % (pid, rotulo))
+            continue
+        evidencia = item["independence_evidence"]
+        if not isinstance(evidencia, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if eh_placeholder(evidencia):
+            achado("ai-review-independence-evidence", rel,
+                   "PR %s com %s e independence_evidence vazia ou em placeholder (%r): "
+                   "placeholder deixado no campo é o mesmo que campo ausente, com a "
+                   "aparência de preenchido" % (pid, rotulo, evidencia))
+
+
+def regra_ai_review_self_reviewed_warning(rel, dados):
+    """self_reviewed gera AVISO sempre, em toda ocorrência, inclusive em L1/L2.
+
+    AVISO, e NUNCA erro — nem com --severity erro. A assimetria é o ponto: `independent`
+    sem âncora é ERRO e `self_reviewed` é AVISO. Na origem era o contrário na prática —
+    self_reviewed avisava e independent não emitia nada — e o modo HONESTO custava mais
+    que o modo falso, o que fez o campo medir coragem em vez de independência."""
+    for pid, item in _itens_de_pr(dados):
+        if _modo_de_revisao(item)[0] != "autorevisao":
+            continue
+        achado("ai-review-self-reviewed-warning", rel,
+               "PR %s com ai_review_mode self_reviewed: modo DEGRADADO, revisão feita na "
+               "mesma sessão que implementou. É permitido quando não há mecanismo de "
+               "sub-agente, e sai em AVISO justamente para que declarar a verdade não "
+               "custe mais que declarar independência que não houve" % pid,
+               severidade="aviso")
+
+
+def regra_baseline_before_first_task(rel, dados):
+    """Level 3+: task em in_progress ou além exige verification_baseline capturado.
+
+    Sem baseline capturado ANTES da primeira task, nenhuma falha pode ser classificada
+    como pré-existente — e "já estava falhando" sem a lista é a opinião do avaliado sobre
+    si mesmo."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_BASELINE:
+        return
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado
+    comecadas = [tid for tid in sorted(tasks)
+                 if isinstance(tasks[tid], dict)
+                 and tasks[tid].get("status") in TASK_STATUS_EM_DIANTE]
+    if not comecadas:
+        return
+    baseline = dados.get("verification_baseline")
+    if not isinstance(baseline, dict):
+        achado("baseline-before-first-task", rel,
+               "entrega Level %d com task já começada (%s) e SEM o bloco "
+               "verification_baseline: o baseline é capturado na árvore limpa ANTES da "
+               "primeira task, e omitir o bloco não é 'não havia falha' — é não ter "
+               "medido" % (nivel, ", ".join(comecadas)))
+        return
+    for campo in BASELINE_CAMPOS_TEXTO:
+        if campo not in baseline or baseline[campo] is None:
+            achado("baseline-before-first-task", rel,
+                   "entrega Level %d com task já começada (%s) e "
+                   "verification_baseline.%s ausente: o baseline sem o comando e sem o "
+                   "instante da captura não prova captura nenhuma"
+                   % (nivel, ", ".join(comecadas), campo))
+            continue
+        valor = baseline[campo]
+        if not isinstance(valor, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if eh_placeholder(valor):
+            achado("baseline-before-first-task", rel,
+                   "entrega Level %d com verification_baseline.%s vazio ou em "
+                   "placeholder (%r): placeholder deixado no campo é o mesmo que campo "
+                   "ausente, com a aparência de preenchido" % (nivel, campo, valor))
+
+
+def regra_regression_against_baseline(rel, dados):
+    """Regressão com type: preexisting exige o teste presente no baseline capturado.
+
+    É a única classificação de regressão que depende de dado capturado ANTES, e é
+    exatamente a que o agente tem incentivo para escolher: relabelar regressão como
+    pré-existente passava em todos os gates e levava direto a PREPARING_PR."""
+    regressoes = dados.get("regressions_detected")
+    if not isinstance(regressoes, list):
+        return  # forma já é achado
+    baseline = dados.get("verification_baseline")
+    bruto = baseline.get("failing_tests") if isinstance(baseline, dict) else None
+    # Tipo errado em failing_tests NÃO levanta exceção e NÃO vira ausência silenciosa: a
+    # lista conhecida fica vazia, e a comparação abaixo reprova o `preexisting`. O tipo em
+    # si é achado de state-form-comprehensible.
+    conhecidos = frozenset(n for n in bruto if isinstance(n, str)) \
+        if isinstance(bruto, list) else frozenset()
+    for i, entrada in enumerate(regressoes):
+        if not isinstance(entrada, dict):
+            continue  # forma já é achado
+        tipo = entrada.get("type")
+        if not isinstance(tipo, str):
+            continue  # forma já é achado
+        if tipo not in REGRESSION_TYPE_ENUM:
+            achado("regression-against-baseline", rel,
+                   "regressions_detected[%d] com type %r fora do vocabulário (%s): valor "
+                   "não canônico não pode ser a via que escapa da comparação com o "
+                   "baseline, e por isso ele é achado em vez de 'tipo desconhecido'"
+                   % (i, tipo, ", ".join(REGRESSION_TYPE_ENUM)))
+            continue
+        if tipo != REGRESSION_PREEXISTENTE:
+            continue
+        nome = entrada.get("test")
+        if not isinstance(nome, str) or not nome.strip() or eh_placeholder(nome):
+            achado("regression-against-baseline", rel,
+                   "regressions_detected[%d] declarada preexisting e sem o NOME do teste "
+                   "(%r): a classificação é aferida por comparação com "
+                   "verification_baseline.failing_tests, e sem nome não há o que comparar"
+                   % (i, entrada.get("test")))
+            continue
+        if nome in conhecidos:
+            continue
+        achado("regression-against-baseline", rel,
+               "regressions_detected[%d] classifica %r como preexisting e o teste NÃO "
+               "está em verification_baseline.failing_tests (capturados: %s): "
+               "pré-existente é comparação com lista capturada antes, nunca julgamento — "
+               "sem o teste no baseline, 'já estava falhando' é a palavra do avaliado "
+               "sobre a própria mudança"
+               % (i, nome, ", ".join(sorted(conhecidos)) or "nenhum"))
+
+
+RE_CHECKLIST_DESMARCADO = re.compile(r"^\s*[-*+]\s*\[ \]")
+
+
+def _itens_desmarcados_do_card(texto):
+    """Linhas de checklist desmarcadas FORA de bloco de código.
+
+    Parse por estado: ao entrar em cerca ```, a detecção é suspensa. Um exemplo de
+    checklist dentro de bloco de código no card não é checklist do card — tratá-lo como
+    item pendente é falso-positivo que ensina o time a desligar o lint."""
+    out = []
+    dentro = False
+    for n, linha in linhas_numeradas(texto):
+        if linha.strip().startswith("```"):
+            dentro = not dentro
+            continue
+        if dentro:
+            continue
+        if RE_CHECKLIST_DESMARCADO.match(linha):
+            out.append((n, linha.strip()))
+    return out
+
+
+def regra_dor_checklist_coherent(rel, dados, rel_dir, cards):
+    """Level 3+: task com definition_of_ready done exige o card SEM item desmarcado.
+
+    Era a última barreira antes do código satisfeita por declaração do avaliado sobre si
+    mesmo: o campo vive no estado, o checklist vive no card, e NADA lia o card.
+
+    LIMITE DECLARADO, e é delegação, não lacuna: a EXISTÊNCIA do card é de
+    task-card-exists, que já morde em Level 2 e portanto cobre todo Level 3+. Esta regra
+    não reimplementa aquela — a trava mais perigosa é a que existe em dois lugares e
+    concorda em nenhum. L1/L2 ficam isentos: Level 1 não gera artefato durável nenhum, e
+    exigir checklist coerente ali contradiria o princípio anti-cerimônia."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_DOR_CHECKLIST:
+        return
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado
+    for tid in sorted(tasks):
+        task = tasks[tid]
+        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
+            continue
+        if tid not in cards:
+            continue  # ausência do card é de task-card-exists
+        card = rel_dir + "/task-card-%s.md" % tid
+        texto = ler_texto(card)
+        if texto is None:
+            continue  # ilegível já é achado de file-encoding-utf8
+        pendentes = _itens_desmarcados_do_card(texto)
+        if not pendentes:
+            continue
+        achado("dor-checklist-coherent", rel,
+               "task %s com definition_of_ready done em Level %d e o card %s tem %d item "
+               "de checklist DESMARCADO (linha %d: %r): o campo do estado diz pronto e o "
+               "card diz que falta, e o campo é escrito pelo mesmo agente que o avalia"
+               % (tid, nivel, os.path.basename(card), len(pendentes),
+                  pendentes[0][0], pendentes[0][1]))
+
+
 def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
     """Em Level 3+, task com DoR done tem requirements não vazio apontando REQ da spec."""
     nivel = dados.get("level")
@@ -2410,6 +3124,16 @@ def avaliar_estado(rel, ext):
     regra_checkpoint_decision_ref(rel, dados)
     regra_waiting_room_transition(rel, dados)
     regra_gate1_written_by_checkpoint(rel, dados)
+    # A família do PR segue a MESMA ordem e pelo mesmo motivo: o enum de status ANTES das
+    # regras que o comparam, e a referência de PR antes das que percorrem prs{} — para que
+    # omitir o bloco não deixe as demais passando caladas.
+    regra_pr_status_enum(rel, dados)
+    regra_state_pr_reference(rel, dados)
+    regra_ai_review_mode_required(rel, dados)
+    regra_ai_review_independence_evidence(rel, dados)
+    regra_ai_review_self_reviewed_warning(rel, dados)
+    regra_baseline_before_first_task(rel, dados)
+    regra_regression_against_baseline(rel, dados)
 
     # A isenção é registrada DEPOIS das regras acima e vale SÓ para classe `progressao`.
     final = dados.get("final_status")
@@ -2444,6 +3168,18 @@ def avaliar_markdown_de_entrega(rel, ctx):
     if nome == CONTRATO_NOME:
         regra_contract_consumers_evidence(rel, secs)
         regra_contract_breaking_versioning(rel, secs)
+    # Os três artefatos do estágio de PR são encontrados por PREFIXO de nome, como o
+    # relatório e o task card. A ordem dos testes importa: `pr-description-` e `pr-review-`
+    # começam com os mesmos dois caracteres, e um `startswith("pr-")` solto misturaria os
+    # dois conjuntos de regras no mesmo arquivo.
+    if nome.startswith(PREFIXO_PR_DESCRIPTION):
+        regra_pr_not_guarantees_filled(rel, secs)
+        regra_pr_breaking_declared(rel, secs)
+    elif nome.startswith(PREFIXO_PR_REVIEW):
+        regra_enum_pr_review(rel, secs)
+    elif nome.startswith(PREFIXO_AI_REVIEW):
+        regra_ai_review_sections_filled(rel, secs)
+        regra_enum_ai_review(rel, secs)
 
 
 # -------------------------------------------- contexto por entrega: o cruzamento de fatos
@@ -2567,7 +3303,12 @@ def avaliar_tasks_paralelas(rel_dir, ctx):
 
 
 def avaliar_planejamento_do_estado(rel_dir, ctx):
-    """As três regras de classe `progressao`, que leem o estado e cruzam com o disco."""
+    """As regras que leem o estado e CRUZAM com artefato em disco.
+
+    `dor-checklist-coherent` entrou aqui, e não em avaliar_estado, porque ela precisa do
+    conteúdo do task card: o campo vive no estado e o checklist vive no card, e era
+    justamente por nada ler o card que a última barreira antes do código era satisfeita
+    por declaração do avaliado sobre si mesmo."""
     estado = ctx.get("estado")
     if not isinstance(estado, dict):
         return
@@ -2576,6 +3317,7 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
     regra_task_requirements_link(rel, estado, ctx.get("spec_reqs", frozenset()),
                                  ctx.get("spec_existe", False))
     regra_task_card_exists(rel, estado, ctx.get("cards", frozenset()))
+    regra_dor_checklist_coherent(rel, estado, rel_dir, ctx.get("cards", frozenset()))
 
 
 def avaliar_contexto(rel):

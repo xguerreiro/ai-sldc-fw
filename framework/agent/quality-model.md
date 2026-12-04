@@ -15,9 +15,16 @@ Uma mudança é aceitável quando **todos** valem:
 3. **Verificação executada, não presumida.** O comando declarado rodou neste repositório, e
    o resultado é o exit code. Nenhum gate deste framework é avaliado por inspeção visual de
    saída.
-4. **Baseline capturado antes.** A lista de testes que já falhavam na árvore limpa foi
-   capturada **antes** da primeira alteração. Sem ela, nenhuma falha pode ser classificada
-   como pré-existente.
+4. **Baseline capturado antes, e capturado como DADO.** A lista de testes que já falhavam
+   na árvore limpa foi capturada **antes** da primeira alteração — e, a partir do Level 3,
+   ela mora em `verification_baseline{}`, no estado da entrega, com o comando, o instante da
+   captura e os nomes. Sem ela, nenhuma falha pode ser classificada como pré-existente, e
+   regressão chamada de pré-existente sem o teste naquela lista é achado
+   (`regression-against-baseline`).
+
+   Até a versão anterior o baseline era **prosa**. "Já estava falhando" em prosa é opinião
+   do avaliado sobre a própria mudança, e relabelar regressão como pré-existente passava em
+   todos os gates e levava direto a `PREPARING_PR`.
 5. **Achados incidentais registrados, não corrigidos.** O que foi notado fora do escopo está
    escrito; `nenhum` é resposta válida. Correção oportunista some do rastro e engorda o
    diff.
@@ -44,6 +51,21 @@ documentado, escopo estourado, artefato inconsistente com o estado.
 revisão humana.
 
 **Natureza:** é **triagem**. Achado da AI Review não aprova e não reprova um merge.
+
+**E ela tem um modo, declarado.** Uma AI Review feita **na mesma sessão que implementou**
+herda todas as premissas do autor, inclusive as erradas: ela não revisa, **relê**. O campo
+`prs.<PR>.ai_review_mode` registra qual dos dois aconteceu, e a consequência dos dois é
+deliberadamente **assimétrica**:
+
+| Modo | O que é | Consequência no lint |
+|---|---|---|
+| `independent` | sessão ou sub-agente **novo**, sem receber o `implementation-report` do autor antes de formar julgamento próprio | exige **âncora** em `independence_evidence`; sem ela, **erro** |
+| `self_reviewed` | modo **degradado**: mesma sessão que implementou. Válido quando não há mecanismo de sub-agente | **aviso**, sempre, e nenhuma flag o promove a erro |
+
+Sem a segunda metade dessa tabela, **declarar independência sai mais barato que declarar a
+verdade** — e foi exatamente o que aconteceu na linhagem de origem, onde `self_reviewed`
+avisava e `independent` não emitia nada. O campo deixou de medir independência e passou a
+medir coragem. Ver `docs/decisions/DEC-006-autor-nao-e-revisor.md`.
 
 ### PR Review — análise do diff contra o combinado
 
@@ -87,17 +109,21 @@ aparência.
 
 | Revisão | Existe como skill? | Situação |
 |---|---|---|
-| AI Review | não | F6 |
-| PR Review | não | F6 — é o **Gate 3** de `.ai/agent/human-gates.md`, declarado e sem mecanismo |
-| Human Review | não é skill — é decisão humana | **o registro existe nesta versão**, para os Gates 1 e 2: `.ai/skills/human-checkpoint.md` |
+| AI Review | **sim** — `.ai/skills/ai-review.md` | **nesta versão**, com modo e âncora de independência |
+| PR Review | **sim** — `.ai/skills/pr-review.md` | **nesta versão**. É o insumo do **Gate 3** de `.ai/agent/human-gates.md` |
+| Human Review | não é skill — é decisão humana | **o registro existe**, para os Gates 1, 2 e **3**: `.ai/skills/human-checkpoint.md` |
 
-O registro de decisão humana existir **não** significa que a revisão de PR exista. São
-coisas diferentes: o mecanismo de checkpoint sabe registrar a aprovação de **escopo** e de
-**decisão técnica**, com citação literal e âncora externa; a revisão do **diff** — e o Gate
-3 que a aprova — continua de fase posterior. Registrar `CHK-NNN` com `gate: "3"` cria um
-registro com o valor certo e o gate ausente.
+As três passaram a existir, e continuam sendo **três coisas diferentes**. A ordem é:
+`ai-review` faz a triagem e declara em que modo a fez; `pr-review` compara o diff com a
+task; e o **humano** decide o merge, no Gate 3, com os dois artefatos como material de
+apoio.
 
-Enquanto AI Review e PR Review não existirem como skill, o agente **não** anuncia que
-executou nenhuma das duas. O que ele tem nesta versão é a verificação declarada do
-repositório (`.ai/skills/verification.md`) e o próprio escopo contido — e é isso que ele
-reporta, com esse nome.
+**O que mudou de fase para mecanismo foi a revisão, não a decisão.** O Gate 3 ganhou
+mecanismo — e o mecanismo é o **registro** da decisão humana, com citação literal e âncora,
+o mesmo dos Gates 1 e 2. Nenhuma das duas skills decide merge: `ok_for_human_review` diz que
+a triagem terminou, e `approve` diz que o diff corresponde ao combinado. Quem responde pelo
+que entrou é quem aprova.
+
+**O Gate 4 (Learning) continua declarado e sem mecanismo** — ele nasce na F8, com o
+closeout. Registrar `CHK-NNN` com `gate: "4"` cria um registro com o valor certo e o gate
+ausente.

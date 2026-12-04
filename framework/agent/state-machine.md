@@ -97,9 +97,12 @@ WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED                        [ativo]
 
 TASKING -> READY_FOR_IMPLEMENTATION                                  [ativo]
     guard: >=1 task com definition_of_ready=done E o task card dessa task existe em
-           disco (task-card-<TASK-NNN>.md no diretório da entrega)
-           [o cruzamento do checklist do card com o campo do estado é de fase posterior;
-            a EXISTÊNCIA do arquivo é verificável agora]
+           disco (task-card-<TASK-NNN>.md no diretório da entrega) E, em L3+, esse card
+           NÃO tem item de checklist `- [ ]` desmarcado fora de bloco de código
+           [a metade que faltava entrou nesta versão. O DoR inclui "checkpoints
+            obrigatórios aprovados", o campo vive no ESTADO e o checklist vive no CARD, e
+            NADA lia o card: era a última barreira antes do código satisfeita por
+            declaração do avaliado sobre si mesmo. Regra: dor-checklist-coherent]
 
 READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK                        [ativo]
     guard: task tem DoR=done E todas as de blocked_by em done
@@ -112,22 +115,54 @@ VERIFYING_TASK -> READY_FOR_IMPLEMENTATION | BLOCKED_BY_REGRESSION   [ativo]
     guard READY: há próxima task pendente
     guard BLOCKED_BY_REGRESSION: verificação detectou regressão não resolvida
 
-VERIFYING_TASK -> PREPARING_PR                                       [pendente: F6]
-    guard: todas as tasks da entrega em done E baseline estruturado comparado — o
-           campo prs{} e verification_baseline{} nascem na F6
+VERIFYING_TASK -> PREPARING_PR                                       [ativo]
+    guard: todas as tasks da entrega em done E verification_baseline capturado
+           (command e captured_at preenchidos) E nenhuma entrada de
+           regressions_detected sem resolution
+           [`zero regressões` lê regressions_detected, que o AGENTE escreve sobre si
+            mesmo. O que o ancora é o baseline: type=preexisting só vale para teste
+            presente em verification_baseline.failing_tests, e quem cobra isso é a regra
+            regression-against-baseline. Sem o baseline capturado antes, "já estava
+            falhando" é opinião do avaliado sobre a própria mudança]
 
-PREPARING_PR -> REVIEWING_PR                                         [pendente: F6]
-    guard: descrição de PR produzida a partir do template — a F6 cria o template
+PREPARING_PR -> REVIEWING_PR                                         [ativo]
+    guard: pr-description-<PR-NNN>.md em disco no diretório da entrega E todas as tasks
+           declaradas em prs.<PR>.tasks em done
 
-REVIEWING_PR -> WAITING_HUMAN_REVIEW                                 [pendente: F6]
-    guard: AI Review concluída com evidência de independência — o campo
-           independence_evidence nasce na F6
+REVIEWING_PR -> WAITING_HUMAN_REVIEW                                 [ativo]
+    guard: ai-review-<PR-NNN>.md em disco E recomendação registrada (um valor do enum
+           ai_review_recommendation) E
+           em L4/5, prs.<PR>.ai_review_mode preenchido E
+           quando ai_review_mode = independent, prs.<PR>.independence_evidence preenchido
+           [a assimetria é deliberada: independent SEM âncora é ERRO e self_reviewed é
+            AVISO. Sem a segunda metade, declarar independência sai mais barato que
+            declarar a verdade — e foi assim que o campo passou a medir coragem]
 
-WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED                           [pendente: F6]
-    guard: Human Review decidiu o merge, com âncora externa verificável
+WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED                           [ativo]
+    guard: prs.<PR>.status = merged E, sendo human_review_required diferente de false,
+           existe checkpoint de Gate 3 em approved — com decision_quote em L3+
+           [é o Gate 3 de .ai/agent/human-gates.md ganhando mecanismo: ele reusa o
+            registro de checkpoint, porque a decisão de merge é decisão humana como as
+            dos Gates 1 e 2. human_review_required é booleano com default true: ausência
+            do campo conta como true, e 0, "false" e null NÃO dispensam]
+
+WAITING_HUMAN_REVIEW -> IMPLEMENTING_TASK                            [ativo]
+    guard: humano pediu mudanças, registrado: >=1 task em changes_requested
+           [pedido de mudança é decisão REGISTRADA no estado, não impressão da conversa]
+
+WAITING_HUMAN_REVIEW -> BLOCKED                                      [ativo]
+    guard: humano rejeitou definitivamente: prs.<PR>.status = closed E motivo registrado
+           em open_questions
+
+MERGED_OR_ACCEPTED -> READY_FOR_IMPLEMENTATION                       [ativo]
+    guard: há task pendente (status em pending | ready)
 
 MERGED_OR_ACCEPTED -> CLOSEOUT                                       [pendente: F8]
     guard: entrega integrada E follow-ups levantados — o campo follow_ups{} nasce na F8
+           [a metade "todas as tasks em done E todos os PRs em merged" é verificável
+            NESTA versão; a outra metade, follow-ups levantados, depende de follow_ups{}.
+            A aresta fica pendente porque o guard é a conjunção das duas, e ativar meio
+            guard é anunciar o gate inteiro]
 
 CLOSEOUT -> DONE                                                     [pendente: F8]
     guard: nenhum follow-up obrigatório aberto E retenção de artefato decidida
@@ -149,8 +184,9 @@ Qualquer estado pode ir para `BLOCKED`, e a entrada em `BLOCKED` é **sempre** r
 como transição com motivo. Sair de `BLOCKED` é **manual**: exige intervenção humana, e a
 transição de volta nomeia o estado de retorno.
 
-A aresta `WAITING_HUMAN_CHECKPOINT -> BLOCKED` está declarada acima, apesar dessa regra
-geral, porque ela tem **guard próprio e verificável**: checkpoint em `rejected`. Rejeição
+As arestas `WAITING_HUMAN_CHECKPOINT -> BLOCKED` e `WAITING_HUMAN_REVIEW -> BLOCKED` estão
+declaradas acima, apesar dessa regra geral, porque as duas têm **guard próprio e
+verificável**: checkpoint em `rejected`, e PR em `closed` com motivo registrado. Rejeição
 não é bloqueio genérico — é uma decisão humana tomada, registrada e recusada.
 
 ## A sala de espera do checkpoint
@@ -172,6 +208,32 @@ Daí as duas travas que se complementam:
 
 Quem aprova, o que fica registrado e por que `decision_ref` vale mais que
 `decision_quote`: `.ai/agent/human-gates.md` e `.ai/skills/human-checkpoint.md`.
+
+## O estágio de PR, e as duas autoavaliações que ele fecha
+
+O caminho de `VERIFYING_TASK` até `MERGED_OR_ACCEPTED` existia como rótulo nas versões
+anteriores: as quatro arestas estavam `[pendente: F6]`, e **nenhum modo ativo as emulava**.
+Elas entraram nesta versão, e entraram fechando as duas autoavaliações que eram o caminho
+mais curto para o merge.
+
+**A primeira é "autor == revisor".** Uma AI Review feita na mesma sessão que implementou
+herda todas as premissas do autor, inclusive as erradas — ela não revisa, relê. O guard de
+`REVIEWING_PR -> WAITING_HUMAN_REVIEW` exige o **modo declarado** em L4/5, e exige a
+**âncora** quando o modo é `independent`. A assimetria das consequências é o mecanismo:
+
+- `independent` **sem** `independence_evidence` → **erro**;
+- `self_reviewed` → **aviso**, sempre, e nenhuma flag o promove.
+
+Sem a segunda metade, declarar independência sai mais barato que declarar a verdade.
+
+**A segunda é "já estava falhando".** Relabelar uma regressão como pré-existente passava em
+todos os gates e levava direto a `PREPARING_PR`. O guard de `VERIFYING_TASK ->
+PREPARING_PR` lê `regressions_detected`, que o agente escreve sobre si mesmo — e o que o
+ancora é `verification_baseline`, capturado na árvore limpa **antes da primeira task**.
+`type: preexisting` só vale para teste presente naquela lista.
+
+A correção dos dois é a mesma, e é a regra geral deste framework: **comparar com algo que
+existia antes** (baseline) ou **com algo que mora fora** (âncora).
 
 ## Regra de transição
 

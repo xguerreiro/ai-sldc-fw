@@ -75,17 +75,29 @@ cobertura.
 |---|---|
 | **Obrigatório quando** | **sempre**, antes de merge |
 | **Pergunta** | **a mudança preserva ou melhora a saúde do código?** |
-| **Fica registrado** | `CHK-NNN` com `gate: "3"`, a decisão de merge e a **âncora externa** — o review do PR, que é âncora por natureza |
-| **Mecanismo** | **declarado aqui, implementado na F6** |
+| **Fica registrado** | `CHK-NNN` com `gate: "3"`, a decisão de merge, a **citação literal** e a **âncora externa** — o review do PR, que é âncora por natureza |
+| **Mecanismo** | **nesta versão** (`.ai/skills/human-checkpoint.md`, com o insumo de `.ai/skills/pr-review.md` e `.ai/skills/ai-review.md`) |
 
-**Nesta versão o Gate 3 não tem mecanismo.** O estágio de PR — `prs{}`,
-`independence_evidence`, a descrição de PR e a AI Review — nasce numa fase posterior. Até
-lá, as arestas `VERIFYING_TASK -> PREPARING_PR` em diante continuam marcadas
-`[pendente: F6]` na máquina de estados, e **nenhum modo ativo as emula**.
+**O Gate 3 ganhou mecanismo nesta versão, e o mecanismo é o MESMO dos Gates 1 e 2**: a
+decisão de merge é decisão humana registrada, com citação literal e âncora. O que nasceu
+junto foi o **insumo** dela — `prs{}`, a descrição de PR, a revisão do diff e a AI Review
+com modo e `independence_evidence`. O guard
+`WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` exige o `CHK-NNN` com `gate: "3"` em
+`approved`, e as quatro arestas do estágio de PR saíram de `[pendente: F6]` para `[ativo]`.
 
-A divisão que vale desde já: **AI Review é triagem; Human Review decide merge.** Agente
-não aprova o próprio PR, e revisão feita pelo mesmo agente que escreveu o diff não é
-revisão — é releitura.
+A divisão que vale: **AI Review é triagem; PR Review é análise do diff; Human Review decide
+merge.** Agente não aprova o próprio PR, e revisão feita pelo mesmo agente que escreveu o
+diff não é revisão — é releitura. Daí o modo da AI Review ser **declarado** e a
+consequência dos dois modos ser **assimétrica**: `independent` sem âncora é **erro**,
+`self_reviewed` é **aviso** — para que declarar a verdade não custe mais que declarar
+independência que não houve.
+
+**Limite declarado.** O Gate 3 é obrigatório **sempre**, e `prs.<PR>.human_review_required`
+é booleano com default `true`: ausência do campo conta como `true`, e `0`, `"false"` e
+`null` **não** dispensam. O que o verificador **não** faz é exigir o `CHK-NNN` de gate 3 por
+regra de lint — quem o cobra é o **guard** da aresta de merge, exercitado pelo executor de
+composição. Uma entrega que nunca transiciona para `MERGED_OR_ACCEPTED` não é acusada por
+isto, e é correto: ela não mergeou.
 
 ### Gate 4 — Learning
 
@@ -110,13 +122,12 @@ seguintes — e quem o aprovou foi quem o inventou.
 |---|---|---|
 | 1 — Escopo e contrato | API pública, evento externo, schema de banco, integração externa, mudança visível para produto | **nesta versão** |
 | 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo | **nesta versão** |
-| 3 — PR Review | sempre, antes de merge | **F6** |
+| 3 — PR Review | sempre, antes de merge | **nesta versão** |
 | 4 — Learning | a entrega revelou padrão reutilizável | **F8** |
 
 Gate marcado com fase futura é gate **declarado e não implementado**. Não o cite como
-satisfeito, não o emule e não registre `CHK-NNN` com `gate: "3"` ou `gate: "4"` como se o
-mecanismo existisse: o verificador aceita o valor no enum, e aceitar o valor não é verificar
-o gate.
+satisfeito, não o emule e não registre `CHK-NNN` com `gate: "4"` como se o mecanismo
+existisse: o verificador aceita o valor no enum, e aceitar o valor não é verificar o gate.
 
 ## O que nenhum gate faz
 

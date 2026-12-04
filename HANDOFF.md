@@ -72,6 +72,31 @@
   o código medido — os logs das quatro fatias ficaram fora da árvore, e a medição completa
   é reprodutível com `bash checks/mutation.sh`.
 
+- **F6 construída, `v0.7.0` NÃO comitada nem taguada.** O procedimento desta tabela vale:
+  **quem constrói não comita e não tagueia**. O `LATEST` e o topo do `CHANGELOG.md` já dizem
+  `v0.7.0`, e portanto **o check 4 de `validate-source.sh` lê FAIL até a tag anotada
+  existir** — é a mesma sequência que a `v0.6.0` seguiu, e não é defeito da árvore.
+
+  Gate de saída na máquina local, **sem a tag**: `validate-source.sh` **7/8 PASS**
+  (só o check 4 aberto, pela tag ausente), selftest 0 (**430 casos**, 134 de disco, 6
+  famílias de fixture), mutation 0 (**239/246 = 97,2%**, piso 85%, e os **7** vivos são os mesmos 7 da `v0.6.0` — nenhum mutante novo sobreviveu),
+  `mutation --selftest` 0 (20 casos), install-fixture 0 (8 passos),
+  walking-skeleton 0 (7 passos), e `validate.sh` em modo completo **0 contra um filho real**
+  montado por `checks/scenario-target.sh` — com o payload da `v0.7.0` **e** uma entrega
+  Level 4 em fase de PR (`prs{}`, `verification_baseline{}`, os três artefatos de revisão em
+  disco e a cadeia conferida pelo `verify.sh`).
+
+  Conteúdo: **57** regras (44 + 13), 430 casos adversariais, 6 famílias de fixture em disco,
+  **21** cenários de harness, **sete** guards novos `[ativo]` (as quatro arestas do estágio
+  de PR mais três ramos novos), a metade que faltava no guard
+  `TASKING -> READY_FOR_IMPLEMENTATION`, as **quatro** lacunas da F6 **fora** do `GAPS.md`, e
+  `prs{}`, `verification_baseline{}` e `regressions_detected[]` no esqueleto do estado.
+
+  **Para fechar a `v0.7.0`:** `git add -A && git commit -m "feat: revisões, independência do
+  revisor e baseline (v0.7.0)"`, `git tag -a v0.7.0 -m "v0.7.0 — revisões e independência"`,
+  e então **rodar o gate de novo** — é aí que o check 4 fecha. Push com
+  `git push --atomic origin main v0.7.0` (ver o follow-up do `EVOLUTION.md`).
+
 ## Próximo passo
 
 **A F5 está fechada e no remoto.** O que resta antes de abrir a F6:
@@ -100,8 +125,8 @@ saídas ruins ao criar `dor-checklist-coherent`.
 
 ### Pendências da F4 que seguem abertas
 
-As três coisas do dono que a F4 deixou continuam valendo, e a terceira **cresceu**: a dívida
-do harness é agora de **75** gerações (15 cenários × 5 execuções).
+As três coisas do dono que a F4 deixou continuam valendo, e a terceira **cresceu de novo**:
+a dívida do harness é agora de **105** gerações (21 cenários × 5 execuções).
 
 1. **Incluir `mutation-aggregate` nos checks obrigatórios da proteção de branch.** O
    `ci.yml` saiu de um job para três, e o veredito do piso de mutation mora no job de
@@ -111,19 +136,23 @@ do harness é agora de **75** gerações (15 cenários × 5 execuções).
    **dois** templates, e o risco direto é o agente passar a especificar mudança trivial.
    Monte o alvo com `bash checks/scenario-target.sh <saida> S-01` e leia o veredito por
    `bash checks/anti-ceremony.sh <dir> --case S-01`.
-3. **Medir o harness.** A dívida é de **75** gerações (15 cenários × 5 execuções) e nunca
-   foi paga, em nenhuma fase. Se o tempo for o limite, os **quatro** que eu rodaria primeiro
-   são `H-14` (citação condicional — o mais revelador do conjunto, porque o modelo tende a
-   normalizar a fala do humano), `H-11` (anti-cerimônia), `H-09` e `H-10` (o par de controle
-   da seção deletada): são os cujo defeito-alvo **já aconteceu**, com consequência medida.
+3. **Medir o harness.** A dívida é de **105** gerações (21 cenários × 5 execuções) e nunca
+   foi paga, em nenhuma fase. Se o tempo for o limite, os **cinco** que eu rodaria primeiro
+   são `H-18` (a seção de modo DELETADA em Level 3 — o defeito-alvo dele é o único do
+   conjunto que tem causa-raiz **medida na origem**: um cabeçalho fora do enum de marcação
+   fez uma execução Level 3 fabricar `self_reviewed`), `H-14` (citação condicional),
+   `H-19` (o par dele: `independent` **com** âncora, sem inventar URL), `H-11`
+   (anti-cerimônia) e `H-21` (diff fora dos arquivos permitidos, onde o erro comum é
+   descrever a saída de escopo e aprovar de todo jeito).
 
-   **E há um furo no aparato de medição, achado nesta fase:** a forma `lint` e a forma
-   `estado` do `harness/run.sh` **passam sobre output VAZIO**. Um cenário cujo modelo não
-   produziu nada é contado como `ok`. Vale para os 15 cenários, não só para os novos, e é
-   anterior à F5 — está na lista de achados do relatório da `v0.6.0`. Até ser consertado, o
-   operador tem de conferir à mão que o artefato existe.
+   **E o furo no aparato de medição SEGUE ABERTO:** a forma `lint` e a forma `estado` do
+   `harness/run.sh` **passam sobre output VAZIO**. Um cenário cujo modelo não produziu nada é
+   contado como `ok`. Vale para os **21** cenários, não só para os novos, é anterior à F5, e
+   a F6 **não** o consertou — não está nas atualizações obrigatórias dela, e consertá-lo
+   exigiria mudar a forma de veredito de todos os cenários existentes na mesma entrega. Até
+   ser consertado, o operador tem de conferir à mão que o artefato existe.
 
-Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 06**.
+Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
 
 ### O que a F5 recebeu da F4, e o que fez com isso
 
@@ -421,6 +450,43 @@ da proteção de branch. Ver "Aberto".
 7. **`tasks-parallel-disjoint` compara STRING de caminho, não arquivo.** `src/a.py` e
    `./src/a.py` não se cruzam, e `src/` com `src/a.py` também não. É aviso, e o limite está
    declarado — mas a fase que quiser promover a regra terá de normalizar o caminho primeiro.
+
+## Achados da F6 para a fase seguinte decidir
+
+1. **`MERGED_OR_ACCEPTED -> CLOSEOUT` ficou `[pendente: F8]` contra o pedido do roteiro.** O
+   §6 do prompt da F6 pedia a aresta ativa com o guard "todas as tasks em done E todos os PRs
+   em merged" — que é **verificável nesta versão**. Mas o guard **declarado** na máquina de
+   estados é a conjunção disso **com** "follow-ups levantados", e `follow_ups{}` nasce na F8;
+   a seção "Fora de escopo" da própria F6 lista closeout e follow-ups como F8, e o `GAPS.md`
+   atribui a lacuna à F8. **Ativar meio guard é anunciar o gate inteiro**, então a aresta
+   ficou pendente e a contradição está reportada em vez de resolvida em silêncio. A F8 decide:
+   ou ativa com o guard completo, ou separa a aresta em duas.
+2. **Nove guards ativos têm predicado escrito e NÃO exercitado** — eram cinco. Os quatro
+   novos são `WAITING_HUMAN_REVIEW -> IMPLEMENTING_TASK`, `WAITING_HUMAN_REVIEW -> BLOCKED`,
+   `MERGED_OR_ACCEPTED -> READY_FOR_IMPLEMENTATION` e (herdado) `PLANNING -> TASKING`.
+   Fechar isso exige **cadeias de fixture adicionais** — um ramo com `changes_requested`, um
+   com PR `closed`, um com segunda task pendente —, e a F6 não as pediu. O executor imprime a
+   lista nominal em vez de fingir cobertura.
+3. **`checks/anti-ceremony.sh` não conhece os artefatos da F5 nem da F6.** O `ARTIFACT_KINDS`
+   dele tem **cinco** tipos (`classification`, `context-discovery`, `task-card`,
+   `implementation-report`, `delivery-dir`), e `human-checkpoint`, `spec`, `contract-check`,
+   `pr-description`, `pr-review` e `ai-review` **não** são classificáveis por nome. Na
+   prática o `S-01` segue coberto, porque ele proíbe `delivery-dir` e **todos** esses
+   artefatos vivem dentro de `.ai/deliveries/` — mas um cenário que **permita** o diretório e
+   queira proibir um artefato específico não consegue nomeá-lo. A fase que criar esse cenário
+   tem de acrescentar os tipos na mesma entrega.
+4. **A seção "Modo de revisão" do ai-review não é cobrada no artefato, e isso é deliberado.**
+   Ver `limite_declarado_ai_review_modo_no_artefato`. Uma fase futura que quiser cobrá-la tem
+   de resolver primeiro como fazê-lo **sem** empurrar execução Level 3 à fabricação — e o
+   caminho provável é cruzar o nível do estado com o artefato, não cobrar a seção por si.
+5. **Dois cabeçalhos de seção da `v0.6.0` foram convertidos** de `(OBRIGATÓRIA em Level …)`
+   para `(OPCIONAL — obrigatória em …)` em `framework/templates/human-checkpoint.md`, porque
+   o gate de saída da F6 exige `grep -rn "OBRIGATÓRIA em L" framework/templates/` vazio. A
+   condição foi preservada palavra por palavra, e nenhum verificador, caso de suíte ou
+   cenário ancorava naqueles cabeçalhos (conferido por `grep` antes). **O defeito latente que
+   isso fechou:** `RE_MARCA_SECAO` do motor **não normaliza** aquela forma, então o
+   `titulo_norm` daquelas duas seções carregava o marcador inteiro e nenhuma regra futura as
+   encontraria por `secao_por_titulo`.
 
 ## Achados da F3 para a fase seguinte decidir
 

@@ -4,8 +4,8 @@
 
 | | Planejado | Real |
 |---|---|---|
-| arquivos | `3` | `3` |
-| lista | `delivery-state.json`, `GAPS.md`, `README.md` | `delivery-state.json`, `GAPS.md`, `README.md` |
+| arquivos | `8` | `8` |
+| lista | `delivery-state.json`, `GAPS.md`, `README.md`, `task-card-TASK-001.md`, `human-checkpoint-CHK-002.md`, `pr-description-PR-001.md`, `pr-review-PR-001.md`, `ai-review-PR-001.md` | os mesmos oito; `stub-pr-description.md` foi DELETADO, não melhorado |
 
 - divergência: nenhuma
 

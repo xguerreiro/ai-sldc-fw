@@ -36,7 +36,7 @@ A exportação de campanhas sai por uma rota nova ou por um parâmetro na rota e
 - Data: 2026-12-04T09:50:00Z
 - Quem decidiu: xguerreiro
 
-## Citação literal (OBRIGATÓRIA em Level 3+ quando o resultado é approved)
+## Citação literal (OPCIONAL — obrigatória em Level 3+ quando o resultado é approved)
 
 > As palavras de quem aprovou, COPIADAS. Não resumidas, não normalizadas, não traduzidas.
 > Se a resposta tinha condição, a condição vem na citação — é ela que muda a entrega.
@@ -46,7 +46,7 @@ A exportação de campanhas sai por uma rota nova ou por um parâmetro na rota e
 aprovo, mas o CSV sai por rota propria
 ```
 
-## Âncora externa (OBRIGATÓRIA em Level 5; OBRIGATÓRIA em Level 3+ quando o repositório tem `gh`)
+## Âncora externa (OPCIONAL — obrigatória em Level 5, e em Level 3+ quando o repositório tem `gh`)
 
 - Referência: <https://github.com/org/repo-cobaia/issues/3#issuecomment-700003>
 

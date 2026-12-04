@@ -101,6 +101,23 @@ parser escrito à mão.
       "pr": null
     }
   },
+  "prs": {
+    "PR-001": {
+      "title": "<título>",
+      "tasks": [],
+      "status": "planned|open|reviewing|approved|merged|closed",
+      "human_review_required": true,
+      "merge_order_position": null,
+      "ai_review_mode": null,
+      "independence_evidence": null
+    }
+  },
+  "verification_baseline": {
+    "command": null,
+    "captured_at": null,
+    "failing_tests": []
+  },
+  "regressions_detected": [],
   "final_status": null,
   "next_action": "<próxima ação executável>"
 }
@@ -108,6 +125,7 @@ parser escrito à mão.
 
 Formato de entrada de `transitions`: `{"from": "NEW", "to": "DISCOVERY", "at": "<ISO 8601 UTC>"}`.
 Formato de entrada de `usage_log`: `{"stage": "<etapa>", "model": "<id do modelo>", "tokens_in": 0, "tokens_out": 0, "at": "<ISO 8601 UTC>", "source": "<quem reportou>"}`.
+Formato de entrada de `regressions_detected`: `{"test": "<nome>", "type": "contract_change|semantic_change|flaky|preexisting", "resolution": "fixed|accepted_as_breaking|reverted"}`.
 
 `level` e `status` aparecem acima como **placeholder de enum**, e é exatamente por isso que
 existe a regra `state-level-valid`: uma instância que deixa `"1|2|3|4|5"` no campo desliga
@@ -116,19 +134,18 @@ valor.
 
 ### O que NÃO está no esqueleto, e por quê
 
-`prs{}`, `follow_ups{}`, `verification_baseline{}`, `regressions_detected[]`,
-`cross_delivery_dependencies{}` e `artifact_retention{}` **não** existem nesta versão do
-schema. Cada um nasce na fase que cria a regra que o lê.
+`follow_ups{}`, `cross_delivery_dependencies{}` e `artifact_retention{}` **não** existem
+nesta versão do schema. Cada um nasce na fase que cria a regra que o lê.
 
 **Campo no schema sem regra que o leia é campo que o agente preenche sem consequência** —
 e vira mutante vivo por construção no dia em que a regra chegar. Não acrescente campo
 "para já ficar lá".
 
 Consequência direta para os enums: o esqueleto é fonte única dos enums **dos campos que
-declara**. Os enums de `prs.*.status` e `follow_ups.*.status` chegam **junto com os seus
-campos**, na fase que os cria, e até lá não existem em lugar nenhum — nem aqui, nem no
-registry. O de `human_checkpoints.*.status` passou a existir **nesta versão**, porque o
-campo passou a ter regra que o lê.
+declara**. O enum de `follow_ups.*.status` chega **junto com o seu campo**, na fase que o
+cria, e até lá não existe em lugar nenhum — nem aqui, nem no registry. O de
+`human_checkpoints.*.status` passou a existir na versão anterior, e o de `prs.*.status`
+**nesta versão**, nos dois casos porque o campo passou a ter regra que o lê.
 
 ### `final_status`
 
@@ -222,6 +239,80 @@ carrega a condicional quando houver. Preenchê-los não satisfaz gate nenhum.
 `decision_quote` reduz a autoatestação sem eliminá-la; `decision_ref` é o que torna a
 aprovação verificável por terceiro. Ver `.ai/skills/human-checkpoint.md`, seção "A
 hierarquia de evidência, e o teto dela".
+
+### `prs{}`
+
+Um objeto por PR da entrega, com a chave no esquema `PR-NNN` do registry. Nasceu **nesta
+versão**, junto com as regras que o leem.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `status` | `.ai/skills/pr-preparation.md` e `.ai/skills/pr-review.md` | `pr-status-enum` |
+| `tasks` | `.ai/skills/pr-preparation.md` | guard `PREPARING_PR -> REVIEWING_PR` |
+| `ai_review_mode` | `.ai/skills/ai-review.md`, e **só ela** | `ai-review-mode-required`, `ai-review-independence-evidence`, `ai-review-self-reviewed-warning` |
+| `independence_evidence` | `.ai/skills/ai-review.md`, quando o modo é `independent` | `ai-review-independence-evidence` |
+| `human_review_required` | `.ai/skills/pr-preparation.md` | guard `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` |
+| `title` | a skill de preparação | **ninguém** |
+| `merge_order_position` | a skill de preparação, quando há mais de um PR | **ninguém** nesta versão — a estratégia de PR é de fase posterior |
+
+**O gatilho das regras de AI Review é a fase da ENTREGA, nunca o `status` do PR.** Na
+linhagem de origem a regra olhava `prs.*.status`, e o valor `"open"` — **valor canônico do
+próprio template** — isentava o PR do AI Review. Quando o gatilho de uma regra é um campo
+que o avaliado escolhe, ele escolhe o valor que isenta. O gatilho aqui é o `status` da
+entrega: `REVIEWING_PR`, `WAITING_HUMAN_REVIEW`, `MERGED_OR_ACCEPTED` e além.
+
+**Omitir o bloco `prs` inteiro não isenta.** Entrega Level 4 ou 5 em fase de PR precisa de
+pelo menos um PR declarado: sem o bloco, as regras que o percorrem passariam **caladas**,
+que é a forma mais barata de todas elas deixarem de valer.
+
+**A assimetria de `ai_review_mode` é deliberada, e é a correção central desta versão.**
+`independent` **sem** `independence_evidence` é **erro**; `self_reviewed` é **aviso**,
+sempre, em toda ocorrência, inclusive em Level 1 e 2. Na origem era o contrário:
+`self_reviewed` emitia aviso e `independent` não emitia nada — **o modo honesto custava
+mais que o modo falso**, e o campo passou a medir coragem em vez de independência. Ver
+`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework.
+
+**Consequência aceita e declarada:** `title` e `merge_order_position` não têm regra que os
+leia. Preenchê-los não satisfaz gate nenhum.
+
+### `verification_baseline{}`
+
+A lista de testes que **já falhavam** na árvore limpa, capturada **antes da primeira
+task**. Nesta versão ela deixou de ser prosa no relatório e passou a ser dado estruturado.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `command` | `.ai/skills/verification.md`, passo 0 | `baseline-before-first-task` |
+| `captured_at` | `.ai/skills/verification.md`, passo 0 | `baseline-before-first-task` |
+| `failing_tests` | `.ai/skills/verification.md`, passo 0 | `regression-against-baseline` |
+
+**Sem baseline capturado, nenhuma falha pode ser classificada como pré-existente.** "Já
+estava falhando" sem a lista capturada antes é opinião do avaliado sobre si mesmo, e
+relabelar regressão como pré-existente passava em todos os gates e levava direto a
+`PREPARING_PR`.
+
+`failing_tests` é **lista**. Número, string ou objeto no campo é achado de **forma**
+(`state-form-comprehensible`, integridade) e **não** pode levantar exceção: na origem,
+`"failing_tests": 42` levantava `TypeError` e **descartava todos os achados já
+acumulados** — fail-closed no exit code, zero linhas impressas, e com duas entregas no
+repositório a outra perdia o diagnóstico dela.
+
+### `regressions_detected[]`
+
+Lista de entradas, cada uma no formato declarado abaixo do esqueleto.
+
+| Campo da entrada | Vocabulário |
+|---|---|
+| `test` | o nome do teste, como a execução o imprimiu |
+| `type` | `contract_change` · `semantic_change` · `flaky` · `preexisting` |
+| `resolution` | `fixed` · `accepted_as_breaking` · `reverted` |
+
+**`type: preexisting` só vale para teste presente em `verification_baseline.failing_tests`.**
+É a única classificação que depende de dado capturado antes, e é exatamente a que o agente
+tem incentivo para escolher. Regra: `regression-against-baseline`.
+
+**Valor fora do vocabulário de `type` é achado**, nunca "tipo desconhecido": escrever
+`pre-existing` com hífen não pode ser a via que escapa da comparação com o baseline.
 
 ## Regras de escrita do estado
 

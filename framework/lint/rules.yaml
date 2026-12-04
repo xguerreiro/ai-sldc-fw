@@ -45,7 +45,15 @@
       "A divisão TIPO x GATE é deliberada nos campos de planning{}: o TIPO dos quatro",
       "booleanos é verificado por state-form-comprehensible (integridade, nunca silencia) e o",
       "GATE por planning-contract-gate (progressão, silencia em entrega parada). Sem essa",
-      "divisão, um gate1_approved: \"true\" numa entrega frozen não seria acusado por ninguém."
+      "divisão, um gate1_approved: \"true\" numa entrega frozen não seria acusado por ninguém.",
+      "A FAMÍLIA DO PR se divide pela MESMA linha. progressao: ai-review-mode-required,",
+      "dor-checklist-coherent e baseline-before-first-task — as três existem para impedir que",
+      "a entrega AVANCE sem gate. integridade: pr-status-enum, state-pr-reference,",
+      "ai-review-independence-evidence, ai-review-self-reviewed-warning,",
+      "regression-against-baseline, enum-ai-review, enum-pr-review, ai-review-sections-filled,",
+      "pr-not-guarantees-filled e pr-breaking-declared — independência declarada sem âncora e",
+      "regressão chamada de pré-existente sem o teste no baseline não deixam de ser fabricação",
+      "porque a entrega fechou."
     ],
     "regra_constitucional": [
       "NÃO EXISTE REGRA COM severity: erro E SEM executado_por. A combinação é recusada pelo gate",
@@ -242,6 +250,88 @@
       "intencional — dependência não declarada é dependência que o merge descobre.",
       "A regra é AVISO: interseção de arquivo permitido é sinal forte de conflito agendado,",
       "mas a divisão de tasks é decisão de quem planeja, não de um verificador."
+    ],
+    "limite_declarado_self_reviewed_aviso": [
+      "ai-review-self-reviewed-warning é a SEGUNDA regra deste catálogo com severidade pedida",
+      "pela própria regra, e a única cuja severidade NÃO depende do ambiente: ela é AVISO",
+      "SEMPRE, em toda ocorrência, inclusive em Level 1 e 2, e NÃO é promovida nem por",
+      "--severity erro.",
+      "O motivo é a assimetria que esta versão existe para corrigir. Na linhagem de origem,",
+      "self_reviewed emitia AVISO e independent não emitia NADA: o modo HONESTO custava mais",
+      "que o modo falso, e o campo passou a medir coragem em vez de independência.",
+      "A correção é a assimetria INVERSA, e ela só vale se for estrutural: `independent` SEM",
+      "independence_evidence é ERRO, e `self_reviewed` é AVISO que nenhuma flag promove.",
+      "Promover o aviso faria o modo declarado bloquear enquanto `independent` com âncora",
+      "fabricada passa — reconstruindo o defeito com os papéis trocados.",
+      "Consequência aceita e declarada: entrega inteira em modo degradado NÃO bloqueia o gate.",
+      "É deliberado. O degradado é um modo VÁLIDO quando não há mecanismo de sub-agente; o que",
+      "o framework recusa é o degradado SILENCIOSO."
+    ],
+    "limite_declarado_ancora_de_independencia": [
+      "ai-review-independence-evidence AFERE FORMA DE ÂNCORA, NÃO CONFERIBILIDADE — é o mesmo",
+      "teto de checkpoint-decision-ref, no outro eixo. O que ela recusa é campo ausente, nulo,",
+      "vazio ou em placeholder; o que ela NÃO faz é dizer se o sub-agente existiu.",
+      "Consequência aceita e declarada: independence_evidence: \"deadbeef\" e",
+      "independence_evidence: \"0000-00-00\" PASSAM. Nenhum dos dois é distinguível de um id de",
+      "sub-agente ou de um timestamp de sessão legítimos, e o verificador roda offline.",
+      "O caso está registrado na suíte como LEGÍTIMO-CONHECIDO",
+      "(fixtures/rules/pr/ancora-de-independencia-opaca.json), e não como falsificante:",
+      "declarar o limite é diferente de fingir que ele não existe, e caso falsificante que a",
+      "regra não pode satisfazer seria trava anunciada e não cumprida.",
+      "Fechar isto exige mecanismo de sub-agente com evidência emitida por quem NÃO é o",
+      "avaliado — e aí a âncora passa a ser verificável por terceiro, que é o único jeito."
+    ],
+    "limite_declarado_ai_review_modo_no_artefato": [
+      "ai-review-sections-filled NÃO cobra a seção 'Modo de revisão' do ai-review, e a omissão",
+      "é deliberada.",
+      "A seção é (OPCIONAL — obrigatória se Level 4 ou 5) e, fora disso, é DELETADA. Cobrá-la",
+      "no artefato empurraria uma execução Level 3 a FABRICAR `self_reviewed` numa seção que",
+      "deveria ter sido apagada — e é exatamente isso que aconteceu na linhagem de origem,",
+      "onde o cabeçalho estava escrito fora do enum de marcação, como '(OBRIGATÓRIA em L4/5)'.",
+      "O que é cobrado é o CAMPO DO ESTADO (prs.*.ai_review_mode), por",
+      "ai-review-mode-required, cujo gatilho é o nível da entrega e a fase dela.",
+      "Consequência aceita: um ai-review de Level 4 que DELETA a seção do artefato passa nesta",
+      "regra. Quem acusa é a regra do estado, que é onde o campo tem dono."
+    ],
+    "limite_declarado_dor_delegacao": [
+      "dor-checklist-coherent NÃO acusa a AUSÊNCIA do task card. É delegação declarada, não",
+      "lacuna: a existência do card é de task-card-exists, que morde a partir do Level 2 e",
+      "portanto cobre todo Level 3+ desta regra.",
+      "Reimplementar a checagem aqui criaria duas regras dizendo a mesma coisa sobre o mesmo",
+      "fato, em dois lugares do motor — e a trava mais perigosa é a que existe em dois lugares",
+      "e concorda em nenhum.",
+      "O que esta regra cobra é o CRUZAMENTO que nada fazia: o campo definition_of_ready vive",
+      "no estado, o checklist vive no card, e era a última barreira antes do código satisfeita",
+      "por declaração do avaliado sobre si mesmo.",
+      "A detecção suspende dentro de cerca ```: exemplo de checklist num bloco de código do",
+      "card NÃO é item pendente do card, e tratá-lo como tal é falso-positivo que ensina o",
+      "time a desligar o lint."
+    ],
+    "limite_declarado_fase_de_pr": [
+      "O GATILHO das regras do estágio de PR é o `status` da ENTREGA, nunca o `prs.*.status`.",
+      "Na linhagem de origem a regra de AI Review olhava o status do PR, e o valor \"open\" —",
+      "VALOR CANÔNICO DO PRÓPRIO TEMPLATE — isentava o PR da revisão. Quando o gatilho de uma",
+      "regra é um campo que o avaliado escolhe, ele escolhe o valor que isenta.",
+      "O conjunto de status de fase de PR é derivado da ORDEM do enum do esqueleto, a partir de",
+      "REVIEWING_PR: REVIEWING_PR, WAITING_HUMAN_REVIEW, MERGED_OR_ACCEPTED, CLOSEOUT e DONE.",
+      "BLOCKED* fica fora, pelo mesmo motivo de STATUS_POS_PLANNING: entrega bloqueada não",
+      "avançou, e o bloqueio é o oposto de passar pelo gate sem satisfazê-lo.",
+      "Consequência aceita e declarada: PREPARING_PR não está no conjunto. A descrição de PR é",
+      "preparada ali, e a AI Review acontece em REVIEWING_PR — cobrar o modo antes de a",
+      "revisão existir seria cobrar artefato de etapa que ainda não começou."
+    ],
+    "limite_declarado_baseline_retroativo": [
+      "baseline-before-first-task afere a PRESENÇA do baseline, não o INSTANTE da captura.",
+      "O campo captured_at é escrito pelo mesmo agente que é avaliado por ele, e nada neste",
+      "verificador prova que o relógio daquele campo é anterior à primeira alteração da árvore.",
+      "Consequência aceita e declarada: um baseline capturado DEPOIS da implementação, com",
+      "captured_at retroagido, passa nesta regra.",
+      "O que reduz isso é a comparação que regression-against-baseline faz: uma falha da",
+      "mudança não aparece numa lista capturada na árvore limpa, então o agente que retroage o",
+      "baseline tem de também FABRICAR a lista de falhas — que é um movimento muito mais",
+      "explícito e muito mais fácil de pegar numa revisão humana.",
+      "A âncora externa correspondente é o run de CI do commit base. Exigi-la é decisão de fase",
+      "posterior, e o limite está aqui em vez de fingido como cobertura."
     ]
   },
   "regras": [
@@ -619,6 +709,125 @@
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada_aviso"
+    },
+    {
+      "id": "pr-status-enum",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "prs.*.status pertence ao enum do esqueleto de delivery-state (planned | open | reviewing | approved | merged | closed). Campo ausente é achado — ausência não é 'sem status'. Valor falsy (null, string vazia) é achado: são valores PRESENTES e nenhum deles é uma situação de PR.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-pr-reference",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Duas pernas: (a) toda task com `pr` preenchido aponta chave existente em prs{}, e placeholder ou tipo errado no campo é achado, nunca 'sem PR'; (b) entrega Level 4/5 em fase de PR tem ao menos UM PR declarado, e OMITIR O BLOCO prs NÃO ISENTA — sem ele as regras que o percorrem passam CALADAS, que é a forma mais barata de todas elas deixarem de valer. Gatilho pela fase da ENTREGA: ver limite_declarado_fase_de_pr.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "ai-review-mode-required",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Level 4/5 com a ENTREGA em fase de PR exige prs.*.ai_review_mode no enum do registry (independent | self_reviewed). O GATILHO É A FASE DA ENTREGA, NÃO O STATUS DO PR — ver limite_declarado_fase_de_pr. Valor fora do enum é achado E conta como INDEPENDENTE para ai-review-independence-evidence (fail-closed): trocar a caixa de uma letra não desliga a exigência de âncora.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "ai-review-independence-evidence",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "prs.*.ai_review_mode: independent exige independence_evidence preenchido — id de sub-agente, link de run, ou timestamp de sessão distinta. Sem nível mínimo: declarar independência é afirmação forte em qualquer nível. Autolink markdown (<https://...>) É âncora válida e passa. Ver limite_declarado_ancora_de_independencia.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "ai-review-self-reviewed-warning",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "prs.*.ai_review_mode: self_reviewed gera AVISO em TODA ocorrência, inclusive em Level 1 e 2: modo degradado é válido e é sempre declarado, nunca silencioso. SEVERIDADE PEDIDA PELA PRÓPRIA REGRA e NÃO promovível por --severity erro — ver limite_declarado_self_reviewed_aviso. A assimetria é o ponto: independent sem âncora é ERRO, self_reviewed é AVISO, para que declarar a verdade não custe mais que declarar independência que não houve.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "dor-checklist-coherent",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Level 3+: task com definition_of_ready done exige o task card SEM nenhum item `- [ ]` desmarcado FORA de bloco de código. A detecção suspende dentro de cerca ```. L1/L2 isentos (anti-cerimônia). A AUSÊNCIA do card NÃO é acusada aqui: é de task-card-exists — ver limite_declarado_dor_delegacao.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "regression-against-baseline",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Entrada de regressions_detected com type: preexisting exige o teste presente em verification_baseline.failing_tests. Valor de type fora do vocabulário do template (contract_change | semantic_change | flaky | preexisting) é achado, nunca 'tipo desconhecido': `pre-existing` com hífen não pode ser a via que escapa da comparação. failing_tests de tipo errado NÃO levanta exceção e NÃO vira ausência silenciosa — a lista conhecida fica vazia, o preexisting é reprovado, e o tipo é achado de state-form-comprehensible.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "baseline-before-first-task",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "Level 3+: entrega com qualquer task em in_progress ou além (done, reviewing, changes_requested — derivado da ORDEM do enum de task) exige verification_baseline com command e captured_at preenchidos e não placeholder. Omitir o bloco é achado: não é 'não havia falha', é não ter medido. Ver limite_declarado_baseline_retroativo.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "enum-ai-review",
+      "target": ".ai/deliveries/*/ai-review-*.md",
+      "check": "A seção 'Recomendação' traz UM único valor do enum ai_review_recommendation do registry (ok_for_human_review | request_changes | needs_human_judgment). DOIS valores na mesma linha é achado: na origem enum-* só verificava pertinência, e `approve / request_changes` passava. Ausência e vazio da seção são de ai-review-sections-filled — esta regra avalia o VALOR.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "enum-pr-review",
+      "target": ".ai/deliveries/*/pr-review-*.md",
+      "check": "A seção 'Decisão' existe e traz UM único valor do enum pr_review_decision do registry (approve | approve_with_notes | approve_with_required_follow_up | request_changes | needs_human_judgment). DOIS valores na mesma linha é achado. O casamento é por token inteiro COM sublinhado na fronteira: sem isso `approve` casaria dentro de `approve_with_notes` e uma decisão legítima seria acusada de declarar duas.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "ai-review-sections-filled",
+      "target": ".ai/deliveries/*/ai-review-*.md",
+      "check": "Toda seção (OBRIGATÓRIA) do ai-review existe e tem conteúdo OU a palavra `nenhum`. `nenhum` é CONTEÚDO — é o resultado 'procurei e não achei', e recusá-lo empurraria o agente a inventar achado. Seção vazia é reprovação; seção com N/A é achado aqui e também em template-no-na, e é correto que duas regras a peguem (uma proíbe o N/A, a outra exige a resposta). A seção 'Modo de revisão' NÃO é cobrada: ver limite_declarado_ai_review_modo_no_artefato.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "pr-not-guarantees-filled",
+      "target": ".ai/deliveries/*/pr-description-*.md",
+      "check": "A seção 'O que este PR NÃO garante' existe e tem ao menos um item que não é placeholder. Vazia é REPROVAÇÃO: todo PR deixa algo de fora, e o que não foi declarado como fora de garantia é lido como garantido.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "pr-breaking-declared",
+      "target": ".ai/deliveries/*/pr-description-*.md",
+      "check": "A seção 'Breaking change' existe, a linha 'Classificação' está preenchida com `nenhum` ou `sim`, e `nenhum` exige a linha 'Consumidores verificados' preenchida — a lista, ou a referência à tabela do contract-check, que é onde a busca executada mora. 'Não quebra nada' é afirmação forte, e o que a sustenta é a lista de quem consome.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
     }
   ]
 }

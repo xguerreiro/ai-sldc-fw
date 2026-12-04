@@ -97,6 +97,41 @@ reinterpretando a decisão em vez de transcrevê-la.
 **Nunca o código.** Registrar uma aprovação não é avaliar a implementação — ela não existe
 ainda.
 
+### Preparar PR
+
+- `.ai/skills/pr-preparation.md`
+- `.ai/templates/pr-description.md`
+- os **task cards** das tasks que entram neste PR, e **só** elas;
+- os **`implementation-report-<TASK>.md`** dessas tasks — é de lá que vêm as contagens e as
+  evidências, **medidas**;
+- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a entrega tiver um;
+- `.ai/deliveries/<delivery-id>/delivery-state.json` — para `prs{}` e para o
+  `verification_baseline`.
+
+**Não carregue os relatórios das tasks que NÃO entram neste PR.** Cada PR é pequeno e coeso,
+e a lista de `tasks` é a fronteira declarada; carregar o resto é pagar a entrega inteira
+para descrever uma parte dela.
+
+### Revisar PR
+
+- `.ai/skills/ai-review.md` + `.ai/templates/ai-review.md`
+- `.ai/skills/pr-review.md` + `.ai/templates/pr-review.md`
+- **o diff do PR** — é o artefato central, e sem ele a revisão não acontece;
+- o **task card** de cada task incluída, pela lista de arquivos permitidos e pelos critérios;
+- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a entrega tiver um;
+- os arquivos de `.ai/context/` cujos temas o **diff** toca, pela tabela por tema mais
+  abaixo, e pela regra de leitura em dois tempos.
+
+**Em Level 4 e 5, o `implementation-report` do autor NÃO entra no carregamento inicial da AI
+Review.** É exigência de protocolo, não preferência: o relatório é a **narrativa de quem
+escreveu o código**, e lê-lo primeiro substitui a pergunta "o que este diff faz?" pela
+pergunta "o diff confirma o que o relatório diz?" — e a segunda é muito mais fácil de
+responder sim. Ele é carregado **depois** de a opinião estar formada, e só se for preciso.
+
+Pelo mesmo motivo, em Level 4 e 5 a AI Review roda em **sessão ou sub-agente novo**: contexto
+que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_review_mode`, e
+`independent` exige a âncora.
+
 ### Implementar
 
 - `.ai/skills/scoped-implementation.md`
@@ -108,6 +143,9 @@ ainda.
 
 - `.ai/skills/verification.md`
 - a seção "Comandos do repositório" do `AGENTS.md`
+- `.ai/templates/delivery-state.md` — **só em Level 3+**, e **só** para gravar o
+  `verification_baseline{}` e as entradas de `regressions_detected[]`. Em Level 1 e 2 o
+  estado é opcional e o baseline vive no resumo da mudança.
 
 ### Retomar entrega
 

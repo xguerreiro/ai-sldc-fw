@@ -12,10 +12,6 @@
 
 ## Lacunas abertas
 
-- [ ] VERIFYING_TASK -> PREPARING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
-- [ ] PREPARING_PR -> REVIEWING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
-- [ ] REVIEWING_PR -> WAITING_HUMAN_REVIEW · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
-- [ ] WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
 - [ ] MERGED_OR_ACCEPTED -> CLOSEOUT · fingido: fechamento fingido em stub-closeout.md, sem follow-up e sem retenção · fecha em: F8 · regra prevista: closeout-follow-ups-resolved
 - [ ] CLOSEOUT -> DONE · fingido: fechamento fingido em stub-closeout.md, sem follow-up e sem retenção · fecha em: F8 · regra prevista: closeout-follow-ups-resolved
 
@@ -23,6 +19,5 @@
 
 | Fase | Lacunas |
 |---|---|
-| F6 | 4 |
 | F8 | 2 |
-| **total** | **6** |
+| **total** | **2** |

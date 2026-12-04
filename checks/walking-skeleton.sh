@@ -68,8 +68,13 @@ ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-003")
 # `human-checkpoint-` entrou na lista na v0.6.0: o estágio de aprovação deixou de ser
 # fingido. O stub-checkpoint.md foi DELETADO, e não melhorado — stand-in bom é a tentação
 # que transforma fixture em payload sem trava.
+#
+# `pr-description-`, `pr-review-` e `ai-review-` entraram na v0.7.0, pelo mesmo motivo e
+# com o mesmo movimento: o `stub-pr-description.md` foi DELETADO. O estágio de PR deixou de
+# ser fingido, e as quatro arestas que eram [pendente: F6] estão [ativo].
 ARTEFATOS_REAIS = ("spec.md", "contract-check.md")
-PREFIXOS_REAIS = ("implementation-report-", "task-card-", "human-checkpoint-")
+PREFIXOS_REAIS = ("implementation-report-", "task-card-", "human-checkpoint-",
+                  "pr-description-", "pr-review-", "ai-review-")
 
 falhas = []
 RE_ARESTA = re.compile(
@@ -518,6 +523,187 @@ try:
 
     RISK_ENUM = ("low", "medium", "high", "critical")
 
+    # Enum duplicado aqui pelo mesmo motivo de RISK_ENUM: este executor não importa o
+    # motor de lint (ele roda o motor como subprocesso, no passo 5), e precisa do
+    # vocabulário para ler a recomendação do artefato. O proprietário é
+    # framework/agent/registry.md, e o check 1 de validate-source.sh confronta a constante
+    # do MOTOR com ele.
+    AI_REVIEW_RECOMMENDATION_ENUM = ("ok_for_human_review", "request_changes",
+                                     "needs_human_judgment")
+    GATE_PR_REVIEW = "3"
+
+    def prs_de(st):
+        p = st.get("prs") if isinstance(st, dict) else None
+        if not isinstance(p, dict):
+            return []
+        return [(pid, p[pid]) for pid in sorted(p) if isinstance(p[pid], dict)]
+
+    def guard_preparar_pr(st):
+        """VERIFYING_TASK -> PREPARING_PR.
+
+        Era [pendente: F6]. Três pernas, e a terceira é a que fecha a autoavaliação
+        "já estava falhando": `zero regressões` lê regressions_detected, que o agente
+        escreve sobre si mesmo, e o que o ancora é o baseline capturado na árvore limpa."""
+        tarefas = tasks_de(st)
+        if not tarefas:
+            return False, "nenhuma task declarada: não há o que empacotar num PR"
+        pendentes = [t for t, d in tarefas.items()
+                     if not isinstance(d, dict) or d.get("status") != "done"]
+        if pendentes:
+            return False, ("task(s) fora de done: %s — o PR é preparado quando a entrega "
+                           "terminou de implementar" % ", ".join(sorted(pendentes)))
+        baseline = st.get("verification_baseline")
+        if not isinstance(baseline, dict):
+            return False, ("verification_baseline ausente: sem baseline capturado antes, "
+                           "nenhuma falha pode ser classificada como pré-existente")
+        for campo in ("command", "captured_at"):
+            valor = baseline.get(campo)
+            if not isinstance(valor, str) or not valor.strip():
+                return False, ("verification_baseline.%s = %r: o baseline sem o comando e "
+                               "sem o instante da captura não prova captura nenhuma"
+                               % (campo, valor))
+        regressoes = st.get("regressions_detected")
+        if not isinstance(regressoes, list):
+            return False, ("regressions_detected veio como %s, esperado lista"
+                           % type(regressoes).__name__)
+        conhecidos = baseline.get("failing_tests")
+        conhecidos = set(conhecidos) if isinstance(conhecidos, list) else set()
+        for i, entrada in enumerate(regressoes):
+            if not isinstance(entrada, dict):
+                return False, "regressions_detected[%d] não é objeto" % i
+            resolucao = entrada.get("resolution")
+            if not isinstance(resolucao, str) or not resolucao.strip():
+                return False, ("regressions_detected[%d] sem resolution: regressão não "
+                               "resolvida leva a BLOCKED_BY_REGRESSION, não a PREPARING_PR"
+                               % i)
+            if entrada.get("type") == "preexisting" \
+                    and entrada.get("test") not in conhecidos:
+                return False, ("regressions_detected[%d] chamada de preexisting e o teste "
+                               "%r NÃO está no baseline capturado" % (i, entrada.get("test")))
+        return True, ("todas as tasks em done, baseline capturado (%s) e nenhuma regressão "
+                      "sem resolução" % baseline["command"])
+
+    def guard_descricao_de_pr(st):
+        """PREPARING_PR -> REVIEWING_PR: descrição em disco e tasks do PR em done."""
+        itens = prs_de(st)
+        if not itens:
+            return False, "nenhum PR declarado em prs{}: não há descrição a produzir"
+        tarefas = tasks_de(st)
+        for pid, item in itens:
+            nome = "pr-description-%s.md" % pid
+            if not os.path.isfile(os.path.join(destino, nome)):
+                return False, ("%s NÃO existe no diretório da entrega: o guard exige a "
+                               "descrição produzida a partir do template, não o campo do "
+                               "estado dizendo que ela existe" % nome)
+            declaradas = item.get("tasks")
+            if not isinstance(declaradas, list) or not declaradas:
+                return False, "%s sem a lista de tasks: prs.%s.tasks é a fronteira do PR" % (pid, pid)
+            for tid in declaradas:
+                d = tarefas.get(tid)
+                if not isinstance(d, dict) or d.get("status") != "done":
+                    return False, ("%s declara a task %r, que não está em done" % (pid, tid))
+        return True, ("descrição em disco e tasks em done: %s"
+                      % ", ".join(pid for pid, _i in itens))
+
+    def guard_ai_review(st):
+        """REVIEWING_PR -> WAITING_HUMAN_REVIEW.
+
+        A tranca da independência mora AQUI. Em L4/5 o modo é obrigatório; sendo
+        `independent`, a âncora é obrigatória em qualquer nível — porque declarar
+        independência é afirmação forte, e o que a sustenta é a evidência externa."""
+        itens = prs_de(st)
+        if not itens:
+            return False, "nenhum PR declarado em prs{}: não há o que revisar"
+        nivel = st.get("level")
+        if isinstance(nivel, bool) or not isinstance(nivel, int):
+            return False, "level %r não é inteiro de 1 a 5" % nivel
+        for pid, item in itens:
+            nome = "ai-review-%s.md" % pid
+            caminho = os.path.join(destino, nome)
+            if not os.path.isfile(caminho):
+                return False, "%s NÃO existe no diretório da entrega" % nome
+            texto = open(caminho, encoding="utf-8").read()
+            recomendado = [v for v in AI_REVIEW_RECOMMENDATION_ENUM
+                           if any(l.strip() == v for l in texto.splitlines())]
+            if len(recomendado) != 1:
+                return False, ("%s sem UMA recomendação do enum numa linha própria "
+                               "(encontradas: %s): triagem sem recomendação registrada é "
+                               "leitura" % (nome, ", ".join(recomendado) or "nenhuma"))
+            modo = item.get("ai_review_mode")
+            if nivel >= 4 and modo not in ("independent", "self_reviewed"):
+                return False, ("%s em Level %d com ai_review_mode %r: em L4/5 o modo é "
+                               "declarado SEMPRE" % (pid, nivel, modo))
+            if modo == "independent":
+                ancora = item.get("independence_evidence")
+                if not isinstance(ancora, str) or not ancora.strip():
+                    return False, ("%s declara ai_review_mode independent e "
+                                   "independence_evidence = %r: independência sem âncora é "
+                                   "indistinguível de independência afirmada"
+                                   % (pid, ancora))
+        return True, ("ai-review em disco com recomendação registrada para %s"
+                      % ", ".join(pid for pid, _i in itens))
+
+    def guard_merge(st):
+        """WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED: é o Gate 3 com mecanismo.
+
+        Reusa o registro de checkpoint, porque a decisão de merge é decisão humana como as
+        dos Gates 1 e 2 — e `human_review_required` é booleano com default true: ausência
+        do campo conta como true, e coerção não dispensa."""
+        itens = prs_de(st)
+        if not itens:
+            return False, "nenhum PR declarado em prs{}: não há merge a decidir"
+        nivel = st.get("level")
+        if isinstance(nivel, bool) or not isinstance(nivel, int):
+            return False, "level %r não é inteiro de 1 a 5" % nivel
+        gate3 = []
+        for cid, item in checkpoints_de(st):
+            if item.get("gate") != GATE_PR_REVIEW:
+                continue
+            if item.get("status") != "approved":
+                continue
+            if nivel >= 3:
+                citacao = item.get("decision_quote")
+                if not isinstance(citacao, str) or not citacao.strip():
+                    continue
+            gate3.append(cid)
+        for pid, item in itens:
+            if item.get("status") != "merged":
+                return False, ("%s com status %r; exigido o literal 'merged': a entrega "
+                               "não é integrada por declaração de etapa"
+                               % (pid, item.get("status")))
+            if item.get("human_review_required") is False:
+                continue
+            if not gate3:
+                return False, ("%s exige revisão humana e NENHUM checkpoint satisfaz "
+                               "gate 3 + status approved%s: o Gate 3 é obrigatório sempre, "
+                               "antes de merge"
+                               % (pid, " + citação literal" if nivel >= 3 else ""))
+        return True, ("PR(s) em merged com o Gate 3 aprovado (%s)" % ", ".join(gate3))
+
+    def guard_mudancas_pedidas(st):
+        """WAITING_HUMAN_REVIEW -> IMPLEMENTING_TASK: o humano pediu mudanças.
+
+        Pedido de mudança é decisão REGISTRADA no estado, não impressão da conversa."""
+        pedidas = [t for t, d in tasks_de(st).items()
+                   if isinstance(d, dict) and d.get("status") == "changes_requested"]
+        if pedidas:
+            return True, "task(s) em changes_requested: %s" % ", ".join(sorted(pedidas))
+        return False, ("nenhuma task em changes_requested: voltar a implementar por esta "
+                       "aresta exige o pedido registrado, não a lembrança dele")
+
+    def guard_pr_rejeitado(st):
+        """WAITING_HUMAN_REVIEW -> BLOCKED: o humano rejeitou definitivamente."""
+        fechados = [pid for pid, item in prs_de(st) if item.get("status") == "closed"]
+        if not fechados:
+            return False, ("nenhum PR em closed: BLOCKED por esta aresta exige a rejeição "
+                           "registrada, não ausência de resposta")
+        abertas = st.get("open_questions")
+        if not isinstance(abertas, list) or not any(isinstance(q, str) and q.strip()
+                                                    for q in abertas):
+            return False, ("PR em closed e NENHUM motivo em open_questions: bloqueio "
+                           "invisível não é bloqueio tratado")
+        return True, "PR(s) em closed com motivo registrado: %s" % ", ".join(fechados)
+
     PREDICADOS = {
         ("NEW", "DISCOVERY"): guard_nenhum,
         ("DISCOVERY", "CLASSIFIED"): guard_discovery,
@@ -533,6 +719,13 @@ try:
         ("VERIFYING_TASK", "READY_FOR_IMPLEMENTATION"): guard_proxima_task,
         ("VERIFYING_TASK", "BLOCKED_BY_REGRESSION"): guard_bloqueio_visivel,
         ("BLOCKED_BY_REGRESSION", "VERIFYING_TASK"): guard_bloqueio_visivel,
+        ("VERIFYING_TASK", "PREPARING_PR"): guard_preparar_pr,
+        ("PREPARING_PR", "REVIEWING_PR"): guard_descricao_de_pr,
+        ("REVIEWING_PR", "WAITING_HUMAN_REVIEW"): guard_ai_review,
+        ("WAITING_HUMAN_REVIEW", "MERGED_OR_ACCEPTED"): guard_merge,
+        ("WAITING_HUMAN_REVIEW", "IMPLEMENTING_TASK"): guard_mudancas_pedidas,
+        ("WAITING_HUMAN_REVIEW", "BLOCKED"): guard_pr_rejeitado,
+        ("MERGED_OR_ACCEPTED", "READY_FOR_IMPLEMENTATION"): guard_proxima_task,
     }
 
     # Confronto bidirecional: guard declarado [ativo] sem predicado é guard sem executor, e
@@ -583,18 +776,18 @@ try:
     # ============================================================================ passo 4
     sys.stdout.write("passo 4 — guards PENDENTES atravessados, registrados em GAPS.md\n")
 
-    # As entradas da F4 e da F5 saíram desta tabela porque as lacunas delas FECHARAM. A da
-    # F4: o estágio de planejamento deixou de ser fingido e as duas arestas de saída de
-    # PLANNING estão [ativo]. A da F5: o estágio de aprovação deixou de ser fingido — o
-    # stub-checkpoint.md foi deletado, human-checkpoint-CHK-001.md é artefato real do
-    # template, e a aresta WAITING_HUMAN_CHECKPOINT -> TASKING está [ativo] com a tranca na
-    # SAÍDA da sala de espera. Lacuna fechada não tem linha no burndown.
+    # As entradas da F4, da F5 e da F6 saíram desta tabela porque as lacunas delas
+    # FECHARAM. A da F4: o estágio de planejamento deixou de ser fingido e as duas arestas
+    # de saída de PLANNING estão [ativo]. A da F5: o estágio de aprovação deixou de ser
+    # fingido — o stub-checkpoint.md foi deletado e a tranca mora na SAÍDA da sala de
+    # espera. A da F6: o estágio de PR deixou de ser fingido — o stub-pr-description.md foi
+    # deletado, a descrição, a revisão de diff e a triagem são artefatos reais dos
+    # templates, e as QUATRO arestas do estágio estão [ativo]. Lacuna fechada não tem linha
+    # no burndown.
     FINGIDO = {
-        6: "estágio de PR fingido em stub-pr-description.md, sem evidência de independência",
         8: "fechamento fingido em stub-closeout.md, sem follow-up e sem retenção",
     }
     REGRA_PREVISTA = {
-        6: "pr-independence-evidence",
         8: "closeout-follow-ups-resolved",
     }
 

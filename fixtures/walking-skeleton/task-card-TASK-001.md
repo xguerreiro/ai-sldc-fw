@@ -8,11 +8,15 @@ Atravessar a cadeia inteira com um estágio de implementação que não é fingi
 
 - `fixtures/walking-skeleton/delivery-state.json`
 - `fixtures/walking-skeleton/implementation-report-TASK-001.md`
+- `fixtures/walking-skeleton/human-checkpoint-CHK-002.md`
+- `fixtures/walking-skeleton/pr-description-PR-001.md`
+- `fixtures/walking-skeleton/pr-review-PR-001.md`
+- `fixtures/walking-skeleton/ai-review-PR-001.md`
 
 ## Fora de escopo (OBRIGATÓRIA)
 
 - os ramos de bloqueio, justificados como não exercitados no README deste diretório
-- os estágios de aprovação, PR e fechamento, que seguem fingidos
+- o estágio de fechamento, que segue fingido em `stub-closeout.md`
 
 ## Critérios de aceite (OBRIGATÓRIA)
 
@@ -28,7 +32,7 @@ bash checks/walking-skeleton.sh --check
 ## Orçamento de diff esperado (OBRIGATÓRIA)
 
 - nível da mudança: `3`
-- arquivos previstos: `3`
+- arquivos previstos: `8`
 - orçamento do nível: conforme `.ai/agent/level-policy.md` (fonte única — este card não
   repete os números da tabela)
 

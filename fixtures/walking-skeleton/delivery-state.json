@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-04T10:00:00Z",
+  "updated_at": "2026-12-04T13:00:00Z",
   "updated_by": "checks/walking-skeleton.sh",
   "id": "FEATURE-003",
   "title": "esqueleto ambulante: entrega Level 3 atravessando NEW ate DONE",
@@ -82,14 +82,16 @@
   ],
   "usage_log": [],
   "assumptions": [
-    "os estagios de PR e fechamento foram FINGIDOS: ver GAPS.md",
+    "o estagio de FECHAMENTO foi FINGIDO: ver GAPS.md",
     "o estagio de planejamento NAO e fingido: spec.md, contract-check.md e o task card sao artefatos reais dos templates da v0.5.0",
-    "o estagio de APROVACAO nao e mais fingido: o checkpoint CHK-001 e artefato real do template da v0.6.0",
-    "TODO campo deste estado e SINTETICO, a ancora externa de CHK-001 inclusive: a FEATURE-003 nunca existiu e o repositorio da URL nao existe"
+    "o estagio de APROVACAO nao e mais fingido: CHK-001 (Gate 1) e CHK-002 (Gate 3) sao artefatos reais do template da v0.6.0",
+    "o estagio de PR nao e mais fingido: a descricao, a revisao de diff e a triagem sao artefatos reais dos templates da v0.7.0",
+    "o modo de AI Review fica NULO de proposito: esta entrega e Level 3, onde ai_review_mode e opcional, e declarar independent aqui exigiria inventar a ancora que o nivel nao pede",
+    "TODO campo deste estado e SINTETICO, as ancoras externas de CHK-001 e CHK-002 inclusive: a FEATURE-003 nunca existiu e o repositorio das URLs nao existe"
   ],
   "open_questions": [],
   "diff_budget": {
-    "expected_files_per_task": 3,
+    "expected_files_per_task": 8,
     "exceeded": false,
     "justification": null
   },
@@ -108,6 +110,15 @@
       "decision": "A - expor a rota nova",
       "decision_quote": "aprovo, mas o CSV sai por rota propria",
       "decision_ref": "<https://github.com/org/repo-cobaia/issues/3#issuecomment-700003>"
+    },
+    "CHK-002": {
+      "title": "merge do PR-001: Gate 3",
+      "gate": "3",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": null,
+      "decision_quote": "manda, o limite do CSV por rota propria ficou claro na descricao",
+      "decision_ref": "<https://github.com/org/repo-cobaia/pull/4#pullrequestreview-700004>"
     }
   },
   "artifacts": {
@@ -128,12 +139,31 @@
         "REQ-001",
         "REQ-002"
       ],
-      "diff_budget_expected_files": 3,
+      "diff_budget_expected_files": 8,
       "diff_budget_exceeded": false,
       "incidental_findings": [],
-      "pr": null
+      "pr": "PR-001"
     }
   },
+  "prs": {
+    "PR-001": {
+      "title": "esqueleto ambulante: a cadeia NEW ate DONE com o estagio de PR real",
+      "tasks": [
+        "TASK-001"
+      ],
+      "status": "merged",
+      "human_review_required": true,
+      "merge_order_position": 1,
+      "ai_review_mode": null,
+      "independence_evidence": null
+    }
+  },
+  "verification_baseline": {
+    "command": "bash checks/walking-skeleton.sh --check",
+    "captured_at": "2026-12-03T10:15:00Z",
+    "failing_tests": []
+  },
+  "regressions_detected": [],
   "final_status": "closed",
   "next_action": "nenhuma: entrega encerrada. Este estado e fixture descartavel e a F8 o apaga."
 }
