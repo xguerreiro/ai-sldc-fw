@@ -93,35 +93,50 @@
   `TASKING -> READY_FOR_IMPLEMENTATION`, as **quatro** lacunas da F6 **fora** do `GAPS.md`, e
   `prs{}`, `verification_baseline{}` e `regressions_detected[]` no esqueleto do estado.
 
-  **O que falta para a `v0.7.0` ficar como as anteriores:**
-  `git push --atomic origin main v0.7.0` — atômico, não sequencial, pelo follow-up do
-  `EVOLUTION.md`: o `ci.yml` dispara em `push` sem filtro, e push sequencial abre uma janela
-  em que o check 4 reprova corretamente sobre um estado transitório. E então registrar as
-  **âncoras de CI por id de run** aqui, como a `v0.6.0` fez — **nenhum run desta versão foi
-  observado ainda**, e sem eles a `v0.7.0` está verde em **um** caminho só.
+  **Reproduzido pela CI**, não só na máquina local. O push foi atômico
+  (`git push --atomic origin main v0.7.0`, commit `1a6e334`), e os dois runs que ele
+  disparou fecharam **success** com os **6 jobs** cada:
 
-  **Nota de procedimento, declarada:** a medição `239/246` foi feita pelo mesmo agente que
-  escreveu o código medido. É reprodutível com `bash checks/mutation.sh`, e os logs das
-  fatias não ficaram na árvore.
+  | Run | Ref | Veredito | Parede |
+  |---|---|---|---|
+  | `47402360294` | `main` | **success** | 17 min 18 s |
+  | `47402360049` | tag `v0.7.0` | **success** | 17 min 12 s |
+
+  O `mutation-aggregate` da CI mediu **239/246 = 97,2%** nos **dois** runs, com as mesmas
+  quatro fatias (60/62 · 61/62 · 57/61 · 61/61) e a **mesma lista de 7 vivos** da medição
+  local — **três caminhos independentes no mesmo número**, e a mesma lista nominal nos três.
+
+  **Nota de procedimento, declarada:** a medição local `239/246` foi feita pelo mesmo agente
+  que escreveu o código medido. O que a torna evidência é a CI ter chegado ao mesmo número
+  por dois caminhos que o agente não controla.
 
 ## Próximo passo
 
 **A `v0.7.0` está comitada e taguada na máquina local, e NÃO está no remoto.** O que resta,
 em ordem:
 
-1. **`git push --atomic origin main v0.7.0`.** Atômico, não sequencial — ver o follow-up do
-   `EVOLUTION.md`.
-2. **Registrar as âncoras de CI por id de run**, nos dois runs que o push dispara (o de
-   `main` e o da tag). Enquanto não houver isso, a `v0.7.0` está verde em **um** caminho só:
-   a máquina local, medida pelo agente que escreveu o código. A `v0.4.0`, a `v0.5.0` e a
-   `v0.6.0` todas fecharam com três caminhos independentes no mesmo número.
-3. **As pendências do dono**, abaixo — a primeira delas ficou mais urgente a cada fase:
-   o `mutation-aggregate` precisa entrar nos checks obrigatórios da proteção de branch,
-   porque é o job que carrega o veredito do piso. Exigir só `gates` deixaria de fora
-   justamente o que mede o furo da suíte. **É configuração do remoto: só o dono pode fazer.**
-4. **O custo do job de mutation cresce com o catálogo.** Eram 202 mutantes na `v0.6.0` (12
-   min 18 s na CI, em quatro fatias) e são **246** agora, contra uma suíte que foi de 328
-   para **430** casos. A fase seguinte deve conferir o tempo antes de acrescentar regra.
+**A `v0.7.0` está fechada**: gate local verde, tag anotada no remoto, e os dois runs de CI
+**success** com as âncoras registradas por id. O que resta é das pendências do dono — e a
+primeira ficou **mais urgente** com o dado novo:
+
+1. **`mutation-aggregate` nos checks obrigatórios da proteção de branch.** É o job que
+   carrega o veredito do piso, e agora o caminho crítico dele é de **17 min**. Exigir só
+   `gates` (1 min 21 s) deixaria de fora justamente o que mede o furo da suíte.
+   **É configuração do remoto: só o dono pode fazer.**
+2. **O custo do job cresceu 40% nesta fase, e cresce com o catálogo.** Medido, não estimado:
+
+   | Versão | Mutantes | Casos | Parede na CI |
+   |---|---|---|---|
+   | `v0.5.0` | 187 | 250 | ~5 min 46 s |
+   | `v0.6.0` | 202 | 328 | 12 min 18 s |
+   | **`v0.7.0`** | **246** | **430** | **17 min 18 s** |
+
+   O custo é o produto dos dois: mutante novo multiplica pelo número de casos, e caso novo
+   multiplica pelo número de mutantes. A fatia mais lenta levou **17 min 09 s** sozinha, e as
+   quatro são desbalanceadas (512 s a 1029 s) porque o round-robin distribui por índice, não
+   por tempo. **A fase que acrescentar regra deve conferir o tempo antes**, e considerar
+   seis fatias em vez de quatro.
+3. **As três pendências do dono**, abaixo.
 
 Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
 
