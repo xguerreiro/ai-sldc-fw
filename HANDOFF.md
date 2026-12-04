@@ -72,19 +72,20 @@
   o código medido — os logs das quatro fatias ficaram fora da árvore, e a medição completa
   é reprodutível com `bash checks/mutation.sh`.
 
-- **F6 construída, `v0.7.0` NÃO comitada nem taguada.** O procedimento desta tabela vale:
-  **quem constrói não comita e não tagueia**. O `LATEST` e o topo do `CHANGELOG.md` já dizem
-  `v0.7.0`, e portanto **o check 4 de `validate-source.sh` lê FAIL até a tag anotada
-  existir** — é a mesma sequência que a `v0.6.0` seguiu, e não é defeito da árvore.
+- **F6 concluída, tag `v0.7.0` anotada. Commit `ad279ec` em `main`, ainda NÃO no remoto.**
+  O procedimento desta tabela foi respeitado: **quem construiu não comitou e não tagueou** —
+  o dono rodou o `commit`, a `tag` e o gate, e leu o exit code.
 
-  Gate de saída na máquina local, **sem a tag**: `validate-source.sh` **7/8 PASS**
-  (só o check 4 aberto, pela tag ausente), selftest 0 (**430 casos**, 134 de disco, 6
-  famílias de fixture), mutation 0 (**239/246 = 97,2%**, piso 85%, e os **7** vivos são os mesmos 7 da `v0.6.0` — nenhum mutante novo sobreviveu),
-  `mutation --selftest` 0 (20 casos), install-fixture 0 (8 passos),
-  walking-skeleton 0 (7 passos), e `validate.sh` em modo completo **0 contra um filho real**
-  montado por `checks/scenario-target.sh` — com o payload da `v0.7.0` **e** uma entrega
-  Level 4 em fase de PR (`prs{}`, `verification_baseline{}`, os três artefatos de revisão em
-  disco e a cadeia conferida pelo `verify.sh`).
+  Gate de saída **verde inteiro na máquina local, com a tag existindo**:
+  `validate-source.sh` **8/8 PASS** (o check 4 lê
+  `LATEST == topo do CHANGELOG == tag anotada: v0.7.0`), selftest 0 (**430 casos**, 134 de
+  disco, 6 famílias de fixture), mutation 0 (**239/246 = 97,2%**, piso 85%, e os **7** vivos
+  são os mesmos 7 da `v0.6.0` — nenhum mutante novo sobreviveu), `mutation --selftest` 0
+  (20 casos), install-fixture 0 (8 passos), walking-skeleton 0 (7 passos), e `validate.sh`
+  em modo completo **0 contra um filho real** montado por `checks/scenario-target.sh` — com
+  o payload da `v0.7.0` **e** uma entrega Level 4 em fase de PR (`prs{}`,
+  `verification_baseline{}`, os três artefatos de revisão em disco e a cadeia conferida pelo
+  `verify.sh`).
 
   Conteúdo: **57** regras (44 + 13), 430 casos adversariais, 6 famílias de fixture em disco,
   **21** cenários de harness, **sete** guards novos `[ativo]` (as quatro arestas do estágio
@@ -92,36 +93,50 @@
   `TASKING -> READY_FOR_IMPLEMENTATION`, as **quatro** lacunas da F6 **fora** do `GAPS.md`, e
   `prs{}`, `verification_baseline{}` e `regressions_detected[]` no esqueleto do estado.
 
-  **Para fechar a `v0.7.0`:** `git add -A && git commit -m "feat: revisões, independência do
-  revisor e baseline (v0.7.0)"`, `git tag -a v0.7.0 -m "v0.7.0 — revisões e independência"`,
-  e então **rodar o gate de novo** — é aí que o check 4 fecha. Push com
-  `git push --atomic origin main v0.7.0` (ver o follow-up do `EVOLUTION.md`).
+  **O que falta para a `v0.7.0` ficar como as anteriores:**
+  `git push --atomic origin main v0.7.0` — atômico, não sequencial, pelo follow-up do
+  `EVOLUTION.md`: o `ci.yml` dispara em `push` sem filtro, e push sequencial abre uma janela
+  em que o check 4 reprova corretamente sobre um estado transitório. E então registrar as
+  **âncoras de CI por id de run** aqui, como a `v0.6.0` fez — **nenhum run desta versão foi
+  observado ainda**, e sem eles a `v0.7.0` está verde em **um** caminho só.
+
+  **Nota de procedimento, declarada:** a medição `239/246` foi feita pelo mesmo agente que
+  escreveu o código medido. É reprodutível com `bash checks/mutation.sh`, e os logs das
+  fatias não ficaram na árvore.
 
 ## Próximo passo
 
-**A F5 está fechada e no remoto.** O que resta antes de abrir a F6:
+**A `v0.7.0` está comitada e taguada na máquina local, e NÃO está no remoto.** O que resta,
+em ordem:
 
-**A v0.6.0 está fechada**: gate local verde, tag anotada no remoto, e os dois runs de CI
-**success** com as âncoras registradas por id. O que resta é das pendências do dono, abaixo
-— e uma delas ficou mais urgente com o dado novo:
+1. **`git push --atomic origin main v0.7.0`.** Atômico, não sequencial — ver o follow-up do
+   `EVOLUTION.md`.
+2. **Registrar as âncoras de CI por id de run**, nos dois runs que o push dispara (o de
+   `main` e o da tag). Enquanto não houver isso, a `v0.7.0` está verde em **um** caminho só:
+   a máquina local, medida pelo agente que escreveu o código. A `v0.4.0`, a `v0.5.0` e a
+   `v0.6.0` todas fecharam com três caminhos independentes no mesmo número.
+3. **As pendências do dono**, abaixo — a primeira delas ficou mais urgente a cada fase:
+   o `mutation-aggregate` precisa entrar nos checks obrigatórios da proteção de branch,
+   porque é o job que carrega o veredito do piso. Exigir só `gates` deixaria de fora
+   justamente o que mede o furo da suíte. **É configuração do remoto: só o dono pode fazer.**
+4. **O custo do job de mutation cresce com o catálogo.** Eram 202 mutantes na `v0.6.0` (12
+   min 18 s na CI, em quatro fatias) e são **246** agora, contra uma suíte que foi de 328
+   para **430** casos. A fase seguinte deve conferir o tempo antes de acrescentar regra.
 
-1. **`mutation-aggregate` nos checks obrigatórios da proteção de branch.** Agora é o job que
-   leva **12 min** e carrega o veredito do piso. Exigir só `gates` (0 min 45 s) deixaria de
-   fora justamente o que mede o furo da suíte.
-2. **O custo do job dobrou** (5 min 46 s → 12 min 18 s). A fase que acrescentar regra passa
-   de 15 min; ver a nota na tabela de custo.
-3. **As três pendências do dono**, abaixo.
+Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
 
-### O que a F6 herda como obrigação de saída
+### O que a F7 herda como obrigação de saída
 
-O `GAPS.md` tem **6** lacunas (eram 7), e **4 delas são F6**: as quatro arestas do estágio de
-PR. O gate de saída da F6 exige que essas linhas tenham **desaparecido**.
+O `GAPS.md` tem **2** lacunas (eram 6), e **as duas são F8**:
+`MERGED_OR_ACCEPTED -> CLOSEOUT` e `CLOSEOUT -> DONE`. **A F7 não tem lacuna de esqueleto
+para fechar** — ela é a primeira fase do roteiro nessa situação, e isso não é folga: o gate
+de saída dela tem de olhar outra coisa, porque a linha "nenhuma lacuna `fecha em: F7`" já
+está satisfeita antes de a fase começar.
 
-A F6 herda também a contradição que a F4 anunciou e a F5 **fechou no caminho**: o item
-`- [ ] checkpoints obrigatórios aprovados` do `task-card-TASK-001.md` do esqueleto está
-**marcado** agora, e marcá-lo deixou de ser fabricação porque existe o `CHK-001` aprovado que
-o justifica. A F6 encontra o esqueleto **coerente** em vez de ter de escolher entre duas
-saídas ruins ao criar `dor-checklist-coherent`.
+A F7 herda **cinco** achados da F6, todos na seção "Achados da F6" abaixo. O que mais
+provavelmente a afeta: `MERGED_OR_ACCEPTED -> CLOSEOUT` ficou `[pendente: F8]` contra o
+pedido do roteiro da F6, e **nove** guards ativos têm predicado escrito e não exercitado —
+eram cinco.
 
 ### Pendências da F4 que seguem abertas
 
@@ -152,7 +167,7 @@ a dívida do harness é agora de **105** gerações (21 cenários × 5 execuçõ
    exigiria mudar a forma de veredito de todos os cenários existentes na mesma entrega. Até
    ser consertado, o operador tem de conferir à mão que o artefato existe.
 
-Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
+Os três itens acima são do dono, e nenhum deles é desbloqueado por fase nova.
 
 ### O que a F5 recebeu da F4, e o que fez com isso
 
