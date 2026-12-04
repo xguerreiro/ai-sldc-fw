@@ -157,6 +157,8 @@ if esqueleto is not None and motor_mod is not None:
         ("STATUS_ENUM", enum_do_esqueleto("status")),
         ("TASK_STATUS_ENUM", enum_do_esqueleto("tasks", "TASK-001", "status")),
         ("RISK_ENUM", enum_do_esqueleto("risk")),
+        ("CHECKPOINT_STATUS_ENUM",
+         enum_do_esqueleto("human_checkpoints", "CHK-001", "status")),
     ]
     for nome, do_esqueleto in pares:
         do_motor = getattr(motor_mod, nome, None)
@@ -196,8 +198,8 @@ for a in achados:
 if achados:
     raise SystemExit(1)
 print("  check 1: versão vigente do schema em UM valor nos três lugares: %r" % v_motor)
-print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM e LEVEL_PLACEHOLDER do motor "
-      "em sincronia com o esqueleto do template")
+print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM, CHECKPOINT_STATUS_ENUM e "
+      "LEVEL_PLACEHOLDER do motor em sincronia com o esqueleto do template")
 print("  check 1: FINAL_STATUS_ENUM do motor x registry: sem drift")
 PYC1
 then echo "check 1 — PASS"; else echo "check 1 — FAIL"; FAIL=1; fi

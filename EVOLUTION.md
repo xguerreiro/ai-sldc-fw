@@ -94,7 +94,11 @@ arquivo em `docs/decisions/` reprova a partir dele como de qualquer outro arquiv
 - o **mapeamento do MANIFEST** (`framework/<p> → .ai/<p>`) e as classes de propriedade
   de arquivo;
 - os **nomes dos artefatos e templates**, inclusive o nome do marcador
-  `aisldc:managed`.
+  `aisldc:managed`;
+- a **lista de gates humanos e a condição de obrigatoriedade de cada um**
+  (`framework/agent/human-gates.md`). Acrescentar gate é aditivo; **alterar a condição de
+  um gate existente é `fundacional`** — mexer em "quando o humano aprova" é mexer no
+  contrato de governança, não na documentação dele.
 
 Adição a qualquer um desses arquivos que não altera nem remove contrato existente é
 `fundacional-aditivo`: decision-log sim, bump MENOR.

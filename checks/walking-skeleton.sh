@@ -64,8 +64,12 @@ ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-003")
 # o relatório (IMPLEMENTING_TASK -> VERIFYING_TASK), o card (TASKING -> READY) e a spec
 # (PLANNING -> WAITING_HUMAN_CHECKPOINT). Stand-in NÃO entra aqui: o passo 7 exige que
 # tudo o que não está nesta lista carregue o prefixo literal `stub-`.
+#
+# `human-checkpoint-` entrou na lista na v0.6.0: o estágio de aprovação deixou de ser
+# fingido. O stub-checkpoint.md foi DELETADO, e não melhorado — stand-in bom é a tentação
+# que transforma fixture em payload sem trava.
 ARTEFATOS_REAIS = ("spec.md", "contract-check.md")
-PREFIXOS_REAIS = ("implementation-report-", "task-card-")
+PREFIXOS_REAIS = ("implementation-report-", "task-card-", "human-checkpoint-")
 
 falhas = []
 RE_ARESTA = re.compile(
@@ -320,12 +324,28 @@ try:
         return True, "tasks com DoR=done e card em disco: %s" % ", ".join(com_card)
 
 
+    def checkpoints_de(st):
+        c = st.get("human_checkpoints") if isinstance(st, dict) else None
+        if not isinstance(c, dict):
+            return []
+        return [(cid, c[cid]) for cid in sorted(c) if isinstance(c[cid], dict)]
+
     def guard_sala_de_espera(st):
         """Entrada em WAITING_HUMAN_CHECKPOINT.
 
-        A ENTRADA é verificável agora: spec concluída em disco, clarificação feita e
-        contract check feito sobre uma mudança que declara contrato. A SAÍDA depende da
-        aprovação humana com âncora externa, que é a aresta seguinte e segue pendente."""
+        LIMITE DESTE EXECUTOR, e ele vale para TODO predicado aqui: o estado do esqueleto é
+        UM SNAPSHOT, o final. A condição de entrada declarada na máquina de estados é
+        "existe checkpoint obrigatório com status = pending", e `pending` é o status no
+        MOMENTO da entrada — no snapshot final ele já foi decidido. O que sobrevive no
+        estado final, e é o que este predicado afere, é a EXISTÊNCIA do checkpoint
+        obrigatório que levou a entrega para a sala de espera. Exigir `pending` aqui seria
+        exigir que a entrega nunca tivesse saído de lá."""
+        obrigatorios = [cid for cid, item in checkpoints_de(st)
+                        if item.get("obrigatorio") is not False]
+        if not obrigatorios:
+            return False, ("nenhum checkpoint obrigatório declarado: entrar na sala de "
+                           "espera sem checkpoint obrigatório é esperar por decisão que "
+                           "ninguém pediu")
         art = st.get("artifacts")
         valor = art.get("spec") if isinstance(art, dict) else None
         if valor != "done":
@@ -337,12 +357,67 @@ try:
         planning = st.get("planning")
         if not isinstance(planning, dict):
             return False, "planning veio como %s, esperado objeto" % type(planning).__name__
-        for campo in ("clarification_done", "has_contract_change", "contract_check_done"):
-            if planning.get(campo) is not True:
-                return False, ("planning.%s = %r; só o booleano true satisfaz (coerção "
-                               "não abre gate)" % (campo, planning.get(campo)))
-        return True, ("spec em disco, clarificação feita e contract check feito sobre "
-                      "mudança de contrato declarada")
+        if planning.get("clarification_done") is not True:
+            return False, ("planning.clarification_done = %r; só o booleano true satisfaz "
+                           "(coerção não abre gate)" % planning.get("clarification_done"))
+        if planning.get("has_contract_change") is True \
+                and planning.get("contract_check_done") is not True:
+            return False, ("mudança de contrato declarada e planning.contract_check_done = "
+                           "%r" % planning.get("contract_check_done"))
+        return True, ("checkpoint obrigatório declarado (%s), spec em disco e clarificação "
+                      "feita" % ", ".join(obrigatorios))
+
+    def guard_sai_da_sala(st):
+        """Saída da sala de espera para TASKING.
+
+        É a aresta que a v0.6.0 promoveu de [pendente: F5] para [ativo], e a tranca mora
+        AQUI — não na entrada. Todos os obrigatórios aprovados; em Level 3+, citação
+        literal em cada aprovado; âncora externa em Level 5 sempre, e em Level 3+ quando o
+        repositório tem `gh`.
+
+        A detecção de `gh` NÃO é feita aqui: o executor do esqueleto não pode ter veredito
+        que depende da máquina que o roda. O predicado exige a âncora em Level 3+ SEMPRE,
+        que é a leitura mais estrita das duas — se o esqueleto passa na estrita, passa na
+        outra."""
+        itens = checkpoints_de(st)
+        if not itens:
+            return False, "nenhum checkpoint declarado: não há o que aprovar"
+        nivel = st.get("level")
+        if isinstance(nivel, bool) or not isinstance(nivel, int):
+            return False, "level %r não é inteiro de 1 a 5" % nivel
+        for cid, item in itens:
+            obrigatorio = item.get("obrigatorio") is not False
+            if obrigatorio and item.get("status") != "approved":
+                return False, ("checkpoint obrigatório %s com status %r; exigido o literal "
+                               "'approved'" % (cid, item.get("status")))
+            if item.get("status") != "approved" or nivel < 3:
+                continue
+            citacao = item.get("decision_quote")
+            if not isinstance(citacao, str) or not citacao.strip():
+                return False, ("checkpoint %s aprovado em Level %d sem decision_quote: a "
+                               "citação literal é obrigatória a partir do Level 3"
+                               % (cid, nivel))
+            ancora = item.get("decision_ref")
+            if not isinstance(ancora, str) or not ancora.strip():
+                return False, ("checkpoint %s aprovado em Level %d sem decision_ref: sem "
+                               "âncora externa a aprovação é a palavra do avaliado sobre "
+                               "si mesmo" % (cid, nivel))
+        return True, ("todos os obrigatórios aprovados, com citação literal e âncora "
+                      "externa: %s" % ", ".join(cid for cid, _i in itens))
+
+    def guard_rejeicao(st):
+        """Saída da sala de espera para BLOCKED: algum checkpoint em rejected.
+
+        Rejeição é resultado VÁLIDO e leva a BLOCKED, nunca a nova tentativa de
+        convencimento. A cadeia do esqueleto é um caminho feliz e não atravessa esta
+        aresta — ela aparece na lista de guards ativos NÃO exercitados, que o executor
+        imprime em vez de fingir cobertura."""
+        rejeitados = [cid for cid, item in checkpoints_de(st)
+                      if item.get("status") == "rejected"]
+        if rejeitados:
+            return True, "checkpoint rejeitado: %s" % ", ".join(rejeitados)
+        return False, ("nenhum checkpoint em rejected: BLOCKED por esta aresta exige "
+                       "rejeição registrada, não ausência de resposta")
 
     def guard_implementar(st):
         tarefas = tasks_de(st)
@@ -419,6 +494,13 @@ try:
         nivel = st.get("level")
         if isinstance(nivel, bool) or not isinstance(nivel, int):
             return False, "level %r não é inteiro de 1 a 5" % nivel
+        pendentes = [cid for cid, item in checkpoints_de(st)
+                     if item.get("obrigatorio") is not False
+                     and item.get("status") != "approved"]
+        if pendentes:
+            return False, ("checkpoint obrigatório não aprovado (%s): havendo obrigatório "
+                           "pendente, a sala de espera é o ÚNICO ramo válido a partir de "
+                           "PLANNING" % ", ".join(pendentes))
         if nivel < 3:
             return True, "Level %d: nenhum checkpoint obrigatório pendente" % nivel
         if planning.get("clarification_done") is not True:
@@ -443,6 +525,8 @@ try:
         ("CLASSIFIED", "READY_FOR_IMPLEMENTATION"): guard_classified_ready,
         ("PLANNING", "WAITING_HUMAN_CHECKPOINT"): guard_sala_de_espera,
         ("PLANNING", "TASKING"): guard_planning_tasking,
+        ("WAITING_HUMAN_CHECKPOINT", "TASKING"): guard_sai_da_sala,
+        ("WAITING_HUMAN_CHECKPOINT", "BLOCKED"): guard_rejeicao,
         ("TASKING", "READY_FOR_IMPLEMENTATION"): guard_tasking,
         ("READY_FOR_IMPLEMENTATION", "IMPLEMENTING_TASK"): guard_implementar,
         ("IMPLEMENTING_TASK", "VERIFYING_TASK"): guard_verificar,
@@ -499,17 +583,17 @@ try:
     # ============================================================================ passo 4
     sys.stdout.write("passo 4 — guards PENDENTES atravessados, registrados em GAPS.md\n")
 
-    # A entrada da F4 saiu desta tabela porque a lacuna dela FECHOU: o estágio de
-    # planejamento deixou de ser fingido (spec.md, contract-check.md e o task card são
-    # artefatos reais dos templates), e as duas arestas de saída de PLANNING estão
-    # [ativo]. Lacuna fechada não tem linha no burndown.
+    # As entradas da F4 e da F5 saíram desta tabela porque as lacunas delas FECHARAM. A da
+    # F4: o estágio de planejamento deixou de ser fingido e as duas arestas de saída de
+    # PLANNING estão [ativo]. A da F5: o estágio de aprovação deixou de ser fingido — o
+    # stub-checkpoint.md foi deletado, human-checkpoint-CHK-001.md é artefato real do
+    # template, e a aresta WAITING_HUMAN_CHECKPOINT -> TASKING está [ativo] com a tranca na
+    # SAÍDA da sala de espera. Lacuna fechada não tem linha no burndown.
     FINGIDO = {
-        5: "aprovação humana fingida em stub-checkpoint.md, sem âncora externa",
         6: "estágio de PR fingido em stub-pr-description.md, sem evidência de independência",
         8: "fechamento fingido em stub-closeout.md, sem follow-up e sem retenção",
     }
     REGRA_PREVISTA = {
-        5: "checkpoint-approval-anchored",
         6: "pr-independence-evidence",
         8: "closeout-follow-ups-resolved",
     }

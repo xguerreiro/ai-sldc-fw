@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-04-01T20:00:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "versionar o evento campaign.updated",
+  "status": "TASKING",
+  "level": 4,
+  "risk": "high",
+  "current_stage": "fatiamento",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-04-01T09:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-04-01T10:00:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "PLANNING",
+      "at": "2026-04-01T11:00:00Z"
+    },
+    {
+      "from": "PLANNING",
+      "to": "TASKING",
+      "at": "2026-04-01T12:00:00Z"
+    }
+  ],
+  "usage_log": [],
+  "assumptions": [],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 2,
+    "exceeded": false,
+    "justification": null
+  },
+  "planning": {
+    "clarification_done": true,
+    "has_contract_change": true,
+    "contract_check_done": true,
+    "gate1_approved": true
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done",
+    "clarification": "done",
+    "contract_check": "done",
+    "spec": "done",
+    "task_slicing": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "versionar o payload do evento",
+      "status": "pending",
+      "blocked_by": [],
+      "definition_of_ready": "pending",
+      "requirements": [],
+      "diff_budget_expected_files": 2,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [],
+      "pr": null
+    }
+  },
+  "final_status": null,
+  "next_action": "nenhuma: o campo foi escrito sem o checkpoint que o escreve"
+}

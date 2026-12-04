@@ -82,4 +82,6 @@ mesma varredura sem fronteira que o fallback do roteador existe para conter.
 - **Não implementa e não planeja.** A spec é da `.ai/skills/spec-planning.md`.
 - **Não substitui o checkpoint humano.** Pergunta respondida na conversa não é aprovação de
   Gate 1: mudança de contrato exige `planning.gate1_approved`, e esta skill não escreve
-  esse campo.
+  esse campo — quem o escreve é `.ai/skills/human-checkpoint.md`, com a citação literal e a
+  âncora externa. Resposta de clarificação e decisão de gate são **coisas diferentes**:
+  uma remove ambiguidade do requisito, a outra autoriza o risco.

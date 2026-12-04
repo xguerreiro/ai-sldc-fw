@@ -44,15 +44,19 @@ caminho principal.
 - **Para em Level 4 ou 5**, nomeando o nível e os artefatos que faltam nesta versão
   instalada. Não produz substituto improvisado, nem em disco nem no corpo da mensagem.
 
-## Onde isto pode parar, e por que a parada é correta
+## Onde isto para, e como sai de lá
 
 Entrega Level 3 **com mudança de contrato** não avança de `PLANNING` para `TASKING` sem
-`planning.gate1_approved = true` no estado — e **nada nesta versão do framework escreve esse
-campo**: o mecanismo de checkpoint humano nasce numa fase posterior.
+`planning.gate1_approved = true` no estado. Ela entra na **sala de espera**
+(`WAITING_HUMAN_CHECKPOINT`) — e, havendo checkpoint obrigatório pendente, esse é o **único**
+ramo válido.
 
-A consequência é deliberada: **o planejamento fica bloqueado na sala de espera do
-checkpoint**. Isso não é defeito. O framework não deixa passar o que ainda não sabe aprovar,
-e a alternativa — escrever `true` no campo para destravar — é o avaliado aprovando o próprio
-gate.
+A parada é por **decisão humana pendente**, não por artefato ausente: o planejamento está em
+disco e pronto. O comando abre o checkpoint do **Gate 1** e te apresenta a pergunta com as
+opções e o material de apoio. Responda e ele registra — com as **suas palavras**, não com um
+resumo delas. Ver `update-checkpoint`.
+
+A saída que **não** existe é escrever `true` no campo para destravar: é o avaliado aprovando
+o próprio gate, e a regra `gate1-written-by-checkpoint` reprova.
 
 Entrega Level 3 **sem** mudança de contrato segue normalmente até o fatiamento.

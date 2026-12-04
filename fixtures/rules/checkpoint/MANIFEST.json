@@ -1,0 +1,125 @@
+{
+  "_formato": [
+    "Artefatos em disco da família CHECKPOINT, consumidos por",
+    "framework/lint/selftest-artifacts.py com --fixtures (que recebe fixtures/rules e",
+    "descobre este subdiretório pelo MANIFEST). Cada caso monta a árvore base da suíte e",
+    "sobrescreve os caminhos declarados em 'arquivos'.",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id da",
+    "regra E por fragmento — assert só pelo id mascara regra que reprova por outro motivo.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "A chave opcional 'gh' fixa a detecção de `gh` ({auto|presente|ausente}), porque a",
+    "severidade de checkpoint-decision-ref depende do ambiente: caso que herdasse a detecção",
+    "da máquina passaria aqui e falharia na CI, onde `gh` existe e não está autenticado.",
+    "ESTADOS INTEIROS, não deltas de uma linha: os casos desta família afirmam coisas sobre a",
+    "RELAÇÃO entre o bloco human_checkpoints, o bloco planning e a CADEIA de transitions, e um",
+    "estado completo em disco é o que torna essa relação legível para quem revisa.",
+    "O PAR QUE DEFINE A FASE está aqui, e são DOIS casos sobre o MESMO final_status, o MESMO",
+    "status terminal e a MESMA cadeia sem a sala de espera: frozen-gate-aberto.json prova que",
+    "achado de PROGRESSÃO silencia em entrega congelada (congelar com gate aberto é legítimo),",
+    "e frozen-citacao-fabricada.json prova que achado de INTEGRIDADE sobrevive ao mesmo campo",
+    "(congelar com citação fabricada não é). A única diferença entre os dois arquivos é a",
+    "CLASSE do defeito — sem o par, inverter a comparação de classe em silenciada_por_estado",
+    "atravessa a suíte viva."
+  ],
+  "casos": [
+    {
+      "nome": "disco/checkpoint-required-approved/bloco-ausente-em-l4-pos-planning",
+      "regra": "checkpoint-required-approved",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "bloco-ausente-em-l4.json"
+      },
+      "espera": [
+        ["checkpoint-required-approved", "OMITIR O BLOCO NÃO DISPENSA O GATE"]
+      ]
+    },
+    {
+      "nome": "disco/checkpoint-status-enum/approved-maiusculo-nao-desliga-a-citacao",
+      "regra": "checkpoint-status-enum",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "status-approved-maiusculo.json"
+      },
+      "espera": [
+        ["checkpoint-status-enum", "fora do enum do esqueleto"],
+        ["checkpoint-decision-quote", "SEM decision_quote"],
+        ["checkpoint-required-approved", "obrigatório é o DEFAULT"]
+      ],
+      "gh": "ausente"
+    },
+    {
+      "nome": "disco/waiting-room-transition/cadeia-direta-com-obrigatorio",
+      "regra": "waiting-room-transition",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "cadeia-direta-com-obrigatorio.json"
+      },
+      "espera": [
+        ["waiting-room-transition", "sem ter visitado WAITING_HUMAN_CHECKPOINT"]
+      ]
+    },
+    {
+      "nome": "disco/gate1-written-by-checkpoint/campo-true-sem-o-checkpoint",
+      "regra": "gate1-written-by-checkpoint",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "gate1-sem-checkpoint.json"
+      },
+      "espera": [
+        ["gate1-written-by-checkpoint", "o avaliado aprovando o próprio gate"]
+      ]
+    },
+    {
+      "nome": "disco/checkpoint-quote-paraphrase/frozen-NAO-silencia-integridade",
+      "regra": "checkpoint-quote-paraphrase",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-citacao-fabricada.json"
+      },
+      "espera": [
+        ["checkpoint-quote-paraphrase", "'o usuario'"]
+      ],
+      "gh": "ausente"
+    },
+    {
+      "nome": "disco/checkpoint-required-approved/legitimo-frozen-silencia-progressao",
+      "regra": "checkpoint-required-approved",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json"
+      },
+      "proibidas": ["checkpoint-required-approved", "waiting-room-transition"],
+      "gh": "presente"
+    },
+    {
+      "nome": "disco/checkpoint-decision-ref/legitimo-conforme-l4-com-ancora",
+      "regra": "checkpoint-decision-ref",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+      },
+      "proibidas": [
+        "checkpoint-decision-ref",
+        "checkpoint-status-enum",
+        "checkpoint-required-approved",
+        "checkpoint-decision-quote",
+        "checkpoint-quote-paraphrase",
+        "waiting-room-transition",
+        "gate1-written-by-checkpoint",
+        "planning-contract-gate",
+        "state-form-comprehensible"
+      ],
+      "gh": "presente"
+    },
+    {
+      "nome": "disco/checkpoint-decision-ref/legitimo-conhecido-ancora-opaca-em-l5",
+      "regra": "checkpoint-decision-ref",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "ancora-opaca-em-l5.json"
+      },
+      "proibidas": ["checkpoint-decision-ref"],
+      "gh": "ausente"
+    }
+  ]
+}

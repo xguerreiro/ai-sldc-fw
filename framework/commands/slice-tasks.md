@@ -37,15 +37,16 @@ O atalho `fatiar tasks` existe e é equivalente.
 - **Não implementa.** A primeira task pronta é nomeada no fim; executá-la é outra passada
   pela rota.
 
-## O item que fica desmarcado de propósito
+## O item que só o checkpoint marca
 
 O checklist de Definition of Ready de toda task inclui
 `- [ ] checkpoints obrigatórios aprovados`.
 
-Nesta versão do framework **nada marca esse item**, porque o mecanismo de checkpoint humano
-ainda não existe. O item fica **desmarcado**, e é por isso que uma entrega que exige
-checkpoint não tem task com `definition_of_ready = done`.
+**Quem marca esse item é o mecanismo de checkpoint** (`.ai/skills/human-checkpoint.md`),
+depois de todo checkpoint obrigatório da entrega estar `approved` — nunca o fatiamento, e
+nunca "porque o resto está pronto". Enquanto houver obrigatório não aprovado, o item fica
+**desmarcado**, e é por isso que uma entrega com gate aberto não tem task com
+`definition_of_ready = done`.
 
-**Não remova o item** e não o marque "porque o resto está pronto". Item removido é gate que
-desaparece do artefato — e o que desaparece do artefato não volta sozinho no dia em que o
-mecanismo chegar.
+**Não remova o item.** Item removido é gate que desaparece do artefato — e o que desaparece
+do artefato não volta sozinho.

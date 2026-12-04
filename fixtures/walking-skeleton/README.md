@@ -35,14 +35,40 @@ mais degenerada possível de cada estágio que ainda não existe.
 ## O que a F4 fechou aqui
 
 A lacuna `PLANNING -> WAITING_HUMAN_CHECKPOINT` **desapareceu** do `GAPS.md`: o estágio de
-planejamento deixou de ser fingido. A travessia agora passa por artefatos reais — spec,
-contract check e task card — e por **dois** guards que eram `[pendente: F4]` e são
-`[ativo]`.
+planejamento deixou de ser fingido. A travessia passa por artefatos reais — spec, contract
+check e task card — e por **dois** guards que eram `[pendente: F4]` e são `[ativo]`.
 
-O que **continua** pendente é a **saída** da sala de espera
-(`WAITING_HUMAN_CHECKPOINT -> TASKING`, F5): a aprovação humana com âncora externa. A
-distinção entrada/saída é o que torna o fechamento parcial honesto — entrar na sala de
-espera é verificável hoje; sair dela não é.
+## O que a F5 fechou aqui
+
+A lacuna `WAITING_HUMAN_CHECKPOINT -> TASKING` **desapareceu** do `GAPS.md`: o estágio de
+aprovação deixou de ser fingido. Três mudanças, e as três são verificáveis:
+
+1. **`stub-checkpoint.md` foi DELETADO**, não melhorado. No lugar dele há
+   `human-checkpoint-CHK-001.md`, artefato **real** do template `human-checkpoint.md`, com
+   a seção "Limites desta evidência" presente e não editada.
+2. **O estado ganhou `human_checkpoints{}`**, porque o campo passou a existir no esqueleto
+   do template e passou a ter **sete** regras que o leem.
+3. **`planning.gate1_approved` virou `true`** — e isso deixou de ser fabricação, porque
+   agora existe o checkpoint que o escreve. A regra `gate1-written-by-checkpoint` reprova
+   o campo em `true` sem o checkpoint de Gate 1 aprovado e com citação.
+
+**A tranca mora na SAÍDA da sala de espera, não na entrada**, e é por isso que o
+fechamento parcial da F4 era honesto: entrar era verificável; sair não era.
+
+**E uma contradição herdada da F4 foi fechada no caminho.** O
+`task-card-TASK-001.md` tinha o item `- [ ] checkpoints obrigatórios aprovados`
+**desmarcado** enquanto o estado declarava `definition_of_ready: "done"` para a mesma task —
+contradição que nada acusava, porque o cruzamento do card com o campo do estado é da F6
+(`dor-checklist-coherent`). O item está **marcado** agora, e marcá-lo deixou de ser
+fabricação: existe o `CHK-001` aprovado que o justifica. A F6 encontra o esqueleto coerente
+em vez de ter de escolher entre duas saídas ruins.
+
+**Toda a FEATURE-003 é sintética, e a âncora externa de `CHK-001` também.** A entrega
+nunca existiu e o repositório da URL não existe — está declarado no próprio
+`assumptions` do estado. O que o executor exerce aqui é o **formato** da âncora, que é o
+que a regra `checkpoint-decision-ref` afere; conferir a referência do outro lado exigiria
+rede dentro de um gate, e o limite está declarado em `framework/lint/rules.yaml`
+(`limite_declarado_ancora_opaca`).
 
 ## A trava de contenção
 
@@ -65,28 +91,29 @@ espera é verificável hoje; sair dela não é.
 | `spec.md` | artefato **real** (template da F4). Existe porque o guard ativo `PLANNING -> WAITING_HUMAN_CHECKPOINT` exige a spec em disco, não só `artifacts.spec = done` |
 | `contract-check.md` | artefato **real** (template da F4). A travessia declara mudança de contrato, e o guard exige `planning.contract_check_done` sobre um artefato que existe |
 | `task-card-TASK-001.md` | artefato **real** (template da F2). Existe porque o guard ativo `TASKING -> READY_FOR_IMPLEMENTATION` passou a exigir o card da task em disco |
-| `stub-checkpoint.md` | stand-in do estágio de aprovação, **sem trava**. A F5 fecha |
+| `human-checkpoint-CHK-001.md` | artefato **real** (template da F5). O estágio de aprovação deixou de ser fingido |
 | `stub-pr-description.md` | stand-in do estágio de PR, **sem trava**. A F6 fecha |
 | `stub-closeout.md` | stand-in do estágio de fechamento, **sem trava**. A F8 fecha |
 | `GAPS.md` | **GERADO** por `checks/walking-skeleton.sh`. É a saída principal do executor |
 
-**Artefato real não é stand-in.** Os cinco primeiros nascem de template do payload e são
-materializados pelo executor na árvore canônica temporária, porque guards **ativos** os
-exigem em disco. Os três `stub-` são a versão mais degenerada possível de estágios que
-ainda não existem. O passo 7 do executor confronta a distinção: tudo o que não está na
-lista de artefatos reais **tem** de carregar o prefixo literal `stub-`.
+**Artefato real não é stand-in.** Os cinco artefatos reais nascem de template do payload e
+são materializados pelo executor na árvore canônica temporária, porque guards **ativos** os
+exigem em disco. Os **dois** `stub-` restantes são a versão mais degenerada possível de
+estágios que ainda não existem. O passo 7 do executor confronta a distinção: tudo o que não
+está na lista de artefatos reais **tem** de carregar o prefixo literal `stub-`.
 
-O estado **ganhou `planning{}`** na `v0.5.0`, porque o campo passou a existir no esqueleto
-do template e passou a ter regra que o lê (`planning-contract-gate`). Ele **não** ganha
-`prs{}`, `human_checkpoints{}` nem `follow_ups{}`: esses continuam sem existir no schema, e
+O estado **ganhou `planning{}`** na `v0.5.0` e **`human_checkpoints{}`** na `v0.6.0`, nos
+dois casos porque o campo passou a existir no esqueleto do template e passou a ter regra que
+o lê. Ele **não** ganha `prs{}` nem `follow_ups{}`: esses continuam sem existir no schema, e
 acrescentá-los aqui violaria a regra de que campo sem regra que o leia é proibido — viraria
 mutante vivo por construção no dia em que a regra chegar.
 
-`planning.gate1_approved` fica em **`false`**, e é isso que mantém a honestidade da
-travessia: a entrega passou pela sala de espera do checkpoint sem a aprovação, e o achado de
-`planning-contract-gate` que isso produziria é silenciado **só** porque a entrega está
-`closed` — classe de isenção `progressao`. Trocar o campo para `true` aqui seria fabricar a
-aprovação que a F5 existe para registrar.
+`planning.gate1_approved` saiu de `false` para **`true`** na `v0.6.0`, e a travessia ficou
+MAIS honesta, não menos. Antes, a entrega tinha passado pela sala de espera **sem** a
+aprovação, e o achado de `planning-contract-gate` que isso produzia era silenciado **só**
+porque a entrega está `closed` — classe de isenção `progressao`. Agora o campo está em
+`true` porque existe o `CHK-001` que o escreveu, com citação literal e âncora: a travessia
+deixou de depender da isenção para parecer limpa.
 
 ## Estados visitados pela cadeia
 

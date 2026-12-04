@@ -40,7 +40,7 @@ bash checks/walking-skeleton.sh --check
 - [x] todo critério de aceite tem forma observável declarada
 - [x] o comando de verificação foi executado na árvore limpa e o baseline está registrado
 - [x] nenhuma pergunta aberta que mude contrato, regra de negócio, risco, rollout/rollback ou divisão
-- [ ] checkpoints obrigatórios aprovados
+- [x] checkpoints obrigatórios aprovados
 
 ## Baseline da verificação (OBRIGATÓRIA)
 

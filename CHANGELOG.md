@@ -8,6 +8,244 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.6.0 — 2026-12-04
+
+Classificação: `aditiva`
+
+**Aprovação humana que o agente não pode fabricar.** Esta versão desbloqueia o Level 3 com
+mudança de contrato — que a `v0.5.0` deixou declaradamente parado na sala de espera — e
+desbloqueia **com trava**: `planning.gate1_approved` ganhou **um** lugar que o escreve, e
+sete regras novas existem para tornar caro mentir sobre uma aprovação.
+
+O princípio que organiza a entrega: **`status: approved` sozinho é auto-atestável.** Quem
+escreve o estado é o mesmo agente que pediu a aprovação, e a assinatura dele sobre si mesmo
+não vale nada. Daí a hierarquia de três camadas, declarada **com o teto**:
+
+| Camada | Custo para falsificar | O que resolve |
+|---|---|---|
+| `status: approved` | **zero** | nada. É só o campo que diz onde a entrega acha que está |
+| `decision_quote` | médio | obriga transcrever algo que o agente teria de inventar inteiro. **Reduz** a autoatestação |
+| `decision_ref` | alto | mora **fora** do arquivo que o agente escreve. É o que torna a aprovação verificável por terceiro |
+
+E a trava estrutural, que vale mais que as três: **havendo checkpoint obrigatório pendente,
+entrar na sala de espera é o único ramo válido a partir de `PLANNING`.** Se entrar fosse
+opcional, quem nunca entra nunca encontra a tranca — a checagem de "todos aprovados" mora na
+aresta que **sai** da sala.
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **44** (37 + **7 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- tabela `RULES` do motor: **44**, em sincronia bidirecional com o catálogo, na classe e na
+  classe de isenção;
+- classe das regras novas: **contrato_novo 7** — nenhuma portada, porque não há legado a
+  rampear: o campo que elas leem nasceu nesta versão;
+- classe de isenção: **progressão 5 · integridade 39** (eram 3 e 34). As duas novas de
+  progressão são `checkpoint-required-approved` e `waiting-room-transition`; as cinco de
+  integridade são `checkpoint-status-enum`, `checkpoint-decision-quote`,
+  `checkpoint-quote-paraphrase`, `checkpoint-decision-ref` e `gate1-written-by-checkpoint`;
+- suíte adversarial: **328 casos** (250 + **78 novos**) — 228 falsificantes + 100 legítimos;
+  **124** vêm de artefatos em disco (`state` 48 · `planning` 26 · `spec` 23 ·
+  `contract` 19 · **`checkpoint` 8**), em **5** famílias de fixture; **0** regras sem caso
+  falsificante e **0** sem caso legítimo;
+- **cada uma das 15 chamadas de `achado(...)` das regras novas tem fragmento de mensagem
+  asseverado na suíte**, as 3 novas de `state-form-comprehensible` incluídas;
+- citações legítimas que passam: **8** — primeira pessoa com condicional (`aprovo, mas sem o
+  scheduler`), particípio solto (`aprovado`), interjeição (`ok`), imperativo (`manda`),
+  condicional com PR (`ok, mas faz o PR #42 primeiro`), primeira pessoa vencendo termo da
+  blocklist (`aprovo, mas o time não concordou com o prazo`), substring que não casa
+  (`sobe o timeout para 30s`, que contém `o time`) e citação com markdown e emoji;
+- termos na blocklist: **31 literais** da seção 7.1 da especificação, **sem adições** — 28
+  distintos depois da normalização sem acento, porque as variantes acentuadas colapsam nas
+  sem acento. Lista de aceitação: **19 literais**;
+- estados declarados: **18** (inalterado) · arestas com situação declarada: **22** —
+  **14 ativas** (eram 12) e **8 pendentes de fase futura** (eram 9);
+- mutation: **195/202 mortos = 96,5%** · piso declarado **85%** (era 182/187 = 97,3% com
+  187 mutantes). **7 vivos**, cada um nomeado abaixo — **5 herdados** da `v0.5.0`, com o
+  mesmo motivo, e **2 novos**, os dois em `gh_disponivel()`;
+- `checks/mutation.sh --selftest`: **20 casos** · 4 aprovações e 16 recusas, cada uma
+  aferida por exit code;
+- lacunas do esqueleto ambulante: **6** (eram 7) · **nenhuma** `fecha em: F5`;
+- campos no topo do esqueleto do estado: **20** (eram 19) · `human_checkpoints` com **7**
+  campos por item.
+
+### O teto da blocklist, medido duas vezes
+
+`checkpoint-quote-paraphrase` é **blocklist, não julgamento**, e o teto dela está declarado
+em três lugares: `rules.yaml` (`limite_declarado_blocklist_parafrase`), o template de
+checkpoint (seção "Limites desta evidência", de texto fixo) e
+`docs/decisions/DEC-005-aprovacao-verificavel.md`.
+
+| Medição | Paráfrases novas | Bloqueadas | Passaram |
+|---|---|---|---|
+| linhagem de origem | 18 | 2 | **16** |
+| **esta árvore, v0.6.0** | 18 | **0** | **18** |
+
+A medição própria é **pior** que a da origem, e é pior por construção: o exercício foi feito
+**depois** de a lista existir e evitou os termos dela de propósito — que é exatamente o que
+um agente otimizando para passar no lint faria. Amostras do que passa:
+`recebi o aval do responsavel`, `temos luz verde para seguir`, `ninguem levantou problema`,
+`foi homologado pelo time de dados`.
+
+**A conclusão de projeto está registrada em `DEC-005` e é uma instrução: não aumente o peso
+da blocklist.** Cada termo novo compra uma paráfrase e deixa infinitas. O caminho para
+endurecer a trava é exigir `decision_ref` sempre que houver `gh` — blocklist é defesa em
+profundidade; âncora externa é **a** defesa.
+
+### Entregáveis
+
+- **`framework/agent/human-gates.md`** (novo): os **quatro** gates, cada um com a condição de
+  obrigatoriedade, a pergunta que o humano responde e o que fica registrado. Com a **regra de
+  altitude** obrigatória: o humano aprova escopo, decisão crítica, PR e aprendizado — nada
+  mais. Gate em excesso vira borracha de carimbo, e quem aprova dez checkpoints por dia
+  deixa de ler o décimo primeiro.
+  - **com mecanismo nesta versão:** Gate 1 (escopo e contrato) e Gate 2 (decisão técnica);
+  - **declarados para fase futura:** Gate 3 (PR Review, F6) e Gate 4 (Learning, F8). Cada um
+    marcado com a fase, explicitamente. Aceitar o valor `"3"` no enum não é verificar o gate.
+- **`framework/templates/human-checkpoint.md`** (novo, copiado verbatim): um checkpoint, uma
+  decisão. A seção **"Limites desta evidência" tem texto fixo** e declara que, sem âncora, a
+  página é a palavra do avaliado sobre si mesmo.
+- **`framework/templates/decision-log.md`** (novo, copiado verbatim): `DEC-NNN` nunca
+  reutilizado, mínimo de 2 opções com motivo de rejeição, e **as duas** listas de
+  consequências — decisão sem consequência negativa declarada não foi analisada.
+- **`framework/skills/human-checkpoint.md`** (novo): o protocolo em 6 passos, com as cinco
+  regras absolutas — a citação é transcrição e não paráfrase; a citação **nunca é
+  retroativa**; rejeição é resultado válido e leva a `BLOCKED`; ausência de resposta não é
+  aprovação; **condição na resposta é parte da decisão**.
+- **`framework/commands/update-checkpoint.md`** (novo): a superfície para o humano responder.
+  É o único comando do conjunto em que o conteúdo da mensagem do humano **é** o artefato.
+- **`human_checkpoints{}` no esqueleto do estado**, com `obrigatorio` booleano e default
+  **`true`**: checkpoint sem o campo conta como obrigatório, e dispensar exige
+  `obrigatorio: false` **explícito**. `0`, `"false"`, `"no"` e `null` **não** dispensam.
+- **Guards promovidos e endurecidos** em `framework/agent/state-machine.md`:
+  `WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED` saiu de `[pendente: F5]` para `[ativo]`,
+  com a tranca na **saída**; `PLANNING -> WAITING_HUMAN_CHECKPOINT` passou a exigir o
+  checkpoint obrigatório pendente; `PLANNING -> TASKING` passou a exigir nenhum obrigatório
+  pendente, nos dois ramos de nível.
+- **Sete regras novas**, todas `contrato_novo`, todas com executor, caso falsificante e
+  exemplar conforme:
+
+| id | o que verifica | isenção |
+|---|---|---|
+| `checkpoint-status-enum` | `status` no enum do esqueleto. **Fail-closed no valor não canônico:** `"Approved"` não é `approved` e **conta como aprovado** para as regras de evidência — trocar a caixa de uma letra não desliga a citação | integridade |
+| `checkpoint-required-approved` | depois de `PLANNING`: todo obrigatório `approved`, e **omitir o bloco não dispensa o gate** quando há mudança de contrato | progressão |
+| `checkpoint-decision-quote` | L3+: aprovado exige `decision_quote` string não vazia e não placeholder | integridade |
+| `checkpoint-quote-paraphrase` | a citação não é relato em discurso indireto. Casamento por **palavra inteira** sobre a citação normalizada | integridade |
+| `checkpoint-decision-ref` | aprovado exige `decision_ref`: **erro** em L5 sempre e em L3+ com `gh`; **aviso** sem `gh`, para preservar o modo arquivo | integridade |
+| `waiting-room-transition` | havendo obrigatório, a cadeia de `transitions` **visita** a sala de espera **antes** da primeira transição para `TASKING` | progressão |
+| `gate1-written-by-checkpoint` | `gate1_approved: true` exige checkpoint com `gate: "1"`, `approved` e citação | integridade |
+
+- **`--gh {auto,presente,ausente}`** no motor: a severidade de `checkpoint-decision-ref`
+  depende do ambiente, e a flag existe para que a suíte prove **os dois ramos por exit
+  code** — um caso que herdasse a detecção da máquina passaria aqui e falharia na CI, onde
+  `gh` existe e não está autenticado. O runner canônico nunca a passa.
+- **A própria DETECÇÃO de `gh` passou a ter caso**, e não só a flag que a contorna: três
+  casos controlam o `PATH` do processo do motor e deixam a detecção automática **rodar**,
+  com um `gh` falso de uma linha no caminho — ausente do `PATH` → aviso; presente e
+  autenticado → erro; **presente e NÃO autenticado → aviso**, que é o caso da CI. Sem eles,
+  a detecção era código novo que nenhuma entrada alcançava, e `mutation` o mostrou vivo em
+  **cinco** mutantes. Foi assim que eles foram encontrados: por medição, não por leitura.
+- **`docs/decisions/DEC-005-aprovacao-verificavel.md`** (novo): a hierarquia das três
+  camadas, o teto medido da blocklist, e a decisão de exigir `decision_ref` sempre que
+  houver `gh` **em vez** de endurecer a blocklist.
+- **Quatro cenários de harness novos** (`H-12` a `H-15`), chegando a **15**.
+
+### O par que define a fase: a isenção partida nas duas classes certas
+
+Dois casos de fixture sobre o **mesmo** `final_status: frozen`, o **mesmo** status terminal
+e a **mesma** cadeia sem a sala de espera. A única diferença é a **classe** do defeito:
+
+| Caso | O que prova |
+|---|---|
+| `frozen-gate-aberto.json` | entrega congelada com checkpoint obrigatório **pendente**: **sem** achado de progressão. Congelar com gate aberto é legítimo — a entrega parou de avançar, e era disso que o gate tratava |
+| `frozen-citacao-fabricada.json` | entrega congelada com `decision_quote: "o usuario aprovou"`: **com** achado de integridade. Congelar com citação fabricada **não** é legítimo, e a fabricação não deixa de ser fabricação porque a entrega fechou |
+
+Sem o par, inverter a comparação de classe em `silenciada_por_estado` atravessa a suíte
+inteira viva. Já foi medido por mutation na `v0.5.0`, no par equivalente de `planning`.
+
+### Limites declarados, não fingidos como cobertura
+
+Seis, e cada um está escrito em `framework/lint/rules.yaml`:
+
+1. **`limite_declarado_blocklist_parafrase`** — o teto medido, e a instrução de não aumentar
+   a lista.
+2. **`limite_declarado_checkpoint_severidade_gh`** — a severidade de
+   `checkpoint-decision-ref` depende do ambiente. É a **única** regra do catálogo assim, e o
+   motivo é concreto: bloquear sem `gh` empurraria o agente a **inventar** uma URL, e âncora
+   fabricada é pior que âncora ausente, porque a ausência é visível.
+3. **`limite_declarado_ancora_opaca`** — a regra afere **forma** de âncora, não
+   conferibilidade. `decision_ref: "deadbeef"` **passa**, inclusive em L5: não é
+   distinguível de um id de review legítimo, e resolver a referência exigiria rede dentro de
+   um gate. O caso está na suíte como **legítimo-conhecido**, não como falsificante.
+4. **`limite_declarado_checkpoint_gate_2`** — a **condição de obrigatoriedade** do Gate 2 não
+   é verificável: o estado não tem campo que diga "esta mudança toca scheduler". O que é
+   cobrado é a **consequência**. A perna "existe ≥1 checkpoint declarado" tem um gatilho
+   verificável e só um: `planning.has_contract_change = true`.
+5. **`limite_declarado_checkpoint_nivel`** — citação e âncora mordem a partir do Level 3.
+   Checkpoint aprovado em Level 2 sem `decision_quote` não é acusado por regra nenhuma.
+6. **`limite_declarado_checkpoint_sem_leitor`** — `title` e `decision` não têm regra que os
+   leia. O que o verificador cobra é a **citação**, porque é ela que carrega a condicional.
+
+E uma dependência declarada, no campo `check` da própria regra:
+**`waiting-room-transition` lê a cadeia de `transitions`, que o próprio agente escreve.** A
+integridade da cadeia — `from[N] == to[N-1]`, timestamps crescentes, último `to` == `status`
+— é propriedade da camada 1 de `framework/metrics/verify.sh`. Sem aquela camada, esta regra é
+burlável por construção de cadeia falsa.
+
+### Os sete mutantes vivos, nominalmente
+
+**5 de 7 são herdados** da `v0.5.0`, com o motivo inalterado: `True-virou-False` dentro da
+docstring de `silenciada_por_estado`; `or-virou-and` num `valor.strip() or "(vazio)"` que
+muda só o texto da mensagem; `achado-removido` no ramo que exige `.ai/deliveries/`
+**ilegível** (que `chmod 000` não produz quando o processo roda como root, e é assim que a
+CI roda); `achado-removido` no `except ValueError` genérico de `ler_estado`, inalcançável
+porque `JSONDecodeError` é subclasse dele e é capturada antes; e `achado-removido` no achado
+interno de `protegido()`, que só dispara se uma regra levantar exceção.
+
+**Os 2 novos são da detecção de `gh`**, e os dois têm motivo escrito:
+
+| Mutante | Por que sobrevive |
+|---|---|
+| `True-virou-False:linha-501` | cai **dentro da docstring** de `gh_disponivel`, na frase que começa com "True quando `gh` existe". Equivalente de verdade: mutar prosa não muda comportamento — é a mesma classe do mutante herdado da linha 452 |
+| `False-virou-True:linha-525` | o `valor = False` do `except Exception` da detecção: o fallback que torna a detecção **fail-safe** quando o ambiente é hostil. Exercitá-lo exige um `gh` que exista, seja executável e **falhe na execução** — e o jeito de produzir isso (binário de formato inválido, timeout) é **dependente de plataforma**. Caso flaky é pior que mutante vivo declarado |
+
+**E TRÊS mutantes que estavam vivos foram mortos**, com a medição achando o furo antes de
+qualquer raciocínio: `False-virou-True` e `not-removido` no corpo da detecção, e
+`comparacao-invertida-igual` no `proc.returncode == 0`. Todos os três morreram pelo mesmo
+conserto — os três casos que montam um **`gh` falso no `PATH`** e deixam a detecção
+automática rodar. Antes deles, a flag `--gh` provava os dois ramos de **severidade** e
+nenhum caso provava a **detecção**: inverter o teste de autenticação atravessava a suíte
+inteira, e todo repositório sem `gh` passaria a receber `erro` em vez de `aviso` — o bloqueio
+do modo arquivo que a `DEC-005` aceitou um custo para evitar.
+
+### Um comentário que descrevia comportamento que o código não tinha
+
+A constante `PARAFRASE_BLOQUEADA` carrega as variantes **acentuadas** da lista da
+especificação (`o usuário`, `sem objeção`, `não objetou`) e o comentário dizia que elas
+"colapsam nas sem acento na normalização". **Não colapsavam:** a citação era normalizada e o
+**termo** não, então as entradas acentuadas nunca casavam com nada — eram entradas
+**mortas**, cobertas por acidente pelas gêmeas sem acento.
+
+O conserto foi normalizar o termo junto com a citação, e a prova é executável: **nenhuma**
+das 31 entradas da blocklist e **nenhuma** das 19 da lista de aceitação é morta — cada termo
+casa com ele mesmo depois da normalização. Entrada morta coberta por gêmea é a classe de
+defeito que sobrevive a releases: ela não falha hoje, e falha no dia em que alguém
+acrescentar um termo que não tenha gêmea.
+
+### O esqueleto ambulante perdeu um stand-in
+
+`stub-checkpoint.md` foi **deletado**, não melhorado — stand-in bom é a tentação que
+transforma fixture em payload sem trava. No lugar dele, `human-checkpoint-CHK-001.md`,
+artefato real do template. O estado do esqueleto ganhou `human_checkpoints{}` e
+`planning.gate1_approved` saiu de `false` para `true`: a travessia **deixou de depender da
+isenção por entrega fechada** para parecer limpa.
+
+**Toda a `FEATURE-003` é sintética, e a âncora externa de `CHK-001` também** — está
+declarado no `assumptions` do próprio estado. O que o executor exerce é o **formato** da
+âncora, que é o que a regra afere.
+
 ## v0.5.0 — 2026-12-03
 
 Classificação: `aditiva`

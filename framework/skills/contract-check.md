@@ -65,11 +65,13 @@ A instância se chama **`contract-check.md`** e vive em
    antigo. Não sendo `breaking`, **delete** a seção de versionamento.
 5. **Havendo contrato público**, grave `planning.has_contract_change = true` no estado da
    entrega, preencha a seção *Decisão necessária* com a pergunta para o **Gate 1** e o id
-   `CHK-NNN` do checkpoint, e **exija o checkpoint humano**. O mecanismo de registro da
-   aprovação nasce numa fase posterior do framework: até ele existir,
-   `planning.gate1_approved` permanece `false` e a transição `PLANNING -> TASKING` **fica
-   bloqueada**. Esse bloqueio é correto — o framework não deixa passar o que ainda não sabe
-   aprovar. Não o contorne escrevendo `true` no campo.
+   `CHK-NNN` do checkpoint, e **exija o checkpoint humano**. Quem o abre e registra é
+   `.ai/skills/human-checkpoint.md`: a entrega vai para `WAITING_HUMAN_CHECKPOINT` e sai de
+   lá quando a aprovação estiver registrada com a **citação literal** de quem aprovou e a
+   **âncora externa**. `planning.gate1_approved` permanece `false` até então, e a transição
+   `PLANNING -> TASKING` fica bloqueada — o que é correto. Não o contorne escrevendo `true`
+   no campo: esta skill não escreve esse campo, e a regra `gate1-written-by-checkpoint`
+   reprova `true` sem o checkpoint que o escreveu.
 6. **Grave `planning.contract_check_done = true`** depois de o artefato existir em disco e
    passar o lint.
 
@@ -87,7 +89,8 @@ A instância se chama **`contract-check.md`** e vive em
 - **Esta skill PREPARA a decisão de contrato; ela não a toma.** Classificar `breaking` não
   autoriza quebrar: autoriza pedir a decisão a quem responde pelo risco.
 - **Não escreve `planning.gate1_approved`.** Quem aprova é humano, e o campo só é escrito
-  pelo mecanismo de checkpoint — que não existe nesta versão.
+  pelo mecanismo de checkpoint (`.ai/skills/human-checkpoint.md`). Esta skill **prepara a
+  pergunta**; ela não registra a resposta.
 - **Não implementa, não renomeia, não migra.** O artefato antecede o diff.
 - **Não afirma ausência de consumidor sem busca.** Memória, intuição e "isso é interno" não
   são evidência. Se a busca não pôde ser executada, o artefato diz isso — e a entrega para

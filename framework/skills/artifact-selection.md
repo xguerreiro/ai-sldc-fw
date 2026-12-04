@@ -47,6 +47,17 @@ processo e depois justificar o tamanho.
      entrega** (obrigatório a partir deste nível) e, **somente se a mudança tocar
      contrato**, o **contract check** (`.ai/templates/contract-check.md`). A spec é o
      **único** artefato de planejamento do nível.
+
+     E o **checkpoint humano** (`.ai/templates/human-checkpoint.md`), **somente quando um
+     gate de `.ai/agent/human-gates.md` é obrigatório** — Gate 1 por mudança de contrato,
+     Gate 2 por decisão técnica crítica. **Checkpoint não é artefato de nível: é artefato de
+     gate.** Uma entrega Level 3 sem contrato e sem decisão crítica não abre nenhum, e
+     abrir "por segurança" é a cerimônia que a regra de altitude proíbe — gate em excesso
+     vira borracha de carimbo.
+
+     Havendo decisão de arquitetura na resposta do humano, o **decision-log**
+     (`.ai/templates/decision-log.md`), que vive em `docs/decisions/` do repositório e
+     **não** no diretório da entrega.
    - **Level 4 e 5** — governança completa. Os artefatos desses níveis **não existem nesta
      versão instalada do framework**: a rota para e reporta, conforme
      `.ai/agent/delivery-router.md`, seção "Nível acima do instalado". Não improvise

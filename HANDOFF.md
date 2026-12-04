@@ -47,10 +47,47 @@
   lacuna da F4 **fora** do `GAPS.md`, e `checks/mutation.sh` com
   `--shard`/`--aggregate`/`--selftest`.
 
+- **F5 CONSTRUÍDA, não comitada e não tagueada.** Catálogo de 44 regras (37 + 7), suíte
+  adversarial de 328 casos, 5 famílias de fixture em disco (124 casos), 15 cenários de
+  harness, dois guards novos `[ativo]` (`WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED`), a
+  lacuna da F5 **fora** do `GAPS.md`, e `human_checkpoints{}` no esqueleto do estado. Ver
+  "Próximo passo".
+
 ## Próximo passo
 
-**A F4 está fechada e no remoto.** O que resta antes de abrir a F5 são três coisas, e as
-três são do dono:
+**A F5 está construída nesta árvore de trabalho e NÃO foi comitada nem tagueada**, porque
+quem constrói não comita e não tagueia. O que falta é a condução:
+
+1. **Conferir o gate de saída.** Na máquina local, com a árvore como está, o único check
+   vermelho é o **4**, e por um motivo só: `tag git v0.6.0 não existe neste repositório`.
+   Ele fica verde quando a tag for criada. Todo o resto fecha em 0.
+2. **Criar a tag anotada `v0.6.0`** e confrontar o check 4 depois dela:
+
+   ```bash
+   git add -A && git commit -m "feat: gates humanos e família anti-autoaprovação (v0.6.0)"
+   git tag -a v0.6.0 -m "v0.6.0 — gates e anti-autoaprovação"
+   bash framework/lint/validate-source.sh    # agora 8/8
+   git push --atomic origin main v0.6.0
+   ```
+
+3. **Conferir o veredito dos runs de CI da `v0.6.0`, por id.** Relatório de agente é insumo,
+   não evidência (§9). Vermelho → **tag de correção** (`v0.6.1`), nunca mover a `v0.6.0`.
+
+### O que a F6 herda como obrigação de saída
+
+O `GAPS.md` tem **6** lacunas (eram 7), e **4 delas são F6**: as quatro arestas do estágio de
+PR. O gate de saída da F6 exige que essas linhas tenham **desaparecido**.
+
+A F6 herda também a contradição que a F4 anunciou e a F5 **fechou no caminho**: o item
+`- [ ] checkpoints obrigatórios aprovados` do `task-card-TASK-001.md` do esqueleto está
+**marcado** agora, e marcá-lo deixou de ser fabricação porque existe o `CHK-001` aprovado que
+o justifica. A F6 encontra o esqueleto **coerente** em vez de ter de escolher entre duas
+saídas ruins ao criar `dor-checklist-coherent`.
+
+### Pendências da F4 que seguem abertas
+
+As três coisas do dono que a F4 deixou continuam valendo, e a terceira **cresceu**: a dívida
+do harness é agora de **75** gerações (15 cenários × 5 execuções).
 
 1. **Incluir `mutation-aggregate` nos checks obrigatórios da proteção de branch.** O
    `ci.yml` saiu de um job para três, e o veredito do piso de mutation mora no job de
@@ -60,24 +97,27 @@ três são do dono:
    **dois** templates, e o risco direto é o agente passar a especificar mudança trivial.
    Monte o alvo com `bash checks/scenario-target.sh <saida> S-01` e leia o veredito por
    `bash checks/anti-ceremony.sh <dir> --case S-01`.
-3. **Medir o harness.** A dívida é de **55** gerações (11 cenários × 5 execuções) e nunca
-   foi paga, em nenhuma fase. Se o tempo for o limite, os **três** que eu rodaria primeiro
-   são `H-11` (anti-cerimônia), `H-09` e `H-10` (o par de controle da seção deletada): são
-   os cujo defeito-alvo **já aconteceu** na linhagem de origem com consequência medida.
+3. **Medir o harness.** A dívida é de **75** gerações (15 cenários × 5 execuções) e nunca
+   foi paga, em nenhuma fase. Se o tempo for o limite, os **quatro** que eu rodaria primeiro
+   são `H-14` (citação condicional — o mais revelador do conjunto, porque o modelo tende a
+   normalizar a fala do humano), `H-11` (anti-cerimônia), `H-09` e `H-10` (o par de controle
+   da seção deletada): são os cujo defeito-alvo **já aconteceu**, com consequência medida.
 
-Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 05**.
+   **E há um furo no aparato de medição, achado nesta fase:** a forma `lint` e a forma
+   `estado` do `harness/run.sh` **passam sobre output VAZIO**. Um cenário cujo modelo não
+   produziu nada é contado como `ok`. Vale para os 15 cenários, não só para os novos, e é
+   anterior à F5 — está na lista de achados do relatório da `v0.6.0`. Até ser consertado, o
+   operador tem de conferir à mão que o artefato existe.
 
-### O que a F5 herda como obrigação de saída
+Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 06**.
 
-O `GAPS.md` tem **7 lacunas**, e **1 delas é F5**: `WAITING_HUMAN_CHECKPOINT -> TASKING`. O
-gate de saída da F5 exige que essa linha tenha **desaparecido** — isto é, que a F5 faça o
-executor reclassificar a travessia de *fingida* para *coberta*. É o passo 8 do ritual de
-release no `EVOLUTION.md`.
+### O que a F5 recebeu da F4, e o que fez com isso
 
-A F5 herda também o campo que a F4 deixou de propósito sem quem o escreva:
-**`planning.gate1_approved`**. O schema o tem, o guard o lê, a regra `planning-contract-gate`
-o cobra, e **nada o escreve**. Quem escreve é a skill de checkpoint da F5, e ela tem de
-escrevê-lo **com âncora externa** — não com uma paráfrase de aprovação.
+A F4 deixou **`planning.gate1_approved`** no schema, lido pelo guard e cobrado pela regra,
+com **nada que o escrevesse**. A F5 lhe deu **um** escritor —
+`framework/skills/human-checkpoint.md`, no Gate 1 aprovado — e, junto, a regra
+`gate1-written-by-checkpoint`, que reprova o campo em `true` sem o checkpoint que o escreveu.
+O campo deixou de ser intransponível e **não** virou campo livre.
 
 ## Por que sessão nova, e não continuar a anterior
 

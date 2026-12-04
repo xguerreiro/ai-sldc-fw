@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-03T19:20:00Z",
+  "updated_at": "2026-12-04T10:00:00Z",
   "updated_by": "checks/walking-skeleton.sh",
   "id": "FEATURE-003",
   "title": "esqueleto ambulante: entrega Level 3 atravessando NEW ate DONE",
@@ -9,25 +9,83 @@
   "risk": "high",
   "current_stage": "encerrada",
   "transitions": [
-    { "from": "NEW", "to": "DISCOVERY", "at": "2026-12-03T09:00:00Z" },
-    { "from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-12-03T09:10:00Z" },
-    { "from": "CLASSIFIED", "to": "PLANNING", "at": "2026-12-03T09:20:00Z" },
-    { "from": "PLANNING", "to": "WAITING_HUMAN_CHECKPOINT", "at": "2026-12-03T09:30:00Z" },
-    { "from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING", "at": "2026-12-03T10:00:00Z" },
-    { "from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-12-03T10:10:00Z" },
-    { "from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK", "at": "2026-12-03T10:20:00Z" },
-    { "from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-12-03T11:00:00Z" },
-    { "from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-12-03T11:20:00Z" },
-    { "from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-12-03T11:30:00Z" },
-    { "from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-12-03T11:50:00Z" },
-    { "from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED", "at": "2026-12-03T12:30:00Z" },
-    { "from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-12-03T12:40:00Z" },
-    { "from": "CLOSEOUT", "to": "DONE", "at": "2026-12-03T12:50:00Z" }
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-12-03T09:10:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "PLANNING",
+      "at": "2026-12-03T09:20:00Z"
+    },
+    {
+      "from": "PLANNING",
+      "to": "WAITING_HUMAN_CHECKPOINT",
+      "at": "2026-12-03T09:30:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_CHECKPOINT",
+      "to": "TASKING",
+      "at": "2026-12-03T10:00:00Z"
+    },
+    {
+      "from": "TASKING",
+      "to": "READY_FOR_IMPLEMENTATION",
+      "at": "2026-12-03T10:10:00Z"
+    },
+    {
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK",
+      "at": "2026-12-03T10:20:00Z"
+    },
+    {
+      "from": "IMPLEMENTING_TASK",
+      "to": "VERIFYING_TASK",
+      "at": "2026-12-03T11:00:00Z"
+    },
+    {
+      "from": "VERIFYING_TASK",
+      "to": "PREPARING_PR",
+      "at": "2026-12-03T11:20:00Z"
+    },
+    {
+      "from": "PREPARING_PR",
+      "to": "REVIEWING_PR",
+      "at": "2026-12-03T11:30:00Z"
+    },
+    {
+      "from": "REVIEWING_PR",
+      "to": "WAITING_HUMAN_REVIEW",
+      "at": "2026-12-03T11:50:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_REVIEW",
+      "to": "MERGED_OR_ACCEPTED",
+      "at": "2026-12-03T12:30:00Z"
+    },
+    {
+      "from": "MERGED_OR_ACCEPTED",
+      "to": "CLOSEOUT",
+      "at": "2026-12-03T12:40:00Z"
+    },
+    {
+      "from": "CLOSEOUT",
+      "to": "DONE",
+      "at": "2026-12-03T12:50:00Z"
+    }
   ],
   "usage_log": [],
   "assumptions": [
-    "os estagios de aprovacao, PR e fechamento foram FINGIDOS: ver GAPS.md",
-    "o estagio de planejamento NAO e fingido: spec.md, contract-check.md e o task card sao artefatos reais dos templates da v0.5.0"
+    "os estagios de PR e fechamento foram FINGIDOS: ver GAPS.md",
+    "o estagio de planejamento NAO e fingido: spec.md, contract-check.md e o task card sao artefatos reais dos templates da v0.5.0",
+    "o estagio de APROVACAO nao e mais fingido: o checkpoint CHK-001 e artefato real do template da v0.6.0",
+    "TODO campo deste estado e SINTETICO, a ancora externa de CHK-001 inclusive: a FEATURE-003 nunca existiu e o repositorio da URL nao existe"
   ],
   "open_questions": [],
   "diff_budget": {
@@ -39,7 +97,18 @@
     "clarification_done": true,
     "has_contract_change": true,
     "contract_check_done": true,
-    "gate1_approved": false
+    "gate1_approved": true
+  },
+  "human_checkpoints": {
+    "CHK-001": {
+      "title": "contrato do GET /campaigns/export: Gate 1",
+      "gate": "1",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": "A - expor a rota nova",
+      "decision_quote": "aprovo, mas o CSV sai por rota propria",
+      "decision_ref": "<https://github.com/org/repo-cobaia/issues/3#issuecomment-700003>"
+    }
   },
   "artifacts": {
     "context_discovery": "done",
@@ -55,7 +124,10 @@
       "status": "done",
       "blocked_by": [],
       "definition_of_ready": "done",
-      "requirements": ["REQ-001", "REQ-002"],
+      "requirements": [
+        "REQ-001",
+        "REQ-002"
+      ],
       "diff_budget_expected_files": 3,
       "diff_budget_exceeded": false,
       "incidental_findings": [],

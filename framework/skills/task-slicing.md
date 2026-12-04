@@ -61,16 +61,17 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 4. **Confira o orçamento de diff de cada task** contra a tabela do nível. Estouro previsto
    aqui é sinal de **quebra**, não de justificativa: volte ao passo 1.
 5. **Inclua, obrigatoriamente, o item `- [ ] checkpoints obrigatórios aprovados`** no
-   checklist de Definition of Ready de toda task. Ele fica **desmarcado** enquanto o
-   mecanismo de checkpoint não existir nesta versão do framework — e isso é deliberado.
-   **Não remova o item** por ele ainda não ter mecanismo: item removido é gate que
-   desaparece do artefato, e o que desaparece do artefato não volta sozinho quando o
-   mecanismo chegar.
+   checklist de Definition of Ready de toda task. Quem o marca é
+   `.ai/skills/human-checkpoint.md`, **depois** de todo checkpoint obrigatório da entrega
+   estar `approved` — e nunca o fatiamento, que é quem escreve o card.
+   **Não remova o item** e não o marque "porque o resto está pronto": item removido é gate
+   que desaparece do artefato, e marcá-lo sem a aprovação é o avaliado assinando pelo
+   avaliador.
 6. **Registre cada task no estado da entrega**: `tasks.<TASK-NNN>` com `title`, `status`,
    `blocked_by`, `definition_of_ready`, `requirements` e o orçamento previsto.
    `definition_of_ready` só vai para `done` quando **todo** item do checklist do card
-   estiver marcado — e, enquanto o item de checkpoint obrigatório estiver desmarcado numa
-   entrega que exige checkpoint, ele **não** vai.
+   estiver marcado — e, enquanto houver checkpoint obrigatório não aprovado na entrega, o
+   item correspondente fica desmarcado e ele **não** vai.
 7. **Grave `artifacts.task_slicing = done`** depois de os cards existirem em disco e
    passarem o lint.
 

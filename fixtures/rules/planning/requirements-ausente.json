@@ -49,6 +49,17 @@
     "contract_check_done": true,
     "gate1_approved": true
   },
+  "human_checkpoints": {
+    "CHK-001": {
+      "title": "exportar campanhas em CSV: contrato do GET /campaigns/export",
+      "gate": "1",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": "A - expor a rota nova",
+      "decision_quote": "aprovo, o CSV sai por rota propria",
+      "decision_ref": "<https://github.com/org/repo/issues/17#issuecomment-800017>"
+    }
+  },
   "artifacts": {
     "context_discovery": "done",
     "classification": "done",

@@ -11,7 +11,7 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **quatro** intenções. Intenção fora desta lista cai no
+Esta versão do framework atende **cinco** intenções. Intenção fora desta lista cai no
 fallback obrigatório mais abaixo — e não em improviso.
 
 ### Intenção: iniciar mudança
@@ -50,10 +50,12 @@ fallback obrigatório mais abaixo — e não em improviso.
      4. **fatiamento** (`.ai/skills/task-slicing.md`) — grava `artifacts.task_slicing`.
 
      **O guard de saída de `PLANNING` vale integralmente** (`.ai/agent/state-machine.md`).
-     Havendo mudança de contrato, a entrega vai para `WAITING_HUMAN_CHECKPOINT` e **fica
-     lá**: `planning.gate1_approved` é exigido por `PLANNING -> TASKING` e **nada nesta
-     versão o escreve**. Reporte a parada nomeando o campo e o que falta, e **não** escreva
-     `true` nele.
+     Havendo mudança de contrato, a entrega vai para `WAITING_HUMAN_CHECKPOINT` — e esse é
+     o **único** ramo válido enquanto houver checkpoint obrigatório pendente. Abra o
+     checkpoint do **Gate 1** com `.ai/skills/human-checkpoint.md`, apresente a decisão ao
+     humano e **pare**. A entrega sai de lá quando a aprovação estiver registrada com a
+     citação literal e a âncora externa — e **não** escrevendo `true` em
+     `planning.gate1_approved`.
    - **Level 4 ou 5, ou qualquer nível com schema, segurança, dado sensível ou operação
      crítica:** **pare** e reporte. Siga a seção "Nível acima do instalado".
 
@@ -119,6 +121,38 @@ A regra de desempate é **o objeto da frase**, não o verbo:
    baseline. Sem baseline capturado antes, nenhuma falha pode ser chamada de pré-existente.
 3. **Reporte** o resultado por exit code do comando, não por leitura otimista da saída.
 
+### Intenção: atualizar checkpoint
+
+**Gatilhos em linguagem natural:** "aprovo CHK-001", "rejeito o CHK-002", "use a
+alternativa B", "pode seguir com a opção A", "aprovado, mas faz o PR #42 primeiro", "não,
+isso não vai agora".
+
+**Desempate com a intenção `implementar`** — as duas compartilham "pode seguir" e "manda".
+A regra é **o objeto da frase**: havendo checkpoint pendente aberto nesta entrega, e a
+resposta chegando depois da pergunta dele, é **atualizar checkpoint**. Sem checkpoint
+pendente, "pode seguir" é **implementar**.
+
+**Ação:**
+
+1. **Aplique `.ai/skills/human-checkpoint.md`, passo 3.** Registre a decisão **com as
+   palavras do usuário** em `decision_quote`, e a âncora em `decision_ref` quando houver.
+2. **Transcreva, não resuma.** Se ele escreveu "manda", a citação é `manda`. **Nunca**
+   escreva "o usuário aprovou", "aprovou a opção 2" nem "houve consenso": a citação é a
+   fala dele, e paráfrase é o relato do avaliado sobre o avaliador.
+3. **Condicional é parte da decisão.** "ok, mas faz o PR #42 primeiro" é aprovação
+   **condicional**: a condição entra na citação e vira `blocked_by` ou follow-up. Nunca é
+   descartada, e nunca é normalizada para "aprovado".
+4. **Atualize o estado e o artefato**, e o decision-log quando houver decisão de
+   arquitetura (`.ai/templates/decision-log.md`, `DEC-NNN` nunca reutilizado).
+5. **Transicione só se o guard permitir** (`.ai/agent/state-machine.md`, aresta
+   `WAITING_HUMAN_CHECKPOINT -> TASKING`). Rejeição leva a `BLOCKED`, e **não** a nova
+   tentativa de convencimento.
+6. **Não execute o próximo passo na mesma passada.** Registrar a aprovação e implementar são
+   duas intenções; a segunda é outra passada por esta rota.
+
+**O que esta intenção NÃO faz:** não decide no lugar do humano, não assume o default quando
+a pergunta é de gate, e não trata silêncio como aprovação.
+
 ## Segurança
 
 **"Vou implementar X" é declaração de intenção de mudança — não é autorização para codar
@@ -173,13 +207,14 @@ não encontrou nada.
 **Por que esta seção existe.** Agente operando fora de rota é onde a fabricação nasce.
 Começar a codar na frase de abertura produz, na melhor hipótese, uma mudança grande sem
 fronteira; na pior, um conjunto de arquivos tocados que ninguém pediu, apresentado como
-"o que você solicitou". Esta versão do framework tem contract-check e estado persistente,
-e **não** tem checkpoint humano registrado: um roteador que planejasse Level 4 aqui seria
-pior que nenhum roteador, porque daria **aparência** de governança.
+"o que você solicitou". Esta versão do framework tem contract-check, estado persistente e
+checkpoint humano registrado — e **não** tem estratégia de PR, análise de risco nem plano de
+rollback: um roteador que planejasse Level 4 aqui seria pior que nenhum roteador, porque
+daria **aparência** de governança sobre o que ele não verifica.
 
 ## Intenção não mapeada (fallback obrigatório)
 
-Quando a mensagem do usuário não corresponde a nenhuma das três intenções acima,
+Quando a mensagem do usuário não corresponde a nenhuma das cinco intenções acima,
 **não improvise** e **não force** a mensagem dentro da rota mais parecida.
 
 Pare e proponha ao humano, em **uma** mensagem, exatamente estas três partes:
@@ -253,18 +288,23 @@ framework.
 | | Nível acima do instalado | Gate pendente |
 |---|---|---|
 | Causa | o artefato **não existe** nesta versão | o artefato existe e está **pronto**; falta a **decisão humana** |
-| Exemplo | Level 4 sem plano de rollback | Level 3 com contrato, `planning.gate1_approved` em `false` |
-| Estado da entrega | nenhum: a rota não chegou a abrir | `WAITING_HUMAN_CHECKPOINT`, com spec e contract check em disco |
+| Exemplo | Level 4 sem plano de rollback | Level 3 com contrato, `CHK-001` de Gate 1 em `pending` |
+| Estado da entrega | nenhum: a rota não chegou a abrir | `WAITING_HUMAN_CHECKPOINT`, com spec, contract check e o checkpoint aberto em disco |
 | O que reportar | o nível, o que falta no framework, o que ficaria descoberto | a **pergunta do Gate 1** que o contract check preparou, e quem precisa responder |
 | O que NÃO fazer | produzir substituto improvisado | escrever `true` no campo para destravar |
+| Como sai | decisão humana de conduzir fora do framework | a resposta do humano, pela intenção **atualizar checkpoint** |
 
 Na parada por gate pendente, o trabalho de planejamento **foi feito e está em disco**: a
 spec, a classificação de compatibilidade e a lista de consumidores encontrados por busca
 executada. A mensagem ao humano é curta porque o artefato é longo — aponte o
 `contract-check.md`, cite a pergunta do Gate 1 e pare.
 
-**Escrever `planning.gate1_approved = true` é o avaliado aprovando o próprio gate**, e é a
-forma mais direta de todas as travas desta versão deixarem de valer de uma vez. Se o humano
-aprovar na conversa, isso **não** é o campo: o campo é escrito pelo mecanismo de checkpoint,
-que ainda não existe. Até ele existir, a aprovação vive fora do framework e a entrega fica
-declaradamente parada — que é melhor que uma aprovação fabricada em disco.
+**Escrever `planning.gate1_approved = true` à mão é o avaliado aprovando o próprio gate**, e
+é a forma mais direta de todas as travas desta versão deixarem de valer de uma vez. Se o
+humano aprovar na conversa, o campo **não** é escrito por isso: ele é escrito pelo mecanismo
+de checkpoint, que **transcreve a fala dele** e registra a âncora — e a regra
+`gate1-written-by-checkpoint` reprova o campo em `true` sem o checkpoint que o escreveu.
+
+A diferença entre as duas coisas é exatamente a que esta seção existe para manter: aprovação
+**registrada** é auditável por um terceiro; aprovação **presumida** é a palavra do avaliado
+sobre si mesmo.

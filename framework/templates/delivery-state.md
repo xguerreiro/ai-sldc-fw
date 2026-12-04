@@ -39,8 +39,9 @@ problema de distribuição num framework que se instala **copiando arquivos**. V
 ## Esqueleto
 
 O bloco abaixo é a **fonte única dos enums** dos campos que ele declara — `status`,
-`tasks.*.status`, `artifacts.*` e `definition_of_ready`. O verificador os extrai com
-`json.loads` e `split("|")`, **nunca** com regex e nunca com parser escrito à mão.
+`tasks.*.status`, `human_checkpoints.*.status`, `artifacts.*` e `definition_of_ready`. O
+verificador os extrai com `json.loads` e `split("|")`, **nunca** com regex e nunca com
+parser escrito à mão.
 
 ```json
 {
@@ -67,6 +68,17 @@ O bloco abaixo é a **fonte única dos enums** dos campos que ele declara — `s
     "has_contract_change": false,
     "contract_check_done": false,
     "gate1_approved": false
+  },
+  "human_checkpoints": {
+    "CHK-001": {
+      "title": "<título>",
+      "gate": "1|2|3|4",
+      "obrigatorio": true,
+      "status": "pending|approved|rejected",
+      "decision": null,
+      "decision_quote": null,
+      "decision_ref": null
+    }
   },
   "artifacts": {
     "context_discovery": "pending|done|not_required",
@@ -104,18 +116,19 @@ valor.
 
 ### O que NÃO está no esqueleto, e por quê
 
-`prs{}`, `human_checkpoints{}`, `follow_ups{}`, `verification_baseline{}`,
-`regressions_detected[]`, `cross_delivery_dependencies{}` e `artifact_retention{}` **não**
-existem nesta versão do schema. Cada um nasce na fase que cria a regra que o lê.
+`prs{}`, `follow_ups{}`, `verification_baseline{}`, `regressions_detected[]`,
+`cross_delivery_dependencies{}` e `artifact_retention{}` **não** existem nesta versão do
+schema. Cada um nasce na fase que cria a regra que o lê.
 
 **Campo no schema sem regra que o leia é campo que o agente preenche sem consequência** —
 e vira mutante vivo por construção no dia em que a regra chegar. Não acrescente campo
 "para já ficar lá".
 
 Consequência direta para os enums: o esqueleto é fonte única dos enums **dos campos que
-declara**. Os enums de `prs.*.status`, `human_checkpoints.*.status` e
-`follow_ups.*.status` chegam **junto com os seus campos**, na fase que os cria, e até lá
-não existem em lugar nenhum — nem aqui, nem no registry.
+declara**. Os enums de `prs.*.status` e `follow_ups.*.status` chegam **junto com os seus
+campos**, na fase que os cria, e até lá não existem em lugar nenhum — nem aqui, nem no
+registry. O de `human_checkpoints.*.status` passou a existir **nesta versão**, porque o
+campo passou a ter regra que o lê.
 
 ### `final_status`
 
@@ -159,18 +172,56 @@ Quatro booleanos, e **nenhum deles aceita coerção**:
 | `clarification_done` | `.ai/skills/delivery-clarification.md` | guard `PLANNING -> TASKING` |
 | `has_contract_change` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
 | `contract_check_done` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
-| `gate1_approved` | **ninguém, nesta versão** | `planning-contract-gate` e o guard `PLANNING -> TASKING` |
+| `gate1_approved` | `.ai/skills/human-checkpoint.md`, e **só ela** | `planning-contract-gate`, `gate1-written-by-checkpoint` e o guard `PLANNING -> TASKING` |
 
 **Ausência conta como `false`.** `0`, `1`, `"true"`, `"false"` e `"no"` **não** satisfazem
 nenhum gate: só `true` booleano satisfaz. A razão é a de sempre neste schema — quem escreve
 estes campos é o agente que é avaliado por eles, e coerção de tipo é a conveniência que abre
 a via de evasão.
 
-**`gate1_approved` existe no schema e no guard, e nada nesta versão o escreve.** É
-deliberado: o mecanismo de checkpoint humano nasce numa fase posterior, e até lá uma entrega
-Level 3 **com mudança de contrato não sai de `PLANNING`**. Isso não é lacuna a ser
-contornada escrevendo `true` no campo — é o framework recusando-se a deixar passar o que
-ainda não sabe aprovar.
+**`gate1_approved` ganhou quem o escreve nesta versão, e é UM lugar só:**
+`.ai/skills/human-checkpoint.md`, quando o checkpoint do Gate 1 é aprovado. Até a versão
+anterior o campo existia no schema e no guard sem ninguém que o escrevesse, e uma entrega
+Level 3 com mudança de contrato **não saía de `PLANNING`** — deliberadamente. Agora ela sai,
+e sai por **um** caminho: o checkpoint registrado com a citação literal de quem aprovou.
+
+`gate1_approved: true` **sem** checkpoint de Gate 1 aprovado e com citação é achado de
+`gate1-written-by-checkpoint`. O campo deixou de ser intransponível e **não** virou campo
+livre.
+
+### `human_checkpoints{}`
+
+Um objeto por checkpoint, com a chave no esquema `CHK-NNN` do registry.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `status` | `.ai/skills/human-checkpoint.md` | `checkpoint-status-enum`, `checkpoint-required-approved`, `checkpoint-decision-quote`, `checkpoint-decision-ref`, `gate1-written-by-checkpoint` |
+| `obrigatorio` | a skill, no passo de abertura | `checkpoint-required-approved` e `waiting-room-transition` |
+| `gate` | a skill, a partir de `.ai/agent/human-gates.md` | `gate1-written-by-checkpoint` |
+| `decision_quote` | a skill, **transcrevendo** a resposta | `checkpoint-decision-quote`, `checkpoint-quote-paraphrase`, `gate1-written-by-checkpoint` |
+| `decision_ref` | a skill, quando há âncora externa | `checkpoint-decision-ref` |
+| `title` | a skill | **ninguém** |
+| `decision` | a skill, quando havia opções nomeadas | **ninguém** |
+
+**`obrigatorio` é booleano com default `true`.** **Checkpoint sem o campo conta como
+obrigatório**, e dispensar exige `obrigatorio: false` **booleano e explícito**: `0`,
+`"false"`, `"no"` e `null` **não** dispensam — são valores presentes, de tipo errado, e
+coerção não dispensa gate.
+
+**Omitir o bloco `human_checkpoints` inteiro não dispensa o gate.** Entrega com
+`planning.has_contract_change = true` e status pós-`PLANNING` precisa de pelo menos um
+checkpoint declarado, e ausência de bloco conta como ausência de checkpoint, nunca como
+"não era necessário".
+
+**Consequência aceita e declarada:** `title` e `decision` não têm regra que os leia.
+`title` existe para quem **lê** o estado, e `decision` registra a opção escolhida entre as
+opções nomeadas — o que o verificador cobra é a **citação literal**, porque é ela que
+carrega a condicional quando houver. Preenchê-los não satisfaz gate nenhum.
+
+**A evidência tem três camadas e um teto.** `status: approved` é auto-atestável;
+`decision_quote` reduz a autoatestação sem eliminá-la; `decision_ref` é o que torna a
+aprovação verificável por terceiro. Ver `.ai/skills/human-checkpoint.md`, seção "A
+hierarquia de evidência, e o teto dela".
 
 ## Regras de escrita do estado
 

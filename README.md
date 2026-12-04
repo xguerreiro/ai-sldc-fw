@@ -6,19 +6,28 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.5.0):** o **Level 3 está fechado**. A mudança que atravessa
-> duas camadas ou introduz caso de uso novo tem requisito com id em EARS, contrato
-> explicitado com os consumidores **encontrados por busca executada**, e tasks pequenas com
-> fronteira declarada — com o avanço travado por guard verificável. O framework também tem
-> memória entre sessões (`.ai/deliveries/<id>/delivery-state.json`), uma máquina de 18
-> estados com pré-condições declaradas, e regras que **recusam estado malformado em vez de
-> passar calado**.
+> **Estado nesta versão (v0.6.0):** há **aprovação humana que o agente não pode fabricar**.
+> Quatro gates estão declarados (`framework/agent/human-gates.md`) e os **dois primeiros**
+> têm mecanismo: escopo e contrato (Gate 1) e decisão técnica (Gate 2). O registro exige a
+> **citação literal** de quem aprovou e, sempre que o repositório tem `gh`, a **âncora
+> externa** — que é a única camada de evidência que mora fora do arquivo que o agente
+> escreve.
 >
-> O roteador **para em Level 4**, nomeando o nível e os artefatos que faltam. E há uma
-> segunda parada, de natureza diferente: entrega Level 3 **com mudança de contrato** fica
-> na sala de espera do checkpoint humano, porque `planning.gate1_approved` é exigido pelo
-> guard e **nada nesta versão o escreve**. É deliberado — o framework não deixa passar o
-> que ainda não sabe aprovar.
+> O Level 3 continua fechado — requisito com id em EARS, contrato com os consumidores
+> **encontrados por busca executada**, tasks pequenas com fronteira declarada — e agora
+> **passa**: `planning.gate1_approved` ganhou quem o escreve, e é **um** lugar só. Escrever
+> `true` no campo sem o checkpoint que o escreveu é achado.
+>
+> O roteador **para em Level 4**, nomeando o nível e os artefatos que faltam. A segunda
+> parada, por **gate pendente**, continua existindo e mudou de natureza: a entrega fica na
+> sala de espera do checkpoint — e, havendo checkpoint obrigatório pendente, esse é o
+> **único** ramo válido a partir de `PLANNING`. Ela sai de lá pela resposta do humano.
+>
+> **O teto está declarado.** A blocklist de paráfrase é lista fechada, não julgamento: um
+> verificador independente escreveu 18 paráfrases novas na linhagem de origem e 16 passaram.
+> É o teto da trava, não um defeito dela — e é por isso que o caminho para endurecê-la é
+> exigir a âncora externa, não acrescentar regex. Ver
+> `docs/decisions/DEC-005-aprovacao-verificavel.md`.
 
 ## Mapa de diretórios
 
@@ -48,7 +57,7 @@ repositório central. Ver `MANIFEST.md`, seção "Exclusões dentro do payload".
 Na **raiz** do repositório que vai receber o framework:
 
 ```bash
-AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.5.0
+AISLDC_SOURCE=<url-ou-caminho-do-repo-do-framework> bash install.sh v0.6.0
 ```
 
 A tag é obrigatória. O script é apenas o bootstrap: o conteúdo instalado vem sempre do

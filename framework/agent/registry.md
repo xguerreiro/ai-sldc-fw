@@ -33,6 +33,13 @@ status; requisito removido mantém o número e some do escopo. Reciclar número 
 rastro: um `REQ-007` que significou duas coisas em momentos diferentes torna qualquer
 auditoria de cobertura inconclusiva.
 
+A regra vale **inclusive contra o próprio roteiro do framework**, e já foi exercida: o
+roteiro da `v0.6.0` pedia a decisão de aprovação verificável como `DEC-004`, número que
+estava ocupado desde a `v0.5.0`. Ela nasceu como `DEC-005`, com a nota de numeração no
+próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
+e o formato do decision-log (`.ai/templates/decision-log.md`) diz o que fazer quando uma
+decisão substitui outra: muda de status e **aponta a substituta**, nunca é apagada.
+
 Os demais prefixos também não são reutilizados dentro do escopo de unicidade da própria
 entrega.
 
@@ -157,11 +164,19 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **três**, e todas leem o bloco
-`planning{}` ou a prontidão de task: `planning-contract-gate`, `task-requirements-link` e
-`task-card-exists`. As regras de spec e de contract-check **não** são de progressão: spec
-com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
+Nesta versão as regras de classe `progressao` são **cinco**: `planning-contract-gate`,
+`task-requirements-link`, `task-card-exists`, `checkpoint-required-approved` e
+`waiting-room-transition`. Todas existem para impedir que a entrega **avance** sem gate — e
+entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
+spec com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
 `integridade`.
+
+A família do checkpoint se divide pela **mesma** linha, e a divisão é o par que a prova:
+**congelar uma entrega com gate aberto é legítimo** (a entrega parou de avançar, e era disso
+que o gate tratava), enquanto **congelar uma entrega com citação fabricada não é** — a
+fabricação não deixa de ser fabricação porque a entrega fechou. Por isso
+`checkpoint-quote-paraphrase`, `checkpoint-decision-quote`, `checkpoint-decision-ref`,
+`checkpoint-status-enum` e `gate1-written-by-checkpoint` são `integridade`.
 
 A suíte prova a divisão **nas duas direções**: achado de **progressão** silencia em
 `final_status: frozen`, e achado de **integridade** sobrevive ao mesmo campo.
@@ -187,17 +202,25 @@ contrato.
 | transições e pré-condições | `.ai/agent/state-machine.md` | vigente |
 | níveis (1–5) e orçamento de diff | `.ai/agent/level-policy.md` | vigente |
 | status de PR (`prs.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo `prs{}`, na F6 |
-| status de checkpoint (`human_checkpoints.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F5 |
+| status de checkpoint (`human_checkpoints.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
+| gates humanos e condição de obrigatoriedade de cada um | `.ai/agent/human-gates.md` | vigente |
 | status de follow-up (`follow_ups.*.status`) | esqueleto JSON de `.ai/templates/delivery-state.md` | — nasce com o campo, na F8 |
 | classificação de retenção de artefato | `.ai/agent/artifact-retention.md` | — criado na F8 |
 | padrões EARS de requisito | `.ai/templates/spec.md` (nota da seção de requisitos) | vigente |
 | compatibilidade de contrato (`aditiva \| compatível \| breaking`) | `.ai/templates/contract-check.md` (seção Compatibilidade) | vigente |
 | situação de artefato de planejamento (`artifacts.*`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 
-As três últimas linhas de enum do estado descrevem vocabulário que **não existe em lugar
+As linhas marcadas `— nasce com o campo` descrevem vocabulário que **não existe em lugar
 nenhum** nesta versão — nem aqui, nem no esqueleto. O enum chega **junto com o seu campo**,
 na fase que cria a regra que o lê. Campo no schema sem regra que o leia é campo que o agente
 preenche sem consequência.
+
+**O status de checkpoint saiu dessa condição nesta versão:** o campo
+`human_checkpoints{}` passou a existir no esqueleto e passou a ter **sete** regras que o
+leem, então o enum passou a ser **vigente** — e, como todos os outros, ele é lido **do
+esqueleto JSON do template** com `json.loads`, nunca redeclarado aqui. A constante
+`CHECKPOINT_STATUS_ENUM` do verificador é confrontada com o esqueleto pelo check 1 de
+`validate-source.sh`, exatamente como `STATUS_ENUM` e `TASK_STATUS_ENUM`.
 
 Duas regras de higiene para esta tabela, ambas vindas de defeito real em framework
 anterior:

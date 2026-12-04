@@ -67,25 +67,33 @@ CLASSIFIED -> PLANNING | READY_FOR_IMPLEMENTATION                    [ativo]
     ramo READY:    level <= 2 E sem contrato/schema/segurança
 
 PLANNING -> WAITING_HUMAN_CHECKPOINT                                 [ativo]
-    guard: spec de planejamento concluída (artifacts.spec = done E spec.md em disco)
+    guard: existe checkpoint obrigatório com status = pending
+           E spec de planejamento concluída (artifacts.spec = done E spec.md em disco)
            E planning.clarification_done = true
-           E planning.has_contract_change = true
-           E planning.contract_check_done = true
-           [a ENTRADA na sala de espera é verificável agora; a SAÍDA dela depende da
-            aprovação humana registrada, que é a aresta seguinte]
+           E SE planning.has_contract_change = true: planning.contract_check_done = true
+           [EXCLUSIVO: havendo checkpoint obrigatório pendente, este é o ÚNICO ramo válido
+            a partir de PLANNING, e o ramo -> TASKING fica indisponível. A checagem de
+            "todos aprovados" mora na aresta que SAI da sala de espera; se entrar nela
+            fosse opcional, quem nunca entra nunca encontra a tranca]
 
 PLANNING -> TASKING                                                  [ativo]
     guard L1/L2: nenhum checkpoint obrigatório pendente
-    guard L3+:   planning.clarification_done = true
-                 SE planning.has_contract_change = true:
+    guard L3+:   nenhum checkpoint obrigatório pendente
+                 E planning.clarification_done = true
+                 E SE planning.has_contract_change = true:
                    planning.contract_check_done = true E planning.gate1_approved = true
-                 [BLOQUEANTE — não transicionar sem satisfazer. Nesta versão NADA escreve
-                  planning.gate1_approved, então L3 com mudança de contrato não sai de
-                  PLANNING por esta aresta: sai pela sala de espera, e para lá]
+                 [BLOQUEANTE — não transicionar sem satisfazer. planning.gate1_approved é
+                  escrito por UM lugar só, .ai/skills/human-checkpoint.md, quando o
+                  checkpoint do Gate 1 é aprovado]
 
-WAITING_HUMAN_CHECKPOINT -> TASKING                                  [pendente: F5]
-    guard: aprovação humana registrada com âncora externa — o campo
-           human_checkpoints{} e o Gate 2 nascem na F5
+WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED                        [ativo]
+    guard TASKING: todos os checkpoints obrigatórios em approved E
+                   em L3+, todo checkpoint approved tem decision_quote preenchido E
+                   em L3+ com `gh` disponível, todo checkpoint approved tem decision_ref E
+                   em L5, todo checkpoint approved tem decision_ref sempre
+    guard BLOCKED: algum checkpoint em rejected
+                   [rejeição é resultado válido e leva a BLOCKED, nunca a nova tentativa
+                    de convencimento]
 
 TASKING -> READY_FOR_IMPLEMENTATION                                  [ativo]
     guard: >=1 task com definition_of_ready=done E o task card dessa task existe em
@@ -140,6 +148,30 @@ BLOCKED -> (manual: requer intervenção humana)
 Qualquer estado pode ir para `BLOCKED`, e a entrada em `BLOCKED` é **sempre** registrada
 como transição com motivo. Sair de `BLOCKED` é **manual**: exige intervenção humana, e a
 transição de volta nomeia o estado de retorno.
+
+A aresta `WAITING_HUMAN_CHECKPOINT -> BLOCKED` está declarada acima, apesar dessa regra
+geral, porque ela tem **guard próprio e verificável**: checkpoint em `rejected`. Rejeição
+não é bloqueio genérico — é uma decisão humana tomada, registrada e recusada.
+
+## A sala de espera do checkpoint
+
+Entrar em `WAITING_HUMAN_CHECKPOINT` **não é opcional**. Havendo checkpoint obrigatório
+pendente, é o único ramo válido a partir de `PLANNING`.
+
+A razão é estrutural, e vale mais que qualquer um dos campos de evidência: **se entrar na
+sala de espera fosse opcional, quem nunca entra nunca encontra a tranca.** A checagem de
+"todos os obrigatórios aprovados" mora na aresta que **sai** da sala; uma entrega que
+pulasse a entrada passaria por fora dela inteira.
+
+Daí as duas travas que se complementam:
+
+- o guard de `PLANNING -> TASKING` exige **nenhum checkpoint obrigatório pendente**;
+- a regra `waiting-room-transition` exige que a cadeia de `transitions` **visite**
+  `WAITING_HUMAN_CHECKPOINT` **antes** da primeira transição para `TASKING`, sempre que
+  houver checkpoint obrigatório declarado.
+
+Quem aprova, o que fica registrado e por que `decision_ref` vale mais que
+`decision_quote`: `.ai/agent/human-gates.md` e `.ai/skills/human-checkpoint.md`.
 
 ## Regra de transição
 

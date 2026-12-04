@@ -122,13 +122,18 @@ o conjunto de artefatos "por segurança". **A spec é o único artefato de plane
 nível.** Design doc, delivery map, estratégia de PR, análise de risco e plano de rollback
 são Level 4 e acima, e não existem nesta versão instalada.
 
-**Onde o Level 3 para, e por que a parada é correta.** Entrega Level 3 **com mudança de
-contrato** não sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`, e
-**nada nesta versão do framework escreve esse campo** — o mecanismo de checkpoint humano é
-de fase posterior. A entrega entra na **sala de espera** (`WAITING_HUMAN_CHECKPOINT`) e
-fica lá. Isso é o framework recusando-se a deixar passar o que ainda não sabe aprovar, e a
-saída não é escrever `true` no campo: é conduzir a aprovação fora do framework, com os
-olhos abertos, ou esperar o mecanismo.
+**Onde o Level 3 para, e como ele passa.** Entrega Level 3 **com mudança de contrato** não
+sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`. A entrega entra na
+**sala de espera** (`WAITING_HUMAN_CHECKPOINT`) — e, havendo checkpoint obrigatório
+pendente, esse é o **único** ramo válido a partir de `PLANNING`.
+
+A saída dela existe a partir desta versão, e é **uma**: o checkpoint do Gate 1 registrado
+por `.ai/skills/human-checkpoint.md`, com a **citação literal** de quem aprovou e a
+**âncora externa**. Ver `.ai/agent/human-gates.md`.
+
+A saída que **não** existe continua não existindo: escrever `true` no campo. Isso é o
+avaliado aprovando o próprio gate, e a regra `gate1-written-by-checkpoint` reprova o campo
+em `true` sem o checkpoint que o escreveu.
 
 ## Level 4
 
@@ -158,8 +163,10 @@ orçamento de diff passar de 6 arquivos numa task.
 não é lacuna de documentação: é impedimento.
 
 > **Nesta versão do framework o roteador para em Level 5 e reporta.** O registro de
-> aprovação humana com âncora externa não existe: `planning.gate1_approved` está no schema
-> e no guard, e nada o escreve.
+> aprovação humana com âncora externa **passou a existir** (`.ai/agent/human-gates.md`,
+> Gate 1 e Gate 2), e em Level 5 a âncora é **obrigatória sempre** — mas estratégia de PR,
+> análise de risco e plano de rollback continuam sem artefato, e sem eles o nível não está
+> coberto. Checkpoint existente não cobre nível: cobre gate.
 
 ## Escalada por operação
 

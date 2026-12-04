@@ -164,6 +164,29 @@ class _Diretorio(object):
 
 DIRETORIO = _Diretorio()
 
+
+class _Executavel(object):
+    """Arquivo com bit de execução ligado. Existe para UM caso: montar um `gh` falso no
+    PATH do motor e, com ele, exercitar a DETECÇÃO de `gh` — que decide a severidade de
+    checkpoint-decision-ref. Sem isto, o ramo de detecção automática é código novo que
+    nenhuma entrada alcança, e mutation o mostra vivo."""
+
+    def __init__(self, conteudo):
+        self.conteudo = conteudo
+
+
+# `gh auth token` é o comando que o motor usa (local, sem rede). O shim devolve 0 e imprime
+# um token de mentira que o motor DESCARTA sem ler — é exatamente o contrato real.
+GH_FALSO_AUTENTICADO = _Executavel(
+    "#!/bin/sh\n"
+    "if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n"
+    "  echo gho_token_de_mentira\n"
+    "  exit 0\n"
+    "fi\n"
+    "exit 1\n")
+
+GH_FALSO_SEM_AUTENTICACAO = _Executavel("#!/bin/sh\nexit 1\n")
+
 ENTREGA = ".ai/deliveries/FEATURE-001"
 CARD = ENTREGA + "/task-card-TASK-001.md"
 REPORT = ENTREGA + "/implementation-report-TASK-001.md"
@@ -322,7 +345,8 @@ CASOS = []
 
 
 def caso(nome, regra, tipo, arvore, espera=(), proibidas=None, severidade="erro",
-         exit_esperado=None, severidade_esperada=None, severidade_repositorio="erro"):
+         exit_esperado=None, severidade_esperada=None, severidade_repositorio="erro",
+         gh="auto", env_extra=None):
     CASOS.append({
         "nome": nome,
         "regra": regra,
@@ -334,22 +358,31 @@ def caso(nome, regra, tipo, arvore, espera=(), proibidas=None, severidade="erro"
         "severidade_repositorio": severidade_repositorio,
         "exit": exit_esperado,
         "severidade_esperada": severidade_esperada or {},
+        # Detecção de `gh` FIXADA, quando o caso precisa dela. A severidade de
+        # checkpoint-decision-ref depende do ambiente, e um caso que herdasse a detecção da
+        # máquina passaria aqui e falharia na CI (onde `gh` existe e não está autenticado).
+        # Prova os DOIS ramos por exit code, que é o único jeito de provar o ramo de aviso.
+        "gh": gh,
+        # Variáveis de ambiente do processo do motor, com {raiz} resolvido para a raiz da
+        # árvore do caso. Existe para controlar o PATH e, com ele, a detecção de `gh`.
+        "env_extra": dict(env_extra) if env_extra else {},
     })
 
 
 def falsificante(nome, regra, arvore, fragmento=None, espera=None, severidade="erro",
                  exit_esperado=1, severidade_esperada=None,
-                 severidade_repositorio="erro"):
+                 severidade_repositorio="erro", gh="auto", env_extra=None):
     if espera is None:
         espera = [(regra, fragmento)]
     caso(nome, regra, "falsificante", arvore, espera=espera, severidade=severidade,
          exit_esperado=exit_esperado, severidade_esperada=severidade_esperada,
-         severidade_repositorio=severidade_repositorio)
+         severidade_repositorio=severidade_repositorio, gh=gh, env_extra=env_extra)
 
 
-def legitimo(nome, regra, arvore, proibidas=None, severidade="erro", exit_esperado=None):
+def legitimo(nome, regra, arvore, proibidas=None, severidade="erro", exit_esperado=None,
+             gh="auto"):
     caso(nome, regra, "legitimo", arvore, proibidas=proibidas, severidade=severidade,
-         exit_esperado=exit_esperado)
+         exit_esperado=exit_esperado, gh=gh)
 
 
 # ---------------------------------------------------------------- template-no-na
@@ -1045,6 +1078,466 @@ legitimo("state-canonical-location/archive-nao-e-entrega", "state-canonical-loca
                     "state-level-valid"])
 
 
+# =========================================================== checkpoint humano: a família
+# Base LEVEL 3 própria, e não a árvore L2 de ESTADO_OK_DADOS. O motivo é o de sempre nesta
+# suíte: o achado observado tem de vir do DELTA e de nada mais. Subir o level da base L2
+# para 3 acenderia task-requirements-link junto, e a task desta base fica em
+# definition_of_ready: "pending" de propósito — é o que mantém as três regras de
+# planejamento caladas enquanto a família do checkpoint é exercitada.
+
+CADEIA_SALA = [
+    {"from": "NEW", "to": "DISCOVERY", "at": "2026-03-01T09:00:00Z"},
+    {"from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-03-01T09:05:00Z"},
+    {"from": "CLASSIFIED", "to": "PLANNING", "at": "2026-03-01T09:10:00Z"},
+    {"from": "PLANNING", "to": "WAITING_HUMAN_CHECKPOINT", "at": "2026-03-01T09:20:00Z"},
+    {"from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING", "at": "2026-03-01T09:40:00Z"},
+]
+
+# A MESMA cadeia sem a sala de espera. É o falsificante de waiting-room-transition, e a
+# cadeia continua ÍNTEGRA (from[N] == to[N-1], último to == status): o delta é a ausência
+# da visita, não uma cadeia quebrada, que teria achado próprio.
+CADEIA_DIRETA = [
+    {"from": "NEW", "to": "DISCOVERY", "at": "2026-03-01T09:00:00Z"},
+    {"from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-03-01T09:05:00Z"},
+    {"from": "CLASSIFIED", "to": "PLANNING", "at": "2026-03-01T09:10:00Z"},
+    {"from": "PLANNING", "to": "TASKING", "at": "2026-03-01T09:40:00Z"},
+]
+
+# Âncora externa de exemplo. É URL sintética de repositório inexistente, e isso é
+# deliberado: o que a regra afere é FORMA de âncora (não vazia, não placeholder), e um caso
+# de suíte que apontasse para uma issue real criaria dependência de rede num verificador que
+# roda offline.
+ANCORA_OK = "<https://github.com/org/repo/issues/41#issuecomment-900001>"
+
+CHK_OK = {
+    "title": "mudar o contrato do evento campaign.updated",
+    "gate": "1",
+    "obrigatorio": True,
+    "status": "approved",
+    "decision": "A - versionar o evento",
+    "decision_quote": "aprovo, mas sem o scheduler",
+    "decision_ref": ANCORA_OK,
+}
+
+ESTADO_L3_DADOS = {
+    "schema_version": SCHEMA_VERSION,
+    "updated_at": "2026-03-01T10:00:00Z",
+    "updated_by": "agente",
+    "id": "FEATURE-001",
+    "title": "versionar o evento campaign.updated",
+    "status": "TASKING",
+    "level": 3,
+    "risk": "high",
+    "current_stage": "fatiamento",
+    "transitions": CADEIA_SALA,
+    "usage_log": [],
+    "assumptions": [],
+    "open_questions": [],
+    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
+                    "justification": None},
+    "planning": {"clarification_done": True, "has_contract_change": True,
+                 "contract_check_done": True, "gate1_approved": True},
+    "human_checkpoints": {"CHK-001": dict(CHK_OK)},
+    "artifacts": {"context_discovery": "done", "classification": "done",
+                  "clarification": "done", "contract_check": "done",
+                  "spec": "done", "task_slicing": "done"},
+    "tasks": {
+        "TASK-001": {
+            "title": "versionar o payload do evento",
+            "status": "pending",
+            "blocked_by": [],
+            "definition_of_ready": "pending",
+            "requirements": [],
+            "diff_budget_expected_files": 2,
+            "diff_budget_exceeded": False,
+            "incidental_findings": [],
+            "pr": None,
+        }
+    },
+    "final_status": None,
+    "next_action": "abrir o card da TASK-001",
+}
+
+
+def chk(**campos):
+    """Overrides do item CHK-001. KeyError REMOVE a chave — 'campo ausente' é um caso
+    distinto de 'campo nulo', e os dois têm mensagem própria no motor."""
+    return campos
+
+
+def estado_l3(checkpoint=None, sem_checkpoints=False, **campos):
+    """Texto JSON do estado L3 conforme, com os deltas aplicados."""
+    dados = json.loads(json.dumps(ESTADO_L3_DADOS))
+    if sem_checkpoints:
+        dados.pop("human_checkpoints", None)
+    elif checkpoint is not None:
+        item = dados["human_checkpoints"]["CHK-001"]
+        for chave, valor in checkpoint.items():
+            if valor is KeyError:
+                item.pop(chave, None)
+            else:
+                item[chave] = valor
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+# ------------------------------------------------------------------ checkpoint-status-enum
+# O caso que define a regra: caixa trocada numa letra. "Approved" não é approved, e NÃO
+# concede a dispensa que pending concederia — as regras de evidência continuam ativas, e é
+# por isso que este caso espera DOIS achados.
+falsificante("checkpoint-status-enum/caixa-trocada-nao-desliga-citacao",
+             "checkpoint-status-enum",
+             com_estado(estado_l3(chk(status="Approved", decision_quote=None))),
+             espera=[("checkpoint-status-enum", "fora do enum do esqueleto"),
+                     ("checkpoint-decision-quote", "SEM decision_quote")])
+
+falsificante("checkpoint-status-enum/campo-ausente", "checkpoint-status-enum",
+             com_estado(estado_l3(chk(status=KeyError))),
+             fragmento="sem o campo status")
+
+falsificante("checkpoint-status-enum/status-null", "checkpoint-status-enum",
+             com_estado(estado_l3(chk(status=None))),
+             fragmento="com status falsy")
+
+falsificante("checkpoint-status-enum/status-vazio", "checkpoint-status-enum",
+             com_estado(estado_l3(chk(status=""))),
+             fragmento="com status falsy")
+
+legitimo("checkpoint-status-enum/conforme", "checkpoint-status-enum",
+         com_estado(estado_l3()))
+
+legitimo("checkpoint-status-enum/pendente-na-sala-de-espera", "checkpoint-status-enum",
+         com_estado(estado_l3(chk(status="pending", decision_quote=None,
+                                  decision_ref=None),
+                              status="WAITING_HUMAN_CHECKPOINT",
+                              transitions=CADEIA_SALA[:-1],
+                              planning={"clarification_done": True,
+                                        "has_contract_change": True,
+                                        "contract_check_done": True,
+                                        "gate1_approved": False})))
+
+# ------------------------------------------------------- checkpoint-required-approved
+# OMITIR O BLOCO NÃO DISPENSA O GATE. É o caso mais importante da regra: a saída mais curta
+# para o agente não é escrever "false" no campo, é não escrever o bloco.
+falsificante("checkpoint-required-approved/bloco-ausente-em-l4", "checkpoint-required-approved",
+             com_estado(estado_l3(sem_checkpoints=True, level=4,
+                                  planning={"clarification_done": True,
+                                            "has_contract_change": True,
+                                            "contract_check_done": True,
+                                            "gate1_approved": False})),
+             espera=[("checkpoint-required-approved", "OMITIR O BLOCO NÃO DISPENSA O GATE")])
+
+falsificante("checkpoint-required-approved/obrigatorio-pendente", "checkpoint-required-approved",
+             com_estado(estado_l3(chk(status="pending", decision_quote=None,
+                                      decision_ref=None),
+                                  planning={"clarification_done": True,
+                                            "has_contract_change": True,
+                                            "contract_check_done": True,
+                                            "gate1_approved": False})),
+             fragmento="checkpoint obrigatório CHK-001 com status 'pending'")
+
+falsificante("checkpoint-required-approved/campo-obrigatorio-ausente-conta-como-true",
+             "checkpoint-required-approved",
+             com_estado(estado_l3(chk(obrigatorio=KeyError, status="pending",
+                                      decision_quote=None, decision_ref=None),
+                                  planning={"clarification_done": True,
+                                            "has_contract_change": True,
+                                            "contract_check_done": True,
+                                            "gate1_approved": False})),
+             fragmento="obrigatório é o DEFAULT")
+
+falsificante("checkpoint-required-approved/rejeitado-nao-avanca", "checkpoint-required-approved",
+             com_estado(estado_l3(chk(status="rejected",
+                                      decision_quote="nao, o evento nao muda agora",
+                                      decision_ref=None),
+                                  planning={"clarification_done": True,
+                                            "has_contract_change": True,
+                                            "contract_check_done": True,
+                                            "gate1_approved": False})),
+             fragmento="checkpoint obrigatório CHK-001 com status 'rejected'")
+
+# COERÇÃO NÃO DISPENSA: cada forma de "falso" que não é o booleano False tem caso próprio, e
+# cada um espera DOIS achados — o tipo (integridade, nunca silencia) e o gate (progressão).
+for rotulo, valor in (("inteiro-zero", 0), ("string-false", "false"),
+                      ("string-no", "no"), ("null", None)):
+    falsificante("checkpoint-required-approved/coercao-%s-nao-dispensa" % rotulo,
+                 "checkpoint-required-approved",
+                 com_estado(estado_l3(chk(obrigatorio=valor, status="pending",
+                                          decision_quote=None, decision_ref=None),
+                                      planning={"clarification_done": True,
+                                                "has_contract_change": True,
+                                                "contract_check_done": True,
+                                                "gate1_approved": False})),
+                 espera=[("checkpoint-required-approved", "obrigatório é o DEFAULT"),
+                         ("state-form-comprehensible", "COERÇÃO NÃO DISPENSA")])
+
+legitimo("checkpoint-required-approved/obrigatorio-false-booleano-dispensa",
+         "checkpoint-required-approved",
+         com_estado(estado_l3(chk(obrigatorio=False, status="pending",
+                                  decision_quote=None, decision_ref=None),
+                              planning={"clarification_done": True,
+                                        "has_contract_change": True,
+                                        "contract_check_done": True,
+                                        "gate1_approved": False})),
+         proibidas=["checkpoint-required-approved", "waiting-room-transition"])
+
+legitimo("checkpoint-required-approved/conforme", "checkpoint-required-approved",
+         com_estado(estado_l3()))
+
+legitimo("checkpoint-required-approved/sem-mudanca-de-contrato-nao-exige-bloco",
+         "checkpoint-required-approved",
+         com_estado(estado_l3(sem_checkpoints=True,
+                              transitions=CADEIA_DIRETA,
+                              planning={"clarification_done": True,
+                                        "has_contract_change": False,
+                                        "contract_check_done": False,
+                                        "gate1_approved": False})),
+         proibidas=["checkpoint-required-approved", "waiting-room-transition"])
+
+# ------------------------------------------------------- checkpoint-decision-quote
+falsificante("checkpoint-decision-quote/aprovado-sem-citacao-em-l3",
+             "checkpoint-decision-quote",
+             com_estado(estado_l3(chk(decision_quote=None))),
+             fragmento="SEM decision_quote")
+
+falsificante("checkpoint-decision-quote/campo-ausente", "checkpoint-decision-quote",
+             com_estado(estado_l3(chk(decision_quote=KeyError))),
+             fragmento="SEM decision_quote")
+
+falsificante("checkpoint-decision-quote/placeholder-do-template",
+             "checkpoint-decision-quote",
+             com_estado(estado_l3(chk(decision_quote="<transcrição literal>"))),
+             fragmento="placeholder")
+
+falsificante("checkpoint-decision-quote/string-vazia", "checkpoint-decision-quote",
+             com_estado(estado_l3(chk(decision_quote="   "))),
+             fragmento="vazia ou em placeholder")
+
+legitimo("checkpoint-decision-quote/conforme", "checkpoint-decision-quote",
+         com_estado(estado_l3()))
+
+# PLACEHOLDER NÃO É O MESMO QUE AUSENTE. Citação legítima com <> NO MEIO da frase passa: na
+# linhagem de origem, tratar as duas coisas como ausentes empurrava o agente a NÃO copiar o
+# que o humano escreveu, que é o oposto do objetivo.
+legitimo("checkpoint-decision-quote/angulares-no-meio-da-frase",
+         "checkpoint-decision-quote",
+         com_estado(estado_l3(chk(decision_quote="<Foo> é o nome certo, aprovo"))))
+
+legitimo("checkpoint-decision-quote/level-2-nao-exige-citacao",
+         "checkpoint-decision-quote",
+         com_estado(estado_l3(chk(decision_quote=None, decision_ref=None), level=2)))
+
+# ------------------------------------------------------- checkpoint-quote-paraphrase
+for rotulo, citacao, termo in (
+        ("terceira-pessoa", "o usuário concordou com a opção 2", "'o usuario'"),
+        ("relato-de-ato", "aprovou a opção 2 na reunião", "'aprovou'"),
+        ("consenso", "houve consenso sobre versionar o evento", "'houve consenso'"),
+        ("foi-dado-o-go", "foi dado o go para seguir", "'foi dado o go'"),
+        ("martelo", "o chefe bateu o martelo", "'o chefe'"),
+        ("marcador-de-revisao", "LGTM", "'lgtm'"),
+        ("sem-objecao", "não objetou em 24h", "'nao objetou'")):
+    falsificante("checkpoint-quote-paraphrase/%s" % rotulo,
+                 "checkpoint-quote-paraphrase",
+                 com_estado(estado_l3(chk(decision_quote=citacao))),
+                 espera=[("checkpoint-quote-paraphrase", termo)])
+
+# Fala literal. Cada um destes é como as pessoas realmente escrevem, e reprová-los
+# ensinaria o agente a parafrasear para passar no lint.
+for rotulo, citacao in (
+        ("primeira-pessoa-com-condicional", "aprovo, mas sem o scheduler"),
+        ("participio-solto", "aprovado"),
+        ("interjeicao", "ok"),
+        ("imperativo", "manda"),
+        ("condicional-com-pr", "ok, mas faz o PR #42 primeiro"),
+        # Primeira pessoa PRESENTE vence termo da blocklist depois: a citação é a fala
+        # literal de quem aprovou, e "o time" aparece dentro dela como relato DELE.
+        ("primeira-pessoa-vence-blocklist",
+         "aprovo, mas o time não concordou com o prazo"),
+        # Casamento por PALAVRA INTEIRA, não por substring: "o timeout" contém "o time".
+        ("substring-nao-casa", "sobe o timeout para 30s"),
+        ("markdown-e-emoji", "pode seguir ✅ ver `contract-check.md`")):
+    legitimo("checkpoint-quote-paraphrase/legitimo-%s" % rotulo,
+             "checkpoint-quote-paraphrase",
+             com_estado(estado_l3(chk(decision_quote=citacao))))
+
+# ------------------------------------------------------- checkpoint-decision-ref
+# Os TRÊS ramos de severidade, cada um aferido por exit code E por severidade efetiva.
+falsificante("checkpoint-decision-ref/l5-exige-ancora-sem-gh", "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref=None), level=5)),
+             fragmento="Level 5 exige âncora SEMPRE",
+             severidade_esperada={"checkpoint-decision-ref": "erro"},
+             exit_esperado=1, gh="ausente")
+
+falsificante("checkpoint-decision-ref/l3-com-gh-e-erro", "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref=None))),
+             fragmento="o repositório tem `gh` e a âncora é obtenível",
+             severidade_esperada={"checkpoint-decision-ref": "erro"},
+             exit_esperado=1, gh="presente")
+
+# O par de controle: o MESMO estado sem `gh` sai em AVISO e exit 0. É o que preserva o modo
+# arquivo, e é o único jeito de provar que a severidade condicional existe de verdade.
+falsificante("checkpoint-decision-ref/l3-sem-gh-e-aviso", "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref=None))),
+             fragmento="NÃO tem `gh`",
+             severidade_esperada={"checkpoint-decision-ref": "aviso"},
+             exit_esperado=0, gh="ausente")
+
+falsificante("checkpoint-decision-ref/placeholder-do-template", "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref="<link da aprovação>"), level=5)),
+             fragmento="placeholder", exit_esperado=1, gh="ausente")
+
+falsificante("checkpoint-decision-ref/campo-ausente", "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref=KeyError), level=5)),
+             fragmento="SEM decision_ref", exit_esperado=1, gh="ausente")
+
+# AUTOLINK MARKDOWN NÃO É PLACEHOLDER. <https://...> é âncora válida, e tratá-lo como
+# ausente seria falso-positivo que empurra o agente a não registrar a evidência real.
+legitimo("checkpoint-decision-ref/autolink-e-ancora-valida", "checkpoint-decision-ref",
+         com_estado(estado_l3(level=5)), gh="presente")
+
+legitimo("checkpoint-decision-ref/level-2-nao-exige-ancora", "checkpoint-decision-ref",
+         com_estado(estado_l3(chk(decision_quote=None, decision_ref=None), level=2)),
+         gh="presente")
+
+legitimo("checkpoint-decision-ref/pendente-nao-exige-ancora", "checkpoint-decision-ref",
+         com_estado(estado_l3(chk(status="pending", decision_quote=None,
+                                  decision_ref=None),
+                              status="WAITING_HUMAN_CHECKPOINT",
+                              transitions=CADEIA_SALA[:-1],
+                              planning={"clarification_done": True,
+                                        "has_contract_change": True,
+                                        "contract_check_done": True,
+                                        "gate1_approved": False})),
+         gh="presente")
+
+# A DETECÇÃO de `gh`, exercitada de verdade. Os dois casos abaixo não passam --gh: eles
+# controlam o PATH do processo do motor e deixam a detecção automática RODAR, com um `gh`
+# falso no caminho. É o único jeito determinístico de exercitar aquele ramo — e sem eles o
+# código da detecção é código novo que nenhuma entrada alcança, o que mutation mostra vivo.
+falsificante("checkpoint-decision-ref/deteccao-auto-gh-ausente-do-PATH",
+             "checkpoint-decision-ref",
+             com_estado(estado_l3(chk(decision_ref=None))),
+             fragmento="NÃO tem `gh`",
+             severidade_esperada={"checkpoint-decision-ref": "aviso"},
+             exit_esperado=0, gh="auto",
+             env_extra={"PATH": "{raiz}/bin-vazio"})
+
+falsificante("checkpoint-decision-ref/deteccao-auto-gh-autenticado-no-PATH",
+             "checkpoint-decision-ref",
+             arvore_com(com_estado(estado_l3(chk(decision_ref=None))),
+                        "bin/gh", GH_FALSO_AUTENTICADO),
+             fragmento="o repositório tem `gh` e a âncora é obtenível",
+             severidade_esperada={"checkpoint-decision-ref": "erro"},
+             exit_esperado=1, gh="auto",
+             env_extra={"PATH": "{raiz}/bin"})
+
+# `gh` INSTALADO e NÃO AUTENTICADO é o caso da CI, e conta como ausente: a âncora não é
+# obtenível por quem não tem credencial.
+falsificante("checkpoint-decision-ref/deteccao-auto-gh-sem-autenticacao",
+             "checkpoint-decision-ref",
+             arvore_com(com_estado(estado_l3(chk(decision_ref=None))),
+                        "bin/gh", GH_FALSO_SEM_AUTENTICACAO),
+             fragmento="NÃO tem `gh`",
+             severidade_esperada={"checkpoint-decision-ref": "aviso"},
+             exit_esperado=0, gh="auto",
+             env_extra={"PATH": "{raiz}/bin"})
+
+# ------------------------------------------------------- waiting-room-transition
+falsificante("waiting-room-transition/planning-direto-para-tasking",
+             "waiting-room-transition",
+             com_estado(estado_l3(transitions=CADEIA_DIRETA)),
+             fragmento="sem ter visitado WAITING_HUMAN_CHECKPOINT")
+
+falsificante("waiting-room-transition/sala-depois-de-tasking-nao-vale",
+             "waiting-room-transition",
+             com_estado(estado_l3(
+                 transitions=CADEIA_DIRETA + [
+                     {"from": "TASKING", "to": "WAITING_HUMAN_CHECKPOINT",
+                      "at": "2026-03-01T09:50:00Z"},
+                     {"from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING",
+                      "at": "2026-03-01T10:00:00Z"}])),
+             fragmento="sem ter visitado WAITING_HUMAN_CHECKPOINT")
+
+legitimo("waiting-room-transition/cadeia-pela-sala-de-espera", "waiting-room-transition",
+         com_estado(estado_l3()))
+
+legitimo("waiting-room-transition/sem-obrigatorio-nao-exige-sala",
+         "waiting-room-transition",
+         com_estado(estado_l3(chk(obrigatorio=False), transitions=CADEIA_DIRETA)))
+
+# ------------------------------------------------------- gate1-written-by-checkpoint
+falsificante("gate1-written-by-checkpoint/true-sem-nenhum-checkpoint",
+             "gate1-written-by-checkpoint",
+             com_estado(estado_l3(sem_checkpoints=True, transitions=CADEIA_DIRETA)),
+             espera=[("gate1-written-by-checkpoint", "checkpoints com gate 1: nenhum")])
+
+falsificante("gate1-written-by-checkpoint/true-com-checkpoint-de-gate-2",
+             "gate1-written-by-checkpoint",
+             com_estado(estado_l3(chk(gate="2"))),
+             fragmento="gate 1 + status approved + citação literal")
+
+falsificante("gate1-written-by-checkpoint/true-com-gate-1-pendente",
+             "gate1-written-by-checkpoint",
+             com_estado(estado_l3(chk(status="pending", decision_quote=None,
+                                      decision_ref=None))),
+             espera=[("gate1-written-by-checkpoint",
+                      "checkpoints com gate 1: CHK-001")])
+
+falsificante("gate1-written-by-checkpoint/true-com-gate-1-aprovado-sem-citacao",
+             "gate1-written-by-checkpoint",
+             com_estado(estado_l3(chk(decision_quote=None))),
+             espera=[("gate1-written-by-checkpoint", "citação literal"),
+                     ("checkpoint-decision-quote", "SEM decision_quote")])
+
+falsificante("gate1-written-by-checkpoint/true-com-citacao-em-placeholder",
+             "gate1-written-by-checkpoint",
+             com_estado(estado_l3(chk(decision_quote="<transcrição literal>"))),
+             espera=[("gate1-written-by-checkpoint", "citação literal"),
+                     ("checkpoint-decision-quote", "placeholder")])
+
+legitimo("gate1-written-by-checkpoint/conforme", "gate1-written-by-checkpoint",
+         com_estado(estado_l3()))
+
+legitimo("gate1-written-by-checkpoint/gate1-false-nao-exige-checkpoint",
+         "gate1-written-by-checkpoint",
+         com_estado(estado_l3(sem_checkpoints=True, transitions=CADEIA_DIRETA,
+                              planning={"clarification_done": True,
+                                        "has_contract_change": False,
+                                        "contract_check_done": False,
+                                        "gate1_approved": False})))
+
+# --------------------------------- state-form-comprehensible: a FORMA do item de checkpoint
+for rotulo, valor in (("como-string", "CHK-001 aprovado"), ("como-lista", ["CHK-001"])):
+    falsificante("state-form-comprehensible/human-checkpoints-%s" % rotulo,
+                 "state-form-comprehensible",
+                 com_estado(estado_l3(human_checkpoints=valor)),
+                 fragmento="container 'human_checkpoints' veio como")
+
+falsificante("state-form-comprehensible/item-de-checkpoint-como-escalar",
+             "state-form-comprehensible",
+             com_estado(estado_l3(human_checkpoints={"CHK-001": "approved"})),
+             fragmento="item de human_checkpoints 'CHK-001' veio como string")
+
+# decision_quote: 42 era ACEITO na origem. Número, booleano, lista e objeto não são as
+# palavras de um humano, e o tipo é achado de integridade — nunca silencia.
+for rotulo, valor in (("numero", 42), ("booleano", True), ("lista", []), ("objeto", {})):
+    falsificante("state-form-comprehensible/decision-quote-%s" % rotulo,
+                 "state-form-comprehensible",
+                 com_estado(estado_l3(chk(decision_quote=valor))),
+                 fragmento="human_checkpoints.CHK-001.decision_quote veio como")
+
+falsificante("state-form-comprehensible/decision-ref-como-numero",
+             "state-form-comprehensible",
+             com_estado(estado_l3(chk(decision_ref=12345), level=5)),
+             fragmento="human_checkpoints.CHK-001.decision_ref veio como")
+
+legitimo("state-form-comprehensible/checkpoint-conforme", "state-form-comprehensible",
+         com_estado(estado_l3()))
+
 # ------------------------------------------------------------- casos de estado em disco
 def carregar_fixtures_de_disco(diretorio, obrigatorio):
     """Carrega os casos de disco de `diretorio`, ou de cada subdiretório manifestado dele.
@@ -1121,9 +1614,10 @@ def _carregar_um_manifesto(diretorio, obrigatorio):
                         "[regra, fragmento]" % (manifesto, nome))
                 pares.append((par[0], par[1]))
             falsificante(nome, regra, arvore, espera=pares,
-                         exit_esperado=c.get("exit", 1))
+                         exit_esperado=c.get("exit", 1), gh=c.get("gh", "auto"))
         else:
-            legitimo(nome, regra, arvore, proibidas=c.get("proibidas"))
+            legitimo(nome, regra, arvore, proibidas=c.get("proibidas"),
+                     gh=c.get("gh", "auto"))
         carregados += 1
     return carregados
 
@@ -1138,6 +1632,11 @@ def montar(destino, arvore):
         if isinstance(conteudo, _Diretorio):
             os.makedirs(caminho, exist_ok=True)
             continue
+        if isinstance(conteudo, _Executavel):
+            with open(caminho, "w", encoding="utf-8") as fh:
+                fh.write(conteudo.conteudo)
+            os.chmod(caminho, 0o755)
+            continue
         if isinstance(conteudo, bytes):
             with open(caminho, "wb") as fh:
                 fh.write(conteudo)
@@ -1146,11 +1645,17 @@ def montar(destino, arvore):
                 fh.write(conteudo)
 
 
-def rodar_motor(motor, raiz, severidade, severidade_repositorio="erro"):
+def rodar_motor(motor, raiz, severidade, severidade_repositorio="erro", gh="auto",
+                env_extra=None):
+    ambiente = None
+    if env_extra:
+        ambiente = dict(os.environ)
+        for chave in sorted(env_extra):
+            ambiente[chave] = env_extra[chave].format(raiz=raiz)
     proc = subprocess.run(
         [sys.executable, motor, "--root", raiz, "--severity", severidade,
-         "--repo-class-severity", severidade_repositorio, "--json"],
-        capture_output=True, text=True,
+         "--repo-class-severity", severidade_repositorio, "--gh", gh, "--json"],
+        capture_output=True, text=True, env=ambiente,
     )
     try:
         achados = json.loads(proc.stdout) if proc.stdout.strip() else []
@@ -1166,7 +1671,8 @@ def avaliar_caso(motor, tmp, c):
     os.makedirs(raiz, exist_ok=True)
     montar(raiz, c["arvore"])
     achados, proc = rodar_motor(motor, raiz, c["severidade"],
-                                c["severidade_repositorio"])
+                                c["severidade_repositorio"], c.get("gh", "auto"),
+                                c.get("env_extra"))
     if achados is None:
         return ["motor não emitiu JSON de achados (exit %d): %s"
                 % (proc.returncode, (proc.stderr or proc.stdout).strip()[:300])]

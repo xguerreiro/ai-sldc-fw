@@ -12,7 +12,6 @@
 
 ## Lacunas abertas
 
-- [ ] WAITING_HUMAN_CHECKPOINT -> TASKING · fingido: aprovação humana fingida em stub-checkpoint.md, sem âncora externa · fecha em: F5 · regra prevista: checkpoint-approval-anchored
 - [ ] VERIFYING_TASK -> PREPARING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
 - [ ] PREPARING_PR -> REVIEWING_PR · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
 - [ ] REVIEWING_PR -> WAITING_HUMAN_REVIEW · fingido: estágio de PR fingido em stub-pr-description.md, sem evidência de independência · fecha em: F6 · regra prevista: pr-independence-evidence
@@ -24,7 +23,6 @@
 
 | Fase | Lacunas |
 |---|---|
-| F5 | 1 |
 | F6 | 4 |
 | F8 | 2 |
-| **total** | **7** |
+| **total** | **6** |

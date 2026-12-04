@@ -37,6 +37,8 @@ import argparse
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 # --------------------------------------------------------------------- tabela canônica
@@ -79,6 +81,13 @@ RULES = {
     "planning-contract-gate": "contrato_novo",
     "task-card-exists": "contrato_novo",
     "tasks-parallel-disjoint": "portada_aviso",
+    "checkpoint-status-enum": "contrato_novo",
+    "checkpoint-required-approved": "contrato_novo",
+    "checkpoint-decision-quote": "contrato_novo",
+    "checkpoint-quote-paraphrase": "contrato_novo",
+    "checkpoint-decision-ref": "contrato_novo",
+    "waiting-room-transition": "contrato_novo",
+    "gate1-written-by-checkpoint": "contrato_novo",
 }
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
@@ -114,6 +123,17 @@ RULES_ISENCAO = {
     "planning-contract-gate": "progressao",
     "task-requirements-link": "progressao",
     "task-card-exists": "progressao",
+    # A família do checkpoint se divide pela MESMA linha. Congelar uma entrega com gate
+    # aberto é legítimo — a entrega parou de avançar, e era disso que o gate tratava. Já
+    # congelar uma entrega com CITAÇÃO FABRICADA não é legítimo nenhum: a fabricação não
+    # deixa de ser fabricação porque a entrega fechou.
+    "checkpoint-required-approved": "progressao",
+    "waiting-room-transition": "progressao",
+    "checkpoint-status-enum": "integridade",
+    "checkpoint-decision-quote": "integridade",
+    "checkpoint-quote-paraphrase": "integridade",
+    "checkpoint-decision-ref": "integridade",
+    "gate1-written-by-checkpoint": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -228,6 +248,78 @@ PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "contract_check_
 NIVEL_PLANEJAMENTO = 3   # task-requirements-link
 NIVEL_CARD = 2           # task-card-exists — ver limite_declarado_card_level_1
 
+# ----------------------------------- checkpoint humano: a família anti-autoaprovação
+# Enum extraído do ESQUELETO do template, como os demais. Confrontado pelo check 1.
+CHECKPOINT_STATUS_ENUM = ("pending", "approved", "rejected")
+CHECKPOINT_APROVADO = "approved"
+CHECKPOINT_PENDENTE = "pending"
+CHECKPOINT_REJEITADO = "rejected"
+
+# Gate de escopo e contrato (.ai/agent/human-gates.md). É o único gate que escreve campo
+# de planning{}, e por isso o único com regra que o liga ao checkpoint.
+GATE_ESCOPO = "1"
+
+# Níveis em que cada camada de evidência passa a ser exigida.
+NIVEL_EVIDENCIA = 3        # decision_quote e decision_ref começam a morder
+NIVEL_ANCORA_SEMPRE = 5    # decision_ref é ERRO mesmo sem `gh` disponível
+
+# Campos do item de checkpoint que são STRING ou null. Tipo é FORMA (integridade, nunca
+# silencia); conteúdo é das regras de evidência. A divisão é a mesma dos booleanos de
+# planning{}, e pela mesma razão: na origem, decision_quote: 42 era aceito como "as
+# palavras do humano".
+CHECKPOINT_CAMPOS_TEXTO = ("title", "gate", "status", "decision", "decision_quote",
+                           "decision_ref")
+
+SALA_DE_ESPERA = "WAITING_HUMAN_CHECKPOINT"
+ESTADO_TASKING = "TASKING"
+
+# ------------------------------------------------- blocklist de paráfrase (lista FECHADA)
+# A comparação é feita sobre a citação normalizada: minúsculas, sem acento, espaço em
+# branco colapsado. As variantes acentuadas estão aqui VERBATIM, como declaradas na
+# especificação, e colapsam nas sem acento na normalização — manter as duas formas custa
+# nada e torna a lista conferível linha a linha contra a fonte.
+#
+# NÃO ACRESCENTE TERMO A ESTA LISTA. O teto está declarado em rules.yaml
+# (limite_declarado_blocklist_parafrase): um verificador independente escreveu 18 paráfrases
+# novas na linhagem de origem e 16 passaram. Blocklist é defesa em profundidade; a defesa é
+# decision_ref, e o caminho para endurecer a trava é exigir a âncora, não mais regex.
+PARAFRASE_BLOQUEADA = (
+    # terceira pessoa sobre o aprovador
+    "o usuario", "o usuário", "o humano", "o mantenedor",
+    "o dev", "o time", "o chefe", "o gestor",
+    # relato de ato de aprovação
+    "aprovou", "rejeitou", "autorizou", "validou",
+    "concordou", "confirmou", "ratificou", "deu o ok",
+    "deu o go", "foi dado o go", "bateu o martelo", "houve consenso",
+    "ficou acordado", "conforme alinhado", "conforme combinado", "sem objecao",
+    "sem objeção", "nao objetou", "não objetou",
+    # marcador de revisão em vez de fala
+    "approved", "lgtm", "sign-off", "signed off",
+)
+
+# Fala literal legítima. Termo desta lista PRESENTE na citação a torna válida, mesmo que
+# haja termo da blocklist depois: "aprovo, mas o time não concordou com o prazo" é fala
+# literal de quem aprovou, e reprová-la empurraria o agente a NÃO copiar o que o humano
+# escreveu — o oposto do objetivo.
+PARAFRASE_ACEITA = (
+    # primeira pessoa
+    "aprovo", "concordo", "autorizo", "valido", "confirmo", "ratifico",
+    "manda", "pode seguir", "prossegue", "prossiga", "segue", "vai",
+    # particípio ou interjeição solta, como fala literal
+    "aprovado", "ok", "ok!", "beleza", "fechado", "certo", "isso",
+)
+
+# Mapa de remoção de acento. Tabela fechada e explícita: nenhuma dependência instalável, e
+# unicodedata.normalize resolveria o caso mas trataria também formas que não interessam.
+SEM_ACENTO = {
+    "á": "a", "à": "a", "ã": "a", "â": "a", "ä": "a",
+    "é": "e", "è": "e", "ê": "e", "ë": "e",
+    "í": "i", "ì": "i", "î": "i", "ï": "i",
+    "ó": "o", "ò": "o", "õ": "o", "ô": "o", "ö": "o",
+    "ú": "u", "ù": "u", "û": "u", "ü": "u",
+    "ç": "c", "ñ": "n",
+}
+
 # Status que contam como "pós-PLANNING" para planning-contract-gate. Derivado da ORDEM do
 # enum, nunca de uma lista escrita à mão que drifta do esqueleto.
 #
@@ -246,7 +338,8 @@ STATUS_POS_PLANNING = tuple(
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
 ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions")
-ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning")
+ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning",
+                        "human_checkpoints")
 TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
@@ -326,8 +419,13 @@ CFG = {
     "root": ".",
     "severidade_portadas": "aviso",
     "severidade_repositorio": "erro",
+    "gh": "auto",
 }
 ACHADOS = []
+
+# Resultado da detecção de `gh`, memoizado: a detecção roda UMA VEZ POR EXECUÇÃO, nunca
+# por achado. None = ainda não detectado.
+GH_DETECTADO = {"valor": None}
 
 # Memo da leitura de texto, por caminho relativo. Zerado a cada execução de avaliar().
 TEXTO_LIDO = {}
@@ -365,13 +463,20 @@ def silenciada_por_estado(regra, caminho):
     return False
 
 
-def severidade_efetiva(regra, caminho):
-    """Severidade com que o achado conta para o exit code."""
+def severidade_efetiva(regra, caminho, base=None):
+    """Severidade com que o achado conta para o exit code.
+
+    `base` é a severidade pedida pela PRÓPRIA regra, e existe para um caso só, declarado
+    em rules.yaml: checkpoint-decision-ref é ERRO quando o repositório tem `gh` (a âncora
+    externa é obtenível) e AVISO quando não tem (o modo arquivo continua utilizável). O
+    achado sai nos dois casos; o que muda é se ele bloqueia."""
     classe = RULES.get(regra)
     if classe is None:
         # Regra desconhecida é defeito do motor, não entrada do usuário: fail-closed.
         return "erro"
-    if classe == "contrato_novo":
+    if base is not None:
+        sev = base
+    elif classe == "contrato_novo":
         sev = "erro"
     else:
         sev = CFG["severidade_portadas"]
@@ -385,10 +490,41 @@ def severidade_efetiva(regra, caminho):
     return sev
 
 
-def achado(regra, caminho, mensagem):
+def achado(regra, caminho, mensagem, severidade=None):
     """Acumula um achado. A mensagem NOMEIA o que está errado e onde: a suíte faz assert
     por fragmento de mensagem, então mensagem genérica quebra a suíte."""
-    ACHADOS.append((regra, caminho, mensagem, severidade_efetiva(regra, caminho)))
+    ACHADOS.append((regra, caminho, mensagem,
+                    severidade_efetiva(regra, caminho, severidade)))
+
+
+def gh_disponivel():
+    """True quando `gh` existe no PATH **e** está autenticado.
+
+    Decide a SEVERIDADE de checkpoint-decision-ref, nunca a existência do achado: com `gh`
+    a âncora externa é obtenível e a ausência dela é erro; sem `gh` o modo arquivo continua
+    utilizável e a ausência é aviso declarado.
+
+    A detecção é memoizada: roda uma vez por execução, não por achado. O comando usado é
+    `gh auth token`, que é LOCAL — `gh auth status` valida o token contra a API em algumas
+    versões, e uma chamada de rede dentro de um verificador que roda centenas de vezes por
+    medição de mutation é tempo que ninguém recupera. A saída é descartada sem ser lida,
+    guardada ou impressa: o que interessa é o exit code, e o stdout daquele comando é um
+    segredo."""
+    if CFG["gh"] == "presente":
+        return True
+    if CFG["gh"] == "ausente":
+        return False
+    if GH_DETECTADO["valor"] is None:
+        valor = False
+        if shutil.which("gh") is not None:
+            try:
+                proc = subprocess.run(["gh", "auth", "token"], stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL, timeout=10)
+                valor = proc.returncode == 0
+            except Exception:  # noqa: BLE001 — ambiente hostil não é achado de artefato
+                valor = False
+        GH_DETECTADO["valor"] = valor
+    return GH_DETECTADO["valor"]
 
 
 # ------------------------------------------------------------------------- utilitários
@@ -1168,6 +1304,33 @@ def regra_state_form(rel, dados):
                            "tasks.%s.%s veio como %s e as regras o percorrem como lista: "
                            "forma não compreendida é ERRO"
                            % (tid, campo, _tipo(tasks[tid][campo])))
+    # FORMA do item de human_checkpoints{}. Mesma divisão dos booleanos de planning{}:
+    # TIPO é integridade (nunca silencia) e EVIDÊNCIA é das regras da família. Na origem,
+    # `decision_quote: 42` era aceito como "as palavras do humano".
+    checkpoints = dados.get("human_checkpoints")
+    if isinstance(checkpoints, dict):
+        for cid in sorted(checkpoints):
+            item = checkpoints[cid]
+            if not isinstance(item, dict):
+                achado("state-form-comprehensible", rel,
+                       "item de human_checkpoints %r veio como %s e as regras o percorrem "
+                       "como objeto: forma não compreendida é ERRO"
+                       % (cid, _tipo(item)))
+                continue
+            for campo in CHECKPOINT_CAMPOS_TEXTO:
+                if campo in item and item[campo] is not None \
+                        and not isinstance(item[campo], str):
+                    achado("state-form-comprehensible", rel,
+                           "human_checkpoints.%s.%s veio como %s (%r), esperado string: "
+                           "número, booleano, lista e objeto NÃO são as palavras de um "
+                           "humano" % (cid, campo, _tipo(item[campo]), item[campo]))
+            if "obrigatorio" in item and not isinstance(item["obrigatorio"], bool):
+                achado("state-form-comprehensible", rel,
+                       "human_checkpoints.%s.obrigatorio veio como %s (%r), esperado "
+                       "booleano: COERÇÃO NÃO DISPENSA — 0, \"false\", \"no\" e null não "
+                       "dispensam o checkpoint, e ausência do campo conta como true"
+                       % (cid, _tipo(item["obrigatorio"]), item["obrigatorio"]))
+
     # FORMA dos booleanos de planning{}. A divisão é deliberada e é a que o fail-closed
     # exige: TIPO é integridade (nunca silencia, nem em entrega congelada) e GATE é
     # progressão (silencia em entrega parada). Sem esta checagem, um
@@ -1767,6 +1930,292 @@ def regra_planning_contract_gate(rel, dados):
                                 for c in faltando)))
 
 
+# ------------------------------- checkpoint humano: a família anti-autoaprovação
+def _checkpoints_de(dados):
+    c = dados.get("human_checkpoints")
+    return c if isinstance(c, dict) else {}
+
+
+def _itens_de_checkpoint(dados):
+    """[(id, item)] só dos itens que são objeto. Item com forma errada já é achado de
+    state-form-comprehensible, e NÃO silencia as regras sobre os demais."""
+    checks = _checkpoints_de(dados)
+    return [(cid, checks[cid]) for cid in sorted(checks)
+            if isinstance(checks[cid], dict)]
+
+
+def _obrigatorio(item):
+    """Default TRUE, e a dispensa exige o booleano False.
+
+    Checkpoint sem o campo conta como obrigatório. `0`, `"false"`, `"no"` e `null` NÃO
+    dispensam: são valores presentes, de tipo errado, e coerção não dispensa gate — o tipo
+    é acusado por state-form-comprehensible, que é integridade e nunca silencia."""
+    return item.get("obrigatorio") is not False
+
+
+def _status_de_checkpoint(item):
+    """('aprovado' | 'pendente' | 'rejeitado' | 'incompreensivel', valor bruto).
+
+    FAIL-CLOSED no valor não canônico: `"Approved"` NÃO é `approved`, e também não concede
+    a dispensa que `pending` concederia — ele cai em 'incompreensivel', que as regras de
+    evidência tratam como aprovado. Sem isso, trocar a caixa de uma letra desligaria as
+    regras de citação em silêncio, que é exatamente o movimento que a família existe para
+    tornar caro."""
+    valor = item.get("status")
+    if not isinstance(valor, str):
+        return "incompreensivel", valor
+    if valor == CHECKPOINT_APROVADO:
+        return "aprovado", valor
+    if valor == CHECKPOINT_PENDENTE:
+        return "pendente", valor
+    if valor == CHECKPOINT_REJEITADO:
+        return "rejeitado", valor
+    return "incompreensivel", valor
+
+
+def _exige_evidencia(item):
+    """True quando o checkpoint conta como aprovado para as regras de evidência."""
+    return _status_de_checkpoint(item)[0] in ("aprovado", "incompreensivel")
+
+
+def _nivel_inteiro(dados):
+    valor = dados.get("level")
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        return None
+    return valor
+
+
+def regra_checkpoint_status_enum(rel, dados):
+    """human_checkpoints.*.status pertence ao enum do esqueleto."""
+    for cid, item in _itens_de_checkpoint(dados):
+        if "status" not in item:
+            achado("checkpoint-status-enum", rel,
+                   "checkpoint %s sem o campo status: ausência não é 'sem status', é "
+                   "achado — campo ausente que dispensaria um gate conta como presente e "
+                   "obrigatório" % cid)
+            continue
+        valor = item["status"]
+        if valor is None or valor == "":
+            achado("checkpoint-status-enum", rel,
+                   "checkpoint %s com status falsy (%r): null e string vazia são valores "
+                   "PRESENTES e nenhum deles é uma decisão" % (cid, valor))
+            continue
+        if not isinstance(valor, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if valor not in CHECKPOINT_STATUS_ENUM:
+            achado("checkpoint-status-enum", rel,
+                   "checkpoint %s com status %r fora do enum do esqueleto de "
+                   "delivery-state (%s): valor não canônico desligaria as regras que "
+                   "comparam status, e por isso ele conta como APROVADO para as regras de "
+                   "evidência (fail-closed)"
+                   % (cid, valor, ", ".join(CHECKPOINT_STATUS_ENUM)))
+
+
+def regra_checkpoint_required_approved(rel, dados):
+    """Depois de PLANNING: checkpoint obrigatório aprovado, e bloco omitido não dispensa.
+
+    Duas pernas, com gatilhos diferentes:
+      a) todo checkpoint DECLARADO como obrigatório está approved;
+      b) havendo planning.has_contract_change = true, existe >=1 checkpoint declarado — e
+         omitir o bloco human_checkpoints inteiro NÃO dispensa o gate.
+    WAITING_HUMAN_CHECKPOINT está FORA do conjunto pós-PLANNING: é a sala de espera do
+    próprio gate, e acusá-la ali transformaria o lugar certo de esperar em achado."""
+    status = dados.get("status")
+    if not isinstance(status, str) or status not in STATUS_POS_PLANNING:
+        return
+    itens = _itens_de_checkpoint(dados)
+    if _verdadeiro_estrito(_planning_de(dados).get("has_contract_change")) and not itens:
+        achado("checkpoint-required-approved", rel,
+               "status %r (pós-PLANNING) com planning.has_contract_change = true e NENHUM "
+               "checkpoint declarado em human_checkpoints: o Gate 1 é obrigatório para "
+               "mudança de contrato, e OMITIR O BLOCO NÃO DISPENSA O GATE — ausência de "
+               "bloco é ausência de checkpoint, nunca 'não era necessário'" % status)
+    for cid, item in itens:
+        if not _obrigatorio(item):
+            continue
+        situacao, valor = _status_de_checkpoint(item)
+        if situacao == "aprovado":
+            continue
+        achado("checkpoint-required-approved", rel,
+               "checkpoint obrigatório %s com status %r e a entrega está em %r "
+               "(pós-PLANNING): obrigatório não aprovado não deixa a entrega avançar, e "
+               "obrigatório é o DEFAULT — dispensar exige obrigatorio: false booleano e "
+               "explícito" % (cid, valor, status))
+
+
+def regra_checkpoint_decision_quote(rel, dados):
+    """Level 3+: checkpoint aprovado exige decision_quote utilizável."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_EVIDENCIA:
+        return
+    for cid, item in _itens_de_checkpoint(dados):
+        if not _exige_evidencia(item):
+            continue
+        if "decision_quote" not in item or item["decision_quote"] is None:
+            achado("checkpoint-decision-quote", rel,
+                   "checkpoint %s aprovado em Level %d e SEM decision_quote: a citação "
+                   "literal é obrigatória a partir do Level 3, e ausência não é 'o humano "
+                   "não disse nada' — é aprovação sem evidência de que houve humano"
+                   % (cid, nivel))
+            continue
+        valor = item["decision_quote"]
+        if not isinstance(valor, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if eh_placeholder(valor):
+            achado("checkpoint-decision-quote", rel,
+                   "checkpoint %s aprovado em Level %d com decision_quote vazia ou em "
+                   "placeholder (%r): placeholder deixado no campo é o mesmo que campo "
+                   "ausente, com a aparência de preenchido" % (cid, nivel, valor))
+
+
+def _sem_acento_minusculo(valor):
+    t = valor.lower()
+    for acentuada in SEM_ACENTO:
+        if acentuada in t:
+            t = t.replace(acentuada, SEM_ACENTO[acentuada])
+    return t
+
+
+def _normaliza_citacao(valor):
+    """Minúsculas, sem acento, espaço em branco colapsado."""
+    return " ".join(_sem_acento_minusculo(desmarcar(valor)).split())
+
+
+def _casa_palavra_inteira(texto, termo):
+    """Casamento por PALAVRA INTEIRA, nunca por substring.
+
+    `aprovo` não casa com `aprovou`, e `ok` não casa com `okay`. A fronteira é verificada
+    com lookaround sobre a classe alfanumérica em vez de \\b, porque termo que termina em
+    pontuação (`ok!`) tem \\b no lugar errado."""
+    padrao = r"(?<![0-9a-z])" + re.escape(termo) + r"(?![0-9a-z])"
+    return re.search(padrao, texto) is not None
+
+
+def regra_checkpoint_quote_paraphrase(rel, dados):
+    """decision_quote não é relato em discurso indireto.
+
+    LIMITE DECLARADO: blocklist FECHADA, nunca julgamento. Ver
+    limite_declarado_blocklist_parafrase em rules.yaml — o teto é conhecido e medido, e o
+    caminho para endurecer a trava é exigir decision_ref, não acrescentar termo."""
+    for cid, item in _itens_de_checkpoint(dados):
+        valor = item.get("decision_quote")
+        if not isinstance(valor, str) or not valor.strip():
+            continue  # ausência e vazio são de checkpoint-decision-quote
+        texto = _normaliza_citacao(valor)
+        # O TERMO é normalizado junto com a citação. Sem isto, as variantes acentuadas da
+        # lista ('o usuário', 'sem objeção', 'não objetou') nunca casariam com nada — elas
+        # seriam entradas MORTAS, cobertas por acidente pelas gêmeas sem acento, e o
+        # comentário da constante estaria descrevendo um comportamento que o código não tem.
+        if any(_casa_palavra_inteira(texto, _sem_acento_minusculo(t))
+               for t in PARAFRASE_ACEITA):
+            continue
+        bloqueados = [t for t in PARAFRASE_BLOQUEADA
+                      if _casa_palavra_inteira(texto, _sem_acento_minusculo(t))]
+        if not bloqueados:
+            continue
+        achado("checkpoint-quote-paraphrase", rel,
+               "checkpoint %s com decision_quote em discurso indireto — %s. A citação é "
+               "TRANSCRIÇÃO, não paráfrase: 'o usuário aprovou' é o relato do avaliado "
+               "sobre o avaliador, e é compatível com não ter havido humano nenhum"
+               % (cid, ", ".join(repr(t) for t in bloqueados)))
+
+
+def regra_checkpoint_decision_ref(rel, dados):
+    """Checkpoint aprovado exige decision_ref: âncora externa e conferível.
+
+    SEVERIDADE CONDICIONAL, declarada: erro em Level 5 sempre, erro em Level 3+ quando o
+    repositório tem `gh`, aviso em Level 3+ sem `gh` — para preservar o modo arquivo. O
+    achado sai nos dois casos; o que muda é se ele bloqueia."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_EVIDENCIA:
+        return
+    itens = [(cid, item) for cid, item in _itens_de_checkpoint(dados)
+             if _exige_evidencia(item)]
+    if not itens:
+        return
+    if nivel >= NIVEL_ANCORA_SEMPRE:
+        sev, motivo = "erro", "Level %d exige âncora SEMPRE" % nivel
+    elif gh_disponivel():
+        sev, motivo = "erro", "o repositório tem `gh` e a âncora é obtenível"
+    else:
+        sev, motivo = ("aviso",
+                       "o repositório NÃO tem `gh`: fica em AVISO para preservar o modo "
+                       "arquivo, e a aprovação permanece auto-atestável com citação")
+    for cid, item in itens:
+        if "decision_ref" not in item or item["decision_ref"] is None:
+            achado("checkpoint-decision-ref", rel,
+                   "checkpoint %s aprovado em Level %d e SEM decision_ref (%s): a citação "
+                   "literal reduz a autoatestação mas não a elimina, e o que torna a "
+                   "aprovação verificável por um terceiro é a âncora externa"
+                   % (cid, nivel, motivo), severidade=sev)
+            continue
+        valor = item["decision_ref"]
+        if not isinstance(valor, str):
+            continue  # tipo já é achado de state-form-comprehensible
+        if eh_placeholder(valor):
+            achado("checkpoint-decision-ref", rel,
+                   "checkpoint %s aprovado em Level %d com decision_ref em placeholder ou "
+                   "vazia (%r) (%s): âncora fabricada é pior que âncora ausente, porque a "
+                   "ausência é visível" % (cid, nivel, valor, motivo), severidade=sev)
+
+
+def regra_waiting_room_transition(rel, dados):
+    """Havendo checkpoint obrigatório, a cadeia VISITA a sala de espera antes de TASKING.
+
+    Se entrar na sala de espera fosse opcional, quem nunca entra nunca encontra a tranca: a
+    checagem de "todos aprovados" mora na aresta que SAI dela.
+
+    DEPENDE DA CAMADA 1 DO verify.sh. Esta regra lê a cadeia de `transitions`, que o próprio
+    agente escreve; a INTEGRIDADE dessa cadeia — from[N] == to[N-1], timestamps crescentes,
+    último to == status — é propriedade do .ai/metrics/verify.sh. Sem aquela camada, esta
+    regra é burlável por construção de cadeia falsa."""
+    obrigatorios = [cid for cid, item in _itens_de_checkpoint(dados)
+                    if _obrigatorio(item)]
+    if not obrigatorios:
+        return
+    transicoes = dados.get("transitions")
+    if not isinstance(transicoes, list):
+        return  # forma já é achado
+    destinos = [e.get("to") for e in transicoes if isinstance(e, dict)]
+    if ESTADO_TASKING not in destinos:
+        return
+    i_tasking = destinos.index(ESTADO_TASKING)
+    if SALA_DE_ESPERA in destinos[:i_tasking]:
+        return
+    achado("waiting-room-transition", rel,
+           "a cadeia de transitions chega a %s sem ter visitado %s, e a entrega declara "
+           "checkpoint obrigatório (%s): havendo checkpoint obrigatório, entrar na sala de "
+           "espera é o ÚNICO ramo válido a partir de PLANNING — se entrar fosse opcional, "
+           "quem nunca entra nunca encontra a tranca"
+           % (ESTADO_TASKING, SALA_DE_ESPERA, ", ".join(obrigatorios)))
+
+
+def regra_gate1_written_by_checkpoint(rel, dados):
+    """planning.gate1_approved = true exige o checkpoint que o escreveu.
+
+    O campo é escrito por UM lugar só (.ai/skills/human-checkpoint.md, Gate 1 aprovado).
+    Sem o checkpoint correspondente, `true` no campo é o avaliado aprovando o próprio
+    gate — e é a forma mais direta de todas as travas deixarem de valer de uma vez."""
+    if not _verdadeiro_estrito(_planning_de(dados).get("gate1_approved")):
+        return
+    candidatos = []
+    for cid, item in _itens_de_checkpoint(dados):
+        if item.get("gate") != GATE_ESCOPO:
+            continue
+        candidatos.append(cid)
+        if _status_de_checkpoint(item)[0] != "aprovado":
+            continue
+        citacao = item.get("decision_quote")
+        if isinstance(citacao, str) and not eh_placeholder(citacao):
+            return
+    achado("gate1-written-by-checkpoint", rel,
+           "planning.gate1_approved = true e NENHUM checkpoint satisfaz gate 1 + status "
+           "approved + citação literal (checkpoints com gate 1: %s): este campo é escrito "
+           "por um lugar só, o mecanismo de checkpoint, e `true` sem o checkpoint que o "
+           "escreveu é o avaliado aprovando o próprio gate"
+           % (", ".join(candidatos) or "nenhum"))
+
+
 def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
     """Em Level 3+, task com DoR done tem requirements não vazio apontando REQ da spec."""
     nivel = dados.get("level")
@@ -1950,6 +2399,17 @@ def avaliar_estado(rel, ext):
     regra_state_schema_current(rel, dados)
     regra_task_status_enum(rel, dados)
     regra_state_transition_registered(rel, dados)
+    # A família do checkpoint humano lê SÓ o estado — nenhuma delas cruza com o disco — e
+    # por isso roda aqui, sob o mesmo leitor único e na mesma ordem: o enum ANTES das
+    # regras que comparam status, para que trocar a caixa de uma letra não desligue as
+    # regras de evidência em silêncio.
+    regra_checkpoint_status_enum(rel, dados)
+    regra_checkpoint_required_approved(rel, dados)
+    regra_checkpoint_decision_quote(rel, dados)
+    regra_checkpoint_quote_paraphrase(rel, dados)
+    regra_checkpoint_decision_ref(rel, dados)
+    regra_waiting_room_transition(rel, dados)
+    regra_gate1_written_by_checkpoint(rel, dados)
 
     # A isenção é registrada DEPOIS das regras acima e vale SÓ para classe `progressao`.
     final = dados.get("final_status")
@@ -2169,6 +2629,7 @@ def aplicar_isencao_por_estado():
 
 def avaliar(root):
     CFG["root"] = root
+    GH_DETECTADO["valor"] = None
     ENTREGAS_ISENTAS.clear()
     CONTEXTO_ENTREGA.clear()
     TEXTO_LIDO.clear()
@@ -2224,6 +2685,12 @@ def main(argv=None):
                     help="severidade de achado sobre caminho de classe REPOSITÓRIO. O "
                          "install-check usa aviso: conteúdo não governado pelo framework "
                          "não bloqueia instalação.")
+    ap.add_argument("--gh", choices=("auto", "presente", "ausente"), default="auto",
+                    help="detecção de `gh`, que decide a SEVERIDADE de "
+                         "checkpoint-decision-ref (erro com gh, aviso sem). O padrão auto "
+                         "detecta uma vez por execução. Os dois valores explícitos existem "
+                         "para que a suíte adversarial prove os DOIS ramos por exit code; "
+                         "o runner canônico (validate.sh) nunca os passa.")
     ap.add_argument("--json", action="store_true", help="emite os achados em JSON")
     ap.add_argument("--print-rules", action="store_true",
                     help="lista canônica das regras que este motor executa")
@@ -2240,6 +2707,7 @@ def main(argv=None):
     del ACHADOS[:]
     CFG["severidade_portadas"] = args.severity
     CFG["severidade_repositorio"] = args.repo_class_severity
+    CFG["gh"] = args.gh
     avaliar(root)
 
     achados = sorted(ACHADOS, key=lambda a: (a[1], a[0], a[2]))

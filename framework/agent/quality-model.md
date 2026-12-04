@@ -85,11 +85,17 @@ aparência.
 
 ## Situação nesta versão do framework
 
-| Revisão | Existe como skill? | Fase |
+| Revisão | Existe como skill? | Situação |
 |---|---|---|
 | AI Review | não | F6 |
-| PR Review | não | F6 |
-| Human Review | não é skill — é decisão humana | o checkpoint registrado entra na F5 |
+| PR Review | não | F6 — é o **Gate 3** de `.ai/agent/human-gates.md`, declarado e sem mecanismo |
+| Human Review | não é skill — é decisão humana | **o registro existe nesta versão**, para os Gates 1 e 2: `.ai/skills/human-checkpoint.md` |
+
+O registro de decisão humana existir **não** significa que a revisão de PR exista. São
+coisas diferentes: o mecanismo de checkpoint sabe registrar a aprovação de **escopo** e de
+**decisão técnica**, com citação literal e âncora externa; a revisão do **diff** — e o Gate
+3 que a aprova — continua de fase posterior. Registrar `CHK-NNN` com `gate: "3"` cria um
+registro com o valor certo e o gate ausente.
 
 Enquanto AI Review e PR Review não existirem como skill, o agente **não** anuncia que
 executou nenhuma das duas. O que ele tem nesta versão é a verificação declarada do

@@ -16,6 +16,11 @@ Quatro arquivos, em qualquer intenção:
 - `.ai/agent/context-loading-policy.md` — esta política;
 - `.ai/agent/level-policy.md` — níveis e orçamento de diff.
 
+`.ai/agent/human-gates.md` **não** entra nessa lista, e a omissão é deliberada: ele é
+carregado nas etapas que **abrem ou respondem** checkpoint, porque é lá que a condição de
+obrigatoriedade de cada gate muda a decisão. Carregá-lo sempre pagaria o custo de quatro
+gates em toda mudança trivial, que é a cerimônia que esta política existe para conter.
+
 ## Carregar por intenção
 
 Apenas arquivos que existem nesta versão do framework.
@@ -46,6 +51,7 @@ template carregado, e o template de Level 4 não é carregado em nenhuma etapa.
 | spec | `.ai/skills/spec-planning.md` + `.ai/templates/spec.md` |
 | contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/contract-check.md` |
 | fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
+| checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/human-checkpoint.md` + `.ai/agent/human-gates.md` |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
 | guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
 
@@ -71,6 +77,25 @@ julgar viabilidade de implementação, que é a pergunta do design, e o requisit
 atravessa a revisão sem ninguém tê-lo lido como requisito.
 
 E requisito ruim que passa custa a entrega inteira; código ruim que passa custa um PR.
+
+### Atualizar checkpoint
+
+- `.ai/skills/human-checkpoint.md` — o protocolo de registro;
+- `.ai/templates/human-checkpoint.md` — **só** o artefato do checkpoint que está sendo
+  respondido;
+- `.ai/deliveries/<delivery-id>/delivery-state.json` — para o nível, que decide quais
+  camadas de evidência são exigidas, e para o bloco `human_checkpoints{}`;
+- `.ai/agent/state-machine.md` — antes de escrever `status`, pelo guard de saída da sala de
+  espera;
+- `.ai/templates/decision-log.md` — **só** quando a resposta carrega decisão de arquitetura.
+
+**Nada mais, e em particular: não recarregue a spec nem o contract check.** A decisão já foi
+apresentada ao humano com o material de apoio; reabrir os artefatos no momento de
+**registrar** a resposta é refazer a apresentação, e é o reflexo que produz um agente
+reinterpretando a decisão em vez de transcrevê-la.
+
+**Nunca o código.** Registrar uma aprovação não é avaliar a implementação — ela não existe
+ainda.
 
 ### Implementar
 
