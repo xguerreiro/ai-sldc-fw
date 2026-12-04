@@ -56,9 +56,11 @@
   completo 0 contra um filho real **com o payload da `v0.6.0`** e uma entrega Level 4 com
   checkpoint aprovado.
 
-  **Veredito da CI: NÃO OBSERVADO AINDA** — os runs `47379170092` e `47379170301` estavam
-  `in_progress` quando esta linha foi escrita. Ver a tabela de âncoras externas: as duas
-  linhas da `v0.6.0` estão incompletas de propósito.
+  **Reproduzido pela CI**, não só na máquina local: os dois runs do push atômico fecharam
+  **success** com os 6 jobs cada (`47379170092` em `main` e `47379170301` na tag). O
+  `mutation-aggregate` da CI mediu **195/202 = 96,5%** com as mesmas quatro fatias
+  (49/51 · 50/51 · 46/50 · 50/50) e a **mesma lista de 7 vivos** da medição local — três
+  caminhos independentes no mesmo número.
 
   Conteúdo: 44 regras (37 + 7), 328 casos adversariais, 5 famílias de fixture em disco
   (124 casos), 15 cenários de harness, dois guards novos `[ativo]`
@@ -74,13 +76,15 @@
 
 **A F5 está fechada e no remoto.** O que resta antes de abrir a F6:
 
-1. **Fechar as duas linhas da `v0.6.0` na tabela de âncoras externas**, lendo o `conclusion`
-   por id — `gh run view 47379170092 --json conclusion,jobs` e o mesmo para `47379170301`.
-   Relatório de agente é insumo, não evidência (§9). Vermelho → **tag de correção**
-   (`v0.6.1`), nunca mover a `v0.6.0`.
-2. **Acrescentar a duração dos dois runs** à tabela "Custo de tempo do job, medido". A
-   medição cresceu de 187×250 para **202×328**, e é a quinta vez que ela cresce — o número
-   existe para que a decisão de shardar continue sendo revisada com dado, não com memória.
+**A v0.6.0 está fechada**: gate local verde, tag anotada no remoto, e os dois runs de CI
+**success** com as âncoras registradas por id. O que resta é das pendências do dono, abaixo
+— e uma delas ficou mais urgente com o dado novo:
+
+1. **`mutation-aggregate` nos checks obrigatórios da proteção de branch.** Agora é o job que
+   leva **12 min** e carrega o veredito do piso. Exigir só `gates` (0 min 45 s) deixaria de
+   fora justamente o que mede o furo da suíte.
+2. **O custo do job dobrou** (5 min 46 s → 12 min 18 s). A fase que acrescentar regra passa
+   de 15 min; ver a nota na tabela de custo.
 3. **As três pendências do dono**, abaixo.
 
 ### O que a F6 herda como obrigação de saída
@@ -216,22 +220,16 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47222676000` | tag `v0.4.0` | `2a2de29` | **success** | idem, em run disparado por push de **tag**. Confirma que `git fetch --tags --force origin` continua resolvendo "tag é leve" com 5 passos: o check 4 leu a tag como anotada |
 | `47330531181` | `main` | `88c9324` | **success** | F4: o **primeiro** run do `ci.yml` de **três** jobs. Os 6 jobs verdes: `gates`, a matriz `mutation` de 4 fatias, e `mutation-aggregate`. **5 min 49 s** |
 | `47330531233` | tag `v0.5.0` | `88c9324` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O `mutation-aggregate` mediu **182/187 = 97,3%**, as mesmas 4 fatias e a mesma lista de 5 vivos da medição local. **5 min 46 s** |
-| `47379170092` | `main` | `7b5ce22` | **EM CURSO** | F5: os 6 jobs com `mutation` em 202 mutantes × 328 casos. **Veredito não observado ainda** — esta linha é preenchida com o `conclusion` lido por `gh`, nunca com expectativa |
-| `47379170301` | tag `v0.6.0` | `7b5ce22` | **EM CURSO** | idem, disparado por push de **tag** pelo mesmo push atômico |
+| `47379170092` | `main` | `7b5ce22` | **success** | F5: os 6 jobs verdes, com `mutation` em **202 mutantes × 328 casos**. `gates` 0 min 45 s · `mutation-aggregate` **195/202 = 96,5%**. **12 min 11 s** |
+| `47379170301` | tag `v0.6.0` | `7b5ce22` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O check 4 leu a tag como **anotada**, que é o único tipo de run que já mostrou o defeito de "tag é leve". **12 min 18 s** |
 
-> **As duas últimas linhas estão INCOMPLETAS de propósito.** Os ids, os refs e o SHA são
-> fato observado; o **resultado** não é, porque os runs não fecharam. Preencher a coluna com
-> "success" antes de ler o `conclusion` seria exatamente a fabricação que esta tabela existe
-> para impedir — ela é a âncora **externa**, e âncora preenchida por expectativa não é
-> âncora. Feche-as com:
->
-> ```bash
-> gh run view 47379170092 --json conclusion,jobs
-> gh run view 47379170301 --json conclusion,jobs
-> ```
->
-> Se algum vier **failure**, o remédio é **tag de correção `v0.6.1`** — a `v0.6.0` publicada
-> nunca se move (ritual de release, passo 5 do `EVOLUTION.md`).
+**O número da CI bate com o local, fatia por fatia.** O `mutation-aggregate` do run
+`47379170301` mediu **195/202 = 96,5%** com a **mesma** repartição (49/51 · 50/51 · 46/50 ·
+50/50) e a **mesma lista nominal de 7 vivos** da medição local — `achado-removido` nas
+linhas 735, 1222 e 2611, `or-virou-and:linha-839`, `True-virou-False` nas linhas 452 e 501,
+e `False-virou-True:linha-525`. São **três caminhos independentes** no mesmo número: a
+medição completa local, as 4 fatias locais somadas, e as 4 fatias da CI em runners
+separados.
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -271,6 +269,23 @@ e tag é atômico".
 | 4 passos | `47170400688` (tag `v0.3.0`) | **5 min 09 s** |
 | 5 passos | `47222676000` (tag `v0.4.0`) | **9 min 19 s** |
 | 5 passos | `47222676610` (`main`, `2a2de29`) | **11 min 10 s** |
+| 3 jobs · 187×250 | `47330531181` (`main`, `88c9324`) | **5 min 49 s** |
+| 3 jobs · 187×250 | `47330531233` (tag `v0.5.0`) | **5 min 46 s** |
+| 3 jobs · **202×328** | `47379170092` (`main`, `7b5ce22`) | **12 min 11 s** |
+| 3 jobs · **202×328** | `47379170301` (tag `v0.6.0`) | **12 min 18 s** |
+
+**O sharding comprou tempo e já o gastou.** A v0.5.0 fechou em 5 min 46 s com 187×250; a
+v0.6.0 fecha em **12 min 18 s** com 202×328 — o job **dobrou** com 8% mais mutantes e 31%
+mais casos, porque o custo é o produto dos dois. E a fatia mais lenta decide o run: a
+`mutation (3)` levou **12 min 03 s** enquanto a `mutation (4)` levou 7 min 03 s. O
+desbalanceamento é do round-robin sobre famílias de mutante com custo desigual, não do
+número de fatias.
+
+Consequência para a fase seguinte, com o dado na mão: **a próxima fase que acrescentar
+regra passa de 15 min**, e aí a decisão da F4 (shardar em vez de amostrar) precisa ser
+revisada com mais fatias ou com balanceamento por custo medido — não com amostragem, pelo
+motivo que segue valendo: os furos desta fase apareceram em `False-virou-True` e
+`comparacao-invertida-igual`, não em `achado-removido`.
 | **3 jobs, mutation shardado** | `47330531181` (`main`, `88c9324`) | **5 min 49 s** |
 | **3 jobs, mutation shardado** | `47330531233` (tag `v0.5.0`, `88c9324`) | **5 min 46 s** |
 
