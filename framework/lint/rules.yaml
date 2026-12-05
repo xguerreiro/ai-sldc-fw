@@ -53,7 +53,16 @@
       "regression-against-baseline, enum-ai-review, enum-pr-review, ai-review-sections-filled,",
       "pr-not-guarantees-filled e pr-breaking-declared — independência declarada sem âncora e",
       "regressão chamada de pré-existente sem o teste no baseline não deixam de ser fabricação",
-      "porque a entrega fechou."
+      "porque a entrega fechou.",
+      "A FAMÍLIA DO LEVEL 4/5 se divide pela MESMA linha. progressao: l4-planning-artifacts,",
+      "l4-rollback-when-operational, l5-risk-review, l5-approval-anchored e",
+      "spec-lens-before-gate1 — as cinco existem para impedir que a entrega AVANCE sem o",
+      "artefato ou sem a aprovação que o nível exige. integridade:",
+      "rollback-validated-evidence, breaking-consumers-evidence, risk-review-verdict,",
+      "escalation-operational, delivery-map-parallel-disjoint, cross-delivery-conflict e",
+      "task-issue-multidev — rollback declarado como validado sem ter sido exercitado, e",
+      "breaking change declarado sem a busca executada, não deixam de ser fabricação porque a",
+      "entrega fechou."
     ],
     "regra_constitucional": [
       "NÃO EXISTE REGRA COM severity: erro E SEM executado_por. A combinação é recusada pelo gate",
@@ -332,6 +341,115 @@
       "explícito e muito mais fácil de pegar numa revisão humana.",
       "A âncora externa correspondente é o run de CI do commit base. Exigi-la é decisão de fase",
       "posterior, e o limite está aqui em vez de fingido como cobertura."
+    ],
+    "limite_declarado_design_doc_sem_escritor": [
+      "l4-planning-artifacts LÊ planning.design_doc_done e NENHUMA SKILL DESTA VERSÃO O",
+      "ESCREVE. O template existe (framework/templates/design-doc.md) e a etapa de design",
+      "está na ordem do fluxo Level 4 (framework/agent/level-policy.md), mas o roteiro desta",
+      "fase não pediu uma skill de design doc: quem aplica o template é o modo Planner, na",
+      "etapa de design, e o campo é gravado na mesma escrita de estado.",
+      "Consequência aceita e declarada: é o único dos onze booleanos de planning{} cujo",
+      "escritor não é nomeável por caminho de arquivo. O limite está aqui, e na tabela 'quem",
+      "escreve' de framework/templates/delivery-state.md, em vez de preenchido com um",
+      "ponteiro para arquivo que não existe — referência silenciosa para arquivo que nunca",
+      "existiu sobrevive a releases porque nada checa links."
+    ],
+    "limite_declarado_spec_lens_ordem": [
+      "spec-lens-before-gate1 AFERE A ORDEM POR CONJUNÇÃO, NÃO POR TIMESTAMP. O campo",
+      "planning.spec_review_done é booleano e não carrega instante de escrita; o que a regra",
+      "afirma é que Gate 1 JÁ APROVADO com a lente AINDA PENDENTE não pode ter acontecido na",
+      "ordem certa.",
+      "DEPENDÊNCIA DECLARADA: a integridade da cadeia de transitions — from[N] == to[N-1],",
+      "timestamps estritamente crescentes, from != to — é propriedade EXCLUSIVA de",
+      "framework/metrics/verify.sh (camada 1) e NÃO é reimplementada aqui. A visita à sala de",
+      "espera é de waiting-room-transition. Entrega sem transição registrada para",
+      "WAITING_HUMAN_CHECKPOINT já é acusada por aquela regra, e esta não duplica o achado.",
+      "Consequência aceita: uma entrega que escrevesse spec_review_done: true DEPOIS do gate",
+      "e antes do lint passa. Fechar isso exigiria timestamp por campo, que é schema novo —",
+      "e campo de schema sem regra que o leia é campo que o agente preenche sem consequência."
+    ],
+    "limite_declarado_escalada_premissa": [
+      "escalation-operational é a ÚNICA regra da família Level 4/5 que aceita uma DECLARAÇÃO",
+      "DO AGENTE como escape, e isso é deliberado: a alternativa seria impedir a exceção",
+      "legítima — filtro simples sobre comportamento já coberto e testado permanece Level 3.",
+      "O escape é AUDITÁVEL justamente por morar em assumptions, que é lista versionada no",
+      "estado e lida por quem revisa.",
+      "O CRITÉRIO É LISTA FECHADA, como a blocklist de paráfrase: a premissa tem de conter um",
+      "termo de PREMISSA_PERMANENCIA ('permanece') E um de PREMISSA_NIVEL_3 ('level 3', 'l3',",
+      "'nivel 3'), sobre o texto normalizado (minúsculas, sem acento, espaço colapsado).",
+      "A regra afere a PRESENÇA da premissa, NUNCA a validade dela. Consequência aceita e",
+      "declarada: 'permanece em Level 3 porque sim' PASSA. Distinguir premissa boa de",
+      "premissa ruim não é decidível por regra, e fingir que é produziria a pior das",
+      "combinações — um gate que aprova prosa vazia com aparência de verificação."
+    ],
+    "limite_declarado_task_issue_gatilho": [
+      "task-issue-multidev NÃO SABE QUANTOS RESPONSÁVEIS A ENTREGA TEM. O estado não tem",
+      "campo que diga quantas pessoas trabalham nela, e inventar um aqui seria campo sem",
+      "regra que o leia.",
+      "O gatilho verificável é o ESQUEMA JÁ DECLARADO: uma task com task_issue preenchido",
+      "declara o claim por issue, e aí a task sem o campo é task cujo claim não mora em lugar",
+      "nenhum. Entrega sem nenhum task_issue não dispara a regra.",
+      "A segunda perna afere FORMA DE ÂNCORA: o valor precisa conter dígito, porque issue tem",
+      "número e nome de pessoa não tem. Consequência aceita e declarada: task_issue: '42'",
+      "PASSA, e é indistinguível de um número de issue legítimo — a regra roda offline e",
+      "resolver a referência exigiria rede dentro de um gate. É o mesmo teto declarado em",
+      "limite_declarado_ancora_opaca, e por isso a regra é AVISO."
+    ],
+    "limite_declarado_breaking_x_contract_consumers": [
+      "DELIMITAÇÃO ENTRE DUAS REGRAS SOBRE O MESMO ARQUIVO, e ela é por GATILHO:",
+      "  contract-consumers-evidence  avalia o contract-check.md QUANDO ELE EXISTE — é regra",
+      "                               de artefato, e roda sobre qualquer entrega que tenha um.",
+      "  breaking-consumers-evidence  é disparada pelo ESTADO (tasks.*.contains_breaking_change",
+      "                               = true) e EXIGE QUE ELE EXISTA, com a busca executada.",
+      "Gatilhos diferentes, achados diferentes, mensagens diferentes. A sobreposição é",
+      "deliberada e está declarada: uma entrega que declara breaking E tem o contract-check",
+      "com a tabela vazia é acusada pelas duas, e isso é correto — são duas coisas distintas,",
+      "uma diz que o artefato está incompleto e a outra que a AFIRMAÇÃO do estado não tem",
+      "evidência. O que NÃO existe é regra duplicada com o mesmo gatilho: essa é a trava que",
+      "existe em dois lugares e concorda em nenhum."
+    ],
+    "limite_declarado_cross_delivery_fato_nao_declaracao": [
+      "cross-delivery-conflict LÊ O FATO, NUNCA A DECLARAÇÃO. O bloco",
+      "cross_delivery_dependencies{} do estado — depends_on e conflicts_with — NÃO tem regra",
+      "que o leia, e a inversão é deliberada: uma regra que lesse conflicts_with cobraria do",
+      "avaliado a declaração do próprio conflito, que é precisamente a declaração que ele tem",
+      "incentivo para não escrever.",
+      "O que a regra compara são os ARQUIVOS PERMITIDOS dos task cards de todas as entregas",
+      "abertas. Preencher conflicts_with não silencia o achado, e deixá-lo vazio não o cria.",
+      "HERDA O LIMITE DE tasks-parallel-disjoint: a comparação é de STRING de caminho, não de",
+      "arquivo. 'src/a.py' e './src/a.py' não se cruzam, e 'src/' com 'src/a.py' também não.",
+      "É aviso pela mesma razão, e a fase que quiser promover a regra terá de normalizar o",
+      "caminho primeiro — nas duas regras, na mesma entrega."
+    ],
+    "limite_declarado_risk_verdict_igualdade": [
+      "risk-review-verdict compara o veredito por IGUALDADE DA LINHA NORMALIZADA, e NÃO por",
+      "token inteiro como as regras enum-*. O motivo é o vocabulário: 'pode seguir' é PREFIXO",
+      "de 'pode seguir com as ações listadas', e casamento por token acusaria DOIS valores",
+      "onde há um — exatamente o falso-positivo que ensina o time a desligar o lint.",
+      "A detecção de veredito duplo continua existindo, por outro caminho: linha que não casa",
+      "por igualdade e CONTÉM mais de um valor do vocabulário é achado de 'dois vereditos na",
+      "linha'.",
+      "O vocabulário é propriedade do TEMPLATE (framework/templates/risk-review.md, seção",
+      "Veredito), como a classificação de compatibilidade do contract-check, e são valores de",
+      "PROSA PT-BR — não identificadores. O check 1 de validate-source.sh confronta a",
+      "constante RISK_VERDICT_ENUM do motor com o template, valor por valor.",
+      "SEGUNDO LIMITE, NA MESMA REGRA: a perna do veredito BLOQUEANTE precisa do status da",
+      "ENTREGA, que vem do delivery-state.json. Entrega sem estado em disco (Level 1 e 2, onde",
+      "o estado é opcional) tem status desconhecido, e a perna NÃO morde — o que morde ali é só",
+      "a FORMA do veredito. Consequência aceita e declarada: um risk-review com `não pode",
+      "seguir` numa entrega sem estado não é acusado. Exigir o estado aqui reprovaria toda",
+      "entrega Level 1/2 legítima, que é o falso-positivo que ensina o time a desligar o lint."
+    ],
+    "limite_declarado_mapa_sem_card": [
+      "delivery-map-parallel-disjoint IGNORA task do grupo que NÃO TEM CARD em disco: sem o",
+      "card não há fronteira conhecida, e comparar conjunto vazio com conjunto vazio devolve",
+      "disjunção que não foi conferida.",
+      "A EXISTÊNCIA do card é de task-card-exists, que morde a partir do Level 2 e portanto",
+      "cobre todo Level 4. Esta regra não a reimplementa — a trava mais perigosa é a que",
+      "existe em dois lugares e concorda em nenhum.",
+      "Consequência aceita e declarada: grupo paralelo cujas tasks ainda não têm card passa",
+      "nesta regra, e é task-card-exists que acusa o card ausente quando a task é declarada",
+      "pronta."
     ]
   },
   "regras": [
@@ -828,6 +946,111 @@
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
       "classe_isencao": "integridade"
+    },
+    {
+      "id": "l4-planning-artifacts",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Entrega Level 4 ou 5 com status pós-PLANNING exige os QUATRO booleanos de planejamento em `planning{}`: spec_review_done, design_doc_done, delivery_map_done e pr_strategy_done. CONJUNTIVA e FAIL-CLOSED: campo ausente conta como false, e 0, 1, \"true\" não satisfazem. Emite UM achado POR CAMPO faltante, nomeando qual — achado agregado não diz o que fazer, e o que não diz o que fazer não é consertado. Não há caminho parcial: artefato de L4/L5 \"pulado porque dá no mesmo\" transforma o nível em Level 3 com nome maior.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "l4-rollback-when-operational",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "`planning.is_operational = true` em Level 4+ pós-PLANNING exige `planning.rollback_plan_done = true`. Scheduler, fila, migração e integração externa produzem defeito que não aparece no teste do caminho feliz e cujo conserto em produção depende de OPERAÇÃO, não de deploy — e entrega operacional sem plano de rollback é entrega sem a única saída que não depende de deploy.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "l5-risk-review",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Entrega Level 5 com status pós-PLANNING exige `planning.risk_review_done = true`. A revisão de risco roda ANTES da aprovação humana e ANTES de qualquer implementação: depois do código ela deixa de ser revisão e passa a ser justificativa.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "l5-approval-anchored",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Entrega Level 5 pós-PLANNING exige pelo menos UM checkpoint com status approved que reúna `decision_quote` E `decision_ref`, os dois preenchidos e fora de placeholder. A citação reduz a autoatestação; a âncora é o que um terceiro confere. Em Level 5 a ausência de aprovação humana registrada não é lacuna de documentação: é impedimento — e omitir o bloco `human_checkpoints` não isenta.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "rollback-validated-evidence",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "`rollback_validated: true` exige o `rollback-plan.md` da entrega em disco, com a seção 'Validação do rollback' e os QUATRO campos preenchidos — como foi exercitado, quando, resultado e quem executou — nenhum deles em placeholder. Rollback não exercitado é INTENÇÃO, e seção presente com os `<…>` do template é a forma de preenchimento que tem a aparência do campo cheio.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "breaking-consumers-evidence",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Task com `contains_breaking_change: true` exige o `contract-check.md` da entrega em disco, com a seção 'Consumers encontrados' trazendo tabela preenchida E comando de busca executado (não placeholder, não bloco vazio). Declarar que a mudança quebra alguém é afirmação forte, e o que a sustenta é a BUSCA EXECUTADA — o caso mais perigoso é a mudança de semântica sem mudança de assinatura, que não quebra compilação e quebra comportamento.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "risk-review-verdict",
+      "target": ".ai/deliveries/*/risk-review.md",
+      "check": "A seção 'Veredito' existe, traz UM único valor do vocabulário do template (`pode seguir` | `pode seguir com as ações listadas` | `não pode seguir`) e, sendo `não pode seguir`, a entrega NÃO pode estar além de PLANNING. O veredito BLOQUEIA, não recomenda: entrega que seguiu com ele seguiu contra o único artefato que olhou autorização, dado sensível e reversibilidade antes do código.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "spec-lens-before-gate1",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Em Level 4 e 5, `planning.spec_review_done` é true ANTES do primeiro checkpoint de Gate 1 em approved. Gate 1 aprovado com a lente ainda pendente é o gate tendo lido o artefato que a lente ia atacar — e requisito ruim que passa custa a ENTREGA INTEIRA, enquanto código ruim que passa custa um PR.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "escalation-operational",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Entrega com `planning.is_operational: true` e `level: 3` é achado, salvo premissa registrada em `assumptions` nomeando a permanência no Level 3. A escalada por operação sobe o Level 3 para 4 (scheduler novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade, entidade presa em estado intermediário, migração sensível, rollback operacional), e a exceção legítima — filtro simples sobre comportamento já coberto e testado — exige a premissa ESCRITA: premissa não registrada é escalada não avaliada.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "delivery-map-parallel-disjoint",
+      "target": ".ai/deliveries/*/delivery-map.md",
+      "check": "Grupo de tasks paralelas declarado na seção 'Tasks paralelas' do mapa tem arquivos permitidos DISJUNTOS, conferidos nos task cards das tasks do grupo — e a coluna de disjunção declarada como `não` é achado por si. A disjunção é conferida no CARD, nunca na coluna que o próprio mapa preenche: \"sim\" escrito na coluna é a declaração do avaliado sobre a própria divisão.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "cross-delivery-conflict",
+      "target": ".ai/deliveries/*/task-card-*.md",
+      "check": "Arquivo permitido declarado em tasks de DUAS entregas ABERTAS é achado nas DUAS. Entrega com `final_status` no enum (`closed`/`frozen`) e diretório com prefixo `_` ficam fora: entrega parada não disputa arquivo com ninguém. O achado sai nas duas de propósito — achado só numa delas é metade da informação na metade que ninguém está lendo.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
+    },
+    {
+      "id": "task-issue-multidev",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Em Level 4 e 5, entrega que declara claim por issue (uma task com `task_issue` preenchido) exige `task_issue` em TODAS as tasks, e cada âncora traz número de issue. O claim é o ASSIGNEE DA ISSUE, nunca um nome escrito em arquivo: nome em arquivo é o claim que duas sessões gravam ao mesmo tempo sem conflito de merge visível.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso"
     }
   ]
 }

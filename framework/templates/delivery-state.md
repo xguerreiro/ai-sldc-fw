@@ -67,7 +67,14 @@ parser escrito à mão.
     "clarification_done": false,
     "has_contract_change": false,
     "contract_check_done": false,
-    "gate1_approved": false
+    "gate1_approved": false,
+    "spec_review_done": false,
+    "design_doc_done": false,
+    "delivery_map_done": false,
+    "pr_strategy_done": false,
+    "risk_review_done": false,
+    "is_operational": false,
+    "rollback_plan_done": false
   },
   "human_checkpoints": {
     "CHK-001": {
@@ -86,7 +93,14 @@ parser escrito à mão.
     "clarification": "pending|done|not_required",
     "contract_check": "pending|done|not_required",
     "spec": "pending|done|not_required",
-    "task_slicing": "pending|done|not_required"
+    "task_slicing": "pending|done|not_required",
+    "spec_review": "pending|done|not_required",
+    "design_doc": "pending|done|not_required",
+    "delivery_map": "pending|done|not_required",
+    "pr_strategy": "pending|done|not_required",
+    "risk_review": "pending|done|not_required",
+    "rollback_plan": "pending|done|not_required",
+    "cross_delivery_dependencies": "pending|done|not_required"
   },
   "tasks": {
     "TASK-001": {
@@ -98,7 +112,9 @@ parser escrito à mão.
       "diff_budget_expected_files": null,
       "diff_budget_exceeded": false,
       "incidental_findings": [],
-      "pr": null
+      "pr": null,
+      "contains_breaking_change": false,
+      "task_issue": null
     }
   },
   "prs": {
@@ -118,6 +134,10 @@ parser escrito à mão.
     "failing_tests": []
   },
   "regressions_detected": [],
+  "cross_delivery_dependencies": { "depends_on": [], "conflicts_with": [] },
+  "risks": [],
+  "rollback_required": false,
+  "rollback_validated": false,
   "final_status": null,
   "next_action": "<próxima ação executável>"
 }
@@ -134,8 +154,9 @@ valor.
 
 ### O que NÃO está no esqueleto, e por quê
 
-`follow_ups{}`, `cross_delivery_dependencies{}` e `artifact_retention{}` **não** existem
-nesta versão do schema. Cada um nasce na fase que cria a regra que o lê.
+`follow_ups{}` e `artifact_retention{}` **não** existem nesta versão do schema. Cada um
+nasce na fase que cria a regra que o lê. `cross_delivery_dependencies{}` **saiu desta
+lista nesta versão**, porque passou a ter a regra que o lê (`cross-delivery-conflict`).
 
 **Campo no schema sem regra que o leia é campo que o agente preenche sem consequência** —
 e vira mutante vivo por construção no dia em que a regra chegar. Não acrescente campo
@@ -155,11 +176,11 @@ dos valores de fechamento é propriedade do **registry**
 tolerância que depende dele. Valor fora desse enum é achado **e não concede isenção
 nenhuma**.
 
-### `artifacts{}` — quem lê cada chave, e as três que ninguém lê
+### `artifacts{}` — quem lê cada chave, e as ONZE que ninguém lê
 
 A regra deste schema é que **campo sem regra que o leia é campo que o agente preenche sem
-consequência**. Três chaves de `artifacts` estão hoje nessa situação, e isso está declarado
-aqui em vez de escondido:
+consequência**. **Onze** das treze chaves de `artifacts` estão hoje nessa situação, e isso
+está declarado aqui em vez de escondido:
 
 | Chave | Quem a lê |
 |---|---|
@@ -169,20 +190,32 @@ aqui em vez de escondido:
 | `clarification` | **ninguém** — o guard lê `planning.clarification_done`, que é o booleano |
 | `contract_check` | **ninguém** — o guard lê `planning.contract_check_done` |
 | `task_slicing` | **ninguém** |
+| `spec_review` | **ninguém** — a regra lê `planning.spec_review_done` |
+| `design_doc` | **ninguém** — a regra lê `planning.design_doc_done` |
+| `delivery_map` | **ninguém** — a regra lê `planning.delivery_map_done` |
+| `pr_strategy` | **ninguém** — a regra lê `planning.pr_strategy_done` |
+| `risk_review` | **ninguém** — a regra lê `planning.risk_review_done` |
+| `rollback_plan` | **ninguém** — a regra lê `planning.rollback_plan_done` |
+| `cross_delivery_dependencies` | **ninguém** — a regra lê o bloco `cross_delivery_dependencies{}` e os arquivos permitidos das outras entregas abertas |
 
-As quatro sem leitor existem porque as skills de planejamento as **escrevem**, e porque a
+As onze sem leitor existem porque as skills de planejamento as **escrevem**, e porque a
 situação de cada artefato é o que torna auditável a lista do que foi deliberadamente **não
 gerado** (`.ai/skills/artifact-selection.md`): `not_required` é a forma como essa decisão
 sobrevive à sessão.
 
-**Consequência aceita:** escrever `done` em qualquer uma das quatro não satisfaz gate
+**Consequência aceita:** escrever `done` em qualquer uma das onze não satisfaz gate
 nenhum, e escrever `pending` não bloqueia nada. O par booleano em `planning{}` é o que os
-guards leem, e é ele que tem regra. Quando uma dessas chaves ganhar gate, ela ganha
-**junto** a regra que a lê — não antes.
+guards e as regras leem, e é ele que tem regra. Quando uma dessas chaves ganhar gate, ela
+ganha **junto** a regra que a lê — não antes.
+
+**A divisão é deliberada, e é a mesma de sempre: a SITUAÇÃO do artefato é documentação, o
+BOOLEANO é gate.** Dar gate às duas metades produziria duas travas sobre o mesmo fato, em
+dois campos que o avaliado escreve — e a trava mais perigosa é a que existe em dois lugares
+e concorda em nenhum.
 
 ### `planning{}`
 
-Quatro booleanos, e **nenhum deles aceita coerção**:
+**Onze** booleanos, e **nenhum deles aceita coerção**:
 
 | Campo | Quem escreve | Regra que o lê |
 |---|---|---|
@@ -190,6 +223,22 @@ Quatro booleanos, e **nenhum deles aceita coerção**:
 | `has_contract_change` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
 | `contract_check_done` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
 | `gate1_approved` | `.ai/skills/human-checkpoint.md`, e **só ela** | `planning-contract-gate`, `gate1-written-by-checkpoint` e o guard `PLANNING -> TASKING` |
+| `spec_review_done` | `.ai/skills/spec-review-lens.md` | `l4-planning-artifacts` e `spec-lens-before-gate1` |
+| `design_doc_done` | **nenhuma skill desta versão** — ver o limite declarado abaixo | `l4-planning-artifacts` |
+| `delivery_map_done` | `.ai/skills/delivery-map.md` | `l4-planning-artifacts` |
+| `pr_strategy_done` | `.ai/skills/pr-strategy.md` | `l4-planning-artifacts` |
+| `risk_review_done` | `.ai/skills/risk-review.md` | `l5-risk-review` |
+| `is_operational` | `.ai/skills/change-classification.md`, na escalada por operação | `l4-rollback-when-operational` e `escalation-operational` |
+| `rollback_plan_done` | `.ai/skills/rollback-plan.md` | `l4-rollback-when-operational` |
+
+**Limite declarado: `design_doc_done` tem regra que o lê e NENHUMA skill que o escreva.**
+O template existe (`.ai/templates/design-doc.md`) e a etapa de design está na ordem do
+fluxo Level 4 (`.ai/agent/level-policy.md`), mas esta versão do framework **não** traz uma
+skill de design doc: quem aplica o template é o modo Planner, na etapa de design, e o campo
+é gravado na mesma escrita de estado. A consequência é que o campo é o único dos onze cujo
+escritor **não é nomeável por caminho de arquivo** — e isso está declarado aqui em vez de
+preenchido com um ponteiro para arquivo que não existe, que é a classe de defeito que
+sobrevive a releases porque nada checa links.
 
 **Ausência conta como `false`.** `0`, `1`, `"true"`, `"false"` e `"no"` **não** satisfazem
 nenhum gate: só `true` booleano satisfaz. A razão é a de sempre neste schema — quem escreve
@@ -313,6 +362,84 @@ tem incentivo para escolher. Regra: `regression-against-baseline`.
 
 **Valor fora do vocabulário de `type` é achado**, nunca "tipo desconhecido": escrever
 `pre-existing` com hífen não pode ser a via que escapa da comparação com o baseline.
+
+### `tasks.*.contains_breaking_change` e `tasks.*.task_issue`
+
+Dois campos novos no item de task, nascidos **nesta versão** com as regras que os leem.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `contains_breaking_change` | `.ai/skills/breaking-change-detection.md` | `breaking-consumers-evidence` |
+| `task_issue` | `.ai/skills/task-slicing.md`, em entrega multi-dev | `task-issue-multidev` |
+
+**`contains_breaking_change: true` exige o contract-check com a tabela de consumers
+preenchida E o comando de busca declarado.** A razão é a mesma do baseline: declarar que a
+mudança quebra alguém é afirmação forte, e o que a sustenta é a **busca executada**, não a
+memória de quem escreveu o diff. O caso mais perigoso é a **mudança de semântica sem
+mudança de assinatura** — uma função que passa a devolver `false` onde devolvia `true` não
+quebra compilação e quebra comportamento.
+
+**`task_issue` é o claim, e o claim é o assignee da issue — nunca um nome escrito em
+arquivo.** Nome em arquivo é claim que duas sessões escrevem ao mesmo tempo sem conflito de
+merge visível; assignee de issue é estado que mora **fora** do repositório e tem um dono só.
+
+**Limite declarado: "mais de um responsável" NÃO é legível no estado.** Não existe campo
+que diga quantas pessoas trabalham na entrega, e inventar um aqui seria campo sem regra que
+o leia. O gatilho verificável é outro: **uma** task com `task_issue` preenchido declara o
+esquema de claim por issue, e aí as **demais** tasks sem o campo são tasks cujo claim não
+mora em lugar nenhum. Ver `limite_declarado_task_issue_gatilho` em
+`.ai/lint/rules.yaml`.
+
+### `cross_delivery_dependencies{}`
+
+As duas listas de relação com **outras entregas abertas**. Nasceu nesta versão, junto com a
+regra que a lê.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `depends_on` | `.ai/skills/cross-delivery-dependency.md` | **ninguém** — ver abaixo |
+| `conflicts_with` | `.ai/skills/cross-delivery-dependency.md` | **ninguém** — ver abaixo |
+
+**O que tem regra é o FATO, não a declaração.** `cross-delivery-conflict` compara os
+**arquivos permitidos** declarados nos task cards de todas as entregas **abertas** e acusa
+o arquivo disputado **nas duas**. As duas listas deste bloco são o registro da análise, e
+preenchê-las não silencia o achado — nem deixar de preenchê-las o cria.
+
+A inversão é deliberada: uma regra que lesse `conflicts_with` cobraria do avaliado a
+declaração do próprio conflito, que é precisamente a declaração que ele tem incentivo para
+não escrever. Entrega `closed`/`frozen` e diretório com prefixo `_` ficam fora da
+comparação — entrega parada não disputa arquivo com ninguém.
+
+### `risks[]`, `rollback_required` e `rollback_validated`
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `risks` | `.ai/skills/risk-review.md` e `.ai/skills/delivery-map.md` | **ninguém** |
+| `rollback_required` | `.ai/skills/rollback-plan.md` | **ninguém** |
+| `rollback_validated` | `.ai/skills/rollback-plan.md`, **depois** de exercitar o rollback | `rollback-validated-evidence` |
+
+**Dois dos três não têm leitor, e está declarado.** `risks[]` existe para que o risco
+identificado no design e na revisão de risco sobreviva à sessão com um `RISK-NNN` citável;
+`rollback_required` existe para que a decisão "esta entrega precisa de rollback" fique
+escrita. Nenhum dos dois satisfaz gate: o que **governa** a obrigatoriedade do plano em
+Level 4 é `planning.is_operational`, lido por `l4-rollback-when-operational`, e em Level 5
+o plano é obrigatório pelo próprio nível.
+
+A escolha de ter `rollback_required` sem leitor em vez de dar-lhe gate é a mesma de
+`artifacts{}`: dois campos governando o mesmo fato produziriam duas travas que concordam
+em nenhum lugar, e a segunda delas seria satisfeita por um booleano que o avaliado escreve
+sobre a própria entrega. `is_operational` tem o mesmo problema de origem — também é escrito
+pelo avaliado — e é por isso que ele não anda sozinho: `escalation-operational` acusa a
+entrega que declara `is_operational: true` e **permanece** Level 3 sem a premissa
+registrada em `assumptions`.
+
+**`rollback_validated: true` é o campo mais perigoso dos três**, e é o único com regra.
+Rollback não exercitado é **intenção**, e marcar o campo sem ter exercitado é fabricação do
+tipo que este framework existe para não aceitar. A regra `rollback-validated-evidence`
+exige, no `rollback-plan.md` em disco, a seção "Validação do rollback" com os **quatro**
+campos preenchidos — como foi exercitado, quando, resultado e quem executou — e **sem** os
+`<…>` do template. Seção presente com placeholder é achado: é a forma de preenchimento que
+tem a aparência do campo cheio.
 
 ## Regras de escrita do estado
 

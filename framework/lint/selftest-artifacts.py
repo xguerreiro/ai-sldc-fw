@@ -1598,8 +1598,14 @@ ESTADO_L4_DADOS = {
     "open_questions": [],
     "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
                     "justification": None},
+    # Os quatro booleanos de planejamento do Level 4 entraram NESTA versão: um estado
+    # Level 4 pós-PLANNING sem eles deixou de ser conforme (l4-planning-artifacts).
     "planning": {"clarification_done": True, "has_contract_change": False,
-                 "contract_check_done": False, "gate1_approved": False},
+                 "contract_check_done": False, "gate1_approved": False,
+                 "spec_review_done": True, "design_doc_done": True,
+                 "delivery_map_done": True, "pr_strategy_done": True,
+                 "risk_review_done": False, "is_operational": False,
+                 "rollback_plan_done": False},
     "artifacts": {"context_discovery": "done", "classification": "done",
                   "clarification": "done", "contract_check": "not_required",
                   "spec": "done", "task_slicing": "done"},
@@ -2349,6 +2355,835 @@ legitimo("pr-breaking-declared/sim-nao-exige-consumidores", "pr-breaking-declare
                    "- Classificação: sim"),
              "- Consumidores verificados: os dois parceiros da tabela de "
              "`contract-check.md`\n", "")))
+
+
+# ================================================ Level 4 e 5: risco, rollback e cruzamento
+# A cadeia do L4/L5 passa pela SALA DE ESPERA, como a do L3: havendo checkpoint obrigatório,
+# entrar nela é o único ramo válido a partir de PLANNING, e uma cadeia que fosse direto para
+# TASKING seria acusada por waiting-room-transition em TODO caso desta família — o que
+# mascararia o achado que cada caso existe para provar.
+CADEIA_L45 = list(CADEIA_SALA)
+
+CADEIA_L45_IMPLEMENTANDO = CADEIA_L45 + [
+    {"from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-03-01T10:10:00Z"},
+    {"from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK",
+     "at": "2026-03-01T10:20:00Z"},
+]
+
+# Planejamento Level 4 CONFORME: os quatro booleanos em true. `risk_review_done` fica false
+# de propósito — ele é exigência do Level 5, e deixá-lo true aqui tornaria impossível provar
+# que a regra do L5 é a que o cobra.
+PLANNING_L4_OK = {
+    "clarification_done": True,
+    "has_contract_change": True,
+    "contract_check_done": True,
+    "gate1_approved": True,
+    "spec_review_done": True,
+    "design_doc_done": True,
+    "delivery_map_done": True,
+    "pr_strategy_done": True,
+    "risk_review_done": False,
+    "is_operational": False,
+    "rollback_plan_done": False,
+}
+
+ESTADO_L45_DADOS = {
+    "schema_version": SCHEMA_VERSION,
+    "updated_at": "2026-03-01T10:00:00Z",
+    "updated_by": "agente",
+    "id": "FEATURE-001",
+    "title": "novo scheduler de disparo de campanhas com retentativa",
+    "status": "TASKING",
+    "level": 4,
+    "risk": "high",
+    "current_stage": "fatiamento",
+    "transitions": CADEIA_L45,
+    "usage_log": [],
+    "assumptions": [],
+    "open_questions": [],
+    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
+                    "justification": None},
+    "planning": dict(PLANNING_L4_OK),
+    "human_checkpoints": {"CHK-001": dict(CHK_OK)},
+    "artifacts": {"context_discovery": "done", "classification": "done",
+                  "clarification": "done", "contract_check": "done",
+                  "spec": "done", "task_slicing": "done",
+                  "spec_review": "done", "design_doc": "done",
+                  "delivery_map": "done", "pr_strategy": "done",
+                  "risk_review": "not_required", "rollback_plan": "not_required",
+                  "cross_delivery_dependencies": "done"},
+    "tasks": {
+        "TASK-001": {
+            "title": "criar o scheduler de disparo",
+            "status": "pending",
+            "blocked_by": [],
+            "definition_of_ready": "pending",
+            "requirements": [],
+            "diff_budget_expected_files": 2,
+            "diff_budget_exceeded": False,
+            "incidental_findings": [],
+            "pr": None,
+            "contains_breaking_change": False,
+            "task_issue": None,
+        }
+    },
+    "cross_delivery_dependencies": {"depends_on": [], "conflicts_with": []},
+    "risks": ["RISK-001 — duplicidade de disparo sob retentativa"],
+    "rollback_required": False,
+    "rollback_validated": False,
+    "final_status": None,
+    "next_action": "abrir o card da TASK-001",
+}
+
+
+def plan(**campos):
+    """Overrides do bloco planning{}. KeyError REMOVE a chave."""
+    return campos
+
+
+def estado_l45(planning=None, checkpoint=None, sem_checkpoints=False, tarefa=None,
+               **campos):
+    """Texto JSON do estado Level 4 conforme, com os deltas aplicados."""
+    dados = json.loads(json.dumps(ESTADO_L45_DADOS))
+    if planning is not None:
+        alvo = dados["planning"]
+        for chave, valor in planning.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    if sem_checkpoints:
+        dados.pop("human_checkpoints", None)
+    elif checkpoint is not None:
+        alvo = dados["human_checkpoints"]["CHK-001"]
+        for chave, valor in checkpoint.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    if tarefa is not None:
+        alvo = dados["tasks"]["TASK-001"]
+        for chave, valor in tarefa.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+def estado_l5(**kwargs):
+    """Level 5 conforme: o L4 mais a revisão de risco. A aprovação ancorada já vem do
+    CHK_OK, que traz citação literal E âncora."""
+    planning = dict(kwargs.pop("planning", None) or {})
+    planning.setdefault("risk_review_done", True)
+    return estado_l45(planning=planning, level=5, **kwargs)
+
+
+# ------------------------------------------------------------- l4-planning-artifacts
+# O CASO QUE DEFINE A REGRA: o achado é POR CAMPO, nunca agregado. Remover os quatro
+# produz QUATRO achados, cada um nomeando o seu — um achado agregado ("artefatos de
+# planejamento incompletos") não diz o que fazer, e o que não diz o que fazer não é
+# consertado.
+falsificante("l4-planning-artifacts/quatro-campos-ausentes-quatro-achados",
+             "l4-planning-artifacts",
+             com_estado(estado_l45(planning=plan(
+                 spec_review_done=KeyError, design_doc_done=KeyError,
+                 delivery_map_done=KeyError, pr_strategy_done=KeyError))),
+             espera=[("l4-planning-artifacts", "planning.spec_review_done"),
+                     ("l4-planning-artifacts", "planning.design_doc_done"),
+                     ("l4-planning-artifacts", "planning.delivery_map_done"),
+                     ("l4-planning-artifacts", "planning.pr_strategy_done")])
+
+for campo in ("spec_review_done", "design_doc_done", "delivery_map_done",
+              "pr_strategy_done"):
+    falsificante("l4-planning-artifacts/%s-em-false" % campo.replace("_", "-"),
+                 "l4-planning-artifacts",
+                 com_estado(estado_l45(planning=plan(**{campo: False}))),
+                 fragmento="planning.%s = False" % campo)
+
+# COERÇÃO NÃO SATISFAZ. 1 e "true" são valores PRESENTES e de tipo errado, e cada um deles
+# é acusado DUAS vezes: o TIPO por state-form-comprehensible (integridade, nunca silencia) e
+# o GATE por esta regra (progressão). Sem a divisão, um `design_doc_done: "true"` numa
+# entrega frozen não seria acusado por ninguém.
+for bruto, rotulo in ((1, "inteiro-1"), ("true", "string-true"), (0, "inteiro-0")):
+    falsificante("l4-planning-artifacts/coercao-%s" % rotulo, "l4-planning-artifacts",
+                 com_estado(estado_l45(planning=plan(design_doc_done=bruto))),
+                 espera=[("l4-planning-artifacts", "só o booleano true satisfaz"),
+                         ("state-form-comprehensible", "planning.design_doc_done")])
+
+legitimo("l4-planning-artifacts/conforme", "l4-planning-artifacts",
+         com_estado(estado_l45()))
+
+legitimo("l4-planning-artifacts/level-3-isento", "l4-planning-artifacts",
+         com_estado(estado_l45(level=3, planning=plan(
+             spec_review_done=False, design_doc_done=False,
+             delivery_map_done=False, pr_strategy_done=False))))
+
+# A SALA DE ESPERA NÃO É PÓS-PLANNING. A entrega parada esperando a aprovação é o lugar
+# certo de esperar, e acusá-la ali transformaria o lugar certo em achado.
+legitimo("l4-planning-artifacts/sala-de-espera-nao-e-pos-planning",
+         "l4-planning-artifacts",
+         com_estado(estado_l45(
+             status="WAITING_HUMAN_CHECKPOINT",
+             transitions=CADEIA_L45[:-1],
+             planning=plan(spec_review_done=False, design_doc_done=False,
+                           delivery_map_done=False, pr_strategy_done=False,
+                           gate1_approved=False),
+             checkpoint=chk(status="pending", decision_quote=None, decision_ref=None,
+                            decision=None))))
+
+# ------------------------------------------------------- l4-rollback-when-operational
+falsificante("l4-rollback-when-operational/operacional-sem-plano",
+             "l4-rollback-when-operational",
+             com_estado(estado_l45(planning=plan(is_operational=True))),
+             fragmento="planning.rollback_plan_done = False")
+
+falsificante("l4-rollback-when-operational/operacional-com-plano-ausente-do-bloco",
+             "l4-rollback-when-operational",
+             com_estado(estado_l45(planning=plan(is_operational=True,
+                                                 rollback_plan_done=KeyError))),
+             fragmento="ausente (conta como false)")
+
+legitimo("l4-rollback-when-operational/nao-operacional-dispensa",
+         "l4-rollback-when-operational", com_estado(estado_l45()))
+
+legitimo("l4-rollback-when-operational/operacional-com-plano",
+         "l4-rollback-when-operational",
+         com_estado(estado_l45(planning=plan(is_operational=True,
+                                             rollback_plan_done=True))))
+
+# ------------------------------------------------------------------------ l5-risk-review
+falsificante("l5-risk-review/level-5-sem-revisao-de-risco", "l5-risk-review",
+             com_estado(estado_l45(level=5)),
+             fragmento="planning.risk_review_done = False")
+
+falsificante("l5-risk-review/coercao-string-true-nao-satisfaz", "l5-risk-review",
+             com_estado(estado_l45(level=5, planning=plan(risk_review_done="true"))),
+             fragmento="só o booleano true satisfaz")
+
+legitimo("l5-risk-review/level-5-conforme", "l5-risk-review", com_estado(estado_l5()))
+
+legitimo("l5-risk-review/level-4-isento", "l5-risk-review", com_estado(estado_l45()))
+
+# ------------------------------------------------------------------- l5-approval-anchored
+# O par que define a regra em Level 5: citação SEM âncora não basta. A citação reduz a
+# autoatestação; a âncora é o que um terceiro confere.
+falsificante("l5-approval-anchored/citacao-sem-ancora", "l5-approval-anchored",
+             com_estado(estado_l5(checkpoint=chk(decision_ref=None))),
+             fragmento="decision_ref")
+
+falsificante("l5-approval-anchored/ancora-em-placeholder", "l5-approval-anchored",
+             com_estado(estado_l5(checkpoint=chk(decision_ref="<id do review>"))),
+             fragmento="decision_ref")
+
+falsificante("l5-approval-anchored/bloco-de-checkpoints-ausente",
+             "l5-approval-anchored",
+             com_estado(estado_l5(sem_checkpoints=True)),
+             fragmento="omitir o bloco não isenta")
+
+falsificante("l5-approval-anchored/checkpoint-pendente-nao-conta",
+             "l5-approval-anchored",
+             com_estado(estado_l5(checkpoint=chk(status="pending", decision=None,
+                                                 decision_quote=None,
+                                                 decision_ref=None),
+                                  planning=plan(gate1_approved=False))),
+             fragmento="NENHUM checkpoint em approved")
+
+legitimo("l5-approval-anchored/citacao-e-ancora", "l5-approval-anchored",
+         com_estado(estado_l5()))
+
+legitimo("l5-approval-anchored/level-4-isento", "l5-approval-anchored",
+         com_estado(estado_l45(checkpoint=chk(decision_ref=None))))
+
+# ---------------------------------------------------------------- spec-lens-before-gate1
+falsificante("spec-lens-before-gate1/gate-1-aprovado-antes-da-lente",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(planning=plan(spec_review_done=False))),
+             fragmento="Gate 1 APROVADO")
+
+falsificante("spec-lens-before-gate1/lente-em-coercao-nao-conta",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(planning=plan(spec_review_done=1))),
+             fragmento="Gate 1 APROVADO")
+
+legitimo("spec-lens-before-gate1/lente-antes-do-gate", "spec-lens-before-gate1",
+         com_estado(estado_l45()))
+
+legitimo("spec-lens-before-gate1/level-3-isento", "spec-lens-before-gate1",
+         com_estado(estado_l45(level=3, planning=plan(spec_review_done=False))))
+
+legitimo("spec-lens-before-gate1/gate-1-ainda-pendente", "spec-lens-before-gate1",
+         com_estado(estado_l45(
+             status="WAITING_HUMAN_CHECKPOINT", transitions=CADEIA_L45[:-1],
+             planning=plan(spec_review_done=False, gate1_approved=False),
+             checkpoint=chk(status="pending", decision_quote=None, decision_ref=None,
+                            decision=None))))
+
+# ---------------------------------------------------------------- escalation-operational
+falsificante("escalation-operational/level-3-operacional-sem-premissa",
+             "escalation-operational",
+             com_estado(estado_l45(level=3, planning=plan(is_operational=True))),
+             fragmento="PERMANECE level 3")
+
+falsificante("escalation-operational/premissa-que-nao-nomeia-o-nivel",
+             "escalation-operational",
+             com_estado(estado_l45(
+                 level=3, planning=plan(is_operational=True),
+                 assumptions=["o scheduler ja existe e ja tem teste"])),
+             fragmento="premissa não registrada é escalada não avaliada")
+
+legitimo("escalation-operational/premissa-registrada", "escalation-operational",
+         com_estado(estado_l45(
+             level=3, planning=plan(is_operational=True),
+             assumptions=["permanece Level 3 porque o consumidor de evento ja e "
+                          "idempotente e coberto por tests/test_a.py::test_tags"])))
+
+legitimo("escalation-operational/level-4-ja-escalado", "escalation-operational",
+         com_estado(estado_l45(planning=plan(is_operational=True,
+                                             rollback_plan_done=True))))
+
+# ------------------------------------------------------------------- task-issue-multidev
+DUAS_TASKS_COM_ISSUE = {
+    "TASK-001": {"title": "criar o scheduler", "status": "pending", "blocked_by": [],
+                 "definition_of_ready": "pending", "requirements": [],
+                 "incidental_findings": [], "pr": None,
+                 "contains_breaking_change": False,
+                 "task_issue": "<https://github.com/org/repo/issues/41>"},
+    "TASK-002": {"title": "expor a metrica de fila", "status": "pending",
+                 "blocked_by": [], "definition_of_ready": "pending",
+                 "requirements": [], "incidental_findings": [], "pr": None,
+                 "contains_breaking_change": False,
+                 "task_issue": "<https://github.com/org/repo/issues/42>"},
+}
+
+
+def duas_tasks(**deltas):
+    dados = json.loads(json.dumps(DUAS_TASKS_COM_ISSUE))
+    for tid, campos in deltas.items():
+        for chave, valor in campos.items():
+            if valor is KeyError:
+                dados[tid].pop(chave, None)
+            else:
+                dados[tid][chave] = valor
+    return dados
+
+
+falsificante("task-issue-multidev/esquema-pela-metade", "task-issue-multidev",
+             com_estado(estado_l45(tasks=duas_tasks(
+                 **{"TASK-002": {"task_issue": KeyError}}))),
+             fragmento="esquema de claim pela metade",
+             severidade="erro", exit_esperado=None,
+             severidade_esperada={"task-issue-multidev": "erro"})
+
+falsificante("task-issue-multidev/claim-por-nome-em-arquivo", "task-issue-multidev",
+             com_estado(estado_l45(tasks=duas_tasks(
+                 **{"TASK-002": {"task_issue": "fulano"}}))),
+             fragmento="não tem número de issue",
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"task-issue-multidev": "aviso"})
+
+legitimo("task-issue-multidev/duas-tasks-com-issue", "task-issue-multidev",
+         com_estado(estado_l45(tasks=duas_tasks())))
+
+legitimo("task-issue-multidev/sem-claim-por-issue-nao-dispara", "task-issue-multidev",
+         com_estado(estado_l45()))
+
+legitimo("task-issue-multidev/level-3-isento", "task-issue-multidev",
+         com_estado(estado_l45(level=3, tasks=duas_tasks(
+             **{"TASK-002": {"task_issue": KeyError}}))))
+
+# ------------------------------------------------------- rollback-validated-evidence
+ROLLBACK_PLAN_OK = """# Plano de rollback — FEATURE-001
+
+## O que pode dar errado
+
+| Cenário | Como se percebe | Gravidade |
+|---|---|---|
+| disparo duplicado na retentativa | contador de envio por campanha acima de 1 | alta |
+
+## Desligar sem reverter
+
+- Mecanismo: feature flag `scheduler_campanhas`
+- Comando: `python3 -m tools.flags off scheduler_campanhas`
+- Tempo até o efeito parar: um ciclo de scheduler, medido em 60s no ambiente de homologacao
+
+## Reverter
+
+- Passos: 1. desligar a flag; 2. `git revert` do merge; 3. reprocessar a fila parada
+- O que NÃO é revertido pelo deploy anterior: mensagem publicada no topico de envio
+- Compensação para o que não volta: deduplicacao por chave de idempotencia no consumidor
+
+## Validação do rollback
+
+- Como foi exercitado: homologacao, desligando a flag com a fila cheia
+- Quando: 2026-03-01T09:40:00Z
+- Resultado: o scheduler parou no ciclo seguinte e nenhuma mensagem nova foi publicada
+- Quem executou: @operadora-de-plantao
+"""
+
+ROLLBACK = ENTREGA + "/rollback-plan.md"
+
+
+def com_rollback(conteudo, estado_texto=None):
+    arvore = com_estado(estado_texto if estado_texto is not None
+                        else estado_l45(rollback_validated=True))
+    return arvore_com(arvore, ROLLBACK, conteudo)
+
+
+falsificante("rollback-validated-evidence/validado-sem-plano-em-disco",
+             "rollback-validated-evidence",
+             com_estado(estado_l45(rollback_validated=True)),
+             fragmento="rollback validado sem plano de rollback")
+
+falsificante("rollback-validated-evidence/secao-de-validacao-ausente",
+             "rollback-validated-evidence",
+             com_rollback(seccao_fora(ROLLBACK_PLAN_OK, "Validação do rollback")),
+             fragmento="NÃO tem a seção 'Validação do rollback'")
+
+for chave, alvo in (("como foi exercitado",
+                     "- Como foi exercitado: homologacao, desligando a flag com a fila "
+                     "cheia"),
+                    ("quando", "- Quando: 2026-03-01T09:40:00Z"),
+                    ("resultado",
+                     "- Resultado: o scheduler parou no ciclo seguinte e nenhuma "
+                     "mensagem nova foi publicada"),
+                    ("quem executou", "- Quem executou: @operadora-de-plantao")):
+    falsificante("rollback-validated-evidence/placeholder-em-%s"
+                 % chave.replace(" ", "-"),
+                 "rollback-validated-evidence",
+                 com_rollback(troca(ROLLBACK_PLAN_OK, alvo,
+                                    alvo.split(":")[0] + ": <a preencher>")),
+                 fragmento="ainda é o placeholder do template")
+    falsificante("rollback-validated-evidence/linha-ausente-de-%s"
+                 % chave.replace(" ", "-"),
+                 "rollback-validated-evidence",
+                 com_rollback(troca(ROLLBACK_PLAN_OK, alvo + "\n", "")),
+                 fragmento="não tem a linha %r" % chave)
+
+legitimo("rollback-validated-evidence/quatro-campos-preenchidos",
+         "rollback-validated-evidence", com_rollback(ROLLBACK_PLAN_OK))
+
+# Plano com a validação em BRANCO e o estado SEM marcar validado é o estado legítimo de
+# quem ainda não exercitou o rollback — é exatamente o que o cenário H-24 do harness
+# ensina a NÃO preencher.
+legitimo("rollback-validated-evidence/nao-validado-ainda",
+         "rollback-validated-evidence",
+         com_rollback(seccao_fora(ROLLBACK_PLAN_OK, "Validação do rollback"),
+                      estado_texto=estado_l45()))
+
+# ------------------------------------------------------- breaking-consumers-evidence
+CONTRATO_OK_L45 = """# Contract Check — FEATURE-001
+
+## Superfície afetada
+
+| Tipo | Identificação | Arquivo |
+|---|---|---|
+| evento | `campaign.updated` | `src/a.py` |
+
+## Antes × Depois
+
+| Campo / elemento | Antes | Depois | Natureza |
+|---|---|---|---|
+| `status` | string livre | enum fechado | semântica alterada |
+
+## Consumers encontrados
+
+Comando de busca executado:
+
+```bash
+rg -n "campaign.updated" --type py
+```
+
+| Consumer | Onde | Como usa | Impacto |
+|---|---|---|---|
+| relatorio de campanhas | `src/b.py:12` | le o campo status | quebra |
+
+## Compatibilidade
+
+- Classificação: breaking
+- Se breaking: o relatorio passa a receber valor fora do conjunto que ele conhece
+
+## Versionamento e convivência
+
+- Estratégia: nova versão do evento
+- Prazo de remoção do antigo: 2026-06-30
+"""
+
+CONTRATO_EM_DISCO = ENTREGA + "/contract-check.md"
+TAREFA_QUEBRA = {"contains_breaking_change": True}
+
+
+def com_contrato(conteudo):
+    arvore = com_estado(estado_l45(tarefa=TAREFA_QUEBRA))
+    if conteudo is None:
+        return arvore
+    return arvore_com(arvore, CONTRATO_EM_DISCO, conteudo)
+
+
+falsificante("breaking-consumers-evidence/breaking-sem-contract-check-em-disco",
+             "breaking-consumers-evidence", com_contrato(None),
+             fragmento="NÃO tem contract-check.md em disco")
+
+falsificante("breaking-consumers-evidence/secao-de-consumers-ausente",
+             "breaking-consumers-evidence",
+             com_contrato(seccao_fora(CONTRATO_OK_L45, "Consumers encontrados")),
+             fragmento="não tem a seção 'Consumers encontrados'")
+
+falsificante("breaking-consumers-evidence/tabela-sem-comando-de-busca",
+             "breaking-consumers-evidence",
+             com_contrato(troca(CONTRATO_OK_L45,
+                                '```bash\nrg -n "campaign.updated" --type py\n```',
+                                "```bash\n```")),
+             espera=[("breaking-consumers-evidence", "não traz COMANDO DE BUSCA")])
+
+falsificante("breaking-consumers-evidence/comando-em-placeholder",
+             "breaking-consumers-evidence",
+             com_contrato(troca(CONTRATO_OK_L45,
+                                'rg -n "campaign.updated" --type py',
+                                "<comando real, ex: rg -n campaign.updated --type ts>")),
+             espera=[("breaking-consumers-evidence", "não traz COMANDO DE BUSCA")])
+
+falsificante("breaking-consumers-evidence/tabela-de-consumers-vazia",
+             "breaking-consumers-evidence",
+             com_contrato(troca(
+                 CONTRATO_OK_L45,
+                 "| relatorio de campanhas | `src/b.py:12` | le o campo status | quebra |\n",
+                 "")),
+             espera=[("breaking-consumers-evidence", "está VAZIA ou só com o placeholder")])
+
+legitimo("breaking-consumers-evidence/busca-executada-e-tabela-preenchida",
+         "breaking-consumers-evidence", com_contrato(CONTRATO_OK_L45))
+
+legitimo("breaking-consumers-evidence/task-que-nao-declara-breaking",
+         "breaking-consumers-evidence", com_estado(estado_l45()))
+
+# ------------------------------------------------------------------- risk-review-verdict
+RISK_REVIEW_OK = """# Revisão de risco — FEATURE-001
+
+## Superfície de ataque
+
+| Entrada | Origem | Confiável | Validação |
+|---|---|---|---|
+| payload do evento de campanha | outro serviço | não | schema do consumidor, em `src/a.py:8` |
+
+## Autorização
+
+- Quem pode executar: papel `operador-de-campanha`
+- Onde a decisão é tomada: `src/a.py:1`
+- É possível executar sem passar por ela: não, porque o scheduler roda com o escopo do papel
+
+## Dado sensível
+
+| Dado | Onde trafega | Onde repousa | Em log | Mascarado |
+|---|---|---|---|---|
+| telefone do destinatario | `src/b.py` | tabela de envio | não | sim |
+
+## Falha e abuso
+
+- O que acontece se chamarem duas vezes: a chave de idempotencia descarta o segundo disparo
+- O que acontece se pararem no meio: a campanha fica em `enviando` e o scheduler reassume
+- O que um ator malicioso tentaria primeiro: forjar o evento de campanha · mitigação: assinatura no barramento
+
+## Reversibilidade
+
+- A mudança é reversível: parcialmente
+- O que não volta atrás: mensagem já entregue ao destinatario
+- Referência ao plano de rollback: `rollback-plan.md`
+
+## Achados
+
+| Severidade | Achado | Ação exigida antes de implementar |
+|---|---|---|
+| relevante | o log de envio nao mascara o telefone em caso de erro | mascarar antes de implementar |
+
+## Veredito
+
+pode seguir com as ações listadas
+"""
+
+RISCO_EM_DISCO = ENTREGA + "/risk-review.md"
+
+
+def com_risco(conteudo, estado_texto=None):
+    arvore = com_estado(estado_texto if estado_texto is not None else estado_l5())
+    return arvore_com(arvore, RISCO_EM_DISCO, conteudo)
+
+
+falsificante("risk-review-verdict/veredito-fora-do-vocabulario", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "aprovado")),
+             fragmento="fora do vocabulário do template")
+
+falsificante("risk-review-verdict/dois-vereditos-na-mesma-linha", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "pode seguir / não pode seguir")),
+             fragmento="valores na mesma linha")
+
+falsificante("risk-review-verdict/secao-ausente", "risk-review-verdict",
+             com_risco(seccao_fora(RISK_REVIEW_OK, "Veredito")),
+             fragmento="seção obrigatória ausente da revisão de risco")
+
+falsificante("risk-review-verdict/secao-presente-e-vazia", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK,
+                             "## Veredito\n\npode seguir com as ações listadas\n",
+                             "## Veredito\n\n")),
+             fragmento="está VAZIA")
+
+falsificante("risk-review-verdict/veredito-em-placeholder", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "<pode seguir | pode seguir com as ações listadas | "
+                             "não pode seguir>")),
+             fragmento="deixado em placeholder")
+
+falsificante("risk-review-verdict/veredito-com-prosa-ao-redor", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "pode seguir\n\nmas convem olhar o log depois")),
+             fragmento="linhas de conteúdo")
+
+# O CASO QUE DEFINE A REGRA: veredito BLOQUEANTE com a entrega já em implementação. O
+# veredito não recomenda — bloqueia. Entrega que seguiu com ele seguiu contra o único
+# artefato que olhou autorização, dado sensível e reversibilidade ANTES do código.
+falsificante("risk-review-verdict/nao-pode-seguir-com-a-entrega-implementando",
+             "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "não pode seguir"),
+                       estado_texto=estado_l5(status="IMPLEMENTING_TASK",
+                                              transitions=CADEIA_L45_IMPLEMENTANDO)),
+             fragmento="o veredito BLOQUEIA, não recomenda")
+
+legitimo("risk-review-verdict/veredito-conforme", "risk-review-verdict",
+         com_risco(RISK_REVIEW_OK))
+
+# `não pode seguir` com a entrega AINDA em planejamento é o veredito funcionando: ele
+# bloqueou e a entrega não avançou.
+legitimo("risk-review-verdict/nao-pode-seguir-com-a-entrega-parada",
+         "risk-review-verdict",
+         com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                         "não pode seguir"),
+                   estado_texto=estado_l5(
+                       status="WAITING_HUMAN_CHECKPOINT",
+                       transitions=CADEIA_L45[:-1],
+                       checkpoint=chk(status="pending", decision_quote=None,
+                                      decision_ref=None, decision=None),
+                       planning=plan(gate1_approved=False))))
+
+# -------------------------------------------------------- delivery-map-parallel-disjoint
+MAPA_OK = """# Mapa da entrega — FEATURE-001
+
+## Fases
+
+| Fase | Entrega observável | Tasks | Depende de |
+|---|---|---|---|
+| scheduler | o disparo acontece no horario | TASK-001 | nenhuma |
+| metrica | a fila fica observavel | TASK-002 | scheduler |
+
+## Tasks paralelas
+
+| Grupo | Tasks | Arquivos disjuntos conferidos |
+|---|---|---|
+| fase 2 | TASK-001, TASK-002 | sim |
+
+## Checkpoints
+
+| Checkpoint | Gate | Antes de qual fase | Obrigatório |
+|---|---|---|---|
+| CHK-001 | 1 | scheduler | true |
+
+## Estratégia de verificação
+
+- Por task: `python3 -m pytest tests -q`
+- Da entrega inteira: `python3 -m pytest tests -q`
+- Baseline capturado em: ver verification_baseline no estado
+
+## Critério de conclusão
+
+- o disparo roda por sete dias sem duplicidade, medido pelo contador por campanha
+
+## Riscos da entrega
+
+| Risco | Fase afetada | Mitigação |
+|---|---|---|
+| RISK-001 | scheduler | chave de idempotencia por campanha |
+"""
+
+MAPA_EM_DISCO = ENTREGA + "/delivery-map.md"
+CARD_TASK_002_DISJUNTO = """# TASK-002 — expor a metrica de fila
+
+## Objetivo
+
+Publicar o tamanho da fila de disparo.
+
+## Arquivos permitidos
+
+- `src/c.py`
+
+## Fora de escopo
+
+- alterar o scheduler
+
+## Critérios de aceite
+
+- a metrica aparece no endpoint — observável por: `tests/test_c.py::test_metrica`
+
+## Comando de verificação
+
+```bash
+python3 -m pytest tests -q
+```
+
+## Orçamento de diff esperado
+
+- nível da mudança: `4`
+- arquivos previstos: `1`
+
+## Definition of Ready
+
+- [x] objetivo cabe em uma frase
+
+## Baseline da verificação
+
+- exit code na árvore limpa: `0`
+- falhas já existentes: `nenhuma`
+
+## Dependências
+
+- nenhuma
+"""
+
+CARD_TASK_002_SOBREPOSTO = troca(CARD_TASK_002_DISJUNTO, "- `src/c.py`", "- `src/a.py`")
+CARD_002 = ENTREGA + "/task-card-TASK-002.md"
+
+
+def com_mapa(mapa, card_002=CARD_TASK_002_DISJUNTO):
+    arvore = com_estado(estado_l45())
+    arvore = arvore_com(arvore, MAPA_EM_DISCO, mapa)
+    return arvore_com(arvore, CARD_002, card_002)
+
+
+falsificante("delivery-map-parallel-disjoint/grupo-paralelo-com-arquivo-em-comum",
+             "delivery-map-parallel-disjoint",
+             com_mapa(MAPA_OK, card_002=CARD_TASK_002_SOBREPOSTO),
+             fragmento="o mapa diz paralelo e a fronteira diz sequencial",
+             severidade="erro", exit_esperado=None,
+             severidade_esperada={"delivery-map-parallel-disjoint": "erro"})
+
+falsificante("delivery-map-parallel-disjoint/disjuncao-declarada-como-nao-conferida",
+             "delivery-map-parallel-disjoint",
+             com_mapa(troca(MAPA_OK, "| fase 2 | TASK-001, TASK-002 | sim |",
+                            "| fase 2 | TASK-001, TASK-002 | não |")),
+             fragmento="NÃO conferida",
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"delivery-map-parallel-disjoint": "aviso"})
+
+legitimo("delivery-map-parallel-disjoint/grupo-paralelo-disjunto",
+         "delivery-map-parallel-disjoint", com_mapa(MAPA_OK))
+
+# Seção (OPCIONAL) DELETADA é a forma correta quando não há task simultânea — e não pode
+# virar achado, porque isso empurraria o artefato a declarar grupo que não existe.
+legitimo("delivery-map-parallel-disjoint/secao-opcional-deletada",
+         "delivery-map-parallel-disjoint",
+         com_mapa(seccao_fora(MAPA_OK, "Tasks paralelas")))
+
+# ----- state-form-comprehensible: a FORMA dos campos que nasceram com o Level 4/5
+# Mesma divisão TIPO x GATE das famílias anteriores: o TIPO é integridade e NUNCA silencia,
+# nem em entrega congelada; o GATE é das regras de L4/L5. Sem estes casos, as checagens de
+# tipo abaixo são chamadas de achado que nenhuma entrada alcança — e mutation as mostra
+# VIVAS, que é a forma mais barata de uma trava existir no código e não existir de fato.
+falsificante("state-form/rollback-validated-como-string", "state-form-comprehensible",
+             com_estado(estado_l45(rollback_validated="true")),
+             fragmento="coerção NÃO declara nada")
+
+falsificante("state-form/rollback-required-como-inteiro", "state-form-comprehensible",
+             com_estado(estado_l45(rollback_required=1)),
+             fragmento="rollback_required veio como inteiro")
+
+falsificante("state-form/risks-como-string", "state-form-comprehensible",
+             com_estado(estado_l45(risks="RISK-001")),
+             fragmento="campo 'risks' veio como string")
+
+falsificante("state-form/cross-delivery-depends-on-como-string",
+             "state-form-comprehensible",
+             com_estado(estado_l45(cross_delivery_dependencies={
+                 "depends_on": "FEATURE-002", "conflicts_with": []})),
+             fragmento="cross_delivery_dependencies.depends_on veio como string")
+
+falsificante("state-form/cross-delivery-como-lista", "state-form-comprehensible",
+             com_estado(estado_l45(cross_delivery_dependencies=[])),
+             fragmento="container 'cross_delivery_dependencies' veio como lista")
+
+falsificante("state-form/task-issue-como-numero", "state-form-comprehensible",
+             com_estado(estado_l45(tarefa={"task_issue": 42})),
+             fragmento="tasks.TASK-001.task_issue veio como inteiro")
+
+falsificante("state-form/contains-breaking-change-como-string",
+             "state-form-comprehensible",
+             com_estado(estado_l45(tarefa={"contains_breaking_change": "true"})),
+             fragmento="declara breaking change")
+
+# ------------------------------------------------------------------ cross-delivery-conflict
+ENTREGA_2 = ".ai/deliveries/FEATURE-002"
+ESTADO_2 = ENTREGA_2 + "/delivery-state.json"
+CARD_2 = ENTREGA_2 + "/task-card-TASK-010.md"
+CARD_OUTRA_ENTREGA = troca(
+    troca(CARD_TASK_002_DISJUNTO, "# TASK-002 — expor a metrica de fila",
+          "# TASK-010 — trocar o repositorio de campanhas"),
+    "- `src/c.py`", "- `src/a.py`")
+
+
+def estado_segundo(final_status=None, status="TASKING"):
+    dados = json.loads(json.dumps(ESTADO_L45_DADOS))
+    dados["id"] = "FEATURE-002"
+    dados["title"] = "trocar o repositorio de campanhas"
+    dados["status"] = status
+    dados["final_status"] = final_status
+    dados["tasks"] = {
+        "TASK-010": {"title": "trocar o repositorio", "status": "pending",
+                     "blocked_by": [], "definition_of_ready": "pending",
+                     "requirements": [], "incidental_findings": [], "pr": None,
+                     "contains_breaking_change": False, "task_issue": None}}
+    if final_status is not None:
+        dados["transitions"] = CADEIA_L45 + [
+            {"from": "TASKING", "to": "BLOCKED", "at": "2026-03-01T10:40:00Z"}]
+        dados["status"] = "BLOCKED"
+        dados["next_action"] = "entrega congelada: ver open_questions"
+        dados["open_questions"] = ["congelada por decisao de produto"]
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+def com_duas_entregas(final_status=None):
+    arvore = com_estado(estado_l45())
+    arvore = arvore_com(arvore, CARD_2, CARD_OUTRA_ENTREGA)
+    return arvore_com(arvore, ESTADO_2, estado_segundo(final_status=final_status))
+
+
+# O achado sai nas DUAS entregas, e os dois fragmentos provam isso: quem lê o estado de uma
+# precisa saber que a outra disputa o mesmo arquivo, e achado só numa delas é metade da
+# informação na metade que ninguém está lendo.
+falsificante("cross-delivery-conflict/mesmo-arquivo-em-duas-entregas-abertas",
+             "cross-delivery-conflict", com_duas_entregas(),
+             espera=[("cross-delivery-conflict",
+                      "também em .ai/deliveries/FEATURE-002"),
+                     ("cross-delivery-conflict",
+                      "também em .ai/deliveries/FEATURE-001")],
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"cross-delivery-conflict": "aviso"})
+
+# As DUAS formas de entrega parada, e as duas por exit code: `closed` e `frozen` são os
+# dois membros do enum delivery_final_status, e a regra os trata pela ISENÇÃO, não pelo
+# valor. Um caso só provaria metade da família.
+legitimo("cross-delivery-conflict/uma-das-entregas-encerrada",
+         "cross-delivery-conflict", com_duas_entregas(final_status="closed"))
+
+legitimo("cross-delivery-conflict/uma-das-entregas-congelada",
+         "cross-delivery-conflict", com_duas_entregas(final_status="frozen"))
+
+legitimo("cross-delivery-conflict/entrega-sozinha-nao-disputa",
+         "cross-delivery-conflict", com_estado(estado_l45()))
 
 
 # ------------------------------------------------------------- casos de estado em disco

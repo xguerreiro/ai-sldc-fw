@@ -58,10 +58,22 @@ processo e depois justificar o tamanho.
      Havendo decisão de arquitetura na resposta do humano, o **decision-log**
      (`.ai/templates/decision-log.md`), que vive em `docs/decisions/` do repositório e
      **não** no diretório da entrega.
-   - **Level 4 e 5** — governança completa. Os artefatos desses níveis **não existem nesta
-     versão instalada do framework**: a rota para e reporta, conforme
-     `.ai/agent/delivery-router.md`, seção "Nível acima do instalado". Não improvise
-     substituto, nem no disco nem no corpo da mensagem.
+   - **Level 4** — o de Level 3 **mais cinco**, e a lista (a) é **conjuntiva**: a lente
+     adversarial de spec (antes do Gate 1), o **design doc**
+     (`.ai/templates/design-doc.md`), o **mapa da entrega**
+     (`.ai/templates/delivery-map.md`), a **estratégia de PRs**
+     (`.ai/templates/pr-strategy.md`) e, quando a entrega é **operacional**, o **plano de
+     rollback** (`.ai/templates/rollback-plan.md`).
+
+     **Aqui a regra absoluta não autoriza omissão.** Nos níveis 1 a 3 um artefato sai da
+     lista (a) quando não reduz risco; no Level 4 os quatro primeiros são exigidos pelo
+     guard de saída de `PLANNING`, e a omissão de qualquer um é achado de
+     `l4-planning-artifacts` — um por campo. A saída legítima para "este artefato não
+     reduz risco nesta entrega" é **reclassificar para Level 3 com a premissa registrada**,
+     nunca entregar o Level 4 sem ele.
+   - **Level 5** — o de Level 4 mais a **revisão de risco**
+     (`.ai/templates/risk-review.md`), mais o plano de rollback **sempre**, mais
+     **aprovação humana ancorada** (citação literal **e** âncora externa no checkpoint).
 3. **Monte a lista (b) — o que NÃO SERÁ gerado, com o motivo em uma linha cada.** Esta
    lista é obrigatória e é o que torna a skill auditável. Exemplo de linha legítima:
    *"não geramos contract check porque nenhuma borda pública muda: o campo é interno ao
@@ -95,8 +107,15 @@ Em Level 1 a saída correta tem a lista (a) **vazia**. Isso não é omissão: é
 - **Não redeclara níveis nem orçamento de diff**: referencia `.ai/agent/level-policy.md`.
 - **Não classifica.** Receber o nível é entrada desta skill, não trabalho dela.
 - **Não escreve conteúdo de artefato.** Seleciona; quem preenche é a skill do artefato.
-- **Não gera artefato de Level 4 ou 5**, porque eles não existem nesta versão instalada.
-  Pedir à skill que "faça o equivalente" é pedir substituto improvisado, que é pior que
-  artefato ausente: ocupa o lugar do gate e some com o sinal de que o gate não existe.
+- **Não gera artefato de nível acima do classificado.** Os artefatos de Level 4 e 5 —
+  design doc, mapa da entrega, estratégia de PRs, revisão de risco e plano de rollback —
+  **passaram a existir instalados** nesta versão, e existir **não** é autorização para
+  gerar: quem decide é o nível, e artefato que não reduz risco nem responde decisão é
+  proibido. Um Level 2 que produz os cinco não é um Level 2 cuidadoso: é cerimônia, que é o
+  modo mais comum de um framework de governança ser abandonado pelo time.
+- **Não gera substituto improvisado de artefato que o framework não tem.** Nesta versão
+  faltam o **closeout** (follow-ups, retenção, métricas) e o **Gate 4**. Pedir à skill que
+  "faça o equivalente" é pedir substituto improvisado, que é pior que artefato ausente:
+  ocupa o lugar do gate e some com o sinal de que o gate não existe.
 - **Não transforma ausência silenciosa em decisão.** Artefato que simplesmente não apareceu
   não está na lista (b) — e o que não está na lista (b) não foi decidido.

@@ -52,6 +52,7 @@ import importlib.util, json, os, re, sys
 root = sys.argv[1]
 VERIFIER = "framework/lint/check-artifacts.py"
 TEMPLATE = "framework/templates/delivery-state.md"
+TEMPLATE_RISCO = "framework/templates/risk-review.md"
 REGISTRY = "framework/agent/registry.md"
 
 achados = []
@@ -217,6 +218,37 @@ if motor_mod is not None:
                     "%s do motor tem %r, que NÃO aparece como valor em %s, que é o "
                     "proprietário do vocabulário" % (nome, v, dono))
 
+# -------------- veredito da revisão de risco: constante do motor x template proprietário
+# RISK_VERDICT_ENUM é vocabulário de PROSA PT-BR, e o proprietário é o próprio template
+# (framework/templates/risk-review.md, seção Veredito), como a classificação de
+# compatibilidade do contract-check. O confronto é por presença LITERAL do valor, SEM
+# crase: o template escreve os três numa linha de placeholder
+# (`<pode seguir | ... | não pode seguir>`), e exigir crase aqui obrigaria a reescrever um
+# template que vem verbatim do roteiro.
+if motor_mod is not None:
+    valores = getattr(motor_mod, "RISK_VERDICT_ENUM", None)
+    bloqueante = getattr(motor_mod, "RISK_VERDICT_BLOQUEANTE", None)
+    tp_risco = os.path.join(root, TEMPLATE_RISCO)
+    conteudo_risco = ""
+    if not os.path.isfile(tp_risco):
+        achados.append("%s ausente: a constante RISK_VERDICT_ENUM do motor não tem "
+                       "proprietário com o que ser confrontada" % TEMPLATE_RISCO)
+    else:
+        conteudo_risco = open(tp_risco, encoding="utf-8").read()
+    if not isinstance(valores, (list, tuple)) or not valores:
+        achados.append("%s sem a constante RISK_VERDICT_ENUM utilizável" % VERIFIER)
+    elif conteudo_risco:
+        for v in valores:
+            if not isinstance(v, str) or v not in conteudo_risco:
+                achados.append(
+                    "RISK_VERDICT_ENUM do motor tem %r, que NÃO aparece em %s, que é o "
+                    "proprietário do vocabulário" % (v, TEMPLATE_RISCO))
+        if bloqueante not in valores:
+            achados.append(
+                "RISK_VERDICT_BLOQUEANTE do motor é %r e não está em RISK_VERDICT_ENUM: a "
+                "regra risk-review-verdict compara o veredito bloqueante com um valor que "
+                "o vocabulário não tem" % (bloqueante,))
+
 # ------------------------------ final_status: constante do motor x enum do registry
 if motor_mod is not None and registry_texto:
     valores = getattr(motor_mod, "FINAL_STATUS_ENUM", None)
@@ -241,6 +273,8 @@ print("  check 1: FINAL_STATUS_ENUM do motor x registry: sem drift")
 print("  check 1: AI_REVIEW_MODE_ENUM, AI_REVIEW_RECOMMENDATION_ENUM e "
       "PR_REVIEW_DECISION_ENUM x registry · REGRESSION_TYPE_ENUM e "
       "REGRESSION_RESOLUTION_ENUM x template: sem drift")
+print("  check 1: RISK_VERDICT_ENUM e RISK_VERDICT_BLOQUEANTE do motor x %s: sem drift"
+      % TEMPLATE_RISCO)
 PYC1
 then echo "check 1 — PASS"; else echo "check 1 — FAIL"; FAIL=1; fi
 

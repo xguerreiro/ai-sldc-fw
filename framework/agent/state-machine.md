@@ -85,6 +85,28 @@ PLANNING -> TASKING                                                  [ativo]
                  [BLOQUEANTE — não transicionar sem satisfazer. planning.gate1_approved é
                   escrito por UM lugar só, .ai/skills/human-checkpoint.md, quando o
                   checkpoint do Gate 1 é aprovado]
+    guard L4+:   tudo de L3+ E
+                 todo checkpoint OBRIGATÓRIO em human_checkpoints tem status=approved
+                   E decision_quote preenchido E
+                 planning.spec_review_done = true E
+                 planning.design_doc_done = true E
+                 planning.delivery_map_done = true E
+                 planning.pr_strategy_done = true E
+                 SE planning.is_operational = true: planning.rollback_plan_done = true
+                 [BLOQUEANTE e CONJUNTIVO — não há caminho parcial. Fecha o Gate 2:
+                  concorrência, scheduler, fila, migração, autorização. Antes desta
+                  versão, uma entrega L4 de scheduler SEM mudança de contrato chegava a
+                  código com o gate aberto, porque a única perna verificada era a do
+                  Gate 1. Regras: l4-planning-artifacts e l4-rollback-when-operational,
+                  e o achado é UM POR CAMPO faltante]
+    guard L5:    tudo de L4+ E
+                 planning.risk_review_done = true E
+                 existe >=1 checkpoint com status=approved E decision_ref E
+                   decision_quote preenchidos
+                 [BLOQUEANTE — aprovação humana VERIFICÁVEL obrigatória antes de TASKING.
+                  Em Level 5 a ausência de aprovação registrada não é lacuna de
+                  documentação: é impedimento. Regras: l5-risk-review e
+                  l5-approval-anchored]
 
 WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED                        [ativo]
     guard TASKING: todos os checkpoints obrigatórios em approved E
@@ -235,6 +257,38 @@ ancora é `verification_baseline`, capturado na árvore limpa **antes da primeir
 A correção dos dois é a mesma, e é a regra geral deste framework: **comparar com algo que
 existia antes** (baseline) ou **com algo que mora fora** (âncora).
 
+## O preço do Level 4 e 5, e por que ele é conjuntivo
+
+As duas arestas de saída de `PLANNING` ganharam nesta versão os guards de **L4+** e **L5**,
+e os dois são **bloqueantes e conjuntivos**: L4 exige os quatro artefatos de planejamento
+(lente de spec, design, mapa, estratégia de PR) mais o rollback quando a entrega é
+operacional; L5 exige tudo isso mais a revisão de risco mais **aprovação humana ancorada**.
+Não há caminho parcial, e isso é deliberado.
+
+**A tentação aqui é a oposta da do Level 1.** No trivial, o risco é cerimônia; no crítico, o
+risco é **desconto**. Toda vez que um artefato de L4/L5 é pulado "porque dá no mesmo", o
+nível virou Level 3 com nome maior — e o que o Level 4 tem a mais do que o 3 é exatamente a
+classe de defeito que não aparece no teste do caminho feliz.
+
+**O que estava aberto antes desta versão, e fechou:** uma entrega Level 4 de **scheduler sem
+mudança de contrato** chegava a código com o Gate 2 aberto. A única perna verificada na saída
+de `PLANNING` era a do Gate 1 (`planning.has_contract_change`), e scheduler novo não toca
+contrato nenhum. O guard L4+ exige **todo checkpoint obrigatório aprovado com citação**, o
+que dá mecanismo ao Gate 2 de `.ai/agent/human-gates.md`.
+
+**E a ordem também é guard, não convenção.** A lente adversarial de spec roda **antes** do
+Gate 1, não depois: `spec-lens-before-gate1` acusa a entrega cujo Gate 1 está aprovado com
+`planning.spec_review_done` ainda pendente. O motivo é de custo, e é o único argumento de
+que esta fase precisa — **requisito ruim que passa custa a entrega inteira; código ruim que
+passa custa um PR.**
+
+**A escalada por operação é a única perna com escape, e o escape é auditável.** Uma entrega
+que declara `planning.is_operational: true` e **permanece** Level 3 é achado
+(`escalation-operational`), salvo se houver premissa registrada em `assumptions` nomeando a
+permanência. O escape existe para não impedir a exceção legítima — filtro simples sobre
+comportamento já coberto e testado — e mora em `assumptions` justamente para ficar visível a
+quem revisa. Ver `.ai/agent/level-policy.md`, seção "Escalada por operação".
+
 ## Regra de transição
 
 O agente **sempre** valida a pré-condição antes de transicionar.
@@ -297,6 +351,22 @@ conteúdo da task vive no card e no relatório da task; o estado consolida na in
 Consequência prática da regra 2 de escrita (concorrência otimista): ao integrar, **re-leia**
 o estado antes de gravar. `updated_at` diferente do que você leu significa que outro agente
 gravou nesse intervalo, e a sua escrita seria uma sobrescrita cega.
+
+### O claim mora fora do repositório: `tasks.*.task_issue`
+
+Em Level 4 e 5 com mais de um responsável, cada task carrega `task_issue` — a issue que a
+representa —, e **o claim é o assignee dessa issue**, nunca um nome escrito em arquivo.
+
+A razão é mecânica, não de estilo: nome em arquivo é claim que **duas sessões escrevem ao
+mesmo tempo sem conflito de merge visível**. Cada uma grava o seu nome na sua branch, as
+duas mergeiam, e o arquivo final tem um nome só — o da última. O assignee da issue é estado
+que mora **fora** do repositório e tem um dono só por construção.
+
+**Limite declarado:** "mais de um responsável" **não é legível no estado**. Não existe
+campo que diga quantas pessoas trabalham na entrega, e inventar um seria campo sem regra
+que o leia. O que `task-issue-multidev` cobra é o **esquema pela metade**: uma task com
+`task_issue` preenchido declara o claim por issue, e aí a task sem o campo é task cujo
+claim não mora em lugar nenhum.
 
 ## Regras de escrita do estado
 

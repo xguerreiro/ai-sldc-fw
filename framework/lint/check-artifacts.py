@@ -101,6 +101,18 @@ RULES = {
     "ai-review-sections-filled": "contrato_novo",
     "pr-not-guarantees-filled": "contrato_novo",
     "pr-breaking-declared": "contrato_novo",
+    "l4-planning-artifacts": "contrato_novo",
+    "l4-rollback-when-operational": "contrato_novo",
+    "l5-risk-review": "contrato_novo",
+    "l5-approval-anchored": "contrato_novo",
+    "rollback-validated-evidence": "contrato_novo",
+    "breaking-consumers-evidence": "contrato_novo",
+    "risk-review-verdict": "contrato_novo",
+    "spec-lens-before-gate1": "contrato_novo",
+    "escalation-operational": "contrato_novo",
+    "delivery-map-parallel-disjoint": "portada_aviso",
+    "cross-delivery-conflict": "portada_aviso",
+    "task-issue-multidev": "portada_aviso",
 }
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
@@ -165,6 +177,23 @@ RULES_ISENCAO = {
     "ai-review-sections-filled": "integridade",
     "pr-not-guarantees-filled": "integridade",
     "pr-breaking-declared": "integridade",
+    # A família do Level 4/5 se divide pela MESMA linha, e o par que a prova é o mesmo
+    # movimento das duas anteriores: congelar uma entrega com o PLANEJAMENTO incompleto é
+    # legítimo (a entrega parou de avançar, e era disso que o gate tratava), enquanto
+    # congelar uma entrega que declara `rollback_validated: true` sem ter exercitado o
+    # rollback não é — a fabricação não deixa de ser fabricação porque a entrega fechou.
+    "l4-planning-artifacts": "progressao",
+    "l4-rollback-when-operational": "progressao",
+    "l5-risk-review": "progressao",
+    "l5-approval-anchored": "progressao",
+    "spec-lens-before-gate1": "progressao",
+    "rollback-validated-evidence": "integridade",
+    "breaking-consumers-evidence": "integridade",
+    "risk-review-verdict": "integridade",
+    "escalation-operational": "integridade",
+    "delivery-map-parallel-disjoint": "integridade",
+    "cross-delivery-conflict": "integridade",
+    "task-issue-multidev": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -273,7 +302,9 @@ CONSUMERS_NENHUM = ("nenhum", "nenhum encontrado", "nenhum consumidor", "nenhuma
 # Campos booleanos de planning{}. COERÇÃO NÃO ABRE GATE: ausência conta como false, e 0, 1,
 # "true", "false" e "no" NÃO satisfazem. Só o booleano true satisfaz.
 PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "contract_check_done",
-                   "gate1_approved")
+                   "gate1_approved", "spec_review_done", "design_doc_done",
+                   "delivery_map_done", "pr_strategy_done", "risk_review_done",
+                   "is_operational", "rollback_plan_done")
 
 # Nível mínimo em que cada trava de planejamento morde.
 NIVEL_PLANEJAMENTO = 3   # task-requirements-link
@@ -370,6 +401,69 @@ AI_REVIEW_SECOES = (
 # omissão; seção vazia é reprovação.
 AI_REVIEW_VAZIO_VALIDO = ("nenhum", "nenhuma")
 
+# ------------------------------- Level 4 e 5: risco, rollback, breaking e cruzamento
+# O preço do Level 5 é o que o torna seguro. A tentação aqui é a oposta da do Level 1: em
+# vez de cerimônia sobre o trivial, DESCONTO sobre o crítico. Toda vez que um artefato de
+# L4/L5 é "pulado porque dá no mesmo", o nível virou L3 com nome maior — e por isso os
+# guards desta família são BLOQUEANTES e CONJUNTIVOS: não há caminho parcial.
+NIVEL_L4 = 4               # l4-planning-artifacts, l4-rollback-when-operational
+NIVEL_L5 = 5               # l5-risk-review, l5-approval-anchored
+
+# Os QUATRO booleanos de planejamento que o Level 4 exige, na ordem do fluxo. A regra é
+# CONJUNTIVA e emite UM achado POR CAMPO faltante: um achado agregado ("artefatos de
+# planejamento incompletos") não diz o que fazer, e o que não diz o que fazer não é
+# consertado.
+PLANNING_CAMPOS_L4 = ("spec_review_done", "design_doc_done", "delivery_map_done",
+                      "pr_strategy_done")
+
+# Nome de instância dos artefatos de Level 4/5 QUE ESTE MOTOR LÊ. O nome é CONTRATO, como
+# spec.md e contract-check.md: artefato fora do padrão existe em disco e é invisível ao lint.
+#
+# `design-doc.md` e `pr-strategy.md` NÃO estão aqui de propósito: nenhuma regra desta versão
+# os avalia, e constante que nenhuma linha de código lê é a mesma classe de defeito que
+# campo de schema sem regra que o leia — ela se apresenta como cobertura e não cobre nada.
+# O nome dos dois é contrato dos templates e das skills, e mora lá.
+MAPA_NOME = "delivery-map.md"
+RISCO_NOME = "risk-review.md"
+ROLLBACK_NOME = "rollback-plan.md"
+
+# Veredito da revisão de risco. Proprietário do vocabulário: o próprio template
+# (.ai/templates/risk-review.md, seção Veredito), como a classificação de compatibilidade
+# do contract-check. São valores de PROSA PT-BR, e por isso a comparação é por IGUALDADE
+# da linha normalizada, nunca por token inteiro: "pode seguir" é prefixo de "pode seguir
+# com as ações listadas", e casamento por token acusaria DOIS valores onde há um.
+RISK_VERDICT_ENUM = ("pode seguir", "pode seguir com as ações listadas",
+                     "não pode seguir")
+RISK_VERDICT_BLOQUEANTE = "não pode seguir"
+
+# Os QUATRO campos da seção "Validação do rollback". Rollback não exercitado é INTENÇÃO, e
+# `rollback_validated: true` com a seção em branco (ou com os <…> do template) é a forma de
+# preenchimento que tem a aparência do campo cheio.
+ROLLBACK_VALIDACAO_CAMPOS = (
+    ("como foi exercitado",),
+    ("quando",),
+    ("resultado",),
+    ("quem executou",),
+)
+
+# Formas dos campos de topo e de item que nasceram nesta versão.
+ESTADO_FORMAS_BOOLEANO = ("rollback_required", "rollback_validated")
+CROSS_DELIVERY_FORMAS_LISTA = ("depends_on", "conflicts_with")
+TASK_FORMAS_TEXTO = ("task_issue",)
+TASK_FORMAS_BOOLEANO = ("contains_breaking_change",)
+
+# Termos que uma premissa de `assumptions` precisa trazer para que `is_operational: true`
+# possa PERMANECER em Level 3. LISTA FECHADA e declarada, como a blocklist de paráfrase: a
+# regra afere a PRESENÇA da premissa que nomeia a permanência no nível, nunca a validade
+# dela. Ver limite_declarado_escalada_premissa em rules.yaml.
+PREMISSA_PERMANENCIA = ("permanece",)
+PREMISSA_NIVEL_3 = ("level 3", "l3", "nivel 3")
+
+# Forma mínima de uma âncora de claim em `tasks.*.task_issue`: o claim é o ASSIGNEE DA
+# ISSUE, e uma issue tem número. Nome de pessoa escrito em arquivo não tem, e é exatamente
+# o claim que duas sessões escrevem ao mesmo tempo sem conflito de merge visível.
+RE_ANCORA_COM_NUMERO = re.compile(r"\d")
+
 # ------------------------------------------------- blocklist de paráfrase (lista FECHADA)
 # A comparação é feita sobre a citação normalizada: minúsculas, sem acento, espaço em
 # branco colapsado. As variantes acentuadas estão aqui VERBATIM, como declaradas na
@@ -454,9 +548,10 @@ TASK_STATUS_EM_DIANTE = TASK_STATUS_ENUM[TASK_STATUS_ENUM.index("in_progress"):]
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
 ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions",
-                       "regressions_detected")
+                       "regressions_detected", "risks")
 ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning",
-                        "human_checkpoints", "prs", "verification_baseline")
+                        "human_checkpoints", "prs", "verification_baseline",
+                        "cross_delivery_dependencies")
 TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
@@ -1532,6 +1627,42 @@ def regra_state_form(rel, dados):
                     achado("state-form-comprehensible", rel,
                            "regressions_detected[%d].%s veio como %s (%r), esperado "
                            "string" % (i, campo, _tipo(entrada[campo]), entrada[campo]))
+
+    # FORMA dos campos que nasceram com o Level 4/5. Mesma razão de `failing_tests`: tipo
+    # errado aqui NÃO pode levantar exceção e NÃO pode virar ausência silenciosa —
+    # `rollback_validated: "true"` tem de ser achado em vez de satisfazer, de um lado, ou
+    # derrubar a avaliação das outras entregas, do outro.
+    for campo in ESTADO_FORMAS_BOOLEANO:
+        if campo in dados and not isinstance(dados[campo], bool):
+            achado("state-form-comprehensible", rel,
+                   "%s veio como %s (%r), esperado booleano: coerção NÃO declara nada — "
+                   "\"true\" não é true, e `rollback_validated` é o campo que afirma que o "
+                   "rollback foi EXERCITADO" % (campo, _tipo(dados[campo]), dados[campo]))
+    cruzamento = dados.get("cross_delivery_dependencies")
+    if isinstance(cruzamento, dict):
+        for campo in CROSS_DELIVERY_FORMAS_LISTA:
+            if campo in cruzamento and not isinstance(cruzamento[campo], list):
+                achado("state-form-comprehensible", rel,
+                       "cross_delivery_dependencies.%s veio como %s e as regras o "
+                       "percorrem como lista: forma não compreendida é ERRO"
+                       % (campo, _tipo(cruzamento[campo])))
+    if isinstance(tasks, dict):
+        for tid in sorted(tasks):
+            task = tasks[tid]
+            if not isinstance(task, dict):
+                continue  # já acusado acima
+            for campo in TASK_FORMAS_TEXTO:
+                if campo in task and task[campo] is not None \
+                        and not isinstance(task[campo], str):
+                    achado("state-form-comprehensible", rel,
+                           "tasks.%s.%s veio como %s (%r), esperado string"
+                           % (tid, campo, _tipo(task[campo]), task[campo]))
+            for campo in TASK_FORMAS_BOOLEANO:
+                if campo in task and not isinstance(task[campo], bool):
+                    achado("state-form-comprehensible", rel,
+                           "tasks.%s.%s veio como %s (%r), esperado booleano: coerção NÃO "
+                           "declara breaking change" % (tid, campo, _tipo(task[campo]),
+                                                        task[campo]))
 
     # FORMA dos booleanos de planning{}. A divisão é deliberada e é a que o fail-closed
     # exige: TIPO é integridade (nunca silencia, nem em entrega congelada) e GATE é
@@ -2870,6 +3001,499 @@ def regra_regression_against_baseline(rel, dados):
                % (i, nome, ", ".join(sorted(conhecidos)) or "nenhum"))
 
 
+# ------------------- Level 4 e 5: o preço do nível crítico, cobrado por conjunção
+def _em_pos_planning(dados):
+    """True quando a ENTREGA passou de PLANNING.
+
+    Mesmo gatilho de planning-contract-gate, e pelo mesmo motivo: o que se cobra é a
+    entrega que AVANÇOU sem o artefato, nunca a que está legitimamente parada na sala de
+    espera ou bloqueada."""
+    status = dados.get("status")
+    return isinstance(status, str) and status in STATUS_POS_PLANNING
+
+
+def _checkpoints_aprovados_com_ancora(dados):
+    """[(id, tem_citacao, tem_ancora)] dos checkpoints APROVADOS."""
+    out = []
+    for cid, item in _itens_de_checkpoint(dados):
+        if _status_de_checkpoint(item)[0] != "aprovado":
+            continue
+        campos = []
+        for campo in ("decision_quote", "decision_ref"):
+            valor = item.get(campo)
+            campos.append(isinstance(valor, str) and not eh_placeholder(valor))
+        out.append((cid, campos[0], campos[1]))
+    return out
+
+
+def regra_l4_planning_artifacts(rel, dados):
+    """Level 4+ pós-PLANNING exige os QUATRO booleanos de planejamento.
+
+    CONJUNTIVA e FAIL-CLOSED: campo ausente conta como false, e 0, 1, "true" não
+    satisfazem. Emite UM achado POR CAMPO faltante, nomeando qual — um achado agregado
+    ("artefatos de planejamento incompletos") não diz o que fazer, e o que não diz o que
+    fazer não é consertado. Não há caminho parcial: o preço do nível é o que o torna
+    seguro, e artefato "pulado porque dá no mesmo" transforma o Level 4 em Level 3 com
+    nome maior."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L4:
+        return
+    if not _em_pos_planning(dados):
+        return
+    planning = _planning_de(dados)
+    for campo in PLANNING_CAMPOS_L4:
+        if _verdadeiro_estrito(planning.get(campo)):
+            continue
+        achado("l4-planning-artifacts", rel,
+               "entrega Level %d com status %r (pós-PLANNING) e planning.%s = %s: em "
+               "Level 4 e 5 os quatro artefatos de planejamento são CONJUNTIVOS e não há "
+               "caminho parcial — %s"
+               % (nivel, dados.get("status"), campo,
+                  _descreve_valor(planning, campo),
+                  ", ".join(PLANNING_CAMPOS_L4)))
+
+
+def regra_l4_rollback_when_operational(rel, dados):
+    """is_operational = true em Level 4+ pós-PLANNING exige rollback_plan_done.
+
+    `is_operational` é true quando a entrega envolve scheduler, fila, migração ou
+    integração externa: exatamente a classe de defeito que não aparece no teste do caminho
+    feliz e cujo conserto em produção depende de OPERAÇÃO, não de deploy."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L4:
+        return
+    if not _em_pos_planning(dados):
+        return
+    planning = _planning_de(dados)
+    if not _verdadeiro_estrito(planning.get("is_operational")):
+        return
+    if _verdadeiro_estrito(planning.get("rollback_plan_done")):
+        return
+    achado("l4-rollback-when-operational", rel,
+           "entrega Level %d com status %r declara planning.is_operational = true e tem "
+           "planning.rollback_plan_done = %s: scheduler, fila, migração e integração "
+           "externa produzem defeito cujo conserto é OPERACIONAL, e entrega operacional "
+           "sem plano de rollback é entrega sem a única saída que não depende de deploy"
+           % (nivel, dados.get("status"),
+              _descreve_valor(planning, "rollback_plan_done")))
+
+
+def regra_l5_risk_review(rel, dados):
+    """Level 5 pós-PLANNING exige risk_review_done."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L5:
+        return
+    if not _em_pos_planning(dados):
+        return
+    planning = _planning_de(dados)
+    if _verdadeiro_estrito(planning.get("risk_review_done")):
+        return
+    achado("l5-risk-review", rel,
+           "entrega Level %d com status %r (pós-PLANNING) e planning.risk_review_done = "
+           "%s: em Level 5 a revisão de risco roda ANTES da aprovação humana e ANTES de "
+           "qualquer implementação — depois do código ela deixa de ser revisão e passa a "
+           "ser justificativa"
+           % (nivel, dados.get("status"),
+              _descreve_valor(planning, "risk_review_done")))
+
+
+def regra_l5_approval_anchored(rel, dados):
+    """Level 5 pós-PLANNING exige >=1 checkpoint approved com decision_ref E
+    decision_quote.
+
+    A citação reduz a autoatestação; a ÂNCORA é o que torna a aprovação verificável por
+    terceiro. Em Level 5 as duas são exigidas juntas, e é o único nível onde a âncora não
+    é negociável nem na ausência de `gh`."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L5:
+        return
+    if not _em_pos_planning(dados):
+        return
+    aprovados = _checkpoints_aprovados_com_ancora(dados)
+    if any(citacao and ancora for _cid, citacao, ancora in aprovados):
+        return
+    if not aprovados:
+        achado("l5-approval-anchored", rel,
+               "entrega Level %d com status %r (pós-PLANNING) e NENHUM checkpoint em "
+               "approved: em Level 5 a ausência de aprovação humana registrada não é "
+               "lacuna de documentação, é IMPEDIMENTO — e omitir o bloco não isenta"
+               % (nivel, dados.get("status")))
+        return
+    faltas = ", ".join(
+        "%s (%s)" % (cid, " e ".join(
+            [r for r, ok in (("decision_quote", citacao), ("decision_ref", ancora))
+             if not ok]))
+        for cid, citacao, ancora in aprovados if not (citacao and ancora))
+    achado("l5-approval-anchored", rel,
+           "entrega Level %d com status %r e NENHUM checkpoint approved reúne citação "
+           "literal E âncora externa — falta: %s. Em Level 5 as duas camadas são exigidas "
+           "juntas: a citação reduz a autoatestação, a âncora é o que um terceiro confere"
+           % (nivel, dados.get("status"), faltas))
+
+
+def regra_spec_lens_before_gate1(rel, dados):
+    """Level 4/5: spec_review_done = true ANTES do primeiro Gate 1 approved.
+
+    A ordem é a regra, não o conteúdo: requisito ruim que passa custa a ENTREGA INTEIRA, e
+    código ruim que passa custa um PR. Gate 1 aprovado com a lente ainda pendente é o gate
+    tendo lido o artefato que a lente ia atacar.
+
+    LIMITE DECLARADO: o campo booleano não tem timestamp, então a ordem é inferida da
+    CONJUNÇÃO — gate já aprovado E lente ainda não feita não pode ter acontecido na ordem
+    certa. A integridade da cadeia de `transitions` é de framework/metrics/verify.sh, e a
+    visita à sala de espera é de waiting-room-transition: nenhuma das duas é
+    reimplementada aqui."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L4:
+        return
+    if _verdadeiro_estrito(_planning_de(dados).get("spec_review_done")):
+        return
+    aprovados = [cid for cid, item in _itens_de_checkpoint(dados)
+                 if item.get("gate") == GATE_ESCOPO
+                 and _status_de_checkpoint(item)[0] == "aprovado"]
+    if not aprovados:
+        return
+    achado("spec-lens-before-gate1", rel,
+           "entrega Level %d tem o Gate 1 APROVADO (%s) e planning.spec_review_done = "
+           "%s: a lente adversarial de spec roda ANTES do Gate 1, e um gate já aprovado "
+           "com a lente pendente não pode ter acontecido nessa ordem. Requisito ruim que "
+           "passa custa a entrega inteira"
+           % (nivel, ", ".join(aprovados),
+              _descreve_valor(_planning_de(dados), "spec_review_done")))
+
+
+def _premissa_de_permanencia(dados):
+    """True quando `assumptions` traz a premissa da EXCEÇÃO de escalada.
+
+    LISTA FECHADA, como a blocklist de paráfrase: a regra afere a PRESENÇA de uma premissa
+    que nomeia a permanência no Level 3, nunca a validade dela. O escape existe para não
+    impedir a exceção legítima — filtro simples sobre comportamento já coberto e testado —
+    e é AUDITÁVEL justamente por morar em `assumptions`."""
+    premissas = dados.get("assumptions")
+    if not isinstance(premissas, list):
+        return False
+    for item in premissas:
+        if not isinstance(item, str):
+            continue
+        texto = _normaliza_citacao(item)
+        if not any(t in texto for t in PREMISSA_PERMANENCIA):
+            continue
+        if any(t in texto for t in PREMISSA_NIVEL_3):
+            return True
+    return False
+
+
+def regra_escalation_operational(rel, dados):
+    """Entrega com is_operational = true e level = 3 é achado, salvo premissa registrada.
+
+    A escalada por operação é a parte da classificação que não é contagem de arquivos:
+    scheduler novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade,
+    entidade presa em estado intermediário, migração sensível e rollback operacional sobem
+    o Level 3 para 4. Esta é a ÚNICA regra desta família que aceita uma declaração do
+    agente como escape, e isso é deliberado: a alternativa seria impedir a exceção
+    legítima."""
+    if not _verdadeiro_estrito(_planning_de(dados).get("is_operational")):
+        return
+    if _nivel_inteiro(dados) != 3:
+        return
+    if _premissa_de_permanencia(dados):
+        return
+    achado("escalation-operational", rel,
+           "entrega declara planning.is_operational = true e PERMANECE level 3 sem "
+           "premissa registrada em assumptions: a escalada por operação sobe o Level 3 "
+           "para 4, e a exceção (filtro simples sobre comportamento já coberto e testado) "
+           "exige a premissa escrita, nomeando a permanência no Level 3 — premissa não "
+           "registrada é escalada não avaliada")
+
+
+def regra_task_issue_multidev(rel, dados):
+    """Level 4/5 com claim por issue: toda task tem task_issue, e a âncora tem número.
+
+    LIMITE DECLARADO: "mais de um responsável" NÃO é legível no estado — não existe campo
+    que diga quantas pessoas trabalham na entrega, e inventar um seria campo sem regra que
+    o leia. O gatilho verificável é o ESQUEMA já declarado: uma task com `task_issue`
+    preenchido declara o claim por issue, e aí a task sem o campo é task cujo claim não
+    mora em lugar nenhum.
+
+    O claim é o ASSIGNEE DA ISSUE, nunca um nome escrito em arquivo: nome em arquivo é
+    claim que duas sessões escrevem ao mesmo tempo sem conflito de merge visível."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L4:
+        return
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado
+    itens = [(tid, tasks[tid]) for tid in sorted(tasks) if isinstance(tasks[tid], dict)]
+    declarados = [(tid, t.get("task_issue")) for tid, t in itens
+                  if isinstance(t.get("task_issue"), str)
+                  and not eh_placeholder(t.get("task_issue"))]
+    if not declarados:
+        return
+    for tid, valor in declarados:
+        if RE_ANCORA_COM_NUMERO.search(valor):
+            continue
+        achado("task-issue-multidev", rel,
+               "tasks.%s.task_issue = %r não tem número de issue: o claim é o ASSIGNEE DA "
+               "ISSUE, e issue tem número. Nome escrito em arquivo é o claim que duas "
+               "sessões gravam ao mesmo tempo sem conflito de merge visível"
+               % (tid, valor))
+    nomeados = set(tid for tid, _v in declarados)
+    for tid, task in itens:
+        if tid in nomeados:
+            continue
+        valor = task.get("task_issue")
+        achado("task-issue-multidev", rel,
+               "entrega Level %d declara claim por issue em %s e a task %s está com "
+               "task_issue %s: esquema de claim pela metade é task cujo dono não mora em "
+               "lugar nenhum — quem reivindica uma task reivindica a issue dela"
+               % (nivel, ", ".join(sorted(nomeados)), tid,
+                  "ausente" if "task_issue" not in task else repr(valor)))
+
+
+# ------------------- Level 4 e 5: as regras que cruzam o estado com o DISCO
+def regra_rollback_validated_evidence(rel, dados, rel_dir):
+    """rollback_validated = true exige a seção de validação do rollback-plan PREENCHIDA.
+
+    Os quatro campos — como foi exercitado, quando, resultado e quem executou — e nenhum
+    deles em placeholder. Rollback não exercitado é INTENÇÃO, e seção presente com os <…>
+    do template é a forma de preenchimento que tem a aparência do campo cheio."""
+    if not _verdadeiro_estrito(dados.get("rollback_validated")):
+        return
+    caminho = rel_dir + "/" + ROLLBACK_NOME
+    if not os.path.isfile(abs_de(caminho)):
+        achado("rollback-validated-evidence", rel,
+               "estado declara rollback_validated = true e a entrega NÃO tem %s em "
+               "disco: rollback validado sem plano de rollback é validação de nada"
+               % ROLLBACK_NOME)
+        return
+    secs = _secoes_de(caminho)
+    if secs is None:
+        return  # ilegível já é achado de file-encoding-utf8
+    s = secao_por_titulo(secs, "validação do rollback", "validacao do rollback")
+    if s is None:
+        achado("rollback-validated-evidence", rel,
+               "estado declara rollback_validated = true e %s NÃO tem a seção "
+               "'Validação do rollback': a seção preenchida é a CONDIÇÃO do campo, e "
+               "marcar sem exercitar é fabricação" % ROLLBACK_NOME)
+        return
+    for chaves in ROLLBACK_VALIDACAO_CAMPOS:
+        itens = campo_de_item(s["corpo"], *chaves)
+        if not itens:
+            achado("rollback-validated-evidence", rel,
+                   "estado declara rollback_validated = true e a seção 'Validação do "
+                   "rollback' de %s (linha %d) não tem a linha %r: os QUATRO campos são "
+                   "exigidos — como foi exercitado, quando, resultado e quem executou"
+                   % (ROLLBACK_NOME, s["linha"], chaves[0]))
+            continue
+        for n, valor in itens:
+            if eh_placeholder(valor):
+                achado("rollback-validated-evidence", rel,
+                       "%s linha %d: %r da validação do rollback ainda é o placeholder do "
+                       "template (%s) e o estado declara rollback_validated = true — "
+                       "placeholder deixado no campo é o mesmo que campo ausente, com a "
+                       "aparência de preenchido"
+                       % (ROLLBACK_NOME, n, chaves[0], valor or "(vazio)"))
+
+
+def regra_breaking_consumers_evidence(rel, dados, rel_dir):
+    """Task com contains_breaking_change = true exige a busca de consumidores EXECUTADA.
+
+    Declarar que a mudança quebra alguém é afirmação forte, e o que a sustenta é a tabela
+    de consumers do contract-check MAIS o comando que a produziu. O caso mais perigoso é a
+    mudança de SEMÂNTICA sem mudança de assinatura: não quebra compilação e quebra
+    comportamento, e por isso ninguém a encontra sem buscar.
+
+    DELIMITAÇÃO com contract-consumers-evidence: aquela avalia o artefato QUANDO ele
+    existe; esta é disparada pelo ESTADO e exige que ele exista. Gatilhos diferentes,
+    achados diferentes — e o limite está declarado em rules.yaml."""
+    tasks = dados.get("tasks")
+    if not isinstance(tasks, dict):
+        return  # forma já é achado
+    quebram = [tid for tid in sorted(tasks)
+               if isinstance(tasks[tid], dict)
+               and _verdadeiro_estrito(tasks[tid].get("contains_breaking_change"))]
+    if not quebram:
+        return
+    caminho = rel_dir + "/" + CONTRATO_NOME
+    if not os.path.isfile(abs_de(caminho)):
+        achado("breaking-consumers-evidence", rel,
+               "task(s) %s declaram contains_breaking_change = true e a entrega NÃO tem "
+               "%s em disco: breaking change sem a lista de quem consome é a afirmação "
+               "mais forte do artefato sustentada por nada"
+               % (", ".join(quebram), CONTRATO_NOME))
+        return
+    secs = _secoes_de(caminho)
+    if secs is None:
+        return  # ilegível já é achado de file-encoding-utf8
+    s = secao_por_titulo(secs, "consumers encontrados")
+    if s is None:
+        achado("breaking-consumers-evidence", rel,
+               "task(s) %s declaram contains_breaking_change = true e %s não tem a seção "
+               "'Consumers encontrados': a tabela preenchida É a evidência"
+               % (", ".join(quebram), CONTRATO_NOME))
+        return
+    tem_comando = False
+    for bloco in blocos_de_codigo(s["corpo"]):
+        if bloco is None:
+            continue
+        for _n, linha in bloco:
+            tx = linha.strip()
+            if not tx or tx.startswith("#") or eh_placeholder(tx):
+                continue
+            tem_comando = True
+    if not tem_comando:
+        achado("breaking-consumers-evidence", rel,
+               "task(s) %s declaram contains_breaking_change = true e a seção 'Consumers "
+               "encontrados' de %s (linha %d) não traz COMANDO DE BUSCA executado: lista "
+               "de consumidores escrita de memória não afirma nada verificável, e "
+               "placeholder não é busca executada"
+               % (", ".join(quebram), CONTRATO_NOME, s["linha"]))
+    # `nenhum` CONTA como linha de dado: é o resultado "busquei e não achei", e recusá-lo
+    # empurraria o artefato a inventar consumidor. O que não conta é o placeholder do
+    # template, que tem a aparência da linha cheia.
+    linhas_de_dado = sum(
+        1 for _n, celulas in linhas_de_tabela(s["corpo"])
+        if celulas and not eh_placeholder(celulas[0]))
+    if linhas_de_dado == 0:
+        achado("breaking-consumers-evidence", rel,
+               "task(s) %s declaram contains_breaking_change = true e a tabela de "
+               "consumers de %s (linha %d) está VAZIA ou só com o placeholder do "
+               "template: tabela vazia não é 'nenhum consumidor', é seção não preenchida"
+               % (", ".join(quebram), CONTRATO_NOME, s["linha"]))
+
+
+# ------------------- Level 4 e 5: as regras sobre os artefatos novos em disco
+def regra_risk_review_verdict(rel, secs, status_entrega):
+    """O veredito da revisão de risco pertence ao enum, e `não pode seguir` BLOQUEIA.
+
+    Veredito não é recomendação: `não pode seguir` com a entrega além de PLANNING é a
+    entrega tendo seguido. A comparação é por IGUALDADE da linha normalizada, nunca por
+    token inteiro — "pode seguir" é prefixo de "pode seguir com as ações listadas"."""
+    s = secao_por_titulo(secs, "veredito")
+    if s is None:
+        achado("risk-review-verdict", rel,
+               "seção obrigatória ausente da revisão de risco: 'Veredito' — revisão de "
+               "risco sem veredito é leitura de superfície de ataque")
+        return
+    uteis = _linhas_uteis(s)
+    if not uteis:
+        achado("risk-review-verdict", rel,
+               "seção 'Veredito' (linha %d) da revisão de risco está VAZIA: um valor do "
+               "vocabulário do template, e só um" % s["linha"])
+        return
+    if len(uteis) > 1:
+        achado("risk-review-verdict", rel,
+               "seção 'Veredito' (linha %d) tem %d linhas de conteúdo: o veredito é UMA "
+               "linha com UM valor — texto ao redor é onde o veredito duplo se esconde"
+               % (s["linha"], len(uteis)))
+        return
+    n, linha = uteis[0]
+    if eh_placeholder(linha):
+        achado("risk-review-verdict", rel,
+               "linha %d: veredito da revisão de risco deixado em placeholder (%s): o "
+               "artefato tem a forma do template e nenhum veredito dentro" % (n, linha))
+        return
+    normal = _normaliza_citacao(sem_enfase(linha))
+    casados = [v for v in RISK_VERDICT_ENUM if _normaliza_citacao(v) == normal]
+    if not casados:
+        presentes = [v for v in RISK_VERDICT_ENUM if _normaliza_citacao(v) in normal]
+        if len(presentes) > 1:
+            achado("risk-review-verdict", rel,
+                   "linha %d: veredito com %d valores na mesma linha (%s): UM único "
+                   "valor. Dois vereditos na linha é reprovação — quem lê não sabe qual "
+                   "deles bloqueia" % (n, len(presentes), " / ".join(presentes)))
+            return
+        achado("risk-review-verdict", rel,
+               "linha %d: veredito %r fora do vocabulário do template (%s)"
+               % (n, desmarcar(linha), " | ".join(RISK_VERDICT_ENUM)))
+        return
+    if casados[0] != RISK_VERDICT_BLOQUEANTE:
+        return
+    if not (isinstance(status_entrega, str)
+            and status_entrega in STATUS_POS_PLANNING):
+        return
+    achado("risk-review-verdict", rel,
+           "linha %d: a revisão de risco veredita %r e a entrega está em %r, que é "
+           "pós-PLANNING: o veredito BLOQUEIA, não recomenda — entrega que seguiu com "
+           "ele seguiu contra o único artefato que olhou autorização, dado sensível e "
+           "reversibilidade antes do código"
+           % (n, RISK_VERDICT_BLOQUEANTE, status_entrega))
+
+
+def regra_delivery_map_parallel_disjoint(rel, secs, arquivos_por_task):
+    """Grupo de tasks paralelas do mapa tem arquivos permitidos DISJUNTOS nos cards.
+
+    O mapa declara o grupo; os cards declaram a fronteira. A disjunção é conferida no
+    CARD, nunca na coluna que o próprio mapa preenche — "sim" escrito na coluna é a
+    declaração do avaliado sobre a própria divisão.
+
+    LIMITE DECLARADO: task do grupo SEM card em disco não tem fronteira conhecida e sai da
+    comparação. A existência do card é de task-card-exists, e a trava mais perigosa é a
+    que existe em dois lugares e concorda em nenhum."""
+    s = secao_por_titulo(secs, "tasks paralelas")
+    if s is None:
+        return  # a seção é (OPCIONAL) e, não aplicável, é DELETADA
+    for n, celulas in linhas_de_tabela(s["corpo"]):
+        if len(celulas) < 2:
+            continue
+        grupo = sem_enfase(celulas[0]) or "(sem nome)"
+        ids = sorted(set(m.group(0) for m in RE_TASK_ID.finditer(desmarcar(celulas[1]))))
+        if eh_placeholder(celulas[1]) or len(ids) < 2:
+            continue
+        conferido = sem_enfase(celulas[2]) if len(celulas) > 2 else ""
+        if _normaliza_citacao(conferido) in ("nao", "no", "false"):
+            achado("delivery-map-parallel-disjoint", rel,
+                   "linha %d: grupo paralelo %r (%s) declara a disjunção de arquivos como "
+                   "NÃO conferida: grupo paralelo sem disjunção é conflito de merge "
+                   "agendado no artefato de governança, que é o lugar mais caro e menos "
+                   "informativo" % (n, grupo, ", ".join(ids)))
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                if a not in arquivos_por_task or b not in arquivos_por_task:
+                    continue
+                comuns = sorted(arquivos_por_task[a] & arquivos_por_task[b])
+                if not comuns:
+                    continue
+                achado("delivery-map-parallel-disjoint", rel,
+                       "linha %d: o grupo paralelo %r declara %s e %s juntas, e os task "
+                       "cards delas declaram o MESMO arquivo permitido: %s — o mapa diz "
+                       "paralelo e a fronteira diz sequencial"
+                       % (n, grupo, a, b, ", ".join(comuns)))
+
+
+def regra_cross_delivery_conflict(arquivos_por_entrega):
+    """Arquivo permitido declarado em tasks de DUAS entregas abertas é achado em AMBAS.
+
+    O achado sai nas duas de propósito: quem lê o estado de uma entrega precisa saber que
+    outra disputa o mesmo arquivo, e um achado só numa delas é metade da informação na
+    metade que ninguém está lendo.
+
+    Entrega `closed`/`frozen` e diretório com prefixo `_` ficam FORA: entrega parada não
+    disputa arquivo com ninguém. O que tem regra é o FATO (o arquivo em dois cards), nunca
+    a declaração — uma regra que lesse `cross_delivery_dependencies.conflicts_with`
+    cobraria do avaliado a declaração do próprio conflito."""
+    donos = {}
+    for rel_dir in sorted(arquivos_por_entrega):
+        for tid in sorted(arquivos_por_entrega[rel_dir]):
+            for caminho in sorted(arquivos_por_entrega[rel_dir][tid]):
+                donos.setdefault(caminho, []).append((rel_dir, tid))
+    for caminho in sorted(donos):
+        entregas = sorted(set(d for d, _t in donos[caminho]))
+        if len(entregas) < 2:
+            continue
+        for rel_dir in entregas:
+            minhas = sorted(t for d, t in donos[caminho] if d == rel_dir)
+            outras = ", ".join(
+                "%s (%s)" % (d, ", ".join(sorted(t for dd, t in donos[caminho]
+                                                 if dd == d)))
+                for d in entregas if d != rel_dir)
+            achado("cross-delivery-conflict", rel_dir,
+                   "o arquivo permitido %r está declarado em %s desta entrega e também "
+                   "em %s: duas entregas ABERTAS disputando o mesmo arquivo é conflito de "
+                   "merge agendado entre entregas, e nenhuma das duas o vê olhando só o "
+                   "próprio estado" % (caminho, ", ".join(minhas), outras))
+
+
 RE_CHECKLIST_DESMARCADO = re.compile(r"^\s*[-*+]\s*\[ \]")
 
 
@@ -3134,6 +3758,16 @@ def avaliar_estado(rel, ext):
     regra_ai_review_self_reviewed_warning(rel, dados)
     regra_baseline_before_first_task(rel, dados)
     regra_regression_against_baseline(rel, dados)
+    # A família do Level 4/5 segue a MESMA ordem e pelo mesmo motivo: o nível e o status
+    # já foram validados acima, e as sete regras abaixo são CONJUNTIVAS — nenhuma delas
+    # dispensa a outra, e o achado de cada uma nomeia o campo que falta.
+    regra_l4_planning_artifacts(rel, dados)
+    regra_l4_rollback_when_operational(rel, dados)
+    regra_l5_risk_review(rel, dados)
+    regra_l5_approval_anchored(rel, dados)
+    regra_spec_lens_before_gate1(rel, dados)
+    regra_escalation_operational(rel, dados)
+    regra_task_issue_multidev(rel, dados)
 
     # A isenção é registrada DEPOIS das regras acima e vale SÓ para classe `progressao`.
     final = dados.get("final_status")
@@ -3168,6 +3802,8 @@ def avaliar_markdown_de_entrega(rel, ctx):
     if nome == CONTRATO_NOME:
         regra_contract_consumers_evidence(rel, secs)
         regra_contract_breaking_versioning(rel, secs)
+    if nome == RISCO_NOME:
+        regra_risk_review_verdict(rel, secs, ctx.get("status"))
     # Os três artefatos do estágio de PR são encontrados por PREFIXO de nome, como o
     # relatório e o task card. A ordem dos testes importa: `pr-description-` e `pr-review-`
     # começam com os mesmos dois caracteres, e um `startswith("pr-")` solto misturaria os
@@ -3261,16 +3897,20 @@ def contexto_de_entrega(rel_dir):
     estado = ctx.get("estado")
     cards = ids_de_card(rel_dir)
     nivel = None
+    status = None
     tasks_do_estado = set()
     if isinstance(estado, dict):
         valor = estado.get("level")
         if not isinstance(valor, bool) and isinstance(valor, int):
             nivel = valor
+        if isinstance(estado.get("status"), str):
+            status = estado["status"]
         tasks = estado.get("tasks")
         if isinstance(tasks, dict):
             tasks_do_estado = set(tasks)
     existe, reqs = reqs_da_spec_em_disco(rel_dir)
     ctx["level"] = nivel
+    ctx["status"] = status
     ctx["cards"] = cards
     ctx["tasks_conhecidas"] = frozenset(cards | tasks_do_estado)
     ctx["spec_existe"] = existe
@@ -3299,7 +3939,28 @@ def avaliar_tasks_paralelas(rel_dir, ctx):
             for b in bloqueios:
                 if isinstance(b, str) and b != tid:
                     alvo.add(b)
+    # Os arquivos permitidos ficam no CONTEXTO porque três regras os leem, e a leitura
+    # continua única: o mapa da entrega os compara dentro da entrega, e
+    # cross-delivery-conflict os compara ENTRE entregas, depois do laço.
+    CONTEXTO_ENTREGA.setdefault(rel_dir, {})["arquivos_permitidos"] = arquivos
     regra_tasks_parallel_disjoint(rel_dir, arquivos, deps)
+
+
+def avaliar_mapa_da_entrega(rel_dir, ctx):
+    """A regra do mapa da entrega, que cruza o GRUPO declarado com a FRONTEIRA do card.
+
+    Roda sob `protegido` próprio, e não dentro de avaliar_tasks_paralelas, para que uma
+    exceção numa das duas não apague o diagnóstico da outra."""
+    rel = rel_dir + "/" + MAPA_NOME
+    if not os.path.isfile(abs_de(rel)):
+        return
+    secs = _secoes_de(rel)
+    if secs is None:
+        return  # ilegível já é achado de file-encoding-utf8
+    arquivos = ctx.get("arquivos_permitidos")
+    if arquivos is None:
+        arquivos, _deps = arquivos_permitidos_por_task(rel_dir)
+    regra_delivery_map_parallel_disjoint(rel, secs, arquivos)
 
 
 def avaliar_planejamento_do_estado(rel_dir, ctx):
@@ -3318,6 +3979,11 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
                                  ctx.get("spec_existe", False))
     regra_task_card_exists(rel, estado, ctx.get("cards", frozenset()))
     regra_dor_checklist_coherent(rel, estado, rel_dir, ctx.get("cards", frozenset()))
+    # As duas regras de Level 4/5 que cruzam o estado com artefato em disco. O gatilho é o
+    # ESTADO (um booleano que o agente escreve sobre si mesmo) e a evidência é o ARQUIVO:
+    # é a mesma construção do baseline — comparar com algo que já existia.
+    regra_rollback_validated_evidence(rel, estado, rel_dir)
+    regra_breaking_consumers_evidence(rel, estado, rel_dir)
 
 
 def avaliar_contexto(rel):
@@ -3392,6 +4058,8 @@ def avaliar(root):
                   regra="planning-contract-gate")
         protegido("tasks paralelas da entrega", rel_dir, avaliar_tasks_paralelas,
                   rel_dir, ctx, regra="tasks-parallel-disjoint")
+        protegido("mapa da entrega", rel_dir, avaliar_mapa_da_entrega, rel_dir, ctx,
+                  regra="delivery-map-parallel-disjoint")
         for rel in arquivos_em(rel_dir, ".json"):
             # delivery-state.json tem leitor e regras PRÓPRIOS (as regras state-*). Avaliá-lo
             # aqui também produziria duas regras dizendo a mesma coisa sobre o mesmo arquivo,
@@ -3405,6 +4073,16 @@ def avaliar(root):
     protegido("AGENTS.md", "AGENTS.md", avaliar_agents)
     protegido("varredura de .ai/", ".ai", regra_no_framework_files_in_ai)
     protegido("varredura de .ai/context/", ".ai/context", regra_context_summary_file_forbidden)
+    # O cruzamento ENTRE entregas roda DEPOIS do laço, porque é a única regra do motor que
+    # precisa de todas as entregas lidas. Entrega com final_status no enum fica fora: ela
+    # parou de avançar, e entrega parada não disputa arquivo com ninguém.
+    protegido("cruzamento entre entregas", ".ai/deliveries",
+              regra_cross_delivery_conflict,
+              dict((d, CONTEXTO_ENTREGA[d]["arquivos_permitidos"])
+                   for d in CONTEXTO_ENTREGA
+                   if d not in ENTREGAS_ISENTAS
+                   and isinstance(CONTEXTO_ENTREGA[d].get("arquivos_permitidos"), dict)),
+              regra="cross-delivery-conflict")
     aplicar_isencao_por_estado()
 
 

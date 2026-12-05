@@ -6,36 +6,45 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.7.0):** o ciclo da task vai até o **merge**, e as duas
-> autoavaliações que levavam até lá estão fechadas.
+> **Estado nesta versão (v0.8.0):** os **cinco níveis** têm caminho. O roteador deixou de
+> parar em Level 4, e o que para uma entrega de Level 3 a 5 passou a ser o **gate**, não a
+> ausência de artefato.
+>
+> **O preço do nível crítico é o que o torna seguro.** Level 4 exige lente adversarial de
+> spec (**antes** do Gate 1), design curto com teto de 60 linhas, mapa da entrega com
+> critério de conclusão verificável, estratégia de PRs com a ordem de merge **justificada**,
+> e plano de rollback quando a entrega é **operacional**. Level 5 soma a revisão de risco e a
+> **aprovação humana ancorada** — citação literal **e** âncora externa.
+>
+> **Os guards são bloqueantes e CONJUNTIVOS, e o achado é um por campo faltante.** Não há
+> caminho parcial: artefato pulado "porque dá no mesmo" transforma o Level 4 em Level 3 com
+> nome maior, e o escape legítimo é **reclassificar com justificativa** — nunca pular
+> artefato. Ver `docs/decisions/DEC-007-preco-do-nivel-critico.md`.
+>
+> **O Gate 2 ganhou mecanismo.** Até a `v0.7.0` a única perna verificada na saída de
+> `PLANNING` era a do Gate 1, e **scheduler novo não toca contrato nenhum**: uma entrega
+> Level 4 de scheduler chegava a código com o Gate 2 aberto. Agora o guard L4+ exige todo
+> checkpoint obrigatório aprovado com citação. O **Gate 4** (Learning) segue declarado e sem
+> mecanismo.
 >
 > **Autor não é revisor.** A AI Review declara em que modo correu, e a consequência dos dois
 > modos é deliberadamente **assimétrica**: `independent` **sem** âncora de independência é
-> **erro**; `self_reviewed` é **aviso** — sempre, em toda ocorrência, e **não promovível** por
-> nenhuma opção de severidade. Sem essa segunda metade, declarar independência sai mais
-> barato que declarar a verdade, e foi assim que o campo passou a medir coragem na linhagem
-> de origem.
+> **erro**; `self_reviewed` é **aviso** — sempre, e **não promovível** por nenhuma opção de
+> severidade. Sem essa segunda metade, declarar independência sai mais barato que declarar a
+> verdade.
 >
-> **"Já estava falhando" deixou de ser uma frase.** O baseline é
-> `verification_baseline{}` — comando, instante da captura e a **lista nominal** dos testes
-> que já falhavam, capturada antes da primeira task —, e `type: preexisting` só vale para
-> teste presente naquela lista.
+> **"Já estava falhando" deixou de ser uma frase**, e **"rollback validado" deixou de ser um
+> booleano.** O baseline é `verification_baseline{}` — comando, instante e a lista nominal dos
+> testes que já falhavam —, e `rollback_validated: true` exige a seção "Validação do rollback"
+> do plano em disco, com os **quatro** campos preenchidos e sem placeholder. Rollback não
+> exercitado é **intenção**.
 >
-> Três gates têm mecanismo (`framework/agent/human-gates.md`): escopo e contrato (Gate 1),
-> decisão técnica (Gate 2) e **PR review** (Gate 3) — que reusa o mesmo registro de
-> checkpoint, porque a decisão de merge é decisão humana como as outras duas. O **Gate 4**
-> (Learning) segue declarado e sem mecanismo.
->
-> O registro de aprovação exige a **citação literal** de quem aprovou e, sempre que o
-> repositório tem `gh`, a **âncora externa** — a única camada de evidência que mora fora do
-> arquivo que o agente escreve. O Level 3 **passa**, com `planning.gate1_approved` escrito por
-> **um** lugar só; o roteador **para em Level 4**, nomeando o nível e os artefatos que faltam.
->
-> **Os tetos estão declarados**, e não são poucos: a blocklist de paráfrase é lista fechada
-> (18 paráfrases novas, 16 passaram na origem); a âncora de independência é aferida por
-> **forma**, não por conferibilidade; e o baseline é aferido pela **presença**, não pelo
-> instante. Ver `docs/decisions/DEC-005-aprovacao-verificavel.md` e
-> `docs/decisions/DEC-006-autor-nao-e-revisor.md`.
+> **Os tetos estão declarados**, e não são poucos: a blocklist de paráfrase é lista fechada;
+> a âncora de independência e a de claim por issue são aferidas por **forma**, não por
+> conferibilidade; o baseline é aferido pela **presença**, não pelo instante; a ordem da lente
+> de spec é inferida por **conjunção**, não por timestamp; e `planning.design_doc_done` tem
+> regra que o lê e **nenhuma skill** que o escreva. Os oito limites novos estão em
+> `framework/lint/rules.yaml`, em chaves `limite_declarado_*`.
 
 ## Mapa de diretórios
 

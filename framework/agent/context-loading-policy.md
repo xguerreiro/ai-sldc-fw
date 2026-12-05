@@ -42,7 +42,10 @@ custo do planejamento em toda mudança trivial.
 ### Planejar Level 3
 
 Carregado **em etapas**, não de uma vez. A etapa que ainda não começou não tem o seu
-template carregado, e o template de Level 4 não é carregado em nenhuma etapa.
+template carregado, e os templates de Level 4 e 5 — design doc, mapa da entrega, estratégia
+de PRs, revisão de risco e plano de rollback — **não** são carregados em nenhuma etapa de
+Level 3: eles passaram a existir instalados, e carregá-los aqui é pagar o custo do nível
+acima em toda entrega de Level 3.
 
 | Etapa | Carregar |
 |---|---|
@@ -61,6 +64,51 @@ Mais `.ai/agent/registry.md` **uma vez**, na etapa da spec, pela faixa de `REQ-`
 **Não carregue o código fonte nesta intenção.** Planejar lê o resultado do discovery, que já
 citou os caminhos reais; reabrir os arquivos é refazer o discovery dentro do planejamento, e
 é o jeito mais rápido de a spec descrever o **como** em vez do **quê**.
+
+### Planejar Level 4 e 5
+
+Carregado **em etapas**, como o Level 3, e na **ordem do fluxo** — que começa pela lente,
+não pela spec. A etapa que ainda não começou não tem o seu template carregado.
+
+| Etapa | Carregar |
+|---|---|
+| lente adversarial de spec | `.ai/skills/spec-review-lens.md` + a spec da entrega |
+| spec | `.ai/skills/spec-planning.md` + `.ai/templates/spec.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/contract-check.md` |
+| design | `.ai/templates/design-doc.md` |
+| mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/delivery-map.md` |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
+| estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/pr-strategy.md` |
+| checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/human-checkpoint.md` + `.ai/agent/human-gates.md` |
+| plano de rollback | `.ai/skills/rollback-plan.md` + `.ai/templates/rollback-plan.md` |
+| revisão de risco (Level 5, e L4 com segurança/dado sensível) | `.ai/skills/risk-review.md` + `.ai/templates/risk-review.md` |
+| dependência entre entregas | `.ai/skills/cross-delivery-dependency.md` + o estado das **outras** entregas ativas |
+| detecção de breaking change | `.ai/skills/breaking-change-detection.md` + o `contract-check.md` da entrega |
+| escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
+| guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
+
+**A LENTE ADVERSARIAL DE SPEC NÃO RECEBE CÓDIGO, e isso é exigência de protocolo — não
+preferência.** Ela recebe a spec, os contextos aplicáveis, a classificação e o
+contract-check quando houver, **e nada mais**. Abrir o código ali troca a pergunta: o
+revisor passa a julgar **viabilidade de implementação**, que é a pergunta do design, e o
+requisito ruim atravessa a revisão sem ninguém tê-lo lido **como requisito**.
+
+Ela também **não recebe a opinião de outra revisão**. O isolamento é o que a torna útil: uma
+lente que já sabe o que o design concluiu confirma o design.
+
+E é a mesma razão pela qual ela roda **antes** do Gate 1, e não depois: requisito ruim que
+passa custa a **entrega inteira**; código ruim que passa custa um PR.
+
+**A revisão de risco também não recebe código**, pelo mesmo motivo e com uma consequência
+própria: ela roda antes de qualquer implementação, e o que ela avalia é a **superfície**
+descrita pelo design, não o diff — que ainda não existe.
+
+Mais `.ai/agent/registry.md` **uma vez**, na etapa da spec, pela faixa de `REQ-` e pelo
+esquema `RISK-NNN` dos riscos que o design e o mapa declaram.
+
+**Não carregue a entrega inteira para planejar uma etapa dela.** O mapa não precisa do
+contract-check; a estratégia de PRs não precisa da revisão de risco. Carregar os sete
+artefatos de uma vez é pagar o Level 5 completo em cada etapa dele.
 
 ### Revisar spec
 

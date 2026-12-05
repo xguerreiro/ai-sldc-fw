@@ -33,7 +33,9 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
 
 1. **Escreva o Objetivo**: o **quê** e o **por quê**, em até 3 frases. Nunca o **como**. A
    primeira frase que descreve implementação é o sinal de que a spec virou design doc — e o
-   design doc é artefato de Level 4, que não existe nesta versão.
+   design doc é **outro artefato, de Level 4** (`.ai/templates/design-doc.md`), com teto
+   próprio e seção própria de alternativas descartadas. Em Level 3 ele não é gerado; em
+   Level 4 ele existe, e a spec continua não sendo ele.
 2. **Derive os requisitos funcionais**, um por linha, cada um com um **`REQ-NNN` único na
    entrega**. `REQ-001`–`REQ-099` é funcional; `REQ-100`+ é não funcional
    (`.ai/agent/registry.md`). **`REQ-` nunca é reutilizado**: requisito removido mantém o

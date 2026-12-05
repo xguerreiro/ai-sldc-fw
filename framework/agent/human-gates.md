@@ -54,20 +54,36 @@ caminho é o avaliado aprovando o próprio gate.
 | **Obrigatório quando** | a mudança envolve **concorrência**, **scheduler**, **fila ou evento**, **migração de dados**, **autorização**, **consistência transacional** ou **rollback complexo** |
 | **Pergunta** | **a estratégia técnica é aceitável?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "2"`, a opção escolhida entre as opções nomeadas, a **citação literal** e a **âncora externa**; e, havendo decisão de arquitetura, um `DEC-NNN` em `docs/decisions/` do repositório |
-| **Mecanismo** | **nesta versão** (`.ai/skills/human-checkpoint.md`) |
+| **Mecanismo** | **nesta versão**, e com guard próprio (`.ai/skills/human-checkpoint.md` + o guard L4+ de `.ai/agent/state-machine.md`) |
 
 É o gate do **como**, e existe porque a estratégia errada em concorrência, ordem de
 migração ou autorização não aparece no diff: aparece em produção, meses depois, como
 duplicidade, entidade presa em estado intermediário ou dado vazado para quem não devia
 vê-lo.
 
-**Limite declarado.** A condição de obrigatoriedade do Gate 2 **não é verificável por
-regra** nesta versão: o estado da entrega não tem campo que diga "esta mudança toca
-scheduler". Quem reconhece o gatilho é a classificação
-(`.ai/skills/change-classification.md`, escalada por operação), e o que o verificador
-cobra é a **consequência** — checkpoint declarado obrigatório tem de estar aprovado antes
-de a entrega sair da sala de espera. O gatilho fica declarado aqui em vez de fingido como
-cobertura.
+**O Gate 2 ganhou mecanismo nesta versão, e o mecanismo é o guard de saída de `PLANNING` em
+Level 4 e acima.** Ele exige **todo checkpoint obrigatório em `approved` com
+`decision_quote` preenchido**, somado aos quatro booleanos de planejamento. O que estava
+aberto antes: uma entrega Level 4 de **scheduler sem mudança de contrato** chegava a código
+com o Gate 2 aberto, porque a única perna verificada na saída de `PLANNING` era a do Gate 1
+(`planning.has_contract_change`) — e scheduler novo não toca contrato nenhum.
+
+E em **Level 5** a exigência sobe de camada: `l5-approval-anchored` cobra pelo menos um
+checkpoint `approved` com `decision_quote` **e** `decision_ref`. Aprovação sem âncora não é
+conferível por terceiro, e nesse nível isso não é negociável.
+
+**Limite declarado, e ele continua.** A **condição de obrigatoriedade** do Gate 2 não é
+verificável por regra de lint: `planning.is_operational` passou a existir e a cobrir
+scheduler, fila, migração e integração externa, mas quem o **escreve** é a classificação
+(`.ai/skills/change-classification.md`), que é o avaliado falando sobre a própria mudança.
+O que o verificador cobra é a **consequência** — checkpoint declarado obrigatório tem de
+estar aprovado antes de a entrega sair da sala de espera, e entrega operacional tem de ter
+plano de rollback (`l4-rollback-when-operational`).
+
+A **meia-trava** que `is_operational` fechou: declarar `true` e **permanecer** no Level 3 é
+achado (`escalation-operational`), salvo premissa registrada em `assumptions`. Declarar
+`false` numa entrega de scheduler continua indetectável, e esse limite está declarado aqui
+em vez de fingido como cobertura.
 
 ### Gate 3 — PR Review
 
@@ -121,7 +137,7 @@ seguintes — e quem o aprovou foi quem o inventou.
 | Gate | Obrigatório quando | Mecanismo |
 |---|---|---|
 | 1 — Escopo e contrato | API pública, evento externo, schema de banco, integração externa, mudança visível para produto | **nesta versão** |
-| 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo | **nesta versão** |
+| 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo | **nesta versão**, com guard próprio em L4+ |
 | 3 — PR Review | sempre, antes de merge | **nesta versão** |
 | 4 — Learning | a entrega revelou padrão reutilizável | **F8** |
 

@@ -1,0 +1,51 @@
+{
+  "_formato": [
+    "Artefatos em disco da família do LEVEL 4 e 5, consumidos por",
+    "framework/lint/selftest-artifacts.py com --fixtures (que recebe fixtures/rules e",
+    "descobre este subdiretório pelo MANIFEST). Cada caso monta a árvore base da suíte e",
+    "sobrescreve os caminhos declarados em 'arquivos'.",
+    "falsificante: 'espera' lista pares [regra, fragmento da mensagem]. O assert é por id da",
+    "regra E por fragmento — assert só pelo id mascara regra que reprova por outro motivo.",
+    "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
+    "O PAR QUE DEFINE A FASE está aqui: dois estados com o MESMO final_status, o MESMO status",
+    "terminal e a MESMA cadeia, diferindo na CLASSE do defeito que cada um carrega.",
+    "frozen-planejamento-incompleto.json prova que achado de PROGRESSÃO",
+    "silencia em entrega congelada (congelar com o planejamento Level 4 incompleto é",
+    "legítimo, porque a entrega parou de avançar e era disso que o gate tratava), e",
+    "frozen-rollback-validado-sem-evidencia.json prova que achado de INTEGRIDADE sobrevive",
+    "ao mesmo final_status (congelar declarando que o rollback foi EXERCITADO, sem o plano",
+    "em disco que o comprove, não é legítimo nenhum).",
+    "Os dois são ESTADOS INTEIROS, não deltas de uma linha, porque a afirmação de cada um é",
+    "sobre a RELAÇÃO entre final_status, status terminal e a classe do defeito — e um delta",
+    "de uma linha sobre um estado aberto não teria o final_status que é o eixo da prova."
+  ],
+  "casos": [
+    {
+      "nome": "disco/l4-planning-artifacts/frozen-silencia-progressao",
+      "regra": "l4-planning-artifacts",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-planejamento-incompleto.json"
+      },
+      "proibidas": [
+        "l4-planning-artifacts",
+        "l4-rollback-when-operational",
+        "spec-lens-before-gate1"
+      ]
+    },
+    {
+      "nome": "disco/rollback-validated-evidence/frozen-nao-silencia-integridade",
+      "regra": "rollback-validated-evidence",
+      "tipo": "falsificante",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-rollback-validado-sem-evidencia.json"
+      },
+      "espera": [
+        [
+          "rollback-validated-evidence",
+          "rollback validado sem plano de rollback"
+        ]
+      ]
+    }
+  ]
+}

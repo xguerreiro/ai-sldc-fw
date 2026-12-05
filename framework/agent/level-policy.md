@@ -85,8 +85,13 @@ em lista fechada → implementação escopada → verificação com baseline cap
 relatório curto de implementação.
 
 **O que NÃO gerar.** Spec, mapa de entrega, estratégia de PR, análise de risco, plano de
-rollback. Nada disso reduz risco numa mudança de uma camada com teste claro, e nenhum deles
-existe como template nesta versão do framework.
+rollback. Nada disso reduz risco numa mudança de uma camada com teste claro.
+
+Os cinco **passaram a existir como template** nesta versão, e isso não muda nada aqui: o
+template existir não é motivo para preenchê-lo. Artefato que não reduz risco nem responde
+decisão é **proibido**, e a disponibilidade dele é precisamente o que torna a proibição
+necessária — cerimônia sobre mudança pequena é o modo mais comum de um framework de
+governança ser abandonado pelo time.
 
 ## Level 3
 
@@ -120,7 +125,9 @@ existe como template nesta versão do framework.
 **O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para produzir todo
 o conjunto de artefatos "por segurança". **A spec é o único artefato de planejamento deste
 nível.** Design doc, delivery map, estratégia de PR, análise de risco e plano de rollback
-são Level 4 e acima, e não existem nesta versão instalada.
+são Level 4 e acima — e, a partir desta versão, eles **existem instalados**. Existir não é
+autorização para gerar: o nível é que decide, e um Level 3 que produz os cinco não é um
+Level 3 cuidadoso, é um Level 4 não classificado.
 
 **Onde o Level 3 para, e como ele passa.** Entrega Level 3 **com mudança de contrato** não
 sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`. A entrega entra na
@@ -140,33 +147,70 @@ em `true` sem o checkpoint que o escreveu.
 **Quando usar.** Workflow ou módulo novo; mudança que combina API + persistência +
 evento/scheduler.
 
-**Fluxo esperado.** O de Level 3 mais: contrato explicitado e verificado antes da
-implementação, estratégia de PR, risco e rollback declarados.
+**Fluxo esperado.** Este é o fluxo real, e o roteador o executa. É o de Level 3 **mais
+cinco etapas**, e a ordem não é sugestão:
 
-**O que NÃO gerar.** Implementação. Enquanto o contrato não estiver explicitado e
-verificado, não existe mudança de Level 4 segura para codar.
+1. **Lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do Gate 1.
+   Ataca o requisito em seis vias — ambíguo, não testável, ausente, critério que passa com
+   implementação errada, premissa que muda a entrega se for falsa, e **consequência de
+   segunda ordem**. Grava `planning.spec_review_done`.
+2. **Design curto** (`.ai/templates/design-doc.md`), com teto de **60 linhas**: problema,
+   abordagem, **alternativas descartadas com motivo**, componentes, fluxo com caminho de
+   falha, estado e concorrência quando houver, observabilidade e riscos de projeto. Grava
+   `planning.design_doc_done`.
+3. **Mapa da entrega** (`.ai/skills/delivery-map.md`): fases, tasks por fase, dependências,
+   checkpoints, estratégia de verificação e **critério de conclusão verificável**. Grava
+   `planning.delivery_map_done`.
+4. **Estratégia de PRs** (`.ai/skills/pr-strategy.md`): quais PRs, o que torna cada um
+   revisável sozinho, e a ordem de merge **com motivo**. Grava
+   `planning.pr_strategy_done`.
+5. **Plano de rollback** (`.ai/skills/rollback-plan.md`), **obrigatório quando a entrega é
+   operacional** — scheduler, job, fila, evento, migração de dados, integração externa ou
+   mudança de contrato em produção. Grava `planning.is_operational` e
+   `planning.rollback_plan_done`.
 
-> **Nesta versão do framework o roteador para em Level 4 e reporta.** O contrato já tem
-> artefato (`.ai/templates/contract-check.md`), mas estratégia de PR, análise de risco e
-> plano de rollback não existem — e sem eles o nível não está coberto.
+Mais o contrato explicitado e verificado antes da implementação, como no Level 3.
+
+**O que NÃO gerar.** Implementação. Enquanto os cinco acima não estiverem feitos, não
+existe mudança de Level 4 segura para codar — e o guard de saída de `PLANNING` é
+**bloqueante e conjuntivo**: não há caminho parcial.
+
+**Onde o Level 4 para, e como ele passa.** O guard `PLANNING -> TASKING` em L4+ exige os
+quatro booleanos de planejamento **e** todo checkpoint obrigatório aprovado com citação
+literal — é o **Gate 2** ganhando mecanismo (`.ai/agent/human-gates.md`). Cada campo
+faltante produz **um achado próprio**, nomeando qual: `l4-planning-artifacts` não emite
+achado agregado, porque achado que não diz o que fazer não é consertado.
+
+A saída que **não** existe é pular artefato "porque dá no mesmo". O escape legítimo é
+**reclassificar com justificativa** — assumir o Level 3 e registrar a premissa —, nunca
+declarar o nível 4 e entregar o processo do 3.
 
 ## Level 5
 
 **Quando usar.** Segurança, auth, pagamento, dado sensível, compliance, migração produtiva,
 concorrência crítica.
 
-**Fluxo esperado.** O de Level 4 mais: checkpoint humano **antes** da implementação,
-aprovação explícita de quem responde pelo risco, e justificativa obrigatória quando o
-orçamento de diff passar de 6 arquivos numa task.
+**Fluxo esperado.** O de Level 4 mais **duas** exigências, e as duas são bloqueantes:
+
+1. **Revisão de risco** (`.ai/skills/risk-review.md` + `.ai/templates/risk-review.md`):
+   superfície de ataque, autorização, dado sensível, falha e abuso, reversibilidade,
+   achados e **veredito**. Roda **antes** da aprovação humana e **antes** de qualquer
+   código. Grava `planning.risk_review_done`.
+2. **Aprovação humana ancorada**: pelo menos um checkpoint em `approved` com
+   `decision_quote` **e** `decision_ref` preenchidos. A citação reduz a autoatestação; a
+   **âncora** é o que um terceiro confere.
+
+Mais o plano de rollback, que em Level 5 é obrigatório **sempre** — não só quando a entrega
+é operacional —, e a justificativa obrigatória quando o orçamento de diff passar de 6
+arquivos numa task.
 
 **O que NÃO gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
-não é lacuna de documentação: é impedimento.
+não é lacuna de documentação: é impedimento (`l5-approval-anchored`).
 
-> **Nesta versão do framework o roteador para em Level 5 e reporta.** O registro de
-> aprovação humana com âncora externa **passou a existir** (`.ai/agent/human-gates.md`,
-> Gate 1 e Gate 2), e em Level 5 a âncora é **obrigatória sempre** — mas estratégia de PR,
-> análise de risco e plano de rollback continuam sem artefato, e sem eles o nível não está
-> coberto. Checkpoint existente não cobre nível: cobre gate.
+**O veredito da revisão de risco BLOQUEIA.** `não pode seguir` não é recomendação: com a
+entrega além de `PLANNING`, é achado de `risk-review-verdict`. Entrega que seguiu com ele
+seguiu contra o único artefato que olhou autorização, dado sensível e reversibilidade antes
+do código.
 
 ## Escalada por operação
 
@@ -189,6 +233,27 @@ Level 3 — por exemplo, acrescentar uma condição de exclusão num consumidor 
 existe, já é idempotente e já tem teste. A exceção só vale **registrando a premissa** no
 artefato de classificação: *"permanece L3 porque o comportamento X já é coberto pelo teste
 Y"*. Premissa não registrada é escalada não avaliada.
+
+### A escalada deixou de ser prosa: ela tem regra
+
+Qualquer um dos gatilhos acima faz a classificação gravar `planning.is_operational = true`
+no estado da entrega. A partir desta versão, **entrega com `is_operational: true` e
+`level: 3` é achado** (`escalation-operational`), e o único jeito de permanecer no Level 3
+é a **premissa registrada em `assumptions`**, nomeando a permanência no nível.
+
+Duas consequências, e as duas são deliberadas:
+
+- `is_operational: true` em Level 4 ou 5 **também** passa a exigir o plano de rollback
+  (`l4-rollback-when-operational`): é o campo que torna o rollback obrigatório sem depender
+  do nível;
+- esta é a **única** regra da família Level 4/5 que aceita uma declaração do agente como
+  escape. A alternativa seria impedir a exceção legítima, e o escape é **auditável** por
+  morar em `assumptions` — que é lista versionada no estado e lida por quem revisa.
+
+**Limite declarado:** a regra afere a **presença** da premissa, nunca a validade dela.
+"permanece em Level 3 porque sim" passa. Distinguir premissa boa de premissa ruim não é
+decidível por regra, e fingir que é produziria um gate que aprova prosa vazia com aparência
+de verificação.
 
 ## Dúvida entre dois níveis
 

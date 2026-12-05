@@ -72,7 +72,16 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
    `definition_of_ready` só vai para `done` quando **todo** item do checklist do card
    estiver marcado — e, enquanto houver checkpoint obrigatório não aprovado na entrega, o
    item correspondente fica desmarcado e ele **não** vai.
-7. **Grave `artifacts.task_slicing = done`** depois de os cards existirem em disco e
+7. **Em Level 4 e 5 com mais de um responsável, grave `tasks.<TASK>.task_issue`** com a
+   issue que representa a task — e **o claim é o assignee dessa issue**, nunca um nome
+   escrito em arquivo. Nome em arquivo é claim que duas sessões gravam ao mesmo tempo sem
+   conflito de merge visível; assignee de issue é estado que mora fora do repositório e tem
+   um dono só.
+
+   O esquema é **tudo ou nada**: declarar `task_issue` em uma task e deixar as outras sem o
+   campo é achado de `task-issue-multidev` — task cujo claim não mora em lugar nenhum.
+
+8. **Grave `artifacts.task_slicing = done`** depois de os cards existirem em disco e
    passarem o lint.
 
 ## Saída esperada

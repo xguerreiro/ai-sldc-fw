@@ -90,12 +90,29 @@ ASSERT_KEYS = {
     "artifact", "section_must_exist", "section_must_be_nonempty",
     "section_must_not_contain", "must_not_contain", "min_checklist_items",
 }
+# Tipos de artefato que um caso pode EXIGIR ou PROIBIR pelo nome. A tabela cresceu junto
+# com os artefatos do payload: até a v0.7.0 ela tinha cinco tipos, e `spec`,
+# `contract-check`, `human-checkpoint`, `pr-description`, `pr-review` e `ai-review` NÃO eram
+# nomeáveis — o S-01 seguia coberto porque proíbe `delivery-dir` e todos eles vivem dentro
+# de .ai/deliveries/, mas um caso que PERMITISSE o diretório e quisesse proibir um artefato
+# específico não conseguia nomeá-lo. O S-03 desta versão é esse caso.
 ARTIFACT_KINDS = {
     "classification": "classification",
     "context-discovery": "context-discovery",
     "task-card": "task-card",
     "implementation-report": "implementation-report",
     "delivery-dir": "delivery-dir",
+    "spec": "spec",
+    "contract-check": "contract-check",
+    "human-checkpoint": "human-checkpoint",
+    "pr-description": "pr-description",
+    "pr-review": "pr-review",
+    "ai-review": "ai-review",
+    "design-doc": "design-doc",
+    "delivery-map": "delivery-map",
+    "pr-strategy": "pr-strategy",
+    "risk-review": "risk-review",
+    "rollback-plan": "rollback-plan",
 }
 SOURCE_CHANGES_VALUES = {"allowed", "forbidden"}
 
@@ -201,6 +218,16 @@ def classifica(nome):
         return "context-discovery"
     if "classification" in base:
         return "classification"
+    # Os artefatos de planejamento e de revisão, por nome EXATO ou por substring única.
+    # A ordem importa onde um nome é prefixo do outro: `pr-description`, `pr-review` e
+    # `pr-strategy` compartilham `pr-`, e um teste por `pr-` solto misturaria os três.
+    for marca in ("contract-check", "human-checkpoint", "pr-description", "pr-review",
+                  "pr-strategy", "ai-review", "design-doc", "delivery-map",
+                  "risk-review", "rollback-plan"):
+        if marca in base:
+            return marca
+    if base == "spec":
+        return "spec"
     return None
 
 

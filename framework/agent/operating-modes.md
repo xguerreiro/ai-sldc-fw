@@ -31,8 +31,15 @@ testáveis e comando de verificação executável.
 que começa a editar arquivo produz plano ajustado ao que já foi escrito, e o plano deixa de
 ser um compromisso verificável — passa a ser a descrição do que aconteceu.
 
-**Limite desta versão:** o Planner atende Level 1 e 2. Para Level 3 ou mais, o Router para
-antes de chegar aqui.
+**Limite desta versão:** nenhum por nível. O Planner atende **os cinco níveis** — a
+`v0.5.0` lhe deu o planejamento de Level 3 (spec, contract check, fatiamento, seleção de
+artefatos) e a `v0.8.0` o de Level 4 e 5 (lente adversarial de spec, design doc, mapa da
+entrega, estratégia de PRs, revisão de risco e plano de rollback). A frase que dizia "atende
+Level 1 e 2, e o Router para antes de chegar aqui" **deixou de valer**, e o que para uma
+entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
+
+**O que o Planner NÃO atende continua nomeado:** o **closeout** da entrega — follow-ups,
+retenção de artefato e métricas — é do Learning Curator, de fase posterior.
 
 ### Implementer
 

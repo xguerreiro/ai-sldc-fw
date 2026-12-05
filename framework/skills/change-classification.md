@@ -41,16 +41,27 @@ chutar o nível e depois justificá-lo.
 3. **Avalie a escalada por operação**, gatilho por gatilho (scheduler novo; claim/lock/
    idempotência; evento assíncrono; risco de duplicidade; entidade presa em estado
    intermediário; migração sensível; necessidade de rollback operacional). Registre cada um
-   como *presente* ou *ausente* — gatilho não avaliado é escalada não avaliada. Para a
-   exceção do filtro simples sobre comportamento já coberto e testado, registre a premissa.
+   como *presente* ou *ausente* — gatilho não avaliado é escalada não avaliada.
+
+   **Havendo qualquer gatilho presente, grave `planning.is_operational = true`** no estado
+   da entrega, e **suba o nível para 4**. O campo é lido por duas regras:
+   `l4-rollback-when-operational`, que passa a exigir o plano de rollback, e
+   `escalation-operational`, que acusa a entrega que declara `true` e **permanece** em
+   Level 3.
+
+   Para a exceção — filtro simples sobre comportamento já coberto e testado — registre a
+   premissa em `assumptions`, **nomeando a permanência no Level 3**: é ela que a regra
+   procura, e premissa não registrada é escalada não avaliada.
 4. **Em dúvida entre dois níveis, assuma o maior** e **registre a premissa** que levaria ao
    menor. A dúvida resolvida para baixo em silêncio é o jeito mais barato de transformar
    Level 4 em Level 2.
 5. **Confira o orçamento de diff** do nível atribuído contra a lista de arquivos do
    discovery. Estouro previsto já na classificação é sinal de quebra de task, não de nível
    errado.
-6. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue; qualquer outro caso
-   é parada, conforme `.ai/agent/delivery-router.md`.
+6. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue direto; Level 3, 4
+   e 5 seguem para o caminho de planejamento do seu nível, conforme
+   `.ai/agent/delivery-router.md`. **A parada por nível deixou de existir nesta versão** —
+   o que para uma entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
 
 ## Saída esperada
 

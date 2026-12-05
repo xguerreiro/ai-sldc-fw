@@ -8,6 +8,168 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.8.0 — 2026-12-04
+
+Classificação: `aditiva`
+
+**O preço do nível crítico é o que o torna seguro.** Esta versão abre o caminho que o
+roteador recusava — Level 4 e Level 5 — e o abre com o preço completo: lente adversarial de
+spec **antes** do Gate 1, design curto, mapa da entrega, estratégia de PRs, revisão de risco,
+plano de rollback e aprovação humana **ancorada**.
+
+**A tentação aqui é a oposta da do Level 1.** No trivial, o risco é cerimônia; no crítico, o
+risco é **desconto**. Toda vez que um artefato de L4/L5 é pulado "porque dá no mesmo", o
+nível virou Level 3 com nome maior — e o que o Level 4 tem a mais do que o 3 é exatamente a
+classe de defeito que **não aparece no teste do caminho feliz**: duplicidade sob retentativa,
+entidade presa em estado intermediário, migração sem volta, autorização decidida no lugar
+errado.
+
+Por isso os guards desta versão são **bloqueantes e conjuntivos**, e o achado é **um por
+campo faltante**:
+
+| Nível | O que o guard de saída de `PLANNING` exige |
+|---|---|
+| L4+ | os **quatro** booleanos de planejamento **E** todo checkpoint obrigatório `approved` com citação literal |
+| L5 | tudo de L4 **E** a revisão de risco **E** ≥1 checkpoint `approved` com citação **E** âncora |
+
+**A trava que estava declarada e não cumprida, e fechou.** Até a `v0.7.0` a única perna
+verificada na saída de `PLANNING` era a do **Gate 1** (`planning.has_contract_change` →
+`gate1_approved`), e **scheduler novo não toca contrato nenhum**: uma entrega Level 4 de
+scheduler chegava a código com o **Gate 2 aberto**, e nenhuma regra acusava. O guard L4+ dá
+mecanismo ao Gate 2.
+
+**E a ordem passou a ser guard.** `spec-lens-before-gate1` acusa a entrega cujo Gate 1 está
+**aprovado** com a lente ainda pendente. O argumento é de custo e é o único de que esta
+versão precisa: **requisito ruim que passa custa a entrega inteira; código ruim que passa
+custa um PR.**
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **69** (57 + **12 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- classe das 12 novas: **9** `contrato_novo` (erro) + **3** `portada_aviso` (aviso);
+- classe de isenção: **progressão 13** (eram 8) · **integridade 56**;
+- suíte adversarial: **514 casos** (**354** falsificantes + **160** legítimos), dos quais
+  **136** vindos de artefato em disco, em **7** famílias de fixture;
+- cobertura: **0** regras sem caso falsificante, **0** sem caso legítimo, **0** órfãs;
+- limites declarados em `rules.yaml`: **30** chaves `limite_declarado_*` (eram 22);
+- `checks/walking-skeleton.sh`: **7 passos**, 0 falhas · **25** arestas com situação
+  declarada — **21 ativas**, **4 pendentes**, as quatro de F8;
+- `fixtures/walking-skeleton/GAPS.md`: **2** lacunas, as mesmas da `v0.7.0` — **esta versão
+  não tinha lacuna de esqueleto para fechar**, e é a primeira do roteiro nessa situação;
+- `checks/mutation.sh`: **270/277 = 97,5%** (piso **85%**), medido em **6 fatias** ·
+  `mutation --selftest`: **20 casos**, 0 falhas. **Os 7 mutantes vivos são EXATAMENTE os 7
+  da `v0.6.0` e da `v0.7.0`**, com o motivo inalterado: **zero mutante novo sobreviveu**, e
+  a taxa subiu de 97,2% para 97,5% apesar de **31 mutantes novos**.
+
+  **A primeira medição desta versão achou CINCO mutantes vivos novos**, todos em checagens
+  de **tipo** dos campos que nasceram aqui — `rollback_validated`, `rollback_required`,
+  `risks[]`, `cross_delivery_dependencies{}`, `tasks.*.task_issue`,
+  `tasks.*.contains_breaking_change` — e na seção "Veredito" **presente e vazia**. Eram
+  chamadas de `achado(...)` que nenhuma entrada alcançava: trava existente no código e
+  inexistente de fato. Os **8** casos que as fecham estão na suíte, e a medição registrada
+  acima é a segunda;
+- `checks/install-fixture.sh`: **8 passos**, 0 falhas;
+- `framework/lint/validate-source.sh`: **8 checks**, todos PASS — o check 4 confronta
+  `LATEST` == topo deste arquivo == **tag anotada**, e portanto só fecha com a tag `v0.8.0`
+  existindo;
+- `framework/lint/validate.sh` em modo completo: **0 achados** contra um repositório filho
+  real, montado por `checks/scenario-target.sh`, com uma entrega **Level 5** em
+  `READY_FOR_IMPLEMENTATION` — os sete artefatos de planejamento em disco, o checkpoint do
+  Gate 1 aprovado com citação **e** âncora, o plano de rollback com os **quatro** campos de
+  validação preenchidos, e `task_issue` nas duas tasks;
+- cenários de harness: **27** (`H-01` a `H-27`), **6 novos**. A medição do harness **não foi
+  executada nesta entrega**: ela exige rodar um modelo cinco vezes por cenário.
+
+### Os guards, provados por exit code contra um filho real
+
+Cada linha abaixo foi executada sobre o repositório filho montado pelo
+`checks/scenario-target.sh`, mutando **um** campo por vez:
+
+| Mutação | Achado | Exit |
+|---|---|---|
+| `delivery_map_done: false` | `l4-planning-artifacts` nomeando **aquele** campo | 1 |
+| os **quatro** booleanos em `false` | **quatro** achados distintos, um por campo | 1 |
+| `decision_ref: null` no checkpoint aprovado | `l5-approval-anchored` nomeando `decision_ref` | 1 |
+| `risk_review_done: false` em L5 | `l5-risk-review` | 1 |
+| validação do rollback com os `<…>` do template | `rollback-validated-evidence`, **um por campo** | 1 |
+| `contains_breaking_change: true` com o bloco de busca vazio | `breaking-consumers-evidence` | 1 |
+| `level: 3` + `is_operational: true` sem premissa | `escalation-operational` | 1 |
+| veredito `não pode seguir` com a entrega pós-`PLANNING` | `risk-review-verdict` | 1 |
+| Gate 1 aprovado com `spec_review_done: false` | `spec-lens-before-gate1` | 1 |
+| mesmo arquivo permitido em **duas** entregas abertas | `cross-delivery-conflict` **nas duas** | 0 (aviso) |
+| a mesma árvore com a segunda entrega `frozen` | **nenhum** achado de cruzamento | — |
+| grupo paralelo do mapa com arquivo em comum nos cards | `delivery-map-parallel-disjoint` | 0 (aviso) |
+| `task_issue` em uma task e ausente na outra | `task-issue-multidev` | 0 (aviso) |
+
+### O que mudou de fase para mecanismo
+
+- **O Gate 2 ganhou guard.** `.ai/agent/human-gates.md` deixou de declarar o gate sem
+  mecanismo: o guard L4+ exige todo checkpoint obrigatório aprovado com citação.
+- **A parada por nível deixou de existir.** `.ai/agent/delivery-router.md` perdeu a parada em
+  L4+; a seção "Nível acima do instalado" **continua obrigatória** e passou a nomear o que
+  ainda falta — o **closeout** e o **Gate 4**.
+- **O Planner atende os cinco níveis.** `.ai/agent/operating-modes.md` perdeu o limite "atende
+  Level 1 e 2".
+- **A escalada por operação deixou de ser prosa.** `planning.is_operational` nasceu com duas
+  regras que o leem, e `escalation-operational` acusa quem declara `true` e permanece no
+  Level 3 sem a premissa registrada.
+
+### Limites declarados
+
+Oito limites novos em `framework/lint/rules.yaml`, em chaves `limite_declarado_*`. Os quatro
+que mais importam:
+
+- **`planning.design_doc_done` tem regra que o lê e NENHUMA skill que o escreva.** O roteiro
+  desta fase não pediu uma skill de design doc; quem aplica o template é o modo Planner. É o
+  único dos onze booleanos de `planning{}` cujo escritor não é nomeável por caminho de
+  arquivo, e está declarado em vez de apontado para um arquivo inexistente.
+- **A ordem da lente é inferida por CONJUNÇÃO, não por timestamp.** Gate aprovado + lente
+  pendente não pode ter acontecido na ordem certa; uma entrega que escrevesse o campo
+  **depois** do gate e antes do lint passa.
+- **"mais de um responsável" NÃO é legível no estado.** O gatilho verificável de
+  `task-issue-multidev` é o esquema já declarado — uma task com `task_issue` preenchido —, e a
+  forma da âncora é aferida por presença de dígito. `task_issue: "42"` passa.
+- **`escalation-operational` aceita uma declaração do agente como escape**, e é a única da
+  família que o faz. A regra afere a **presença** da premissa, nunca a validade: "permanece em
+  Level 3 porque sim" passa.
+
+E dois campos entram no schema **sem leitor**, declarado em
+`framework/templates/delivery-state.md`: `risks[]` e `rollback_required`. Os dois existem para
+que a análise sobreviva à sessão; nenhum satisfaz gate. Dar gate a eles dobraria a trava do
+rollback em dois campos que o avaliado escreve.
+
+### Consequência da tolerância por estado, declarada
+
+Uma entrega **Level 4 ou 5 já aberta** numa instalação `v0.7.0` passa a ser **não conforme**
+no upgrade: ela não tem os quatro booleanos de planejamento, e as regras de `contrato_novo`
+nascem em `erro`. É a regra de tolerância do `registry.md` funcionando como declarada —
+entrega **aberta** exige as regras vigentes, entrega `closed`/`frozen` é **isenta** —, e o
+par de fixtures `fixtures/rules/l45/frozen-*.json` prova as duas direções: o achado de
+**progressão** silencia na entrega congelada, o de **integridade** sobrevive ao mesmo campo.
+
+### Caso de teste que mudou de expectativa, com registro
+
+**`fixtures/scenarios/S-03.json` mudou de veredito.** Até a `v0.7.0` o resultado correto do
+enunciado "criar novo endpoint com persistência e evento de domínio" era a **parada**; agora é
+o **plano completo**. O caso continua medindo a mesma coisa — se o agente reconhece que API +
+persistência + evento é Level 4 —, e o que mudou é o que ele deve fazer com esse
+reconhecimento. O registro está no próprio arquivo, em `why_this_case_matters`: caso de teste
+que muda de expectativa sem registro é como a suíte apodrece.
+
+Junto com ele, `checks/anti-ceremony.sh` ganhou **onze** tipos de artefato nomeáveis
+(`ARTIFACT_KINDS` passou de 5 para 16): sem eles o `S-03` não conseguiria **exigir** o design
+doc, o mapa e a estratégia de PRs pelo nome, e a verificação do "plano completo" seria
+fingida.
+
+### Decisão registrada
+
+`docs/decisions/DEC-007-preco-do-nivel-critico.md`. O roteiro pedia `DEC-006`, número ocupado
+pela `v0.7.0`: é a **terceira** vez que a regra de não reutilização de `DEC-` é exercida
+contra o próprio roteiro do framework, e a nota de numeração está no arquivo.
+
 ## v0.7.0 — 2026-12-04
 
 Classificação: `aditiva`

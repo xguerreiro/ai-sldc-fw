@@ -34,11 +34,12 @@ rastro: um `REQ-007` que significou duas coisas em momentos diferentes torna qua
 auditoria de cobertura inconclusiva.
 
 A regra vale **inclusive contra o próprio roteiro do framework**, e já foi exercida
-**duas vezes**: o roteiro da `v0.6.0` pedia a decisão de aprovação verificável como
+**três vezes**: o roteiro da `v0.6.0` pedia a decisão de aprovação verificável como
 `DEC-004`, número ocupado desde a `v0.5.0`, e ela nasceu como `DEC-005`; o roteiro da
 `v0.7.0` pediu a decisão de autor-não-é-revisor como `DEC-005`, número que a própria
-`v0.6.0` acabara de ocupar, e ela nasceu como `DEC-006`. Nos dois casos a nota de numeração
-está no próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
+`v0.6.0` acabara de ocupar, e ela nasceu como `DEC-006`; o roteiro da `v0.8.0` pediu a
+decisão do preço do nível crítico como `DEC-006`, ocupado pela `v0.7.0`, e ela nasceu como
+`DEC-007`. Nos três casos a nota de numeração está no próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
 e o formato do decision-log (`.ai/templates/decision-log.md`) diz o que fazer quando uma
 decisão substitui outra: muda de status e **aponta a substituta**, nunca é apagada.
 
@@ -49,6 +50,15 @@ A unicidade de `REQ-` dentro da entrega deixou de ser só regra escrita: ela é 
 por `spec-req-ids` sobre `.ai/deliveries/<delivery-id>/spec.md`, e o fechamento
 requisito ↔ task por `spec-traceability`. Esquema de ID sem executor é esquema que o
 primeiro artefato apressado contradiz.
+
+**`RISK-` passou a ter uso real nesta versão**, e o uso é declarativo: ele nomeia o risco
+nas seções de risco do design doc (`.ai/templates/design-doc.md`), do mapa da entrega
+(`.ai/templates/delivery-map.md`) e na lista `risks[]` do estado. A **forma** do id é
+verificada por `id-format`, como todos os outros prefixos; o que **não** existe é regra que
+cobre a correspondência entre o `RISK-NNN` citado num artefato e a entrada de `risks[]` —
+`risks[]` é campo sem leitor nesta versão, e isso está declarado em
+`.ai/templates/delivery-state.md`. Esquema de ID com forma verificada e semântica não
+verificada é melhor que o inverso, e o limite está dito em vez de fingido.
 
 ## `schema_version`
 
@@ -230,11 +240,12 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **oito**: `planning-contract-gate`,
+Nesta versão as regras de classe `progressao` são **treze**: `planning-contract-gate`,
 `task-requirements-link`, `task-card-exists`, `checkpoint-required-approved`,
-`waiting-room-transition`, `ai-review-mode-required`, `dor-checklist-coherent` e
-`baseline-before-first-task`. Todas existem para impedir que a entrega **avance** sem gate — e
-entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
+`waiting-room-transition`, `ai-review-mode-required`, `dor-checklist-coherent`,
+`baseline-before-first-task`, `l4-planning-artifacts`, `l4-rollback-when-operational`,
+`l5-risk-review`, `l5-approval-anchored` e `spec-lens-before-gate1`. Todas existem para
+impedir que a entrega **avance** sem gate — e entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
 spec com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
 `integridade`.
 
@@ -253,6 +264,17 @@ declarada e não havida não deixa de ser declaração falsa porque a entrega fe
 `progressao`, e `pr-status-enum`, `state-pr-reference`,
 `ai-review-independence-evidence`, `ai-review-self-reviewed-warning` e
 `regression-against-baseline` são `integridade`.
+
+A família do **Level 4/5** se divide pela mesma linha, e o par que a prova é o mesmo
+movimento: **congelar uma entrega com o planejamento Level 4 incompleto é legítimo** (a
+entrega parou de avançar, e era disso que o gate tratava), enquanto **congelar uma entrega
+que declara `rollback_validated: true` sem o plano em disco que o comprove não é** — rollback
+não exercitado é intenção, e a fabricação não deixa de ser fabricação porque a entrega
+fechou. Por isso `l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-risk-review`,
+`l5-approval-anchored` e `spec-lens-before-gate1` são `progressao`, e
+`rollback-validated-evidence`, `breaking-consumers-evidence`, `risk-review-verdict`,
+`escalation-operational`, `delivery-map-parallel-disjoint`, `cross-delivery-conflict` e
+`task-issue-multidev` são `integridade`.
 
 A suíte prova a divisão **nas duas direções**: achado de **progressão** silencia em
 `final_status: frozen`, e achado de **integridade** sobrevive ao mesmo campo.
@@ -285,6 +307,7 @@ contrato.
 | classificação de retenção de artefato | `.ai/agent/artifact-retention.md` | — criado na F8 |
 | padrões EARS de requisito | `.ai/templates/spec.md` (nota da seção de requisitos) | vigente |
 | compatibilidade de contrato (`aditiva \| compatível \| breaking`) | `.ai/templates/contract-check.md` (seção Compatibilidade) | vigente |
+| veredito da revisão de risco (`pode seguir \| pode seguir com as ações listadas \| não pode seguir`) | `.ai/templates/risk-review.md` (seção Veredito) | vigente |
 | situação de artefato de planejamento (`artifacts.*`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 
 As linhas marcadas `— nasce com o campo` descrevem vocabulário que **não existe em lugar

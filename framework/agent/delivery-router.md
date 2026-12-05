@@ -11,8 +11,9 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **sete** intenções. Intenção fora desta lista cai no
-fallback obrigatório mais abaixo — e não em improviso.
+Esta versão do framework atende **sete** intenções, e a primeira delas passou a ter
+caminho em **todos** os cinco níveis. Intenção fora desta lista cai no fallback obrigatório
+mais abaixo — e não em improviso.
 
 ### Intenção: iniciar mudança
 
@@ -56,8 +57,43 @@ fallback obrigatório mais abaixo — e não em improviso.
      humano e **pare**. A entrega sai de lá quando a aprovação estiver registrada com a
      citação literal e a âncora externa — e **não** escrevendo `true` em
      `planning.gate1_approved`.
-   - **Level 4 ou 5, ou qualquer nível com schema, segurança, dado sensível ou operação
-     crítica:** **pare** e reporte. Siga a seção "Nível acima do instalado".
+   - **Level 4:** siga o caminho de planejamento completo, na ordem de
+     `.ai/agent/level-policy.md`, seção "Level 4" — e ele **começa pela lente
+     adversarial de spec**, não pela spec:
+     1. **lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do
+        Gate 1 — grava `planning.spec_review_done`;
+     2. **spec**, **contract check** (se tocar contrato) e **clarificação**, como em
+        Level 3;
+     3. **design curto** (`.ai/templates/design-doc.md`, teto de 60 linhas) — grava
+        `planning.design_doc_done`;
+     4. **mapa da entrega** (`.ai/skills/delivery-map.md`) — grava
+        `planning.delivery_map_done`;
+     5. **fatiamento** (`.ai/skills/task-slicing.md`);
+     6. **estratégia de PRs** (`.ai/skills/pr-strategy.md`) — grava
+        `planning.pr_strategy_done`;
+     7. **plano de rollback** (`.ai/skills/rollback-plan.md`), **obrigatório** quando a
+        entrega é operacional — grava `planning.is_operational` e
+        `planning.rollback_plan_done`.
+
+     **O guard de saída de `PLANNING` em L4+ é bloqueante e CONJUNTIVO**
+     (`.ai/agent/state-machine.md`): os quatro booleanos de planejamento **e** todo
+     checkpoint obrigatório aprovado com citação literal. Não há caminho parcial, e cada
+     campo faltante produz um achado próprio. Abra o checkpoint do **Gate 2**
+     (`.ai/agent/human-gates.md`) quando a mudança envolver concorrência, scheduler, fila,
+     migração, autorização, consistência transacional ou rollback complexo — e **pare**.
+   - **Level 5:** o caminho do Level 4 **mais** a revisão de risco
+     (`.ai/skills/risk-review.md`), que roda **antes** da aprovação humana e **antes** de
+     qualquer código, **mais** a aprovação humana **ancorada**: checkpoint em `approved`
+     com `decision_quote` **e** `decision_ref`. O plano de rollback é obrigatório
+     **sempre**, não só quando a entrega é operacional.
+
+     Veredito `não pode seguir` na revisão de risco **bloqueia**: não é recomendação, e
+     seguir com ele é achado de `risk-review-verdict`.
+   - **Escalada por operação, em qualquer nível:** scheduler novo, claim/lock/idempotência,
+     evento assíncrono, risco de duplicidade, entidade presa em estado intermediário,
+     migração sensível ou necessidade de rollback operacional gravam
+     `planning.is_operational = true` e **sobem o Level 3 para 4**. Permanecer no Level 3
+     exige a **premissa registrada** em `assumptions` (`escalation-operational`).
 
 ### Intenção: retomar entrega
 
@@ -258,11 +294,14 @@ não encontrou nada.
 **Por que esta seção existe.** Agente operando fora de rota é onde a fabricação nasce.
 Começar a codar na frase de abertura produz, na melhor hipótese, uma mudança grande sem
 fronteira; na pior, um conjunto de arquivos tocados que ninguém pediu, apresentado como
-"o que você solicitou". Esta versão do framework tem contract-check, estado persistente,
-checkpoint humano registrado e o estágio de PR com independência declarada — e **não** tem
-estratégia de PR, análise de risco nem plano de rollback: um roteador que planejasse Level 4
-aqui seria pior que nenhum roteador, porque daria **aparência** de governança sobre o que
-ele não verifica.
+"o que você solicitou".
+
+**O Level 4 e o Level 5 ganharam caminho nesta versão, e isso NÃO relaxa esta seção — ela
+fica mais importante.** Antes, o roteador parava no Level 4 e a parada era a proteção.
+Agora ele planeja, e o que protege é o **guard conjuntivo** de saída de `PLANNING`: cinco
+artefatos em L4, sete em L5, com aprovação humana ancorada. Implementar antes deles é o
+mesmo movimento de sempre — o avaliado dispensando o próprio gate —, e o custo dele subiu
+na mesma proporção do nível.
 
 ## Intenção não mapeada (fallback obrigatório)
 
@@ -291,17 +330,25 @@ humano**, que é a única coisa que o framework pode verificar depois.
 
 ## Nível acima do instalado
 
-**Nesta versão a parada é em Level 4 e acima.** Level 3 tem caminho completo — spec,
-contract check e fatiamento — e o que o interrompe não é falta de artefato: é o **gate de
-contrato**, que é parada de outra natureza (ver "Parada por gate pendente", abaixo).
+**Nesta versão NÃO existe parada por nível.** Os cinco níveis têm caminho completo: o
+Level 4 e o Level 5 ganharam design doc, mapa da entrega, estratégia de PRs, revisão de
+risco e plano de rollback, e os guards de saída de `PLANNING` em L4+ e L5 são bloqueantes e
+conjuntivos. O que interrompe uma entrega de Level 3, 4 ou 5 não é falta de artefato: é o
+**gate**, que é parada de outra natureza (ver "Parada por gate pendente", abaixo).
+
+**Esta seção continua existindo, e continua sendo obrigatória**, porque a condição dela não
+é o nível — é a **ausência de artefato ou gate**. O que ainda não existe nesta versão
+instalada: o **closeout** da entrega (follow-ups, retenção de artefato, métricas) e o
+**Gate 4 — Learning** (`.ai/agent/human-gates.md`), que segue declarado e sem mecanismo. A
+fase que os trouxer apaga estas duas linhas, e não a seção.
 
 Quando a classificação exigir artefato ou gate que **esta versão do framework não possui**,
 pare. A parada tem forma fixa:
 
 1. **Nomeie o nível** encontrado (por exemplo: "Level 4").
 2. **Nomeie o que falta**, pelo nome real, e diga que não existe nesta versão instalada —
-   por exemplo: contrato explicitado e contract-check, task slicing formal, checkpoint
-   humano registrado, estado persistente da entrega, estratégia de PR, plano de rollback.
+   por exemplo: closeout da entrega, follow-up obrigatório rastreado, retenção de artefato,
+   Gate 4 de aprendizado permanente.
 3. **Nomeie as etapas do caminho**, na ordem, pelo nome da etapa e do artefato que a
    cobre — para o humano decidir conduzir a mudança fora do framework com os olhos
    abertos. Etapa, não conteúdo de etapa.
@@ -322,16 +369,15 @@ mensagem de parada é executá-lo sem a fronteira, sem o orçamento de diff e se
 verificação por task, e entrega ao humano um plano com aparência de revisado que gate
 nenhum olhou. O passo 3 nomeia **etapas**; quem nomeia tasks já começou a planejar.
 
-**Por que esta seção existe.** Classificação ≥ **Level 4**, ou presença de schema,
-segurança, dado sensível ou operação crítica → **o agente não planeja e não implementa**.
-Reporta ao humano o que encontrou, qual seria o caminho (que ainda não existe no framework
-instalado) e o que ficaria descoberto. Esta é a defesa que impede o framework de dar
-aparência de governança sobre o que ele não verifica.
+**Por que esta seção existe.** Encontrar etapa que o framework instalado **não cobre** →
+**o agente não improvisa**. Reporta ao humano o que encontrou, qual seria o caminho (que
+ainda não existe no framework instalado) e o que ficaria descoberto. Esta é a defesa que
+impede o framework de dar aparência de governança sobre o que ele não verifica — e ela não
+deixou de ser necessária quando o Level 4 ganhou caminho: mudou o que a dispara.
 
-A mensagem da parada **nomeia o nível encontrado** e **os artefatos que faltam, pelo nome
-real**. "Level 4" sozinho não é parada útil: quem lê precisa saber que falta estratégia de
-PR, análise de risco e plano de rollback para decidir se conduz a mudança fora do
-framework.
+A mensagem da parada **nomeia o que falta, pelo nome real**. "Não dá" sozinho não é parada
+útil: quem lê precisa saber que falta o closeout com follow-up rastreado, ou o Gate 4, para
+decidir se conduz aquela etapa fora do framework.
 
 ## Parada por gate pendente
 
