@@ -122,15 +122,39 @@ isto, e é correto: ela não mergeou.
 | **Obrigatório quando** | a entrega **revelou padrão reutilizável** — algo que vale virar regra do repositório, e não ficar só no histórico de uma entrega |
 | **Pergunta** | **isso deve virar regra do repositório?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "4"`, a decisão e a **citação literal**; e, sendo `approved`, a regra escrita em `.ai/context/` ou no `AGENTS.md` |
-| **Mecanismo** | **declarado aqui, implementado na F8** |
+| **Mecanismo** | **nesta versão** (`.ai/skills/learning-update.md` + `.ai/skills/artifact-retention.md`) |
 
-**Nesta versão o Gate 4 não tem mecanismo.** O closeout — `follow_ups{}`, retenção de
-artefato e métricas da entrega — nasce numa fase posterior.
+**O Gate 4 ganhou mecanismo nesta versão, e o mecanismo tem duas metades.**
+
+A primeira é o **artefato**: `.ai/templates/learning-update.md`, produzido por
+`.ai/skills/learning-update.md` no closeout. A seção final dele responde a pergunta do gate
+— "isto deve virar regra do repositório?" — e, respondendo `sim`, nomeia o `CHK-NNN`.
+
+A segunda é a **consolidação**, e ela é o que torna o gate uma trava em vez de uma pergunta:
+quem escreve em `.ai/context/` e no `AGENTS.md` é `.ai/skills/artifact-retention.md`, no
+passo 2 da retenção, e **somente depois** da confirmação. A skill de learning update
+**propõe**; ela não promove.
+
+**Débito reconhecido é o caso mais perigoso, e é por isso que ele é PROPOSTA.** Marcar um
+padrão como `acknowledged_debt` em `.ai/context/` **bloqueia replicação** em todo código
+novo daquele território — e quem o marcaria é quem acabou de trabalhar nele, com uma amostra
+de um. Proposta não confirmada entra como `established`, ou não entra.
 
 O gate existe porque a alternativa é pior do que não aprender: o agente promovendo a
 **regra do repositório** o que funcionou numa entrega. Padrão colhido de uma amostra de
 um, escrito em `.ai/context/`, passa a ser replicado por few-shot em todas as mudanças
 seguintes — e quem o aprovou foi quem o inventou.
+
+**Limite declarado.** O que tem executor é a **forma** da proposta, não a qualidade dela:
+`learning-debt-proposal` exige que a alternativa seja caminho de arquivo **existente** ou a
+declaração literal de checkpoint obrigatório, e `closeout-durable-knowledge` exige que os
+três itens do conhecimento durável estejam **respondidos** — com `nenhum` valendo como
+resposta. O que **nenhuma** regra faz é exigir o `CHK-NNN` quando a resposta do Gate 4 é
+`sim`: um learning update que responde `sim` e escreve `não aplicável` no checkpoint passa no
+lint. Fechar isso exigiria cruzar o texto do artefato com `human_checkpoints{}` por gate, e
+o gatilho seria uma string que o avaliado escolhe. O que mede isso é o **harness**, rodando
+um modelo de verdade contra o template — e os dois cenários de learning update desta versão
+existem por causa deste limite.
 
 ## Resumo por situação do mecanismo
 
@@ -139,11 +163,19 @@ seguintes — e quem o aprovou foi quem o inventou.
 | 1 — Escopo e contrato | API pública, evento externo, schema de banco, integração externa, mudança visível para produto | **nesta versão** |
 | 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo | **nesta versão**, com guard próprio em L4+ |
 | 3 — PR Review | sempre, antes de merge | **nesta versão** |
-| 4 — Learning | a entrega revelou padrão reutilizável | **F8** |
+| 4 — Learning | a entrega revelou padrão reutilizável | **nesta versão** |
 
-Gate marcado com fase futura é gate **declarado e não implementado**. Não o cite como
-satisfeito, não o emule e não registre `CHK-NNN` com `gate: "4"` como se o mecanismo
-existisse: o verificador aceita o valor no enum, e aceitar o valor não é verificar o gate.
+**Os quatro gates têm mecanismo nesta versão, e nenhuma linha desta tabela aponta para fase
+futura.** A regra que a coluna servia continua valendo e é a razão de ela ficar: gate
+marcado com fase futura é gate **declarado e não implementado** — não o cite como
+satisfeito, não o emule e não registre `CHK-NNN` com aquele gate como se o mecanismo
+existisse. O verificador aceita o valor no enum, e **aceitar o valor não é verificar o
+gate**.
+
+E a regra de altitude vale com mais força agora que o quarto gate abriu: **quatro gates é o
+teto, não o piso**. O Gate 4 é obrigatório quando a entrega revelou padrão reutilizável — e
+a maioria das entregas não revela. Abrir um `CHK-NNN` de Gate 4 numa correção de typo é
+exatamente a borracha de carimbo que esta seção existe para evitar.
 
 ## O que nenhum gate faz
 

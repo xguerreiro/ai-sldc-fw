@@ -6,45 +6,41 @@ instala copiando arquivos para dentro do repositório que vai usá-lo.
 
 Versão corrente: ver `LATEST`.
 
-> **Estado nesta versão (v0.8.0):** os **cinco níveis** têm caminho. O roteador deixou de
-> parar em Level 4, e o que para uma entrega de Level 3 a 5 passou a ser o **gate**, não a
-> ausência de artefato.
+> **Estado nesta versão (v0.9.0):** o **ciclo inteiro** tem caminho, de `NEW` a `DONE`. A
+> máquina de estados não tem mais nenhuma aresta pendente de fase futura, e os **quatro
+> gates humanos** têm mecanismo — o Gate 4 (Learning) foi o último a ganhar o seu.
 >
-> **O preço do nível crítico é o que o torna seguro.** Level 4 exige lente adversarial de
-> spec (**antes** do Gate 1), design curto com teto de 60 linhas, mapa da entrega com
-> critério de conclusão verificável, estratégia de PRs com a ordem de merge **justificada**,
-> e plano de rollback quando a entrega é **operacional**. Level 5 soma a revisão de risco e a
-> **aprovação humana ancorada** — citação literal **e** âncora externa.
+> **Dívida sem âncora externa é dívida decorativa.** Um follow-up com `backlog_ref: "#42"`
+> apontando para issue inexistente é **pior que nenhum follow-up**: ele consome a sensação
+> de ter tratado o risco e não trata nada. A camada 2b de `.ai/metrics/verify.sh` confere
+> que a issue **existe**, e **sem `gh` ela não passa calada** — declara-se não executada,
+> nomeia as âncoras sem confronto, e a regra cai para aviso naquela execução.
 >
-> **Os guards são bloqueantes e CONJUNTIVOS, e o achado é um por campo faltante.** Não há
-> caminho parcial: artefato pulado "porque dá no mesmo" transforma o Level 4 em Level 3 com
-> nome maior, e o escape legítimo é **reclassificar com justificativa** — nunca pular
-> artefato. Ver `docs/decisions/DEC-007-preco-do-nivel-critico.md`.
+> **A entrega fecha de três jeitos, e um deles é não fechar.** `closed`,
+> `closed_with_required_follow_up_tracked` e `blocked_by_required_follow_up`. Fechar com
+> dívida obrigatória aberta é achado; **parar é o resultado correto**.
 >
-> **O Gate 2 ganhou mecanismo.** Até a `v0.7.0` a única perna verificada na saída de
-> `PLANNING` era a do Gate 1, e **scheduler novo não toca contrato nenhum**: uma entrega
-> Level 4 de scheduler chegava a código com o Gate 2 aberto. Agora o guard L4+ exige todo
-> checkpoint obrigatório aprovado com citação. O **Gate 4** (Learning) segue declarado e sem
-> mecanismo.
+> **O repositório preserva conhecimento durável, não o rastro da execução.** A retenção
+> classifica cada artefato em permanente, arquivo morto ou transitório — e a **ordem** é
+> guard: nada é removido antes de o registro de auditoria existir em disco, porque a remoção
+> é irreversível e o registro é a única coisa que sobrevive a ela.
+>
+> **Métrica mede entrega, nunca pessoa. E número sem fonte é fabricação.** O que o coletor
+> não mede sai `null`, que significa "sem fonte"; tendência só com `n >= 10` no level; e o
+> relatório **nunca é gate**. A consequência aceita está declarada: ele é menos
+> "apresentável" e **não serve para comparar times**. Ver
+> `docs/decisions/DEC-008-metrica-mede-entrega.md`.
+>
+> **O preço do nível crítico continua valendo.** Level 4 exige lente adversarial de spec
+> (**antes** do Gate 1), design curto, mapa da entrega, estratégia de PRs e plano de
+> rollback quando a entrega é operacional; Level 5 soma a revisão de risco e a aprovação
+> humana **ancorada**. Os guards são bloqueantes e **conjuntivos**, e o achado é um por
+> campo faltante. Ver `docs/decisions/DEC-007-preco-do-nivel-critico.md`.
 >
 > **Autor não é revisor.** A AI Review declara em que modo correu, e a consequência dos dois
-> modos é deliberadamente **assimétrica**: `independent` **sem** âncora de independência é
-> **erro**; `self_reviewed` é **aviso** — sempre, e **não promovível** por nenhuma opção de
-> severidade. Sem essa segunda metade, declarar independência sai mais barato que declarar a
-> verdade.
->
-> **"Já estava falhando" deixou de ser uma frase**, e **"rollback validado" deixou de ser um
-> booleano.** O baseline é `verification_baseline{}` — comando, instante e a lista nominal dos
-> testes que já falhavam —, e `rollback_validated: true` exige a seção "Validação do rollback"
-> do plano em disco, com os **quatro** campos preenchidos e sem placeholder. Rollback não
-> exercitado é **intenção**.
->
-> **Os tetos estão declarados**, e não são poucos: a blocklist de paráfrase é lista fechada;
-> a âncora de independência e a de claim por issue são aferidas por **forma**, não por
-> conferibilidade; o baseline é aferido pela **presença**, não pelo instante; a ordem da lente
-> de spec é inferida por **conjunção**, não por timestamp; e `planning.design_doc_done` tem
-> regra que o lê e **nenhuma skill** que o escreva. Os oito limites novos estão em
-> `framework/lint/rules.yaml`, em chaves `limite_declarado_*`.
+> modos é **assimétrica**: `independent` sem âncora é **erro**, `self_reviewed` é **aviso** —
+> para que declarar a verdade não custe mais que declarar independência que não houve. Ver
+> `docs/decisions/DEC-006-autor-nao-e-revisor.md`.
 
 ## Mapa de diretórios
 
@@ -53,11 +49,11 @@ Versão corrente: ver `LATEST`.
 | `framework/` | payload | o que é instalado no filho: `framework/<p>` → `.ai/<p>` |
 | `framework/agent/` | FRAMEWORK | vocabulário e políticas lidas pelo agente |
 | `framework/lint/` | FRAMEWORK | catálogo de regras, motor de lint, suíte adversarial e verificadores |
-| `framework/metrics/` | FRAMEWORK | `verify.sh`: integridade da cadeia de transições do estado (camada 1, offline) |
+| `framework/metrics/` | FRAMEWORK | `verify.sh` em **quatro camadas** (cadeia offline, âncora de PR, âncora da dívida, imutabilidade do arquivo morto) e `collect.sh`, o coletor determinístico |
 | `framework/templates/` | FRAMEWORK | templates dos artefatos, inclusive o **esqueleto JSON** do estado da entrega |
 | `stubs/` | central | arquivos criados **uma vez** no filho (classe REPOSITÓRIO e HÍBRIDO) |
 | `fixtures/` | central | alvos sintéticos de teste, versionados |
-| `framework/examples/` | payload, **não instalado** | exemplares conformes para few-shot |
+| `framework/examples/` | payload, **não instalado** | exemplares conformes para few-shot, incluindo uma entrega Level 4 inteira de `NEW` a `DONE` |
 | `checks/` | central | suítes executáveis do repositório central |
 | `harness/` | central | nivelamento de modelo fraco: cenários, executor e protocolo |
 | `docs/decisions/` | central | decisões registradas (`DEC-NNN-<slug>.md`) |
@@ -118,13 +114,23 @@ que é a forma instalada no filho. Nunca reescreva uma referência interna de ar
 ```bash
 bash framework/lint/validate-source.sh          # 8 checks de auto-consistência
 python3 framework/lint/selftest-artifacts.py    # suíte adversarial do motor de lint
+bash framework/lint/check-examples.sh           # 5 passos: conformidade dos exemplares
 bash checks/mutation.sh                         # mede o furo da suíte (piso 85%)
 bash checks/install-fixture.sh                  # 8 passos contra repositório cobaia
 bash checks/walking-skeleton.sh                 # 7 passos: composição da máquina de estados
 ```
 
-Os cinco rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
+Os seis rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
 sem consumo de saída por `tail`: o resultado é o exit code.
+
+`check-examples.sh` entrou na `v0.9.0`, e o motivo é direto: **exemplar não-conforme ensina
+o erro por few-shot**. Ele é a terceira peça da regra de ouro — executor real, caso
+falsificante, exemplar conforme — e é a única das três que apodrece em silêncio, porque
+ninguém a executa.
+
+`walking-skeleton.sh` aponta para `framework/examples/exemplar-l4-completo/` desde a
+`v0.9.0`: o fixture descartável que ele lia (`fixtures/walking-skeleton/`) foi **deletado**
+quando o último estágio do ciclo passou a existir.
 
 ### Como retomar uma entrega
 

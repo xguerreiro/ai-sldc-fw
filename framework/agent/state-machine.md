@@ -179,21 +179,34 @@ WAITING_HUMAN_REVIEW -> BLOCKED                                      [ativo]
 MERGED_OR_ACCEPTED -> READY_FOR_IMPLEMENTATION                       [ativo]
     guard: há task pendente (status em pending | ready)
 
-MERGED_OR_ACCEPTED -> CLOSEOUT                                       [pendente: F8]
-    guard: entrega integrada E follow-ups levantados — o campo follow_ups{} nasce na F8
-           [a metade "todas as tasks em done E todos os PRs em merged" é verificável
-            NESTA versão; a outra metade, follow-ups levantados, depende de follow_ups{}.
-            A aresta fica pendente porque o guard é a conjunção das duas, e ativar meio
-            guard é anunciar o gate inteiro]
+MERGED_OR_ACCEPTED -> CLOSEOUT                                       [ativo]
+    guard: todas as tasks da entrega em done E todos os PRs declarados em merged E
+           o bloco follow_ups{} declarado — vazio é declaração válida, ausente não é
+           [a conjunção inteira passou a ser verificável nesta versão, porque a segunda
+            metade (follow-ups levantados) ganhou o campo que a carrega. `follow_ups: {}`
+            é a declaração "levantei e não encontrei nenhum"; a AUSÊNCIA do bloco é a
+            ausência do levantamento, e ausência que dispensaria um gate conta como
+            presente e obrigatória]
 
-CLOSEOUT -> DONE                                                     [pendente: F8]
-    guard: nenhum follow-up obrigatório aberto E retenção de artefato decidida
+CLOSEOUT -> DONE | BLOCKED_BY_REQUIRED_FOLLOW_UP                     [ativo]
+    guard DONE: nenhum follow_up com required_before_closeout=true e status=open E
+                artifact_retention.strategy fora de `pending` E
+                artifact_retention.audit_record_path preenchido e o arquivo em disco
+    guard BLOCKED_BY_REQUIRED_FOLLOW_UP: existe follow_up obrigatório em open
+           [required_before_closeout é booleano com default true: follow-up sem o campo
+            conta como obrigatório, e 0, "false" e null NÃO dispensam. Status fora do enum
+            conta como `open`: trocar a caixa de uma letra não fecha a entrega com dívida
+            em pé. Regras: state-closed-followup e retention-order]
 
-CLOSEOUT -> BLOCKED_BY_REQUIRED_FOLLOW_UP                            [pendente: F8]
-    guard: existe follow-up classificado como obrigatório e não resolvido
-
-BLOCKED_BY_REQUIRED_FOLLOW_UP -> CLOSEOUT                            [pendente: F8]
-    guard: follow-up obrigatório resolvido e verificado
+BLOCKED_BY_REQUIRED_FOLLOW_UP -> CLOSEOUT                            [ativo]
+    guard: todo follow-up obrigatório em `tracked` com backlog_ref preenchido E, com `gh`
+           disponível, apontando para issue EXISTENTE
+           [a condição de saída é verificável, e é a correção central desta versão.
+            `tracked` com backlog_ref vazio ou placeholder é achado de
+            followup-tracked-ref; `tracked` com backlog_ref apontando issue inexistente é
+            achado de backlog-ref-verifiable, cujo executor é a camada 2b de
+            .ai/metrics/verify.sh. SEM `gh` a camada não "passa": ela se declara NÃO
+            EXECUTADA e a regra cai para aviso naquela execução. Silêncio é proibido]
 
 BLOCKED_BY_REGRESSION -> VERIFYING_TASK                              [ativo]
     guard: regressão resolvida E re-verificada
@@ -257,6 +270,39 @@ ancora é `verification_baseline`, capturado na árvore limpa **antes da primeir
 A correção dos dois é a mesma, e é a regra geral deste framework: **comparar com algo que
 existia antes** (baseline) ou **com algo que mora fora** (âncora).
 
+## O estágio de fechamento, e a dívida decorativa que ele fecha
+
+O caminho de `MERGED_OR_ACCEPTED` até `DONE` existia como rótulo nas versões anteriores: as
+quatro arestas estavam `[pendente: F8]`, e **nenhum modo ativo as emulava**. Elas entraram
+nesta versão, e entraram fechando a saída mais barata que restava.
+
+**A saída era a dívida decorativa.** Um follow-up com `backlog_ref: "#42"` apontando para
+issue inexistente é **pior que nenhum follow-up**: ele consome a sensação de ter tratado o
+risco e não trata nada. O caminho mais curto para `DONE` sempre foi anotar a dívida e
+seguir, e a anotação satisfazia qualquer verificação que só olhasse se o campo estava
+preenchido.
+
+A correção tem duas camadas, e as duas são necessárias:
+
+- **offline** — `followup-tracked-ref` cobra `backlog_ref` **preenchido e não placeholder**
+  em todo follow-up `tracked`. É o que se pode verificar sem rede.
+- **âncora externa** — `backlog-ref-verifiable` cobra a **issue existente**, pela camada 2b
+  de `.ai/metrics/verify.sh`. É a única das duas que distingue dívida rastreada de dívida
+  escrita.
+
+**E sem `gh` a segunda camada NÃO passa calada.** Ela se declara **não executada**, nomeia
+o que deixou de verificar, e a regra cai para **aviso** naquela execução. Na linhagem de
+origem a regra correspondente é `severity: erro` com `executado_por` nomeando um script
+cuja camada é **código morto** — faz `grep` em sintaxe YAML sobre um arquivo JSON, nunca
+casa, nunca acusa. É a mesma doença que este framework existe para não ter, sobrevivendo
+dentro do próprio verificador.
+
+**A ordem da retenção também é guard, não convenção.** Nada é removido antes de o
+permanente estar consolidado e o registro de auditoria **gravado**: `retention-order` acusa
+`artifact_retention.transient_artifacts_removed: true` com `audit_record_path` vazio ou
+apontando arquivo que não existe em disco. A razão é que a remoção é irreversível e o
+registro é a única coisa que sobrevive a ela.
+
 ## O preço do Level 4 e 5, e por que ele é conjuntivo
 
 As duas arestas de saída de `PLANNING` ganharam nesta versão os guards de **L4+** e **L5**,
@@ -314,7 +360,7 @@ saber o que a destrava.
 | Estado | Por que existe | Entra quando | Sai quando |
 |---|---|---|---|
 | `BLOCKED` | bloqueio que o framework não modela: decisão de produto, dependência externa, indisponibilidade de quem aprova | qualquer ponto da cadeia, por decisão registrada | **manual**: humano destrava e a transição de volta nomeia o estado de retorno |
-| `BLOCKED_BY_REQUIRED_FOLLOW_UP` | follow-up classificado como obrigatório não pode ser "anotado para depois": entrega que fecha com dívida obrigatória aberta fecha mentindo | no closeout, com follow-up obrigatório aberto | o follow-up é resolvido **e verificado**; volta para `CLOSEOUT` |
+| `BLOCKED_BY_REQUIRED_FOLLOW_UP` | follow-up classificado como obrigatório não pode ser "anotado para depois": entrega que fecha com dívida obrigatória aberta fecha mentindo | no closeout, com follow-up obrigatório em `open` | todo follow-up obrigatório vira `tracked` com `backlog_ref` apontando **issue existente**; volta para `CLOSEOUT` |
 | `BLOCKED_BY_REGRESSION` | regressão detectada na verificação não é "achado incidental": é a mudança corrente quebrando o que funcionava | na verificação, com falha ausente do baseline capturado antes | a regressão é resolvida **e re-verificada**; volta para `VERIFYING_TASK` |
 
 `BLOCKED_BY_REGRESSION` tem uma razão específica de existir separado: sem ele, a saída mais

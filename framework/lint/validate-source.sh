@@ -163,6 +163,12 @@ if esqueleto is not None and motor_mod is not None:
         ("CHECKPOINT_STATUS_ENUM",
          enum_do_esqueleto("human_checkpoints", "CHK-001", "status")),
         ("PR_STATUS_ENUM", enum_do_esqueleto("prs", "PR-001", "status")),
+        ("FOLLOWUP_STATUS_ENUM",
+         enum_do_esqueleto("follow_ups", "FU-001", "status")),
+        ("FOLLOWUP_PRIORITY_ENUM",
+         enum_do_esqueleto("follow_ups", "FU-001", "priority")),
+        ("RETENTION_STRATEGY_ENUM",
+         enum_do_esqueleto("artifact_retention", "strategy")),
     ]
     for nome, do_esqueleto in pares:
         do_motor = getattr(motor_mod, nome, None)
@@ -267,8 +273,9 @@ if achados:
     raise SystemExit(1)
 print("  check 1: versão vigente do schema em UM valor nos três lugares: %r" % v_motor)
 print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM, CHECKPOINT_STATUS_ENUM, "
-      "PR_STATUS_ENUM e LEVEL_PLACEHOLDER do motor em sincronia com o esqueleto do "
-      "template")
+      "PR_STATUS_ENUM, FOLLOWUP_STATUS_ENUM, FOLLOWUP_PRIORITY_ENUM, "
+      "RETENTION_STRATEGY_ENUM e LEVEL_PLACEHOLDER do motor em sincronia com o esqueleto "
+      "do template")
 print("  check 1: FINAL_STATUS_ENUM do motor x registry: sem drift")
 print("  check 1: AI_REVIEW_MODE_ENUM, AI_REVIEW_RECOMMENDATION_ENUM e "
       "PR_REVIEW_DECISION_ENUM x registry · REGRESSION_TYPE_ENUM e "
@@ -617,19 +624,46 @@ for rid in sorted(regras):
     if executor is not None and (not isinstance(executor, str) or not executor.strip()):
         achados.append("5a: regra %s com executado_por não utilizável: %r" % (rid, executor))
     elif isinstance(executor, str):
-        # 5a — executor aponta para script que EXISTE
-        alvo = os.path.join(root, "framework", "lint", executor.split()[0])
+        # 5a — executor aponta para script que EXISTE.
+        #
+        # DUAS formas de resolução, declaradas em rules.yaml (_semantica.executado_por):
+        # valor SEM barra resolve sob framework/lint/; valor COM barra resolve sob
+        # framework/. A segunda nasceu na v0.9.0 com backlog-ref-verifiable e
+        # archive-immutable, cujo executor é framework/metrics/verify.sh — as duas precisam
+        # de consulta externa (GitHub e git) que o motor de lint de artefato não tem.
+        #
+        # Sem as duas formas, uma regra com executor real em metrics/ seria recusada aqui e
+        # a saída óbvia seria baixar a severity dela: o gate empurraria a regra para a
+        # condição que ele existe para impedir.
+        script = executor.split()[0]
+        if "/" in script:
+            alvo = os.path.join(root, "framework", script)
+            onde = "framework/"
+        else:
+            alvo = os.path.join(root, "framework", "lint", script)
+            onde = "framework/lint/"
         if not os.path.isfile(alvo):
             achados.append("5a: regra %s declara executado_por %r e o script não existe "
-                           "em framework/lint/" % (rid, executor))
+                           "em %s" % (rid, executor, onde))
         # 5b — executor é o motor e a regra tem de estar na tabela RULES
-        if executor.split()[0] == "check-artifacts.py" and tabela is not None:
+        if script == "check-artifacts.py" and tabela is not None:
             if rid not in tabela:
                 achados.append("5b: regra %s declara executado_por check-artifacts.py e "
                                "ESTÁ AUSENTE da tabela RULES do motor" % rid)
             elif classe is not None and tabela[rid] != classe:
                 achados.append("5e: classe divergente para %s: catálogo diz %r, motor diz %r"
                                % (rid, classe, tabela[rid]))
+        # 5m — o inverso de 5b: regra com executor que NÃO é o motor não pode estar na
+        # tabela RULES. Estar nas duas significaria DOIS executores para a mesma regra, em
+        # linguagens diferentes — a classe de defeito que derrubou a regra de versão de
+        # schema na linhagem de origem: a trava existia em dois lugares e concordava em
+        # nenhum.
+        elif script != "check-artifacts.py" and tabela is not None and rid in tabela:
+            achados.append(
+                "5m: regra %s declara executado_por %r e TAMBÉM está na tabela RULES do "
+                "motor: dois executores para a mesma regra driftam, e a trava mais "
+                "perigosa é a que existe em dois lugares e concorda em nenhum"
+                % (rid, executor))
 
     # 5l — classe de isenção por estado da entrega, catálogo x motor
     isencao = r.get("classe_isencao", ISENCAO_PADRAO)

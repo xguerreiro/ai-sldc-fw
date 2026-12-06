@@ -95,6 +95,7 @@ Caminho que vive sob `framework/` e **não** é instalado no filho:
 |---|---|
 | `framework/examples/` | exemplares para few-shot e leitura humana no repositório central |
 | `framework/lint/validate-source.sh` | verifica a auto-consistência do repositório **central**; não tem alvo no filho |
+| `framework/lint/check-examples.sh` | verifica os exemplares de `framework/examples/`, que não são instalados; no filho ele leria um diretório que não existe, e executor que abre caminho inexistente devolve "nada encontrado" em vez de falhar |
 
 Exclusão não é caminho: a lista normativa continua sendo a do bloco acima. O instalador
 sincroniza o caminho inteiro e então remove as exclusões do destino.

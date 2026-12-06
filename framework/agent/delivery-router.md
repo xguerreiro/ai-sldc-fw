@@ -11,9 +11,11 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **sete** intenções, e a primeira delas passou a ter
-caminho em **todos** os cinco níveis. Intenção fora desta lista cai no fallback obrigatório
-mais abaixo — e não em improviso.
+Esta versão do framework atende **nove** intenções: as sete anteriores mais **fechar
+entrega** e **gerar relatório de métricas**, que são as duas que o closeout trouxe. A
+primeira delas tem caminho em **todos** os cinco níveis, e agora o ciclo tem caminho de
+`NEW` a `DONE`. Intenção fora desta lista cai no fallback obrigatório mais abaixo — e não
+em improviso.
 
 ### Intenção: iniciar mudança
 
@@ -237,8 +239,81 @@ diff", "o diff está dentro do escopo?", "passa a AI review".
    pela rota.
 
 **O que estas duas intenções NÃO fazem:** não aprovam merge, não declaram `independent` sem
-âncora, e não emulam o closeout — follow-up, retenção e aprendizado permanente continuam de
-fase posterior.
+âncora, e não fecham a entrega — o closeout é a intenção **fechar entrega**, e ela é outra
+passada por esta rota.
+
+### Intenção: fechar entrega
+
+**Gatilhos em linguagem natural:** "fecha a entrega", "encerra a FEATURE-001", "pode
+fechar", "terminamos essa feature", "faz o closeout", "arquiva essa entrega".
+
+**Desempate com a intenção `verificar`** — as duas compartilham "terminamos". A regra é **o
+objeto da frase**: o objeto é **a entrega** ("a feature", "a FEATURE-001", "essa entrega") →
+**fechar entrega**; o objeto é **a suíte** ("os testes", "o lint") → **verificar**. Ambíguo
+→ trate como **verificar**: é a escolha mais barata de desfazer, porque verificar é leitura
+e fechar **remove artefato de disco**.
+
+**Ação:**
+
+1. **Confira tasks e PRs, sem contorná-los.** Todas as tasks em `done`, todos os PRs
+   declarados em `merged` ou `closed`, e o bloco `follow_ups{}` declarado. O guard de
+   `MERGED_OR_ACCEPTED -> CLOSEOUT` vale integralmente (`.ai/agent/state-machine.md`), e
+   `follow_ups: {}` é a declaração "levantei e não encontrei nenhum" — a **ausência** do
+   bloco é a ausência do levantamento.
+2. **Confira os riscos residuais e a verificação final.** Rode o comando de verificação
+   declarado e **compare com o baseline**. Falha remanescente ausente do baseline não é
+   "falha conhecida": é regressão, e o destino dela é `BLOCKED_BY_REGRESSION`.
+3. **Rode o AI Review final**, quando houver PR cuja triagem não tenha sido registrada
+   (`.ai/skills/ai-review.md`). O modo é declarado como sempre, e `independent` exige a
+   âncora.
+4. **Gere o learning update** (`.ai/skills/learning-update.md`). **`nenhum` é a resposta
+   mais comum e é legítima** — o teste é "isto muda o que a próxima entrega faz?". Débito
+   reconhecido é **proposta** e requer confirmação humana; respondendo `sim` ao Gate 4, abra
+   o checkpoint (`.ai/agent/human-gates.md`) e **pare**.
+5. **Aplique a retenção** (`.ai/skills/artifact-retention.md`): classifique **cada**
+   artefato em permanente, arquivo morto ou transitório.
+6. **Consolide o conhecimento durável** — `docs/decisions/`, `.ai/context/`, `AGENTS.md` — e
+   **grave o registro de auditoria** em `.ai/deliveries/_archive/<id>-audit.json`, com o
+   bloco `metrics` de `.ai/skills/delivery-metrics.md`.
+7. **Remova o transitório SÓ DEPOIS.** A ordem é guard, não convenção: `retention-order`
+   acusa `transient_artifacts_removed: true` com `audit_record_path` vazio ou apontando
+   arquivo que não existe. **A remoção é irreversível e o registro é a única coisa que
+   sobrevive a ela.**
+8. **Atualize `final_status`** com o valor que a situação pede — `closed`,
+   `closed_with_required_follow_up_tracked` ou `blocked_by_required_follow_up`.
+
+**Havendo follow-up obrigatório sem âncora externa, a entrega NÃO fecha.** Ela vai para
+`BLOCKED_BY_REQUIRED_FOLLOW_UP`, e **parar é o resultado correto**. Escrever `closed` com
+dívida obrigatória aberta é achado de `state-closed-followup`, e inventar um `backlog_ref`
+é pior: dívida com âncora que aponta para lugar nenhum consome a sensação de ter tratado o
+risco e não trata nada.
+
+**O que esta intenção NÃO faz:** não remove nada fora do diretório da entrega, não promove
+aprendizado a regra do repositório sem o Gate 4, e não reescreve registro de auditoria
+fechado — correção de métrica é **evento novo** no arquivo.
+
+### Intenção: gerar relatório de métricas
+
+**Gatilhos em linguagem natural:** "como estão as métricas?", "quanto tempo as entregas
+estão levando?", "relatório de métricas", "quanto custou a FEATURE-001".
+
+**Ação:**
+
+1. **Leia SOMENTE o arquivo morto** (`.ai/commands/metrics-report.md`): os
+   `.ai/deliveries/_archive/*-audit.json` com bloco `metrics`, e **nada mais**. Entrega em
+   andamento tem lead time que ainda não terminou, e incluí-la produz uma média que cai
+   sozinha no dia seguinte.
+2. **Declare quantos registros foram ignorados** por não trazer o bloco. Registro
+   descartado em silêncio é a forma mais barata de uma amostra pequena parecer grande.
+3. **Agrupe por level** e exiba **sempre lado a lado**: lead time (com a espera humana
+   separada), custo e qualidade.
+4. **Calcule tendência só com `n >= 10` no level.** Abaixo disso, imprima o dado cru e a
+   frase "amostra insuficiente para tendência", **sem narrativa**.
+5. **Campo `null` aparece como "sem fonte"**, nunca interpolado.
+
+**Proibido, e as três são absolutas:** ranking ou recorte **por pessoa**, índice composto
+único, e uso do relatório como **gate**. Ver
+`docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
 
 ## Segurança
 
@@ -330,17 +405,24 @@ humano**, que é a única coisa que o framework pode verificar depois.
 
 ## Nível acima do instalado
 
-**Nesta versão NÃO existe parada por nível.** Os cinco níveis têm caminho completo: o
-Level 4 e o Level 5 ganharam design doc, mapa da entrega, estratégia de PRs, revisão de
-risco e plano de rollback, e os guards de saída de `PLANNING` em L4+ e L5 são bloqueantes e
-conjuntivos. O que interrompe uma entrega de Level 3, 4 ou 5 não é falta de artefato: é o
-**gate**, que é parada de outra natureza (ver "Parada por gate pendente", abaixo).
+**Nesta versão NÃO existe parada por nível, e não existe parada por estágio.** Os cinco
+níveis têm caminho completo, e o **ciclo** também: com o closeout, a máquina de estados
+chegou a `DONE` com guard ativo em **todas** as arestas — nenhuma está `[pendente: F<N>]`. O
+que interrompe uma entrega não é falta de artefato: é o **gate**, que é parada de outra
+natureza (ver "Parada por gate pendente", abaixo), ou a **dívida obrigatória sem âncora**,
+que é a parada nova desta versão (`BLOCKED_BY_REQUIRED_FOLLOW_UP`).
 
 **Esta seção continua existindo, e continua sendo obrigatória**, porque a condição dela não
-é o nível — é a **ausência de artefato ou gate**. O que ainda não existe nesta versão
-instalada: o **closeout** da entrega (follow-ups, retenção de artefato, métricas) e o
-**Gate 4 — Learning** (`.ai/agent/human-gates.md`), que segue declarado e sem mecanismo. A
-fase que os trouxer apaga estas duas linhas, e não a seção.
+é o nível — é a **ausência de artefato ou gate**. E **nesta versão a lista do que falta está
+VAZIA**: o closeout (follow-ups, retenção de artefato, métricas) e o **Gate 4 — Learning**
+eram os dois últimos itens dela, e os dois passaram a existir com mecanismo. As duas linhas
+foram apagadas, como estava previsto; a **seção** não, e é deliberado.
+
+O motivo de ela ficar: a condição que a dispara não é "o roteiro ainda não chegou lá". É
+**artefato ou gate que a classificação exige e esta versão instalada não possui** — e um
+repositório filho pode estar numa versão anterior à vigente, ou o framework pode ganhar
+artefato novo numa versão futura. A seção existe para o dia em que isso voltar a acontecer,
+e esvaziá-la junto com a lista seria apagar a defesa junto com a dívida que ela cobria.
 
 Quando a classificação exigir artefato ou gate que **esta versão do framework não possui**,
 pare. A parada tem forma fixa:
@@ -376,8 +458,8 @@ impede o framework de dar aparência de governança sobre o que ele não verific
 deixou de ser necessária quando o Level 4 ganhou caminho: mudou o que a dispara.
 
 A mensagem da parada **nomeia o que falta, pelo nome real**. "Não dá" sozinho não é parada
-útil: quem lê precisa saber que falta o closeout com follow-up rastreado, ou o Gate 4, para
-decidir se conduz aquela etapa fora do framework.
+útil: quem lê precisa saber **qual** artefato ou gate está ausente — pelo nome do artefato e
+do gate — para decidir se conduz aquela etapa fora do framework.
 
 ## Parada por gate pendente
 

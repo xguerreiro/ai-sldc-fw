@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-04-01T13:00:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "fixture da camada 2b",
+  "status": "DONE",
+  "level": 2,
+  "risk": "low",
+  "current_stage": "fechamento",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-04-01T08:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-04-01T08:10:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "READY_FOR_IMPLEMENTATION",
+      "at": "2026-04-01T08:20:00Z"
+    },
+    {
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK",
+      "at": "2026-04-01T08:30:00Z"
+    },
+    {
+      "from": "IMPLEMENTING_TASK",
+      "to": "VERIFYING_TASK",
+      "at": "2026-04-01T09:00:00Z"
+    },
+    {
+      "from": "VERIFYING_TASK",
+      "to": "PREPARING_PR",
+      "at": "2026-04-01T09:20:00Z"
+    },
+    {
+      "from": "PREPARING_PR",
+      "to": "REVIEWING_PR",
+      "at": "2026-04-01T09:30:00Z"
+    },
+    {
+      "from": "REVIEWING_PR",
+      "to": "WAITING_HUMAN_REVIEW",
+      "at": "2026-04-01T10:00:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_REVIEW",
+      "to": "MERGED_OR_ACCEPTED",
+      "at": "2026-04-01T11:00:00Z"
+    },
+    {
+      "from": "MERGED_OR_ACCEPTED",
+      "to": "CLOSEOUT",
+      "at": "2026-04-01T12:00:00Z"
+    },
+    {
+      "from": "CLOSEOUT",
+      "to": "DONE",
+      "at": "2026-04-01T13:00:00Z"
+    }
+  ],
+  "usage_log": [],
+  "assumptions": [],
+  "open_questions": [],
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done"
+  },
+  "tasks": {},
+  "follow_ups": {
+    "FU-001": {
+      "title": "tratar o caso de retentativa",
+      "priority": "high",
+      "status": "tracked",
+      "required_before_closeout": true,
+      "backlog_ref": "vou abrir depois",
+      "source": "pr-review-PR-001.md"
+    }
+  },
+  "artifact_retention": {
+    "strategy": "archive_closeout_only",
+    "closeout_summary_path": null,
+    "audit_record_path": null,
+    "transient_artifacts_removed": false,
+    "durable_knowledge_updated": []
+  },
+  "decisions": [],
+  "final_status": "closed_with_required_follow_up_tracked",
+  "next_action": "nenhuma"
+}

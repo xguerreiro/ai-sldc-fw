@@ -1,23 +1,44 @@
 #!/usr/bin/env bash
-# AI SLDC Framework — prova de COMPOSIÇÃO da máquina de estados (esqueleto ambulante).
+# AI SLDC Framework — prova de COMPOSIÇÃO da máquina de estados.
 #
 # Uso: checks/walking-skeleton.sh [--root <caminho-do-framework>] [--check]
 #
-#   --check   não escreve GAPS.md; apenas verifica se o arquivo em disco é idêntico ao que
-#             o executor geraria. Use em revisão; o modo padrão GERA o arquivo, porque
-#             GAPS.md é a saída principal deste executor.
+#   --check   aceito e SEM EFEITO desde a v0.9.0. Ele existia porque este executor GERAVA
+#             um burndown (fixtures/walking-skeleton/GAPS.md), e o modo --check conferia o
+#             arquivo em disco contra o que seria gerado. O burndown FECHOU — nenhuma
+#             aresta da máquina está [pendente] —, o arquivo deixou de existir, e a flag
+#             fica aceita para não quebrar chamador antigo.
 #
-# POR QUE ESTE EXECUTOR EXISTE
-# O roteiro é decomposto horizontalmente no eixo do ciclo de entrega: a F4 entrega o
-# estágio de planejamento, a F5 o de aprovação, a F6 o de revisão, a F8 o de fechamento.
-# Sem este executor, guards escritos em quatro fases diferentes se encontrariam pela
-# primeira vez na F8 — e guard que contradiz outro aparece no dia em que os dois se
-# encontram.
+# ===================================================================== O ESQUELETO MORREU
+# Até a v0.8.0 este executor lia um fixture descartável, fixtures/walking-skeleton/: uma
+# entrega sintética com STAND-INS nos estágios que ainda não existiam, cada um com o prefixo
+# literal `stub-` e uma data de morte declarada.
+#
+# A v0.9.0 entregou o último estágio que faltava — o fechamento — e o esqueleto cumpriu a
+# função: fixtures/walking-skeleton/ foi DELETADO, e este executor passou a apontar para o
+# EXEMPLAR REAL, framework/examples/exemplar-l4-completo/. O motivo é o de sempre:
+# esqueleto que sobrevive ao exemplar real vira SEGUNDA FONTE DE VERDADE sobre a mesma
+# coisa, e duas fontes sobre o mesmo contrato driftam.
+#
+# A diferença entre os dois não é de qualidade, é de natureza: o esqueleto tinha stand-ins
+# SEM TRAVA, e no exemplar todo artefato é real, nasce de template do payload e passa o lint
+# em severidade `erro`.
+#
+# POR QUE ESTE EXECUTOR CONTINUA EXISTINDO
+# Porque a pergunta dele é outra. O lint governa a CONFORMIDADE de cada artefato; este
+# executor governa a COMPOSIÇÃO: cada guard [ativo] que a cadeia atravessa é respeitado
+# NAQUELE PONTO dela. Guards escritos em cinco fases diferentes se encontram aqui, e guard
+# que contradiz outro aparece no dia em que os dois se encontram.
+#
+# DIVISÃO COM framework/lint/check-examples.sh: aquele responde "o exemplar é conforme como
+# alvo de few-shot?"; este responde "a máquina de estados se sustenta ao longo dele?". Os
+# dois rodam o mesmo motor sobre o mesmo exemplar, e isso é deliberado — não é a mesma
+# REGRA em dois lugares, é o mesmo EXECUTOR consumido por gates com perguntas diferentes.
 #
 # SETE PASSOS. TODOS correm SEMPRE; o exit code agrega. Nenhum passo fica atrás de
 # "if falhou_antes".
 #
-# LIMITE DECLARADO: o passo 3 só exercita o predicado dos guards que a cadeia do esqueleto
+# LIMITE DECLARADO: o passo 3 só exercita o predicado dos guards que a cadeia do exemplar
 # ATRAVESSA. Guard ativo de aresta não atravessada tem predicado escrito e NÃO exercitado;
 # o executor imprime a lista nominal desses predicados em vez de fingir cobertura.
 set -u
@@ -52,29 +73,27 @@ root, modo = sys.argv[1], sys.argv[2]
 MAQUINA = os.path.join(root, "framework", "agent", "state-machine.md")
 MOTOR = os.path.join(root, "framework", "lint", "check-artifacts.py")
 VERIFY = os.path.join(root, "framework", "metrics", "verify.sh")
-ESQUELETO = os.path.join(root, "fixtures", "walking-skeleton")
+ORACULO = os.path.join(root, "fixtures", "oracles", "issue-oracle.sh")
 CADEIAS = os.path.join(root, "fixtures", "rules", "state", "chain")
-ESTADO = os.path.join(ESQUELETO, "delivery-state.json")
-README = os.path.join(ESQUELETO, "README.md")
-GAPS = os.path.join(ESQUELETO, "GAPS.md")
-ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-003")
+# O alvo é o EXEMPLAR REAL. Era fixtures/walking-skeleton/ até a v0.8.0 — ver o cabeçalho.
+EXEMPLAR = os.path.join(root, "framework", "examples", "exemplar-l4-completo")
+ENTREGA_REL = os.path.join(".ai", "deliveries", "FEATURE-001")
+ESTADO = os.path.join(EXEMPLAR, ENTREGA_REL, "delivery-state.json")
+README = os.path.join(EXEMPLAR, "README.md")
+# O esqueleto que morreu. Nenhum arquivo do repositório pode citá-lo: o passo 6 prova a
+# morte, e é a mesma trava de contenção que antes impedia o payload de citar o fixture.
+ESQUELETO_MORTO = os.path.join("fixtures", "walking-skeleton")
 
-# Artefatos REAIS do esqueleto: produzidos a partir de template do payload, não stand-in.
-# Eles são materializados na árvore canônica porque guards ATIVOS os exigem em disco —
-# o relatório (IMPLEMENTING_TASK -> VERIFYING_TASK), o card (TASKING -> READY) e a spec
-# (PLANNING -> WAITING_HUMAN_CHECKPOINT). Stand-in NÃO entra aqui: o passo 7 exige que
-# tudo o que não está nesta lista carregue o prefixo literal `stub-`.
+# NÃO EXISTE MAIS LISTA DE ARTEFATO REAL, e a ausência dela é o fato que a v0.9.0 produziu.
 #
-# `human-checkpoint-` entrou na lista na v0.6.0: o estágio de aprovação deixou de ser
-# fingido. O stub-checkpoint.md foi DELETADO, e não melhorado — stand-in bom é a tentação
-# que transforma fixture em payload sem trava.
+# Até a v0.8.0 este executor mantinha duas listas: os artefatos REAIS do esqueleto (nascidos
+# de template do payload) e, por exclusão, os STAND-INS — tudo o que não estava nelas tinha
+# de carregar o prefixo literal `stub-`. A divisão existia porque havia estágio do ciclo que
+# o framework ainda não entregava, e o esqueleto o fingia.
 #
-# `pr-description-`, `pr-review-` e `ai-review-` entraram na v0.7.0, pelo mesmo motivo e
-# com o mesmo movimento: o `stub-pr-description.md` foi DELETADO. O estágio de PR deixou de
-# ser fingido, e as quatro arestas que eram [pendente: F6] estão [ativo].
-ARTEFATOS_REAIS = ("spec.md", "contract-check.md")
-PREFIXOS_REAIS = ("implementation-report-", "task-card-", "human-checkpoint-",
-                  "pr-description-", "pr-review-", "ai-review-")
+# O fechamento foi o último, e com ele a divisão perdeu o objeto: no exemplar TODO artefato é
+# real. O passo 7 deixou de confrontar duas listas e passou a provar a coisa mais simples e
+# mais forte: nenhum stand-in sobrevive em lugar nenhum do repositório.
 
 falhas = []
 RE_ARESTA = re.compile(
@@ -167,28 +186,29 @@ else:
 # ===================================================================== leitura do estado
 estado = None
 if not os.path.isfile(ESTADO):
-    falha("0", "fixtures/walking-skeleton/delivery-state.json ausente")
+    falha("0", "estado do exemplar ausente: %s"
+               % os.path.relpath(ESTADO, root).replace(os.sep, "/"))
 else:
     try:
         with open(ESTADO, encoding="utf-8") as fh:
             estado = json.load(fh)
     except Exception as exc:
-        falha("0", "estado do esqueleto ilegível: %s: %s" % (exc.__class__.__name__, exc))
+        falha("0", "estado do exemplar ilegível: %s: %s" % (exc.__class__.__name__, exc))
 
-# ============================================== árvore canônica temporária para os gates
-# O esqueleto mora PLANO em fixtures/walking-skeleton/ (ver o README dele). O motor de lint
-# e o verify.sh procuram o estado em .ai/deliveries/<id>/delivery-state.json, então o
-# executor materializa a forma canônica num diretório temporário. Sem isso o passo 5 seria
-# vazio por construção — o motor não encontraria estado nenhum e devolveria zero achados
-# sobre nada, que é a aparência de conformidade sem a verificação.
-tmp = tempfile.mkdtemp(prefix="aisldc-skeleton-")
-destino = os.path.join(tmp, ENTREGA_REL)
-os.makedirs(destino, exist_ok=True)
-if os.path.isfile(ESTADO):
-    shutil.copy(ESTADO, os.path.join(destino, "delivery-state.json"))
-for nome in sorted(os.listdir(ESQUELETO)) if os.path.isdir(ESQUELETO) else []:
-    if nome in ARTEFATOS_REAIS or any(nome.startswith(pre) for pre in PREFIXOS_REAIS):
-        shutil.copy(os.path.join(ESQUELETO, nome), os.path.join(destino, nome))
+# ===================================================== a árvore JÁ é canônica: sem cópia
+# O esqueleto morava PLANO em fixtures/walking-skeleton/, e este executor materializava a
+# forma canônica (.ai/deliveries/<id>/) num diretório temporário para que o motor de lint e
+# o verify.sh encontrassem o estado. O exemplar é um fragmento de repositório filho DE
+# VERDADE: ele já está na forma canônica, e a cópia temporária deixou de ter função.
+#
+# A diferença não é de conveniência. A cópia existia para dar ao fixture a aparência de uma
+# instalação; aqui a árvore avaliada é a árvore versionada, e o que o executor afere é o
+# arquivo que qualquer pessoa abre no repositório.
+tmp = EXEMPLAR
+destino = os.path.join(EXEMPLAR, ENTREGA_REL)
+if not os.path.isdir(destino):
+    falha("0", "diretório da entrega do exemplar ausente: %s"
+               % os.path.relpath(destino, root).replace(os.sep, "/"))
 
 try:
     # ============================================================================ passo 0
@@ -214,18 +234,30 @@ try:
                 ok("verify.sh exit %d sobre chain/%s" % (proc.returncode, nome))
 
     # ============================================================================ passo 1
-    sys.stdout.write("passo 1 — cadeia sem buraco: verify.sh camada 1 sobre o esqueleto\n")
+    sys.stdout.write("passo 1 — cadeia sem buraco: verify.sh sobre o exemplar\n")
     if os.path.isfile(VERIFY):
-        proc = subprocess.run(["bash", VERIFY, "--root", tmp],
-                              capture_output=True, text=True)
+        # O ORÁCULO DE ISSUE É DECLARADO. A camada 2b confere a EXISTÊNCIA da issue de cada
+        # follow-up obrigatório, e as issues do exemplar são sintéticas: sem o oráculo, este
+        # passo dependeria de rede e de uma issue que alguém pode fechar. O verify.sh imprime
+        # a substituição no veredito da camada, em toda execução — oráculo substituído e não
+        # dito seria a via de evasão.
+        cmd = ["bash", VERIFY, "--root", tmp, "--gh", "presente"]
+        if os.path.isfile(ORACULO):
+            cmd += ["--issue-oracle", "bash " + ORACULO]
+        else:
+            falha("1", "fixtures/oracles/issue-oracle.sh ausente: sem o oráculo declarado "
+                       "a camada 2b sobre o exemplar dependeria de rede")
+        proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:
-            falha("1", "verify.sh reprovou a cadeia do esqueleto (exit %d)"
-                       % proc.returncode)
+            falha("1", "verify.sh reprovou o exemplar (exit %d)" % proc.returncode)
             for linha in proc.stdout.splitlines():
-                if "achado:" in linha:
+                if "achado" in linha:
                     falha("1", "  " + linha.strip())
         else:
-            ok("verify.sh camada 1 verde sobre a cadeia do esqueleto")
+            executadas = [l.strip() for l in proc.stdout.splitlines()
+                          if "EXECUTADA" in l]
+            ok("verify.sh verde sobre o exemplar · %d camada(s) relatada(s)"
+               % len(executadas))
 
     # ============================================================================ passo 2
     sys.stdout.write("passo 2 — cobertura de estados: visitado OU justificado no README\n")
@@ -241,8 +273,8 @@ try:
 
     justificados = []
     if not os.path.isfile(README):
-        falha("2", "fixtures/walking-skeleton/README.md ausente: sem ele nenhum ramo "
-                   "alternativo pode ser justificado")
+        falha("2", "README.md do exemplar ausente: sem ele nenhum ramo alternativo "
+                   "pode ser justificado")
     else:
         for linha in open(README, encoding="utf-8").read().splitlines():
             m = RE_JUSTIFICADO.match(linha.strip())
@@ -256,7 +288,7 @@ try:
             ok("%s: ramo alternativo não exercitado, justificado no README" % e)
             continue
         falha("2", "estado %s não é visitado pela cadeia NEM justificado como ramo "
-                   "alternativo no README do esqueleto" % e)
+                   "alternativo no README do exemplar" % e)
     for e in sorted(set(justificados)):
         if e not in estados_declarados:
             falha("2", "README justifica o estado %r, que não está na máquina de estados" % e)
@@ -338,7 +370,7 @@ try:
     def guard_sala_de_espera(st):
         """Entrada em WAITING_HUMAN_CHECKPOINT.
 
-        LIMITE DESTE EXECUTOR, e ele vale para TODO predicado aqui: o estado do esqueleto é
+        LIMITE DESTE EXECUTOR, e ele vale para TODO predicado aqui: o estado do exemplar é
         UM SNAPSHOT, o final. A condição de entrada declarada na máquina de estados é
         "existe checkpoint obrigatório com status = pending", e `pending` é o status no
         MOMENTO da entrada — no snapshot final ele já foi decidido. O que sobrevive no
@@ -380,9 +412,9 @@ try:
         literal em cada aprovado; âncora externa em Level 5 sempre, e em Level 3+ quando o
         repositório tem `gh`.
 
-        A detecção de `gh` NÃO é feita aqui: o executor do esqueleto não pode ter veredito
+        A detecção de `gh` NÃO é feita aqui: este executor não pode ter veredito
         que depende da máquina que o roda. O predicado exige a âncora em Level 3+ SEMPRE,
-        que é a leitura mais estrita das duas — se o esqueleto passa na estrita, passa na
+        que é a leitura mais estrita das duas — se o exemplar passa na estrita, passa na
         outra."""
         itens = checkpoints_de(st)
         if not itens:
@@ -414,7 +446,7 @@ try:
         """Saída da sala de espera para BLOCKED: algum checkpoint em rejected.
 
         Rejeição é resultado VÁLIDO e leva a BLOCKED, nunca a nova tentativa de
-        convencimento. A cadeia do esqueleto é um caminho feliz e não atravessa esta
+        convencimento. A cadeia do exemplar é um caminho feliz e não atravessa esta
         aresta — ela aparece na lista de guards ativos NÃO exercitados, que o executor
         imprime em vez de fingir cobertura."""
         rejeitados = [cid for cid, item in checkpoints_de(st)
@@ -704,6 +736,137 @@ try:
                            "invisível não é bloqueio tratado")
         return True, "PR(s) em closed com motivo registrado: %s" % ", ".join(fechados)
 
+    FOLLOWUP_RESOLVIDOS = ("tracked", "done", "cancelled")
+    RETENTION_STRATEGY_PENDENTE = "pending"
+
+    def followups_de(st):
+        f = st.get("follow_ups") if isinstance(st, dict) else None
+        if not isinstance(f, dict):
+            return []
+        return [(fid, f[fid]) for fid in sorted(f) if isinstance(f[fid], dict)]
+
+    def _obrigatorio_fu(item):
+        """Default TRUE. Ausência conta como obrigatório, e coerção NÃO dispensa."""
+        return item.get("required_before_closeout") is not False
+
+    def _aberto_fu(item):
+        """Status fora dos três resolvidos conta como ABERTO: é o ramo fail-closed, e o
+        campo é escrito pelo avaliado."""
+        valor = item.get("status")
+        return not (isinstance(valor, str) and valor in FOLLOWUP_RESOLVIDOS)
+
+    def guard_abrir_closeout(st):
+        """MERGED_OR_ACCEPTED -> CLOSEOUT.
+
+        Era [pendente: F8]. A conjunção inteira passou a ser verificável porque a segunda
+        metade — follow-ups LEVANTADOS — ganhou o campo que a carrega. `follow_ups: {}` é a
+        declaração 'levantei e não encontrei nenhum'; a AUSÊNCIA do bloco é a ausência do
+        levantamento, e ausência que dispensaria um gate conta como presente e
+        obrigatória."""
+        tarefas = tasks_de(st)
+        if not tarefas:
+            return False, "nenhuma task declarada: não há entrega integrada a fechar"
+        pendentes = [t for t, d in tarefas.items()
+                     if not isinstance(d, dict) or d.get("status") != "done"]
+        if pendentes:
+            return False, ("task(s) fora de done: %s" % ", ".join(sorted(pendentes)))
+        itens = prs_de(st)
+        if not itens:
+            return False, "nenhum PR declarado em prs{}: não há integração a fechar"
+        nao_integrados = [pid for pid, item in itens
+                          if item.get("status") not in ("merged", "closed")]
+        if nao_integrados:
+            return False, ("PR(s) fora de merged/closed: %s"
+                           % ", ".join(sorted(nao_integrados)))
+        if "follow_ups" not in st:
+            return False, ("bloco follow_ups AUSENTE: `{}` é a declaração de que o "
+                           "levantamento aconteceu e não achou nada; a ausência do bloco é "
+                           "a ausência do levantamento")
+        if not isinstance(st.get("follow_ups"), dict):
+            return False, ("follow_ups veio como %s, esperado objeto"
+                           % type(st.get("follow_ups")).__name__)
+        return True, ("tasks e PRs integrados, e follow_ups declarado com %d item(ns)"
+                      % len(followups_de(st)))
+
+    def guard_fechar(st):
+        """CLOSEOUT -> DONE.
+
+        Três pernas CONJUNTIVAS: nenhum follow-up obrigatório aberto, estratégia de retenção
+        decidida, e o registro de auditoria EXISTINDO em disco. A terceira é a ordem da
+        retenção: nada é removido antes de o registro existir, porque a remoção é
+        irreversível e o registro é a única coisa que sobrevive a ela."""
+        abertos = [fid for fid, item in followups_de(st)
+                   if _obrigatorio_fu(item) and _aberto_fu(item)]
+        if abertos:
+            return False, ("follow-up(s) obrigatório(s) em aberto: %s — o ramo válido daqui "
+                           "é BLOCKED_BY_REQUIRED_FOLLOW_UP, e entrega que fecha com dívida "
+                           "obrigatória aberta fecha mentindo" % ", ".join(abertos))
+        retencao = st.get("artifact_retention")
+        if not isinstance(retencao, dict):
+            return False, ("artifact_retention veio como %s, esperado objeto: retenção não "
+                           "decidida não é retenção aplicada"
+                           % type(retencao).__name__)
+        estrategia = retencao.get("strategy")
+        if not isinstance(estrategia, str) or not estrategia.strip() \
+                or estrategia == RETENTION_STRATEGY_PENDENTE:
+            return False, ("artifact_retention.strategy = %r: `pending` é a estratégia não "
+                           "decidida, e o guard exige a decisão" % estrategia)
+        caminho = retencao.get("audit_record_path")
+        if not isinstance(caminho, str) or not caminho.strip():
+            return False, ("artifact_retention.audit_record_path = %r: sem o registro de "
+                           "auditoria a entrega fecha sem deixar rastro auditável"
+                           % caminho)
+        absoluto = os.path.join(EXEMPLAR, caminho.replace("/", os.sep))
+        if not os.path.isfile(absoluto):
+            return False, ("audit_record_path aponta para %r, que NÃO existe em disco: "
+                           "caminho declarado e arquivo ausente é o registro que ninguém "
+                           "gravou" % caminho)
+        return True, ("nenhum follow-up obrigatório aberto, estratégia %r e registro de "
+                      "auditoria em disco" % estrategia)
+
+    def guard_bloqueio_por_followup(st):
+        """CLOSEOUT -> BLOCKED_BY_REQUIRED_FOLLOW_UP.
+
+        O ramo oposto do anterior, e é por isso que ele é guard e não observação: a entrega
+        que tem dívida obrigatória aberta tem UM destino, e ele não é DONE."""
+        abertos = [fid for fid, item in followups_de(st)
+                   if _obrigatorio_fu(item) and _aberto_fu(item)]
+        if abertos:
+            return True, ("follow-up(s) obrigatório(s) em aberto: %s"
+                          % ", ".join(abertos))
+        return False, ("nenhum follow-up obrigatório em aberto: bloquear o fechamento por "
+                       "esta aresta exige a dívida registrada, não a suspeita dela")
+
+    def guard_sai_do_bloqueio_por_followup(st):
+        """BLOCKED_BY_REQUIRED_FOLLOW_UP -> CLOSEOUT.
+
+        A condição de saída é VERIFICÁVEL, e é a correção central desta versão: todo
+        follow-up obrigatório em `tracked` com `backlog_ref` preenchido.
+
+        A EXISTÊNCIA da issue NÃO é aferida aqui, e o limite é o mesmo de `gh` no guard da
+        sala de espera: este executor não pode ter veredito que depende da máquina que o
+        roda. Quem confere a existência é a camada 2b de framework/metrics/verify.sh, com
+        achado próprio e com oráculo declarado — e o passo 1 deste executor a roda."""
+        obrigatorios = [(fid, item) for fid, item in followups_de(st)
+                        if _obrigatorio_fu(item)]
+        if not obrigatorios:
+            return False, ("nenhum follow-up obrigatório declarado: sair deste bloqueio "
+                           "exige a dívida que o causou")
+        for fid, item in obrigatorios:
+            if item.get("status") not in FOLLOWUP_RESOLVIDOS:
+                return False, ("follow-up obrigatório %s com status %r: exigido `tracked`, "
+                               "`done` ou `cancelled`" % (fid, item.get("status")))
+            if item.get("status") != "tracked":
+                continue
+            ancora = item.get("backlog_ref")
+            if not isinstance(ancora, str) or not ancora.strip():
+                return False, ("follow-up %s declara `tracked` e backlog_ref = %r: "
+                               "`tracked` significa rastreado FORA deste arquivo, e sem a "
+                               "referência ele é um follow-up aberto com outro nome"
+                               % (fid, ancora))
+        return True, ("todo follow-up obrigatório resolvido, com âncora nos `tracked`: %s"
+                      % ", ".join(fid for fid, _i in obrigatorios))
+
     PREDICADOS = {
         ("NEW", "DISCOVERY"): guard_nenhum,
         ("DISCOVERY", "CLASSIFIED"): guard_discovery,
@@ -726,6 +889,10 @@ try:
         ("WAITING_HUMAN_REVIEW", "IMPLEMENTING_TASK"): guard_mudancas_pedidas,
         ("WAITING_HUMAN_REVIEW", "BLOCKED"): guard_pr_rejeitado,
         ("MERGED_OR_ACCEPTED", "READY_FOR_IMPLEMENTATION"): guard_proxima_task,
+        ("MERGED_OR_ACCEPTED", "CLOSEOUT"): guard_abrir_closeout,
+        ("CLOSEOUT", "DONE"): guard_fechar,
+        ("CLOSEOUT", "BLOCKED_BY_REQUIRED_FOLLOW_UP"): guard_bloqueio_por_followup,
+        ("BLOCKED_BY_REQUIRED_FOLLOW_UP", "CLOSEOUT"): guard_sai_do_bloqueio_por_followup,
     }
 
     # Confronto bidirecional: guard declarado [ativo] sem predicado é guard sem executor, e
@@ -762,113 +929,73 @@ try:
             ok("guard ativo respeitado em %s -> %s (%s)" % (chave[0], chave[1], motivo))
         else:
             falha("3", "guard ATIVO violado em %s -> %s: %s. O defeito está no guard ou no "
-                       "esqueleto, e as duas hipóteses valem investigação"
+                       "exemplar, e as duas hipóteses valem investigação"
                        % (chave[0], chave[1], motivo))
 
     nao_exercitados = sorted(ativos_declarados - exercitados)
     if nao_exercitados:
         sys.stdout.write("    LIMITE DECLARADO: %d guard(s) ativo(s) com predicado escrito "
-                         "e NÃO exercitado (aresta fora da cadeia do esqueleto):\n"
+                         "e NÃO exercitado (aresta fora da cadeia do exemplar):\n"
                          % len(nao_exercitados))
         for de, para in nao_exercitados:
             sys.stdout.write("      - %s -> %s\n" % (de, para))
 
     # ============================================================================ passo 4
-    sys.stdout.write("passo 4 — guards PENDENTES atravessados, registrados em GAPS.md\n")
+    sys.stdout.write("passo 4 — o burndown FECHOU: nenhuma aresta pendente de fase futura\n")
 
-    # As entradas da F4, da F5 e da F6 saíram desta tabela porque as lacunas delas
-    # FECHARAM. A da F4: o estágio de planejamento deixou de ser fingido e as duas arestas
-    # de saída de PLANNING estão [ativo]. A da F5: o estágio de aprovação deixou de ser
-    # fingido — o stub-checkpoint.md foi deletado e a tranca mora na SAÍDA da sala de
-    # espera. A da F6: o estágio de PR deixou de ser fingido — o stub-pr-description.md foi
-    # deletado, a descrição, a revisão de diff e a triagem são artefatos reais dos
-    # templates, e as QUATRO arestas do estágio estão [ativo]. Lacuna fechada não tem linha
-    # no burndown.
-    FINGIDO = {
-        8: "fechamento fingido em stub-closeout.md, sem follow-up e sem retenção",
-    }
-    REGRA_PREVISTA = {
-        8: "closeout-follow-ups-resolved",
-    }
-
-    linhas_gaps = []
-    por_fase = {}
-    for chave in atravessadas:
-        dados = arestas.get(chave)
-        if dados is None or dados[0] != "pendente":
-            continue
-        fase = dados[1]
-        por_fase[fase] = por_fase.get(fase, 0) + 1
-        linhas_gaps.append(
-            "- [ ] %s -> %s · fingido: %s · fecha em: F%d · regra prevista: %s"
-            % (chave[0], chave[1],
-               FINGIDO.get(fase, "estágio inexistente nesta versão do schema"),
-               fase, REGRA_PREVISTA.get(fase, "(a fase que fecha declara o id)")))
-
-    if not linhas_gaps:
-        falha("4", "a cadeia não atravessou nenhum guard pendente: ou o esqueleto deixou de "
-                   "atravessar os estágios que ainda não existem, ou a máquina de estados "
-                   "deixou de declará-los pendentes. Lacuna que desaparece sozinha é "
-                   "lacuna não fechada")
-
-    conteudo = []
-    conteudo.append("# GAPS — lacunas atravessadas pelo esqueleto ambulante\n")
-    conteudo.append("\n")
-    conteudo.append("> **GERADO** por `checks/walking-skeleton.sh`. Não edite à mão: a "
-                    "próxima execução sobrescreve.\n")
-    conteudo.append(">\n")
-    conteudo.append("> Este arquivo é **burndown**, não documentação. A partir da F4, o "
-                    "gate de saída de cada fase\n")
-    conteudo.append("> exige que as linhas daquela fase tenham **desaparecido** daqui: a "
-                    "fase que entrega o estágio\n")
-    conteudo.append("> tem de fazer este executor reclassificar a travessia de *fingida* "
-                    "para *coberta*. Lacuna que\n")
-    conteudo.append("> não some é fase que não terminou.\n")
-    conteudo.append(">\n")
-    conteudo.append("> A coluna `regra prevista` é **previsão do roteiro, não contrato**: "
-                    "a fase que fecha a lacuna\n")
-    conteudo.append("> declara o id definitivo no seu próprio catálogo.\n")
-    conteudo.append("\n")
-    conteudo.append("## Lacunas abertas\n")
-    conteudo.append("\n")
-    for linha in linhas_gaps:
-        conteudo.append(linha + "\n")
-    conteudo.append("\n")
-    conteudo.append("## Por fase\n")
-    conteudo.append("\n")
-    conteudo.append("| Fase | Lacunas |\n")
-    conteudo.append("|---|---|\n")
-    for fase in sorted(por_fase):
-        conteudo.append("| F%d | %d |\n" % (fase, por_fase[fase]))
-    conteudo.append("| **total** | **%d** |\n" % len(linhas_gaps))
-    texto_gaps = "".join(conteudo)
-
-    anterior = None
-    if os.path.isfile(GAPS):
-        anterior = open(GAPS, encoding="utf-8").read()
-    if modo == "check":
-        if anterior != texto_gaps:
-            falha("4", "GAPS.md em disco difere do que o executor geraria. Rode "
-                       "checks/walking-skeleton.sh sem --check e comite o resultado")
-        else:
-            ok("GAPS.md em disco é idêntico ao gerado (%d lacunas)" % len(linhas_gaps))
+    # ===================================================================== O QUE MUDOU AQUI
+    # Até a v0.8.0 este passo GERAVA um burndown: fixtures/walking-skeleton/GAPS.md, com uma
+    # linha por aresta [pendente: F<N>] que a cadeia atravessava fingindo o estágio. O gate de
+    # saída de cada fase exigia que as linhas daquela fase tivessem DESAPARECIDO.
+    #
+    # A v0.9.0 fechou as quatro últimas — as do fechamento —, e com elas o burndown fechou:
+    # NENHUMA aresta da máquina está [pendente]. O arquivo deixou de existir, e este passo
+    # deixou de escrever: ele passou a provar o inverso, que é a condição terminal.
+    #
+    # E a inversão é necessária, não cosmética. O passo antigo FALHAVA quando não encontrava
+    # lacuna nenhuma — "lacuna que desaparece sozinha é lacuna não fechada" —, porque até
+    # então a ausência de lacuna só podia significar que a cadeia parou de atravessar os
+    # estágios inexistentes, ou que a máquina parou de declará-los pendentes. Agora a
+    # ausência tem uma terceira causa, e ela é a verdadeira: não existe mais estágio
+    # inexistente. Manter o passo como estava reprovaria o gate justamente por ele ter sido
+    # cumprido.
+    pendentes_na_maquina = sorted(k for k, v in arestas.items() if v[0] == "pendente")
+    if pendentes_na_maquina:
+        for de, para in pendentes_na_maquina:
+            fase = arestas[(de, para)][1]
+            falha("4", "a máquina de estados declara %s -> %s como [pendente: F%s] e o "
+                       "burndown desta versão está FECHADO: ou a aresta voltou a ser "
+                       "pendente, ou a marca ficou para trás numa fase que a entregou"
+                       % (de, para, fase))
     else:
-        if anterior != texto_gaps:
-            with open(GAPS, "w", encoding="utf-8") as fh:
-                fh.write(texto_gaps)
-            ok("GAPS.md escrito com %d lacunas" % len(linhas_gaps))
-        else:
-            ok("GAPS.md já atualizado (%d lacunas)" % len(linhas_gaps))
-    for fase in sorted(por_fase):
-        sys.stdout.write("      F%d: %d lacuna(s)\n" % (fase, por_fase[fase]))
+        ok("nenhuma das %d arestas está [pendente: F<N>]: o burndown fechou"
+           % len(arestas))
+
+    # O arquivo do burndown NÃO pode ressuscitar em lugar nenhum. GAPS.md sobrevivente é um
+    # documento que lista lacunas fechadas e se apresenta como aberto — pior que ausente,
+    # porque tem a aparência de rastro vivo.
+    sobreviventes = []
+    for atual, dirs, nomes in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d != ".git")
+        for nome in sorted(nomes):
+            if nome == "GAPS.md":
+                sobreviventes.append(
+                    os.path.relpath(os.path.join(atual, nome), root).replace(os.sep, "/"))
+    if sobreviventes:
+        falha("4", "burndown fechado e GAPS.md ainda em disco: %s. Arquivo que lista "
+                   "lacunas fechadas e se apresenta como aberto é pior que arquivo ausente"
+                   % ", ".join(sobreviventes))
+    else:
+        ok("nenhum GAPS.md sobrevivente no repositório")
 
     # ============================================================================ passo 5
-    sys.stdout.write("passo 5 — achado esperado do esqueleto é SÓ de regra inexistente\n")
+    sys.stdout.write("passo 5 — o exemplar não produz achado de regra existente\n")
     if not os.path.isfile(MOTOR):
         falha("5", "framework/lint/check-artifacts.py ausente")
     else:
         proc = subprocess.run(
-            [sys.executable, MOTOR, "--root", tmp, "--severity", "erro", "--json"],
+            [sys.executable, MOTOR, "--root", tmp, "--severity", "erro",
+             "--gh", "ausente", "--json"],
             capture_output=True, text=True)
         try:
             achados = json.loads(proc.stdout) if proc.stdout.strip() else []
@@ -877,78 +1004,154 @@ try:
         if achados is None:
             falha("5", "o motor não emitiu JSON de achados (exit %d)" % proc.returncode)
         elif achados:
-            falha("5", "o motor produziu %d achado(s) de regra JÁ EXISTENTE sobre o "
-                       "esqueleto. Ou o esqueleto está errado, ou a regra está errada, e "
-                       "as duas hipóteses valem investigação:" % len(achados))
+            falha("5", "o motor produziu %d achado(s) sobre o exemplar. Ou o exemplar está "
+                       "errado, ou a regra está errada, e as duas hipóteses valem "
+                       "investigação:" % len(achados))
             for a in achados:
                 falha("5", "  %s em %s: %s" % (a.get("regra"), a.get("caminho"),
                                                str(a.get("mensagem"))[:160]))
         else:
-            ok("zero achados de regra existente: as %d lacunas estão em GAPS.md, não na "
-               "saída do lint" % len(linhas_gaps))
+            # Até a v0.8.0 este passo terminava dizendo "as N lacunas estão em GAPS.md, não
+            # na saída do lint": havia estágio fingido, e o burndown era o lugar honesto de
+            # registrá-lo. Não há mais lacuna, e por isso não há mais essa frase.
+            ok("zero achados: não há lacuna a registrar em lugar nenhum")
 
     # ============================================================================ passo 6
-    sys.stdout.write("passo 6 — contenção: nenhum arquivo de framework/ cita o esqueleto\n")
-    ocorrencias = []
-    base_payload = os.path.join(root, "framework")
-    for atual, dirs, nomes in os.walk(base_payload):
-        dirs[:] = sorted(dirs)
-        for nome in sorted(nomes):
-            caminho = os.path.join(atual, nome)
-            try:
-                with open(caminho, "rb") as fh:
-                    bruto = fh.read()
-            except OSError:
-                continue
-            if b"\x00" in bruto:
-                continue
-            try:
-                conteudo_arq = bruto.decode("utf-8")
-            except UnicodeDecodeError:
-                continue
-            for n, linha in enumerate(conteudo_arq.splitlines(), 1):
-                if "walking-skeleton" in linha:
-                    ocorrencias.append("%s:%d"
-                                       % (os.path.relpath(caminho, root), n))
-    if ocorrencias:
-        falha("6", "o payload cita o esqueleto ambulante, que é fixture descartável: %s. "
-                   "Artefato sem trava que se torna o modelo que os filhos imitam ensina o "
-                   "erro por few-shot" % ", ".join(ocorrencias))
+    sys.stdout.write("passo 6 — o esqueleto ambulante MORREU: nenhum EXECUTOR o lê\n")
+
+    # A trava de contenção MUDOU DE OBJETO, e a mudança é o fato.
+    #
+    # Até a v0.8.0 ela protegia o payload do fixture: `framework/` não podia citar
+    # fixtures/walking-skeleton/, porque stand-in sem trava que se torna o modelo que os
+    # filhos imitam ensina o erro por few-shot.
+    #
+    # O fixture foi DELETADO, e a trava passou a provar a morte: o diretório não existe, e
+    # NENHUM EXECUTOR o lê. Executor que abre um caminho inexistente não falha ruidosamente
+    # — ele devolve "nada encontrado", que é a aparência de conformidade sobre verificação
+    # nenhuma. Foi assim que a camada 2 do verify.sh virou código morto na linhagem de
+    # origem.
+    #
+    # ESCOPO DECLARADO, e ele é estreito de propósito: `checks/`, `framework/lint/`,
+    # `framework/metrics/` e `.github/` — os lugares onde uma referência a caminho é
+    # LEITURA. Prosa que NARRA a morte fica deliberadamente fora: o CHANGELOG registra que o
+    # diretório foi deletado, o README do exemplar explica por que o executor foi
+    # repontado, e o HANDOFF conta a história. Proibir a narrativa apagaria o rastro da
+    # remoção — e rastro apagado é exatamente o que o arquivo morto desta versão existe
+    # para evitar. A distinção entre ponteiro vivo e menção histórica não é decidível por
+    # grep, então ela é feita por ESCOPO DE DIRETÓRIO, declarado aqui.
+    #
+    # Este próprio arquivo é a exceção nomeada dentro do escopo: o cabeçalho e estes
+    # comentários citam o caminho morto para explicar a morte.
+    ESCOPO_DE_EXECUTOR = (
+        os.path.join("checks", ""),
+        os.path.join("framework", "lint", ""),
+        os.path.join("framework", "metrics", ""),
+        os.path.join(".github", ""),
+    )
+    EU = os.path.join("checks", "walking-skeleton.sh").replace(os.sep, "/")
+    CAMINHO_MORTO = ESQUELETO_MORTO.replace(os.sep, "/")
+
+    if os.path.isdir(os.path.join(root, ESQUELETO_MORTO)):
+        falha("6", "%s ainda existe em disco: o esqueleto ambulante tinha data de morte "
+                   "declarada nesta versão, e esqueleto que sobrevive ao exemplar real vira "
+                   "segunda fonte de verdade sobre o mesmo contrato" % CAMINHO_MORTO)
     else:
-        ok("grep walking-skeleton em framework/ = vazio")
+        ok("%s não existe: o esqueleto morreu" % CAMINHO_MORTO)
+
+    ocorrencias = []
+    for prefixo in ESCOPO_DE_EXECUTOR:
+        base = os.path.join(root, prefixo)
+        if not os.path.isdir(base):
+            continue
+        for atual, dirs, nomes in os.walk(base):
+            dirs[:] = sorted(d for d in dirs if d != ".git")
+            for nome in sorted(nomes):
+                caminho = os.path.join(atual, nome)
+                rel = os.path.relpath(caminho, root).replace(os.sep, "/")
+                if rel == EU:
+                    continue
+                try:
+                    with open(caminho, "rb") as fh:
+                        bruto = fh.read()
+                except OSError:
+                    continue
+                if b"\x00" in bruto:
+                    continue
+                try:
+                    conteudo_arq = bruto.decode("utf-8")
+                except UnicodeDecodeError:
+                    continue
+                for n, linha in enumerate(conteudo_arq.splitlines(), 1):
+                    if CAMINHO_MORTO in linha:
+                        ocorrencias.append("%s:%d" % (rel, n))
+    if ocorrencias:
+        falha("6", "executor lê o diretório morto %s: %s. Executor que abre caminho "
+                   "inexistente devolve 'nada encontrado' em vez de falhar, e isso é a "
+                   "aparência de conformidade sobre verificação nenhuma"
+                   % (CAMINHO_MORTO, ", ".join(ocorrencias)))
+    else:
+        ok("nenhum executor de checks/, framework/lint/, framework/metrics/ ou .github/ "
+           "lê %s (fora deste arquivo)" % CAMINHO_MORTO)
 
     # ============================================================================ passo 7
-    sys.stdout.write("passo 7 — stand-ins contidos e data de morte declarada\n")
-    if not os.path.isdir(ESQUELETO):
-        falha("7", "fixtures/walking-skeleton/ ausente")
-    else:
-        for nome in sorted(os.listdir(ESQUELETO)):
-            if nome in ("README.md", "GAPS.md", "delivery-state.json"):
-                continue
-            if nome in ARTEFATOS_REAIS or any(nome.startswith(pre)
-                                              for pre in PREFIXOS_REAIS):
-                continue
-            if not nome.startswith("stub-"):
-                falha("7", "arquivo %r no esqueleto sem o prefixo literal 'stub-': "
-                           "stand-in sem o prefixo é indistinguível de template" % nome)
-        templates = os.path.join(root, "framework", "templates")
-        if os.path.isdir(templates):
-            vazados = [n for n in sorted(os.listdir(templates)) if n.startswith("stub-")]
-            if vazados:
-                falha("7", "stand-in virou template: %s em framework/templates/"
-                           % ", ".join(vazados))
-        if os.path.isfile(README):
-            texto_readme = open(README, encoding="utf-8").read()
-            if "F8" not in texto_readme or "DELETA" not in texto_readme:
-                falha("7", "o README do esqueleto não declara a data de morte (a F8 DELETA "
-                           "este diretório). Esqueleto que sobrevive ao exemplar real vira "
-                           "segunda fonte de verdade")
-            else:
-                ok("README declara a data de morte: a F8 deleta o diretório")
-finally:
-    shutil.rmtree(tmp, ignore_errors=True)
+    sys.stdout.write("passo 7 — nenhum stand-in sobrevive em lugar nenhum\n")
 
-sys.stdout.write("\nwalking-skeleton: 7 passos executados · falhas: %d\n" % len(falhas))
+    # O passo 7 era o CONFRONTO DE DUAS LISTAS: os artefatos reais do esqueleto e, por
+    # exclusão, os stand-ins — tudo o que não estava nas listas tinha de carregar o prefixo
+    # literal `stub-`. A divisão existia porque havia estágio do ciclo que o framework ainda
+    # não entregava, e o esqueleto o fingia.
+    #
+    # O fechamento era o último, e com ele a divisão perdeu o objeto. O passo passou a provar
+    # a coisa mais simples e mais forte: NENHUM stand-in sobrevive, em nenhum diretório. É a
+    # asserção que o confronto de listas nunca podia fazer, porque ela nega a existência da
+    # categoria em vez de contê-la.
+    stand_ins = []
+    for atual, dirs, nomes in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d != ".git")
+        for nome in sorted(nomes):
+            if nome.startswith("stub-"):
+                stand_ins.append(
+                    os.path.relpath(os.path.join(atual, nome), root).replace(os.sep, "/"))
+    if stand_ins:
+        falha("7", "stand-in sobrevivente: %s. Todo estágio do ciclo de entrega existe nesta "
+                   "versão, e stand-in sem estágio para fingir é artefato sem trava à espera "
+                   "de ser confundido com template" % ", ".join(stand_ins))
+    else:
+        ok("nenhum arquivo com o prefixo literal 'stub-' no repositório")
+
+    # O que o stub nunca pode ter se tornado: template. A asserção sobrevive à morte do
+    # esqueleto porque ela é sobre o PAYLOAD, não sobre o fixture.
+    templates = os.path.join(root, "framework", "templates")
+    if os.path.isdir(templates):
+        vazados = [n for n in sorted(os.listdir(templates)) if n.startswith("stub-")]
+        if vazados:
+            falha("7", "stand-in virou template: %s em framework/templates/"
+                       % ", ".join(vazados))
+        else:
+            ok("framework/templates/ sem nenhum arquivo 'stub-'")
+
+    # E o README do exemplar declara que ele SUBSTITUIU o esqueleto. Sem essa linha, quem
+    # abrir o exemplar daqui a seis meses não sabe por que o executor de composição aponta
+    # para framework/examples/ em vez de para um fixture.
+    if not os.path.isfile(README):
+        falha("7", "README.md do exemplar ausente")
+    else:
+        texto_readme = open(README, encoding="utf-8").read()
+        if "SUBSTITUIU o esqueleto" not in texto_readme:
+            falha("7", "o README do exemplar não declara que ele SUBSTITUIU o esqueleto "
+                       "ambulante: sem a linha, a troca de alvo deste executor fica sem "
+                       "explicação em disco")
+        else:
+            ok("README do exemplar declara a substituição do esqueleto")
+finally:
+    # NADA a remover: `tmp` é o próprio exemplar versionado, e não um diretório temporário.
+    # O `shutil.rmtree(tmp)` que existia aqui apagaria framework/examples/ inteiro — e é
+    # exatamente o tipo de linha que sobrevive a um repontamento de caminho sem ninguém
+    # notar, porque ela não falha: ela funciona, destruindo o alvo.
+    pass
+
+sys.stdout.write("\nwalking-skeleton: 7 passos executados sobre o exemplar · "
+                 "falhas: %d\n" % len(falhas))
 for f in falhas:
     sys.stdout.write("  FALHOU %s\n" % f)
 if falhas:

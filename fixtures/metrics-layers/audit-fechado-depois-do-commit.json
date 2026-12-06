@@ -1,0 +1,86 @@
+{
+  "audit_schema_version": "1.0",
+  "delivery_id": "FEATURE-001",
+  "title": "fixture da camada 3",
+  "level": 2,
+  "risk": "low",
+  "opened_at": "2026-04-01T08:00:00Z",
+  "closed_at": "2099-01-01T00:00:00Z",
+  "final_status": "closed",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-04-01T08:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-04-01T08:10:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "READY_FOR_IMPLEMENTATION",
+      "at": "2026-04-01T08:20:00Z"
+    },
+    {
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK",
+      "at": "2026-04-01T08:30:00Z"
+    },
+    {
+      "from": "IMPLEMENTING_TASK",
+      "to": "VERIFYING_TASK",
+      "at": "2026-04-01T09:00:00Z"
+    },
+    {
+      "from": "VERIFYING_TASK",
+      "to": "PREPARING_PR",
+      "at": "2026-04-01T09:20:00Z"
+    },
+    {
+      "from": "PREPARING_PR",
+      "to": "REVIEWING_PR",
+      "at": "2026-04-01T09:30:00Z"
+    },
+    {
+      "from": "REVIEWING_PR",
+      "to": "WAITING_HUMAN_REVIEW",
+      "at": "2026-04-01T10:00:00Z"
+    },
+    {
+      "from": "WAITING_HUMAN_REVIEW",
+      "to": "MERGED_OR_ACCEPTED",
+      "at": "2026-04-01T11:00:00Z"
+    },
+    {
+      "from": "MERGED_OR_ACCEPTED",
+      "to": "CLOSEOUT",
+      "at": "2026-04-01T12:00:00Z"
+    },
+    {
+      "from": "CLOSEOUT",
+      "to": "DONE",
+      "at": "2026-04-01T13:00:00Z"
+    }
+  ],
+  "metrics": {
+    "lead_time_total_hours": 5.0,
+    "lead_time_by_phase_hours": {},
+    "human_wait_hours": null,
+    "prs_total": null,
+    "request_changes_total": null,
+    "ci_green_first_try": null,
+    "regressions_detected": null,
+    "followups_required_created": null,
+    "followups_required_closed": null,
+    "tokens_by_model": {},
+    "sources": {
+      "lead_time": "transitions do delivery-state.json"
+    }
+  },
+  "decisions": [],
+  "follow_ups": [],
+  "durable_knowledge": [],
+  "closeout_summary_path": null
+}

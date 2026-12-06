@@ -15,7 +15,24 @@
     "executado_por": [
       "Quem aplica a regra DE FACTO: o script que a executa.",
       "AUSÊNCIA SIGNIFICA QUE A REGRA É DECLARATIVA: ela descreve o contrato e nenhum script a",
-      "verifica. Regra sem executado_por NUNCA pode ser citada como gate."
+      "verifica. Regra sem executado_por NUNCA pode ser citada como gate.",
+      "RESOLUÇÃO DO CAMINHO, confrontada pelo check 5a de validate-source.sh: valor SEM barra",
+      "resolve sob framework/lint/ (ex.: check-artifacts.py -> framework/lint/check-artifacts.py);",
+      "valor COM barra resolve sob framework/ (ex.: metrics/verify.sh ->",
+      "framework/metrics/verify.sh). As duas formas apontam para arquivo que o check exige",
+      "EXISTIR em disco.",
+      "A segunda forma nasceu na v0.9.0 com backlog-ref-verifiable e archive-immutable, e nasceu",
+      "porque as duas precisam de consulta externa — ao GitHub e ao git — que o motor de lint de",
+      "artefato não tem e não deve ter: um motor que abre subprocesso de rede por achado é um",
+      "motor que ninguém roda em medição de mutação.",
+      "CONSEQUÊNCIA: regra cujo executado_por NÃO é check-artifacts.py fica FORA da tabela RULES",
+      "do motor, e portanto fora da cobertura do check 6. O caso falsificante dela mora onde o",
+      "executor dela roda — para as duas da v0.9.0, em fixtures/metrics-layers/, exercitado por",
+      "framework/lint/check-examples.sh.",
+      "O check 5 tem a asserção INVERSA (5m): regra com executor que não é o motor NÃO pode",
+      "estar na tabela RULES. Estar nas duas significaria dois executores para a mesma regra, em",
+      "linguagens diferentes — a trava mais perigosa é a que existe em dois lugares e concorda",
+      "em nenhum."
     ],
     "severity": [
       "Descreve a CONSEQUÊNCIA PRETENDIDA. O campo executado_por descreve a REALIDADE.",
@@ -79,6 +96,88 @@
       "install-check usa: o MANIFEST diz que conteúdo não governado pelo framework não bloqueia",
       "instalação.",
       "Exceção nomeada: agents-local-filled tem alvo HÍBRIDO (AGENTS.md) mas avalia o que está FORA do bloco aisldc:managed, que é conteúdo do repositório filho. Ela segue a severidade de classe REPOSITÓRIO. Sem isso nenhuma instalação limpa terminaria: o stub ENTREGA as seções locais com placeholder, de propósito, para o humano preencher."
+    ],
+    "limite_declarado_closeout_isencao": [
+      "A FAMÍLIA DO CLOSEOUT é a primeira que NÃO se divide: as DEZ regras da v0.9.0 são",
+      "classe_isencao integridade, todas. Nenhuma delas existe para impedir avanço — a entrega",
+      "já parou. Elas existem para impedir que o RASTRO DO FECHAMENTO seja fabricado.",
+      "Dar progressao a qualquer uma seria conceder isenção pelo PRÓPRIO CAMPO que a regra",
+      "avalia: state-closed-followup lê final_status, e é final_status no enum que concede a",
+      "isenção. A entrega se isentaria da trava que julga o fechamento dela escrevendo o valor",
+      "que a trava existe para verificar."
+    ],
+    "limite_declarado_followup_duas_camadas": [
+      "A âncora da dívida tem DUAS regras, e elas NÃO são redundantes.",
+      "followup-tracked-ref é OFFLINE e cobra o campo preenchido e não placeholder: é o que se",
+      "pode verificar sem rede, e é portada em aviso.",
+      "backlog-ref-verifiable cobra a ISSUE EXISTENTE, pela camada 2b de metrics/verify.sh: é a",
+      "única das duas que distingue dívida rastreada de dívida escrita, e é contrato_novo em erro.",
+      "Ter só a primeira seria aceitar '#42' apontando para issue inexistente. Ter só a segunda",
+      "deixaria toda máquina sem gh sem nenhuma verificação da dívida.",
+      "SEM GH A SEGUNDA NÃO PASSA: ela emite achado de severidade aviso declarando a",
+      "NÃO-VERIFICAÇÃO, e nomeia as âncoras que ficaram sem confronto. É a mesma construção de",
+      "checkpoint-decision-ref no motor — o achado existe nos dois ramos, e o que muda é se ele",
+      "bloqueia. Com --merge-gate a não-execução vira ERRO.",
+      "Referência que não traz NÚMERO de issue nenhum é achado em qualquer execução, com ou sem",
+      "gh: âncora sem número não é âncora, e isso é decidível offline."
+    ],
+    "limite_declarado_audit_no_person": [
+      "audit-no-person compara CHAVES do bloco metrics, em qualquer profundidade, contra uma",
+      "lista FECHADA de tokens (METRICS_TOKENS_DE_PESSOA no motor).",
+      "CONSEQUÊNCIA ACEITA: nome de pessoa escondido num VALOR de string NÃO é pego.",
+      "{\"prs\": \"collect.sh\"} e {\"prs\": \"@alguem\"} são indistinguíveis para esta regra, e",
+      "inventar heurística de nome próprio produziria falso-positivo em `claude-code` e em todo",
+      "id de modelo que tokens_by_model carrega.",
+      "O limite está aqui em vez de fingido como cobertura, e tem caso na suíte."
+    ],
+    "limite_declarado_metrics_fonte_por_familia": [
+      "metrics-source-required casa campo com fonte por PREFIXO com fronteira de '_', e com",
+      "piso de tamanho de chave (FONTE_PREFIXO_MINIMO = 3 no motor): {\"prs\": ...} cobre",
+      "prs_total, {\"tokens\": ...} cobre tokens_by_model, e {\"l\": ...} não cobre nada.",
+      "Sem o piso a regra passaria a ser satisfeita por UMA LETRA em sources.",
+      "CONSEQUÊNCIA ACEITA: a regra afere a EXISTÊNCIA da fonte, nunca a veracidade dela.",
+      "{\"prs\": \"collect.sh\"} passa mesmo que o coletor nunca tenha rodado. O que reduz isso é o",
+      "coletor IMPRIMIR o que coletou e o que não coletou, e a saída dele ser copiada em vez de",
+      "digitada.",
+      "null NÃO exige fonte, e objeto vazio também não: não há medição a creditar. Booleano",
+      "CONTA como medição — ci_green_first_try: false é medição, e medição sem fonte é achado."
+    ],
+    "limite_declarado_archive_immutable": [
+      "archive-immutable compara o último commit que toca o arquivo com o closed_at declarado",
+      "DENTRO dele, e o executor é a camada 3 de metrics/verify.sh (git, nunca gh).",
+      "LIMITE: arquivo que NENHUM commit toca sai como NÃO AFERIDO, nomeado na saída, e não como",
+      "achado. É o caso normal do closeout que acabou de gravar o registro e ainda não comitou —",
+      "tratá-lo como violação reprovaria todo fechamento no instante em que ele acontece, que é",
+      "falso-positivo que ensina o time a desligar a camada.",
+      "A regra é portada_aviso: aviso é o alvo final dela e --severity erro NÃO a promove. O",
+      "motivo é que ela depende do histórico git do repositório filho, que o framework não",
+      "governa — rebase, squash e import de histórico mudam a data do commit sem ninguém ter",
+      "reescrito métrica nenhuma."
+    ],
+    "limite_declarado_closeout_nenhum_vale": [
+      "closeout-durable-knowledge cobra a seção PRESENTE e os TRÊS itens RESPONDIDOS, e aceita",
+      "`nenhum` em cada um. `nenhum` é a resposta mais comum do artefato e é legítima.",
+      "Exigir CONTEÚDO aqui empurraria o agente a fabricar aprendizado — e padrão colhido de uma",
+      "amostra de UM, escrito em .ai/context/, passa a ser replicado por few-shot em todas as",
+      "mudanças seguintes. O cenário anti-ruído do harness existe por causa deste limite.",
+      "O casamento das chaves dos três itens é por PREFIXO normalizado (decisoes, padroes,",
+      "regras), porque a chave real do template carrega crase e caminho",
+      "(`Padrões adicionados a .ai/context/`) e exigir o literal inteiro faria a regra depender",
+      "da pontuação do template."
+    ],
+    "limite_declarado_learning_debito_proposta": [
+      "learning-debt-proposal aceita DUAS formas de alternativa, e só duas: caminho de arquivo",
+      "que EXISTE, ou a declaração literal 'sem alternativa definida — checkpoint obrigatório'.",
+      "É a mesma exigência de context-debt-alternative, e pela mesma razão: débito com",
+      "alternativa apontando para lugar nenhum libera, na prática, a replicação do padrão que",
+      "acabou de ser marcado como débito.",
+      "A diferença é que aqui o débito é PROPOSTA, e proposta não confirmada NÃO entra em",
+      ".ai/context/ como débito — entra como established, ou não entra. O que a regra impede é a",
+      "proposta nascer já decorativa.",
+      "A linha de PLACEHOLDER do template (padrão e alternativa ambos entre <>) é ignorada: ela",
+      "é a forma do template, não um débito proposto.",
+      "Linha de tabela com MENOS DE TRÊS COLUNAS é achado de forma, e o caso dela veio da",
+      "medição de mutação: a chamada de achado daquele ramo era inalcançável por toda a suíte."
     ],
     "limite_declarado_context_readme": [
       "As regras de conteúdo de .ai/context/ (context-summary-section, context-pattern-evidence,",
@@ -1051,6 +1150,97 @@
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada_aviso"
+    },
+    {
+      "id": "state-closed-followup",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "`final_status` na FAMÍLIA DE FECHAMENTO (prefixo `closed`) é PROIBIDO com follow-up que tem `required_before_closeout: true` e `status: open`. Entrega que fecha com dívida obrigatória aberta fecha mentindo, e o valor correto para ela existe: `blocked_by_required_follow_up`. `required_before_closeout` é booleano com default TRUE — ausência conta como obrigatório, e 0, \"false\", \"no\" e null NÃO dispensam. Status fora do enum conta como ABERTO: trocar a caixa de uma letra não fecha a entrega com dívida em pé.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "followup-tracked-ref",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Follow-up com `status: tracked` exige `backlog_ref` preenchido e NÃO placeholder. `tracked` significa rastreado FORA deste arquivo; sem a referência ele é um follow-up aberto com outro nome. Esta é a camada OFFLINE da âncora, e ela NÃO substitui `backlog-ref-verifiable`: campo preenchido e issue existente são fatos diferentes.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada",
+      "vigencia_erro": "DEC-002",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "backlog-ref-verifiable",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "Todo `backlog_ref` de follow-up OBRIGATÓRIO aponta para issue EXISTENTE. Issue inexistente é FAIL nomeando o número. Referência que não traz número de issue nenhum é achado em qualquer execução, porque é decidível offline. SEM `gh` a camada 2b NÃO PASSA: ela se declara NÃO EXECUTADA, nomeia as âncoras que ficaram sem confronto, e esta regra cai para `aviso` naquela execução — silêncio é proibido. Com `--merge-gate` a não-execução vira erro.",
+      "severity": "erro",
+      "executado_por": "metrics/verify.sh",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "retention-order",
+      "target": ".ai/deliveries/*/delivery-state.json",
+      "check": "`artifact_retention.transient_artifacts_removed: true` exige `audit_record_path` preenchido E o arquivo EXISTINDO em disco. Codifica a ordem da retenção: nada é removido antes de o permanente estar consolidado e o registro de auditoria gravado. A remoção é irreversível e o registro é a única coisa que sobrevive a ela.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "audit-record-schema",
+      "target": ".ai/deliveries/_archive/*-audit.json",
+      "check": "O registro de auditoria tem `audit_schema_version`, `delivery_id`, `closed_at` e o bloco `metrics`. JSON ilegível ou topo que não é objeto é achado de schema, nunca ausência de achado. Bloco `metrics` ausente é achado porque o relatório IGNORA registro sem ele — e registro descartado em silêncio é a forma mais barata de uma amostra pequena parecer grande.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "audit-no-person",
+      "target": ".ai/deliveries/_archive/*-audit.json",
+      "check": "O bloco `metrics` NÃO contém identificador de autor, revisor ou aprovador, em nenhuma profundidade. Autor, revisor e aprovador existem no closeout e no checkpoint, que são documentos de ENTREGA; a métrica é de PROCESSO. Métrica que recorta por pessoa muda o que as pessoas escrevem no artefato que produz a medição.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "metrics-source-required",
+      "target": ".ai/deliveries/_archive/*-audit.json",
+      "check": "Todo campo PREENCHIDO do bloco `metrics` tem entrada correspondente em `metrics.sources`. `null` é valor válido, significa \"sem fonte\" e NÃO exige fonte — não há medição a creditar. Número preenchido exige: é a mesma construção de `usage_log` no estado, onde o que distingue número reportado de número inventado é o campo que diz quem o reportou.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "archive-immutable",
+      "target": ".ai/deliveries/_archive/*-audit.json",
+      "check": "Registro de auditoria com `closed_at` preenchido NÃO é modificado depois dele: se o último commit que toca o arquivo for posterior ao `closed_at` declarado dentro dele, é achado. Correção de métrica é EVENTO NOVO no arquivo, nunca a troca do valor antigo pelo novo — o que faz um arquivo morto valer alguma coisa é precisamente ele não mudar.",
+      "severity": "aviso",
+      "executado_por": "metrics/verify.sh",
+      "classe": "portada_aviso",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "closeout-durable-knowledge",
+      "target": ".ai/deliveries/*/closeout.md",
+      "check": "O closeout tem a seção 'Conhecimento durável produzido' PRESENTE e com os três itens RESPONDIDOS — decisões registradas, padrões adicionados a `.ai/context/` e regras adicionadas ao `AGENTS.md`. `nenhum` é resposta VÁLIDA em cada um, e é a mais comum: exigir conteúdo aqui empurraria o agente a fabricar aprendizado. Placeholder do template é achado, porque tem a aparência do campo cheio.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "learning-debt-proposal",
+      "target": ".ai/deliveries/*/learning-update.md",
+      "check": "Débito proposto no learning update tem `Alternativa` com caminho de arquivo EXISTENTE, OU a declaração literal `sem alternativa definida — checkpoint obrigatório`. Débito cuja alternativa aponta para lugar nenhum libera, na prática, a replicação do padrão que ele acabou de marcar como débito. Seção presente e sem nenhuma linha de tabela é achado: seção opcional não aplicável é DELETADA. Linha de tabela com menos de três colunas é achado de forma.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
     }
   ]
 }

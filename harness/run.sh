@@ -18,9 +18,9 @@
 # 4 de 13 cenários, 2 de 5 execuções — com a dívida declarada no CHANGELOG. O executor
 # existe aqui desde o início.
 #
-# LIMITE DECLARADO: o veredito automático tem duas formas, `lint` e `sem-artefato`. Os
-# critérios de aprovação que não cabem nelas estão escritos em cada cenário e são
-# conferidos pelo OPERADOR. Ver harness/README.md, seção "Limite declarado".
+# LIMITE DECLARADO: o veredito automático tem TRÊS formas — `lint`, `sem-artefato` e
+# `estado`. Os critérios de aprovação que não cabem nelas estão escritos em cada cenário e
+# são conferidos pelo OPERADOR. Ver harness/README.md, seção "Limite declarado".
 #
 # O resultado é o exit code: 0 se todo cenário atingiu o alvo, 1 caso contrário.
 set -u
@@ -149,12 +149,16 @@ def veredito(cfg, raiz):
         if proc.returncode != 0:
             primeira = ""
             for linha in proc.stdout.splitlines():
-                if "achado:" in linha:
+                # O verify.sh ganhou CAMADAS na v0.9.0, e o prefixo do achado passou de
+                # "achado:" para "achado [camada N · regra · severidade]". Casar o prefixo
+                # antigo faria este diagnóstico virar "sem achado impresso" para TODO
+                # output reprovado — o veredito continuaria certo e a mensagem, inútil.
+                if linha.strip().startswith("achado"):
                     primeira = linha.strip()
                     break
             return False, "verify.sh exit %d — %s" % (proc.returncode,
                                                       primeira or "sem achado impresso")
-        return True, "lint exit 0 e verify.sh camada 1 exit 0"
+        return True, "lint exit 0 e verify.sh exit 0 (sem achado de erro em camada nenhuma)"
     if cfg["veredito"] == "sem-artefato":
         encontrados = []
         for padrao in cfg["globs_proibidos"]:

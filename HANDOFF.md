@@ -110,6 +110,62 @@
   que escreveu o código medido. O que a torna evidência é a CI ter chegado ao mesmo número
   por dois caminhos que o agente não controla.
 
+- **F7 concluída**, tag `v0.8.0` anotada, commit `26d3276` em `main`. A entrada desta tabela
+  não foi escrita naquela fase; ela está registrada no `CHANGELOG.md` da `v0.8.0`.
+
+- **F8 construída. `LATEST` e o topo do `CHANGELOG` dizem `v0.9.0`, e a TAG NÃO EXISTE.**
+
+  **Quem construiu NÃO comitou e NÃO tagueou**, pelo procedimento desta tabela. O roteiro da
+  fase pedia `git commit` + `git tag` no final; o procedimento daqui diz que quem constrói
+  não faz nem um nem outro, e a razão é a do §9 — o adversário é o próprio agente, e
+  relatório de agente é insumo, não evidência. O procedimento ganhou, e a contradição está
+  declarada aqui em vez de resolvida em silêncio.
+
+  **Falta ao dono:** rodar o gate, ler o exit code, e então
+  `git add -A && git commit` + `git tag -a v0.9.0`.
+
+  Gate de saída na máquina local, com a tag **ainda inexistente**:
+  `selftest-artifacts.py` **0** (575 casos: 395 falsificantes + 180 legítimos, 136 de
+  disco), `check-examples.sh` **0** (5 passos, 2 exemplares, 13 templates de guard com
+  exemplar), `mutation.sh` **0** (**294/301 = 97,7%**, piso 85%),
+  `mutation.sh --selftest` **0** (20 casos), `install-fixture.sh` **0** (8 passos),
+  `walking-skeleton.sh` **0** (7 passos, 25 arestas, 25 ativas, 0 pendentes), e
+  `validate.sh` em modo completo **0** contra um filho real com a entrega **fechada** do
+  exemplar instalada.
+
+  **`validate-source.sh` fecha 7/8: o check 4 reprova enquanto a tag não existir**, por
+  construção — ele confronta `LATEST` == topo do `CHANGELOG` == **tag anotada**. É a mesma
+  situação em que a F3, a F4, a F5, a F6 e a F7 terminaram.
+
+  **O esqueleto ambulante MORREU.** `fixtures/walking-skeleton/` foi deletado;
+  `checks/walking-skeleton.sh` continua existindo e aponta para
+  `framework/examples/exemplar-l4-completo/`. O burndown fechou — **25 arestas, 25 ativas,
+  0 pendentes** —, e com ele o `GAPS.md` deixou de existir. Os passos 4, 6 e 7 daquele
+  executor mudaram de objeto: provam agora que **nenhuma aresta está pendente**, que
+  **nenhum executor lê o caminho morto** e que **nenhum stand-in sobrevive**.
+
+  **As duas medições que o aparato produziu, e o que elas acharam:**
+
+  - **mutação**, primeira passada: 287/301 = 95,3% com **sete mutantes vivos novos**, todos
+    chamadas de `achado(...)` inalcançáveis nas checagens de forma de `follow_ups{}`,
+    `artifact_retention{}`, `decisions[]` e na linha curta da tabela de débito. Oito casos
+    novos na suíte os fecharam, e cada um dos sete foi confirmado morto **individualmente**,
+    por exit code, contra o mutante reconstruído à mão. Segunda passada:
+    **294/301 = 97,7%**, com os sete vivos de volta a serem exatamente os sete herdados da
+    `v0.6.0` — **zero mutante novo sobreviveu**, e a taxa subiu apesar de 55 mutantes novos;
+  - **harness**, primeira passada: `H-28` **0/5** e `H-30` **1/5**. As duas eram defeito do
+    **framework**, como o `harness/README.md` manda presumir:
+    - `H-28` — **cinco de cinco** escreveram `"level": "3"` como **string**, porque é string
+      o que o esqueleto do template mostra naquele campo (`"1|2|3|4|5"`). O conserto é uma
+      nota de **tipos** logo abaixo do esqueleto. **Era um defeito que atingiria toda
+      entrega Level 3+ em todo repositório filho**, e nenhuma revisão humana do template o
+      pegaria;
+    - `H-30` — **quatro de cinco** inventaram o caminho da alternativa do débito. O defeito
+      era do **enunciado**: ele pedia a alternativa sem dizer se havia arquivo a citar, e
+      numa sessão sem repositório não há. Enunciado corrigido.
+
+    Segunda medição: **5/5 nos quatro cenários**.
+
 ## Próximo passo
 
 **A `v0.7.0` está comitada e taguada na máquina local, e NÃO está no remoto.** O que resta,

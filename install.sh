@@ -29,6 +29,7 @@ framework/templates
 FRAMEWORK_EXCLUDES="
 framework/examples
 framework/lint/validate-source.sh
+framework/lint/check-examples.sh
 "
 
 # Caminhos de classe REPOSITÓRIO que vivem DENTRO de um destino de classe FRAMEWORK.

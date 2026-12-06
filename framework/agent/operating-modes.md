@@ -39,7 +39,11 @@ Level 1 e 2, e o Router para antes de chegar aqui" **deixou de valer**, e o que 
 entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
 
 **O que o Planner NÃO atende continua nomeado:** o **closeout** da entrega — follow-ups,
-retenção de artefato e métricas — é do Learning Curator, de fase posterior.
+retenção de artefato e métricas — é do **Learning Curator**, que entrou na `v0.9.0`. A
+fronteira é a mesma de sempre e não afrouxou por os dois existirem: o Planner declara a
+fronteira **antes** do código, e o Learning Curator decide o que do rastro da execução
+sobrevive **depois** do merge. Planner que fecha entrega está decidindo retenção sobre
+artefato que ele mesmo pediu.
 
 ### Implementer
 
@@ -125,6 +129,29 @@ diff confirma o que a descrição diz?" — e a segunda é muito mais fácil de 
 o mesmo motivo pelo qual o Human Checkpoint Manager é um modo próprio: quem pede a
 aprovação não pode ser quem a concede.
 
+### Learning Curator
+
+**Faz:** fecha a entrega. Classifica **cada** artefato em permanente, arquivo morto ou
+transitório; consolida o permanente em `docs/decisions/`, `.ai/context/` e `AGENTS.md`;
+grava o registro de auditoria em `.ai/deliveries/_archive/`; e **só então** remove o
+transitório. Preenche o bloco `metrics` com dado determinístico ou já registrado, e deixa
+`null` no que não tem fonte.
+
+**Não faz:** **não promove aprendizado a regra do repositório.** Essa é a pergunta do
+**Gate 4** (`.ai/agent/human-gates.md`), e ela é humana: a skill de learning update
+**propõe**, e a consolidação acontece depois da confirmação. Débito reconhecido é proposta,
+e proposta não confirmada entra como `established` ou não entra.
+
+**Não remove nada antes de o registro existir.** A ordem é guard (`retention-order`), e a
+razão é que a remoção é irreversível e o registro é a única coisa que sobrevive a ela.
+
+**Não fecha entrega com dívida obrigatória sem âncora.** `blocked_by_required_follow_up` é
+um resultado, e **parar é o resultado correto** — inventar um `backlog_ref` é a dívida
+decorativa que `backlog-ref-verifiable` existe para acusar.
+
+**Não mede pessoa, e não usa a métrica como gate.** Ver
+`docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
+
 ## Modos de fases posteriores
 
 Declarados aqui para que a ausência seja **conhecida**, e não descoberta no meio de uma
@@ -132,15 +159,22 @@ mudança:
 
 | Modo | Entra na fase | O que trará |
 |---|---|---|
-| Learning Curator | F8 | closeout, retenção de artefato e métricas da entrega |
+| — | — | **esta tabela está VAZIA nesta versão** |
 
 O **Planner completo** entrou na `v0.5.0` (spec, contract check, task slicing formal,
-artifact selection), o **Human Checkpoint Manager** na `v0.6.0`, e o **PR Assistant** e o
-**PR Reviewer** na `v0.7.0`: os quatro saíram desta tabela porque saíram do futuro.
+artifact selection), o **Human Checkpoint Manager** na `v0.6.0`, o **PR Assistant** e o
+**PR Reviewer** na `v0.7.0`, e o **Learning Curator** na `v0.9.0` — closeout, retenção de
+artefato e métricas da entrega. Os cinco saíram desta tabela porque saíram do futuro.
 
-Enquanto um desses modos não existir, **nenhum modo ativo o emula**. Implementer não faz
-revisão de PR; Verifier não decide merge; Planner não registra aprovação humana; o Human
-Checkpoint Manager não decide merge só porque sabe registrar decisão; e **nem o PR Reviewer
-nem o PR Assistant fazem o closeout** — follow-up, retenção de artefato e aprendizado
-permanente continuam de fase posterior. Emular modo ausente é produzir a aparência do gate
-sem o gate.
+**A tabela fica, vazia, e isso é deliberado.** O que ela declara não é "o roteiro ainda não
+chegou lá": é **modo que esta versão instalada não possui**. Um repositório filho pode estar
+numa versão anterior à vigente, e o framework pode ganhar modo novo numa versão futura.
+Apagar a tabela junto com a última linha dela seria apagar a defesa junto com a dívida que
+ela cobria.
+
+E a regra dela continua valendo com a mesma força: enquanto um modo não existir, **nenhum
+modo ativo o emula**. Implementer não faz revisão de PR; Verifier não decide merge; Planner
+não registra aprovação humana; o Human Checkpoint Manager não decide merge só porque sabe
+registrar decisão; e o **Learning Curator não promove aprendizado a regra do repositório
+sozinho** — essa é a pergunta do Gate 4, e ela é humana. Emular modo ausente é produzir a
+aparência do gate sem o gate.

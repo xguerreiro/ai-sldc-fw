@@ -60,6 +60,17 @@ jobs:
       - name: walking-skeleton (composição da máquina de estados, 7 passos)
         run: bash checks/walking-skeleton.sh --check
 
+      # Entra na v0.9.0. Motivo: EXEMPLAR NÃO-CONFORME ENSINA O ERRO POR FEW-SHOT. Ele é a
+      # terceira peça da regra de ouro — executor real, caso falsificante, exemplar
+      # conforme — e é a única das três que apodrece em silêncio, porque ninguém a executa.
+      # Um artefato legítimo com uma seção errada é mostrado a cada agente que vai
+      # preencher o seu, e o erro se replica com a autoridade de um exemplo oficial.
+      #
+      # Ele também é o único gate que dá CASO FALSIFICANTE às camadas 2b e 3 do
+      # metrics/verify.sh (passo 5), com oráculo declarado em vez de rede.
+      - name: check-examples (conformidade dos exemplares, 5 passos)
+        run: bash framework/lint/check-examples.sh
+
   mutation:
     # Mede o furo da suíte, em fatias. NENHUMA fatia emite veredito de piso.
     runs-on: ubuntu-latest

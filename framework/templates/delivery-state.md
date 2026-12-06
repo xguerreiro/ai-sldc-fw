@@ -138,10 +138,41 @@ parser escrito à mão.
   "risks": [],
   "rollback_required": false,
   "rollback_validated": false,
+  "follow_ups": {
+    "FU-001": {
+      "title": "<título>",
+      "priority": "low|medium|high|critical",
+      "status": "open|tracked|done|cancelled",
+      "required_before_closeout": true,
+      "backlog_ref": null,
+      "source": null
+    }
+  },
+  "artifact_retention": {
+    "strategy": "pending|delete_transient_artifacts|archive_closeout_only|keep_active",
+    "closeout_summary_path": null,
+    "audit_record_path": null,
+    "transient_artifacts_removed": false,
+    "durable_knowledge_updated": []
+  },
+  "decisions": [],
   "final_status": null,
   "next_action": "<próxima ação executável>"
 }
 ```
+
+**TIPOS QUE O ESQUELETO NÃO MOSTRA, porque o campo carrega o vocabulário no lugar do
+valor** — e esta nota existe por medição, não por zelo: **cinco de cinco** execuções do
+cenário `H-28` do harness escreveram `"level": "3"`, como **string**, porque é string o que
+o esqueleto mostra naquele campo. O defeito era do template, não do modelo.
+
+- `level` é **INTEIRO**: `3`, nunca `"3"`. Coerção não vale: a regra `state-level-valid`
+  acusa a string, e o motivo é que `"3"` desliga as regras por nível em silêncio;
+- `status`, `risk`, `tasks.*.status`, `human_checkpoints.*.status`, `prs.*.status`,
+  `follow_ups.*.status`, `follow_ups.*.priority` e `artifact_retention.strategy` são
+  **STRING**, com **um** valor do enum;
+- `human_checkpoints.*.gate` é **STRING** (`"1"`), e não inteiro;
+- o `|` do esqueleto é o **separador do vocabulário**, nunca parte do valor.
 
 Formato de entrada de `transitions`: `{"from": "NEW", "to": "DISCOVERY", "at": "<ISO 8601 UTC>"}`.
 Formato de entrada de `usage_log`: `{"stage": "<etapa>", "model": "<id do modelo>", "tokens_in": 0, "tokens_out": 0, "at": "<ISO 8601 UTC>", "source": "<quem reportou>"}`.
@@ -154,19 +185,23 @@ valor.
 
 ### O que NÃO está no esqueleto, e por quê
 
-`follow_ups{}` e `artifact_retention{}` **não** existem nesta versão do schema. Cada um
-nasce na fase que cria a regra que o lê. `cross_delivery_dependencies{}` **saiu desta
-lista nesta versão**, porque passou a ter a regra que o lê (`cross-delivery-conflict`).
+**Esta lista está VAZIA nesta versão.** `follow_ups{}` e `artifact_retention{}` eram os
+dois últimos campos previstos e ausentes; os dois **nasceram nesta versão**, junto com as
+regras que os leem — `state-closed-followup`, `followup-tracked-ref`,
+`backlog-ref-verifiable` e `retention-order`. `decisions[]` nasceu com eles, e o seu leitor
+é o registro de auditoria (ver abaixo). `cross_delivery_dependencies{}` saiu desta lista na
+versão anterior, pela mesma razão.
 
 **Campo no schema sem regra que o leia é campo que o agente preenche sem consequência** —
 e vira mutante vivo por construção no dia em que a regra chegar. Não acrescente campo
 "para já ficar lá".
 
 Consequência direta para os enums: o esqueleto é fonte única dos enums **dos campos que
-declara**. O enum de `follow_ups.*.status` chega **junto com o seu campo**, na fase que o
-cria, e até lá não existe em lugar nenhum — nem aqui, nem no registry. O de
-`human_checkpoints.*.status` passou a existir na versão anterior, e o de `prs.*.status`
-**nesta versão**, nos dois casos porque o campo passou a ter regra que o lê.
+declara**, e nesta versão ele passou a declarar três a mais — `follow_ups.*.status`,
+`follow_ups.*.priority` e `artifact_retention.strategy`. Cada um chegou **junto com o seu
+campo**: até esta versão nenhum dos três existia em lugar nenhum, nem aqui, nem no
+registry. O de `human_checkpoints.*.status` passou a existir na `v0.6.0` e o de
+`prs.*.status` na `v0.7.0`, sempre pelo mesmo motivo.
 
 ### `final_status`
 
@@ -175,6 +210,16 @@ dos valores de fechamento é propriedade do **registry**
 (`.ai/agent/registry.md`, enum `delivery_final_status`), porque é lá que mora a regra de
 tolerância que depende dele. Valor fora desse enum é achado **e não concede isenção
 nenhuma**.
+
+**O enum cresceu nesta versão, e cresceu em dois valores**, os dois vindos do closeout:
+`closed_with_required_follow_up_tracked` e `blocked_by_required_follow_up`. O primeiro é
+membro da família `closed*` — a verificação daquela família é **por prefixo**, exatamente
+para que um membro novo não exija reescrever a regra. O segundo **não** é fechamento: é a
+entrega parada esperando que a dívida obrigatória ganhe âncora externa.
+
+`closed` com follow-up `required_before_closeout: true` em `open` é achado de
+`state-closed-followup`. **Entrega que fecha com dívida obrigatória aberta fecha mentindo**,
+e o valor que ela deveria ter escrito é `blocked_by_required_follow_up`.
 
 ### `artifacts{}` — quem lê cada chave, e as ONZE que ninguém lê
 
@@ -440,6 +485,87 @@ exige, no `rollback-plan.md` em disco, a seção "Validação do rollback" com o
 campos preenchidos — como foi exercitado, quando, resultado e quem executou — e **sem** os
 `<…>` do template. Seção presente com placeholder é achado: é a forma de preenchimento que
 tem a aparência do campo cheio.
+
+### `follow_ups{}`
+
+Um objeto por follow-up, com a chave no esquema `FU-NNN` do registry. Nasceu **nesta
+versão**, junto com as quatro regras que o leem.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `status` | `.ai/skills/artifact-retention.md`, no closeout | `state-closed-followup`, `followup-tracked-ref` |
+| `required_before_closeout` | `.ai/skills/artifact-retention.md` | `state-closed-followup`, `backlog-ref-verifiable` |
+| `backlog_ref` | `.ai/skills/artifact-retention.md`, quando o follow-up é rastreado fora | `followup-tracked-ref`, `backlog-ref-verifiable` |
+| `priority` | quem levanta o follow-up | **ninguém** |
+| `title` | quem levanta o follow-up | **ninguém** |
+| `source` | quem levanta o follow-up (a revisão, o checkpoint, o relatório) | **ninguém** |
+
+**Quem escreve o bloco é UM lugar só**, `.ai/skills/artifact-retention.md`, e a **origem**
+da obrigatoriedade é outra coisa: a decisão `approve_with_required_follow_up` da revisão de
+PR (`.ai/agent/registry.md`, enum `pr_review_decision`), uma aprovação condicional de
+checkpoint, ou um achado incidental do relatório de task. A skill **registra** aquela
+origem em `source`; ela não a decide.
+
+**`required_before_closeout` é booleano com default `true`.** Follow-up **sem o campo conta
+como obrigatório**, e dispensar exige `false` **booleano e explícito**: `0`, `"false"`,
+`"no"` e `null` **não** dispensam. É a regra de sempre deste schema — campo ausente que
+dispensaria um gate conta como presente e obrigatório.
+
+**Status fora do enum conta como `open`.** `tracked`, `done` e `cancelled` são os únicos três
+valores que tiram o follow-up da condição de dívida aberta; qualquer outra coisa — `"Open"`,
+`"resolvido"`, `42`, `null` — é lida como **aberta**. Trocar a caixa de uma letra não pode
+ser a via que fecha a entrega com dívida obrigatória em pé.
+
+**`backlog_ref` é a âncora, e âncora que aponta para nada é pior que âncora ausente.** Um
+follow-up `tracked` com `backlog_ref: "#42"` apontando para issue inexistente consome a
+sensação de ter tratado o risco e não trata nada. Por isso há **duas** regras, e elas são
+diferentes: `followup-tracked-ref` cobra o campo **preenchido e não placeholder** (offline),
+e `backlog-ref-verifiable` cobra a **issue existente** — essa segunda tem executor próprio,
+a camada 2b de `.ai/metrics/verify.sh`, e **sem `gh` ela se declara não executada** em vez
+de passar calada.
+
+**Consequência aceita e declarada:** `priority`, `title` e `source` não têm regra que os
+leia. Eles existem para quem **lê** o estado e para o relatório de métricas; preenchê-los
+não satisfaz gate nenhum.
+
+### `artifact_retention{}`
+
+A decisão de retenção da entrega, tomada no closeout. Nasceu **nesta versão**.
+
+| Campo | Quem escreve | Regra que o lê |
+|---|---|---|
+| `transient_artifacts_removed` | `.ai/skills/artifact-retention.md` | `retention-order` |
+| `audit_record_path` | `.ai/skills/artifact-retention.md` | `retention-order` |
+| `strategy` | `.ai/skills/artifact-retention.md` | **ninguém** |
+| `closeout_summary_path` | `.ai/skills/artifact-retention.md` | **ninguém** |
+| `durable_knowledge_updated` | `.ai/skills/artifact-retention.md` | **ninguém** |
+
+**A regra de ORDEM é o que tem executor, e não a declaração da estratégia.**
+`retention-order` acusa `transient_artifacts_removed: true` com `audit_record_path` vazio,
+ou apontando caminho que **não existe em disco**. Nada é removido antes de o permanente
+estar consolidado e o registro de auditoria **gravado**.
+
+A inversão é deliberada, e é a mesma de `cross_delivery_dependencies{}`: uma regra que
+lesse `strategy` cobraria do avaliado a **declaração** da própria escolha, que é a
+declaração mais fácil de escrever. O que a regra cobra é o **fato** — o arquivo existindo
+antes da remoção.
+
+**Consequência aceita e declarada:** escrever `delete_transient_artifacts` em `strategy` não
+satisfaz gate nenhum, e `durable_knowledge_updated` vazio não bloqueia nada. O conhecimento
+durável é cobrado no **closeout em disco** (`closeout-durable-knowledge`), não aqui — e
+`nenhum` é resposta válida lá.
+
+### `decisions[]`
+
+Lista dos `DEC-NNN` que a entrega produziu, no formato `"DEC-001"`. Nasceu **nesta versão**,
+e o leitor dela é o **registro de auditoria**: `.ai/skills/artifact-retention.md` copia esta
+lista para o bloco `decisions` do `_archive/<id>-audit.json` antes de remover o transitório.
+
+A **forma** da lista é verificada por `state-form-comprehensible` (integridade, nunca
+silencia) e a **forma do id** por `id-format`. O que **não** existe é regra que cobre a
+correspondência entre um `DEC-NNN` desta lista e um arquivo em `docs/decisions/` do
+repositório filho: o motor não conhece o layout de `docs/` do filho, e inventar o caminho
+aqui produziria ponteiro que não resolve. O limite está dito em vez de fingido.
 
 ## Regras de escrita do estado
 

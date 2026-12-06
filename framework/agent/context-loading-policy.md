@@ -210,6 +210,42 @@ entrega acumulou artefato.
 Se o `next_action` não aponta artefato nenhum (é um comando, por exemplo), o conjunto
 carregado é **um arquivo só**.
 
+### Fechar entrega
+
+- `.ai/deliveries/<delivery-id>/delivery-state.json` — o estado, pelos `follow_ups{}`,
+  `decisions[]`, `risks[]` e pela cadeia de `transitions` de onde sai o lead time;
+- `.ai/skills/artifact-retention.md` + `.ai/templates/closeout.md`;
+- `.ai/skills/learning-update.md` + `.ai/templates/learning-update.md`;
+- `.ai/skills/delivery-metrics.md` + `.ai/templates/audit-record.md` — **só** na etapa que
+  grava o registro de auditoria;
+- os **`ai-review-<PR>.md`** da entrega, quando houver AI Review final a rodar;
+- `.ai/agent/human-gates.md` + `.ai/skills/human-checkpoint.md` — **só** quando a resposta
+  do Gate 4 é `sim`;
+- `.ai/agent/state-machine.md` — antes de escrever `status`.
+
+**Durante o closeout NÃO se recarregam as reviews intermediárias completas.** É a regra
+desta entrada, e ela é o oposto do reflexo: o fechamento parece o momento de "reler tudo
+para não esquecer nada", e é o momento em que a entrega acumulou **todo** o artefato que ela
+vai ter. O que das reviews importa no fechamento já está no closeout e nos achados
+incidentais das tasks; reabri-las é pagar a entrega inteira para fechá-la — exatamente o
+custo que a retomada evita, na intenção mais cara de todas para se errar.
+
+**Nunca o código.** Fechar não é implementar nem revisar. A única leitura de disco que o
+closeout faz fora dos artefatos é **conferir que o registro de auditoria existe**, porque a
+ordem da retenção é guard.
+
+### Gerar relatório de métricas
+
+- **SOMENTE** os `.ai/deliveries/_archive/*-audit.json` do arquivo morto;
+- `.ai/commands/metrics-report.md` + `.ai/skills/delivery-metrics.md`.
+
+**Nunca entregas em andamento.** Entrega aberta tem lead time que ainda não terminou, e
+incluí-la produz uma média que cai sozinha no dia seguinte. É a única intenção do framework
+que lê o arquivo morto, e é a única que **não** lê o diretório da entrega ativa.
+
+**Nada mais.** Não o código, não as reviews, não os task cards, não o `.ai/context/`. O
+registro de auditoria existe precisamente para que o relatório não precise da entrega.
+
 ### Intenção não mapeada
 
 - `.ai/agent/delivery-router.md`, seção "Intenção não mapeada (fallback obrigatório)"
@@ -245,7 +281,10 @@ decidir.
 
 - `docs/` do repositório filho;
 - `.ai/examples/`;
-- `.ai/deliveries/_archive/` — diretório com prefixo `_` não é entrega;
+- `.ai/deliveries/_archive/` — diretório com prefixo `_` não é entrega. **Uma** intenção o
+  lê, e só ela: "gerar relatório de métricas". Fora dela, o arquivo morto é ruído caro —
+  ele guarda o rastro de entregas que terminaram, e nenhuma decisão da entrega corrente
+  depende dele;
 - entregas que **não** sejam a ativa;
 - templates não usados na etapa atual;
 - skills não relacionadas à intenção roteada.

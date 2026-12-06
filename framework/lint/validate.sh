@@ -109,26 +109,49 @@ fi
 if ! command -v python3 >/dev/null 2>&1; then
   # Silêncio aqui seria a pior saída possível: gate que não corre e não avisa é gate que
   # declara conformidade sobre verificação nenhuma. Nomeie as regras que não correram.
+  #
+  # LIMITE DECLARADO: esta lista é MANTIDA À MÃO, e por isso drifta. Ela não pode ser
+  # derivada de .ai/lint/rules.yaml aqui, porque este é exatamente o ramo em que python3
+  # NÃO existe — e ler JSON com grep e sed é o parser escrito à mão que este framework
+  # proíbe. A lista foi regerada na v0.9.0 a partir do catálogo, e entre regerações ela
+  # fica incompleta: regra nova que ninguém acrescentar aqui some desta mensagem sem
+  # ninguém acusar.
+  #
+  # O limite está dito em vez de fingido, e a mensagem continua valendo mesmo incompleta:
+  # o que ela afirma é que o motor NÃO RODOU, e isso é verdade para TODAS as regras,
+  # listadas ou não.
   aviso "python3 ausente: o motor de lint NÃO foi executado."
-  aviso "python3 ausente: as regras abaixo não correram neste repositório —"
-  aviso "python3 ausente:   template-no-na, id-format, task-card-allowed-files,"
-  aviso "python3 ausente:   task-card-verification, task-card-out-of-scope,"
-  aviso "python3 ausente:   report-baseline, report-diff-planned-vs-real,"
-  aviso "python3 ausente:   context-summary-section, context-summary-file-forbidden,"
-  aviso "python3 ausente:   context-pattern-evidence, context-debt-alternative,"
-  aviso "python3 ausente:   agents-managed-block, agents-local-filled,"
-  aviso "python3 ausente:   no-framework-files-in-ai, file-encoding-utf8,"
-  aviso "python3 ausente:   delivery-json-shape, state-form-comprehensible,"
-  aviso "python3 ausente:   state-required-fields, state-status-enum, state-level-valid,"
-  aviso "python3 ausente:   state-final-status-enum, state-final-status-coherent,"
-  aviso "python3 ausente:   state-schema-current, state-canonical-location,"
-  aviso "python3 ausente:   task-status-enum, state-transition-registered,"
-  aviso "python3 ausente:   spec-req-ids, spec-traceability, spec-ears-format,"
-  aviso "python3 ausente:   spec-acceptance-testable, spec-line-budget,"
-  aviso "python3 ausente:   contract-consumers-evidence, contract-breaking-versioning,"
-  aviso "python3 ausente:   task-requirements-link, planning-contract-gate,"
-  aviso "python3 ausente:   task-card-exists, tasks-parallel-disjoint"
-  aviso "python3 ausente: e a camada 1 de .ai/metrics/verify.sh também NÃO rodou."
+  aviso "python3 ausente: as 77 regras abaixo não correram neste repositório —"
+  aviso "python3 ausente:   agents-local-filled, agents-managed-block, ai-review-independence-"
+  aviso "python3 ausente:   evidence, ai-review-mode-required, ai-review-sections-filled, ai-"
+  aviso "python3 ausente:   review-self-reviewed-warning, audit-no-person, audit-record-schema,"
+  aviso "python3 ausente:   baseline-before-first-task, breaking-consumers-evidence, checkpoint-"
+  aviso "python3 ausente:   decision-quote, checkpoint-decision-ref, checkpoint-quote-paraphrase,"
+  aviso "python3 ausente:   checkpoint-required-approved, checkpoint-status-enum, closeout-"
+  aviso "python3 ausente:   durable-knowledge, context-debt-alternative, context-pattern-evidence,"
+  aviso "python3 ausente:   context-summary-file-forbidden, context-summary-section, contract-"
+  aviso "python3 ausente:   breaking-versioning, contract-consumers-evidence, cross-delivery-"
+  aviso "python3 ausente:   conflict, delivery-json-shape, delivery-map-parallel-disjoint, dor-"
+  aviso "python3 ausente:   checklist-coherent, enum-ai-review, enum-pr-review, escalation-"
+  aviso "python3 ausente:   operational, file-encoding-utf8, followup-tracked-ref, gate1-written-"
+  aviso "python3 ausente:   by-checkpoint, id-format, l4-planning-artifacts, l4-rollback-when-"
+  aviso "python3 ausente:   operational, l5-approval-anchored, l5-risk-review, learning-debt-"
+  aviso "python3 ausente:   proposal, metrics-source-required, no-framework-files-in-ai, planning-"
+  aviso "python3 ausente:   contract-gate, pr-breaking-declared, pr-not-guarantees-filled, pr-"
+  aviso "python3 ausente:   status-enum, regression-against-baseline, report-baseline, report-"
+  aviso "python3 ausente:   diff-planned-vs-real, retention-order, risk-review-verdict, rollback-"
+  aviso "python3 ausente:   validated-evidence, spec-acceptance-testable, spec-ears-format, spec-"
+  aviso "python3 ausente:   lens-before-gate1, spec-line-budget, spec-req-ids, spec-traceability,"
+  aviso "python3 ausente:   state-canonical-location, state-closed-followup, state-final-status-"
+  aviso "python3 ausente:   coherent, state-final-status-enum, state-form-comprehensible, state-"
+  aviso "python3 ausente:   level-valid, state-pr-reference, state-required-fields, state-schema-"
+  aviso "python3 ausente:   current, state-status-enum, state-transition-registered, task-card-"
+  aviso "python3 ausente:   allowed-files, task-card-exists, task-card-out-of-scope, task-card-"
+  aviso "python3 ausente:   verification, task-issue-multidev, task-requirements-link, task-"
+  aviso "python3 ausente:   status-enum, tasks-parallel-disjoint, template-no-na, waiting-room-"
+  aviso "python3 ausente:   transition"
+  aviso "python3 ausente: e as QUATRO camadas de .ai/metrics/verify.sh também NÃO rodaram —"
+  aviso "python3 ausente:   cadeia offline, âncora de PR, backlog-ref-verifiable e archive-immutable."
   aviso "python3 ausente: instale python3 e rode de novo antes de chamar este gate verde."
 elif [ ! -f "$MOTOR" ]; then
   erro "motor de lint ausente ao lado deste script: $MOTOR"
@@ -142,21 +165,31 @@ else
   fi
 fi
 
-# ------------------------------------------------------- cadeia de transições do estado
+# ------------------------------------------- estado da entrega e arquivo morto, em camadas
 # A integridade da cadeia é propriedade de .ai/metrics/verify.sh, e ELE É INVOCADO AQUI.
 # Na linhagem de origem NADA o invocava no repositório filho: a delegação apontava para um
 # script que nenhum gate corria. Delegação sem chamador é o mesmo que regra sem executor.
+#
+# A partir da v0.9.0 o verify.sh tem QUATRO camadas, e esta chamada aciona três delas:
+#   camada 1   cadeia de transições, offline;
+#   camada 2b  backlog-ref-verifiable — a âncora da dívida. Com `gh` ela confere que a issue
+#              EXISTE; sem `gh` ela se declara NÃO EXECUTADA e o achado cai para aviso;
+#   camada 3   archive-immutable — registro de auditoria não reescrito depois do closed_at.
+#
+# A camada 2 (âncora de PR) NÃO é acionada aqui: ela exige o número do PR no GitHub, que
+# este runner não conhece. Quem a aciona é `verify.sh --pr <N>` ou `--merge-gate`, e a
+# não-execução dela sai DECLARADA na saída em vez de silenciosa.
 VERIFY="$AQUI/../metrics/verify.sh"
 if ! command -v python3 >/dev/null 2>&1; then
-  : # já avisado acima, com a camada 1 nomeada
+  : # já avisado acima, com as quatro camadas nomeadas
 elif [ ! -f "$VERIFY" ]; then
   erro "verificador da cadeia de transições ausente: .ai/metrics/verify.sh"
 else
-  echo "  cadeia de transições (.ai/metrics/verify.sh, camada 1):"
+  echo "  estado e arquivo morto (.ai/metrics/verify.sh, camadas 1, 2, 2b e 3):"
   if bash "$VERIFY" --root "$ROOT"; then
     :
   else
-    erro "verify.sh reprovou a cadeia de transições (ver os achados acima)"
+    erro "verify.sh reprovou (ver os achados acima, com a camada de cada um)"
   fi
 fi
 

@@ -7,5 +7,22 @@ Este diretório é de classe **REPOSITÓRIO**: o instalador do framework o cria 
 nunca mais o toca.
 
 `_archive/` é arquivo morto — entrega encerrada que se guarda por auditoria. Por
-convenção, **diretório com prefixo `_` não é entrega** e é ignorado por verificador e
-pelo guard de entrega ativa do instalador.
+convenção, **diretório com prefixo `_` não é entrega** e é ignorado pelas regras de entrega
+ativa e pelo guard do instalador.
+
+**Mas ele NÃO é ignorado por todo mundo**, e a distinção importa. Três regras têm varredura
+própria sobre ele — `audit-record-schema`, `audit-no-person` e `metrics-source-required` —,
+e a camada 3 de `.ai/metrics/verify.sh` afere a **imutabilidade** de cada
+`_archive/<delivery-id>-audit.json`: registro com `closed_at` preenchido não é reescrito, e
+correção de métrica é **evento novo** no arquivo.
+
+**O que entra aqui no fechamento:** o registro de auditoria (`<id>-audit.json`, dado
+estruturado para quem verifica) e o `closeout.md` (documento para quem lê). O que **sai** do
+diretório da entrega é o transitório — estado, task cards, relatórios, reviews
+intermediárias —, e **só depois** de o registro existir: a ordem é guard
+(`retention-order`), porque a remoção é irreversível e o registro é a única coisa que
+sobrevive a ela.
+
+**Uma intenção só lê este diretório:** "gerar relatório de métricas"
+(`.ai/commands/metrics-report.md`). Fora dela, o arquivo morto é ruído caro — ver
+`.ai/agent/context-loading-policy.md`.

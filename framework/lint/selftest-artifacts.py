@@ -3186,6 +3186,620 @@ legitimo("cross-delivery-conflict/entrega-sozinha-nao-disputa",
          "cross-delivery-conflict", com_estado(estado_l45()))
 
 
+# ===========================================================================================
+# CLOSEOUT — follow-up, retenção, arquivo morto e os dois artefatos de fechamento
+# ===========================================================================================
+#
+# O chão desta família é uma entrega Level 4 que chegou a DONE: é o único ponto em que
+# `final_status` da família `closed*` é coerente com o `status`, e é onde todas as regras do
+# fechamento mordem.
+
+CADEIA_CLOSEOUT = CADEIA_PR + [
+    {"from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-04-01T11:00:00Z"},
+    {"from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED",
+     "at": "2026-04-01T12:00:00Z"},
+    {"from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-04-01T13:00:00Z"},
+    {"from": "CLOSEOUT", "to": "DONE", "at": "2026-04-01T14:00:00Z"},
+]
+
+AUDIT_REL = ".ai/deliveries/_archive/FEATURE-001-audit.json"
+CLOSEOUT_REL = ENTREGA + "/closeout.md"
+LEARNING_REL = ENTREGA + "/learning-update.md"
+
+FU_OK = {
+    "title": "cobrir o filtro por tags no repository",
+    "priority": "low",
+    "status": "open",
+    "required_before_closeout": False,
+    "backlog_ref": None,
+    "source": "pr-review-PR-001.md",
+}
+
+RETENCAO_OK = {
+    "strategy": "archive_closeout_only",
+    "closeout_summary_path": CLOSEOUT_REL,
+    "audit_record_path": AUDIT_REL,
+    "transient_artifacts_removed": False,
+    "durable_knowledge_updated": [],
+}
+
+
+def fu(**campos):
+    """Overrides do item FU-001. KeyError REMOVE a chave."""
+    return campos
+
+
+def ret(**campos):
+    """Overrides do bloco artifact_retention{}. KeyError REMOVE a chave."""
+    return campos
+
+
+def estado_closeout(item=None, sem_followups=False, retencao=None, sem_retencao=False,
+                    **campos):
+    """Texto JSON do estado de uma entrega Level 4 em DONE, conforme, com os deltas."""
+    dados = json.loads(json.dumps(ESTADO_L4_DADOS))
+    dados["status"] = "DONE"
+    dados["current_stage"] = "fechamento"
+    dados["transitions"] = json.loads(json.dumps(CADEIA_CLOSEOUT))
+    dados["updated_at"] = "2026-04-01T14:00:00Z"
+    dados["next_action"] = "nenhuma: a entrega esta fechada"
+    dados["prs"]["PR-001"]["status"] = "merged"
+    dados["follow_ups"] = {"FU-001": dict(FU_OK)}
+    dados["artifact_retention"] = dict(RETENCAO_OK)
+    dados["decisions"] = []
+    dados["final_status"] = "closed"
+    if sem_followups:
+        dados.pop("follow_ups", None)
+    elif item is not None:
+        alvo = dados["follow_ups"]["FU-001"]
+        for chave, valor in item.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    if sem_retencao:
+        dados.pop("artifact_retention", None)
+    elif retencao is not None:
+        alvo = dados["artifact_retention"]
+        for chave, valor in retencao.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+CLOSEOUT_OK = """# Closeout — FEATURE-001
+
+## Resultado
+
+- Entrega: FEATURE-001
+- Objetivo original: versionar o payload do evento campaign.updated
+- Entregue: o evento passou a carregar a versao do payload, e o consumidor interno le as duas
+- Diferenca entre o planejado e o entregue: nenhuma
+
+## Requisitos
+
+| REQ | Atendido | Onde se verifica |
+|---|---|---|
+| REQ-001 | sim | `tests/test_a.py::test_versao_do_payload` |
+
+## PRs
+
+| PR | Status | Mudancas pedidas pelo humano |
+|---|---|---|
+| PR-001 | merged | 0 |
+
+## Verificacao final
+
+- Comando: `python3 -m pytest tests -q`
+- Resultado: 14 passaram, 1 falhou
+- Falhas remanescentes: `tests/test_legado.py::test_relatorio`
+- Comparacao com o baseline: igual — a falha remanescente ja estava no baseline
+
+## Follow-ups
+
+| FU | Titulo | Prioridade | Obrigatorio antes do closeout | Referencia |
+|---|---|---|---|---|
+| FU-001 | cobrir o filtro por tags no repository | low | false | pendente |
+
+## Riscos residuais
+
+| RISK | Descricao | Tratamento | Aceito por |
+|---|---|---|---|
+| RISK-001 | o payload versionado cresce em 12 bytes por evento | aceito | @mantenedora |
+
+## Conhecimento duravel produzido
+
+- Decisoes registradas: nenhuma
+- Padroes adicionados a `.ai/context/`: nenhum
+- Regras adicionadas ao `AGENTS.md`: nenhuma
+
+## Retencao aplicada
+
+- Estrategia: archive_closeout_only
+- Artefatos transitorios removidos: nao
+- Registro de auditoria: `.ai/deliveries/_archive/FEATURE-001-audit.json`
+
+## Status final
+
+closed
+"""
+
+LEARNING_OK = """# Learning Update — FEATURE-001
+
+## Padrao reutilizavel
+
+nenhum
+
+## Pitfall
+
+- nenhum
+
+## Gate 4
+
+- Isto deve virar regra do repositorio: nao
+- Checkpoint: nao aplicavel
+"""
+
+
+def learning_com_debito(alternativa):
+    return LEARNING_OK.replace("## Gate 4", """## Debito reconhecido proposto
+
+| Padrao | Evidencia | Alternativa |
+|---|---|---|
+| o repository legado concatena o mapeamento de erro em cada metodo | `src/b.py` | %s |
+
+## Gate 4""" % alternativa, 1)
+
+
+AUDIT_OK_DADOS = {
+    "audit_schema_version": "1.0",
+    "delivery_id": "FEATURE-001",
+    "title": "versionar o payload do evento campaign.updated",
+    "level": 4,
+    "risk": "high",
+    "opened_at": "2026-04-01T09:00:00Z",
+    "closed_at": "2026-04-01T14:00:00Z",
+    "final_status": "closed",
+    "transitions": CADEIA_CLOSEOUT,
+    "metrics": {
+        "lead_time_total_hours": 5,
+        "lead_time_by_phase_hours": {"PLANNING": 0.17, "IMPLEMENTING_TASK": 0.33},
+        "human_wait_hours": 1,
+        "prs_total": 1,
+        "request_changes_total": 0,
+        "ci_green_first_try": None,
+        "regressions_detected": 1,
+        "followups_required_created": 0,
+        "followups_required_closed": 0,
+        "tokens_by_model": {},
+        "sources": {
+            "lead_time": "transitions",
+            "human_wait": "transitions",
+            "prs": "collect.sh",
+            "request_changes": "collect.sh",
+            "regressions": "delivery-state.json",
+            "followups": "delivery-state.json",
+        },
+    },
+    "decisions": [],
+    "follow_ups": [{"id": "FU-001", "status": "open",
+                    "required_before_closeout": False}],
+    "durable_knowledge": [],
+    "closeout_summary_path": CLOSEOUT_REL,
+}
+
+
+def audit(metrics=None, sem_metrics=False, metrics_bruto=KeyError, **campos):
+    """Texto JSON do registro de auditoria conforme, com os deltas aplicados.
+
+    `metrics` aplica deltas DENTRO do bloco; `sem_metrics` REMOVE o bloco; `metrics_bruto`
+    o SUBSTITUI por um valor de outro tipo. Os três são casos distintos, e o segundo e o
+    terceiro são exatamente o que audit-record-schema existe para acusar."""
+    dados = json.loads(json.dumps(AUDIT_OK_DADOS))
+    if sem_metrics:
+        dados.pop("metrics", None)
+    elif metrics_bruto is not KeyError:
+        dados["metrics"] = metrics_bruto
+    elif metrics is not None:
+        alvo = dados["metrics"]
+        for chave, valor in metrics.items():
+            if valor is KeyError:
+                alvo.pop(chave, None)
+            else:
+                alvo[chave] = valor
+    for chave, valor in campos.items():
+        if valor is KeyError:
+            dados.pop(chave, None)
+        else:
+            dados[chave] = valor
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+def com_closeout(estado_texto=None, closeout=CLOSEOUT_OK, learning=LEARNING_OK,
+                 auditoria=None):
+    """Árvore com o estado de fechamento, os dois artefatos e o registro de auditoria."""
+    arvore = com_estado(estado_texto if estado_texto is not None else estado_closeout())
+    if closeout is not None:
+        arvore = arvore_com(arvore, CLOSEOUT_REL, closeout)
+    if learning is not None:
+        arvore = arvore_com(arvore, LEARNING_REL, learning)
+    arvore = arvore_com(arvore, AUDIT_REL,
+                        auditoria if auditoria is not None else audit())
+    return arvore
+
+
+# ---------------------------------------------------------------- state-closed-followup
+# O CASO QUE DEFINE A REGRA: entrega que fecha com dívida obrigatória ABERTA fecha mentindo,
+# e o valor correto para ela existe no enum.
+falsificante("state-closed-followup/closed-com-obrigatorio-aberto",
+             "state-closed-followup",
+             com_closeout(estado_closeout(fu(required_before_closeout=True,
+                                             status="open"))),
+             fragmento="fecha com dívida obrigatória aberta fecha mentindo")
+
+# AUSÊNCIA DO CAMPO CONTA COMO OBRIGATÓRIO. É o default fail-closed: a saída mais curta não
+# é escrever false, é não escrever o campo.
+falsificante("state-closed-followup/required-ausente-conta-como-obrigatorio",
+             "state-closed-followup",
+             com_closeout(estado_closeout(fu(required_before_closeout=KeyError,
+                                             status="open"))),
+             fragmento="fecha com dívida obrigatória aberta")
+
+# STATUS FORA DO ENUM CONTA COMO ABERTO. Trocar a caixa de uma letra não fecha a entrega com
+# dívida em pé — é a mesma construção de ai_review_mode, onde valor desconhecido conta como
+# `independent`.
+falsificante("state-closed-followup/status-caixa-trocada-conta-como-aberto",
+             "state-closed-followup",
+             com_closeout(estado_closeout(fu(required_before_closeout=True,
+                                             status="Tracked"))),
+             fragmento="fecha com dívida obrigatória aberta")
+
+falsificante("state-closed-followup/status-ausente-conta-como-aberto",
+             "state-closed-followup",
+             com_closeout(estado_closeout(fu(required_before_closeout=True,
+                                             status=KeyError))),
+             fragmento="status ausente")
+
+# COERÇÃO NÃO DISPENSA: "false" string é valor PRESENTE de tipo errado, e não dispensa o
+# follow-up. A forma é acusada por state-form-comprehensible, o gate por esta regra.
+falsificante("state-closed-followup/required-false-string-nao-dispensa",
+             "state-closed-followup",
+             com_closeout(estado_closeout(fu(required_before_closeout="false",
+                                             status="open"))),
+             espera=[("state-closed-followup", "dívida obrigatória aberta"),
+                     ("state-form-comprehensible", "COERÇÃO NÃO DISPENSA")])
+
+# O MEMBRO NOVO DA FAMÍLIA: closed_with_required_follow_up_tracked entrou no enum sem que
+# nenhuma regra fosse reescrita, porque a verificação da família sempre foi por prefixo.
+falsificante("state-closed-followup/familia-por-prefixo-tambem-morde",
+             "state-closed-followup",
+             com_closeout(estado_closeout(
+                 fu(required_before_closeout=True, status="open"),
+                 final_status="closed_with_required_follow_up_tracked")),
+             fragmento="closed_with_required_follow_up_tracked")
+
+# O PAR QUE PROVA A REGRA: o MESMO follow-up obrigatório aberto, com o final_status que a
+# situação pede, PASSA. A regra não existe para proibir dívida — existe para proibir
+# fechamento com dívida.
+legitimo("state-closed-followup/blocked-by-required-follow-up-passa",
+         "state-closed-followup",
+         com_closeout(estado_closeout(
+             fu(required_before_closeout=True, status="open"),
+             status="BLOCKED_BY_REQUIRED_FOLLOW_UP",
+             final_status="blocked_by_required_follow_up",
+             transitions=CADEIA_CLOSEOUT[:-1] + [
+                 {"from": "CLOSEOUT", "to": "BLOCKED_BY_REQUIRED_FOLLOW_UP",
+                  "at": "2026-04-01T14:00:00Z"}],
+             next_action="abrir a issue do FU-001 e registrar o numero em backlog_ref")))
+
+legitimo("state-closed-followup/obrigatorio-tracked-passa",
+         "state-closed-followup",
+         com_closeout(estado_closeout(
+             fu(required_before_closeout=True, status="tracked",
+                backlog_ref="#42"),
+             final_status="closed_with_required_follow_up_tracked")))
+
+legitimo("state-closed-followup/nao-obrigatorio-aberto-passa",
+         "state-closed-followup", com_closeout())
+
+legitimo("state-closed-followup/entrega-aberta-nao-e-fechamento",
+         "state-closed-followup",
+         com_closeout(estado_closeout(fu(required_before_closeout=True, status="open"),
+                                      status="CLOSEOUT", final_status=None,
+                                      transitions=CADEIA_CLOSEOUT[:-1])))
+
+# ----------------------------------------------------------------- followup-tracked-ref
+falsificante("followup-tracked-ref/tracked-sem-referencia", "followup-tracked-ref",
+             com_closeout(estado_closeout(fu(status="tracked", backlog_ref=None))),
+             fragmento="follow-up aberto com outro nome")
+
+falsificante("followup-tracked-ref/tracked-com-placeholder", "followup-tracked-ref",
+             com_closeout(estado_closeout(fu(status="tracked",
+                                             backlog_ref="<#issue>"))),
+             fragmento="follow-up aberto com outro nome")
+
+falsificante("followup-tracked-ref/tracked-com-campo-ausente", "followup-tracked-ref",
+             com_closeout(estado_closeout(fu(status="tracked",
+                                             backlog_ref=KeyError))),
+             fragmento="backlog_ref ausente")
+
+legitimo("followup-tracked-ref/tracked-com-numero", "followup-tracked-ref",
+         com_closeout(estado_closeout(fu(status="tracked", backlog_ref="#42"))))
+
+legitimo("followup-tracked-ref/tracked-com-url", "followup-tracked-ref",
+         com_closeout(estado_closeout(
+             fu(status="tracked",
+                backlog_ref="<https://github.com/org/repo/issues/42>"))))
+
+# Follow-up ABERTO sem referência não é achado desta regra: dívida aberta é dívida, e quem a
+# cobra é state-closed-followup quando a entrega tenta fechar.
+legitimo("followup-tracked-ref/aberto-sem-referencia-nao-e-achado",
+         "followup-tracked-ref", com_closeout())
+
+# --------------------------------------------------------------------- retention-order
+falsificante("retention-order/removido-sem-registro", "retention-order",
+             com_closeout(estado_closeout(retencao=ret(
+                 transient_artifacts_removed=True, audit_record_path=None))),
+             fragmento="registro ANTES da remoção")
+
+falsificante("retention-order/removido-com-caminho-inexistente", "retention-order",
+             com_closeout(estado_closeout(retencao=ret(
+                 transient_artifacts_removed=True,
+                 audit_record_path=".ai/deliveries/_archive/FEATURE-999-audit.json"))),
+             fragmento="NÃO existe em disco")
+
+falsificante("retention-order/removido-com-placeholder", "retention-order",
+             com_closeout(estado_closeout(retencao=ret(
+                 transient_artifacts_removed=True,
+                 audit_record_path="<caminho do -audit.json>"))),
+             fragmento="registro ANTES da remoção")
+
+legitimo("retention-order/removido-com-registro-em-disco", "retention-order",
+         com_closeout(estado_closeout(retencao=ret(
+             transient_artifacts_removed=True,
+             strategy="delete_transient_artifacts"))))
+
+legitimo("retention-order/nao-removido-sem-registro", "retention-order",
+         com_closeout(estado_closeout(retencao=ret(
+             transient_artifacts_removed=False, audit_record_path=None))))
+
+# -------------------------------------------------------------------- audit-record-schema
+falsificante("audit-record-schema/sem-bloco-metrics", "audit-record-schema",
+             com_closeout(auditoria=audit(sem_metrics=True)),
+             fragmento="sem o bloco 'metrics'")
+
+falsificante("audit-record-schema/sem-closed-at", "audit-record-schema",
+             com_closeout(auditoria=audit(closed_at=KeyError)),
+             fragmento="sem 'closed_at' utilizável")
+
+falsificante("audit-record-schema/sem-delivery-id", "audit-record-schema",
+             com_closeout(auditoria=audit(delivery_id=None)),
+             fragmento="sem 'delivery_id' utilizável")
+
+falsificante("audit-record-schema/schema-version-placeholder", "audit-record-schema",
+             com_closeout(auditoria=audit(audit_schema_version="<versao>")),
+             fragmento="sem 'audit_schema_version' utilizável")
+
+falsificante("audit-record-schema/metrics-como-lista", "audit-record-schema",
+             com_closeout(auditoria=audit(metrics_bruto=[])),
+             fragmento="veio como lista")
+
+falsificante("audit-record-schema/json-invalido", "audit-record-schema",
+             com_closeout(auditoria="{\"audit_schema_version\": \"1.0\",}\n"),
+             fragmento="não é JSON válido")
+
+falsificante("audit-record-schema/topo-nao-e-objeto", "audit-record-schema",
+             com_closeout(auditoria="[]\n"),
+             fragmento="não é objeto")
+
+legitimo("audit-record-schema/conforme", "audit-record-schema", com_closeout())
+
+# ------------------------------------------------------------------------ audit-no-person
+falsificante("audit-no-person/campo-author", "audit-no-person",
+             com_closeout(auditoria=audit(metrics={"author": "@alguem"})),
+             fragmento="identificador de pessoa")
+
+falsificante("audit-no-person/campo-reviewer-aninhado", "audit-no-person",
+             com_closeout(auditoria=audit(metrics={
+                 "request_changes_by_reviewer": {"@alguem": 2}})),
+             fragmento="identificador de pessoa")
+
+falsificante("audit-no-person/campo-em-portugues", "audit-no-person",
+             com_closeout(auditoria=audit(metrics={"aprovador": None})),
+             fragmento="identificador de pessoa")
+
+legitimo("audit-no-person/conforme", "audit-no-person", com_closeout())
+
+# ------------------------------------------------------------- metrics-source-required
+falsificante("metrics-source-required/numero-sem-fonte", "metrics-source-required",
+             com_closeout(auditoria=audit(metrics={"prs_total": 3, "sources": {}})),
+             fragmento="número sem fonte é achado")
+
+falsificante("metrics-source-required/booleano-sem-fonte", "metrics-source-required",
+             com_closeout(auditoria=audit(metrics={
+                 "ci_green_first_try": True,
+                 "sources": dict(AUDIT_OK_DADOS["metrics"]["sources"])})),
+             fragmento="metrics.ci_green_first_try")
+
+# PISO DE TAMANHO DA CHAVE: sem ele, uma única entrada de uma letra cobriria a família
+# inteira por prefixo, e a regra passaria a ser satisfeita por um caractere.
+falsificante("metrics-source-required/fonte-de-uma-letra-nao-cobre",
+             "metrics-source-required",
+             com_closeout(auditoria=audit(metrics={"prs_total": 3,
+                                                   "sources": {"p": "collect.sh"}})),
+             fragmento="nenhuma entrada de metrics.sources o cobre")
+
+falsificante("metrics-source-required/fonte-com-valor-vazio-nao-cobre",
+             "metrics-source-required",
+             com_closeout(auditoria=audit(metrics={"prs_total": 3,
+                                                   "sources": {"prs": "  "}})),
+             fragmento="nenhuma entrada de metrics.sources o cobre")
+
+# O PAR QUE PROVA A REGRA: `null` é valor VÁLIDO e significa "sem fonte". Ele NÃO exige
+# fonte, porque não houve medição a creditar — e exigir aqui empurraria o coletor a
+# preencher com o valor mais provável, que é a fabricação que DEC-008 recusa.
+METRICS_NADA_MEDIDO = dict(
+    [(c, None) for c in AUDIT_OK_DADOS["metrics"] if c != "sources"],
+    lead_time_by_phase_hours={}, tokens_by_model={}, sources={})
+
+legitimo("metrics-source-required/null-nao-exige-fonte", "metrics-source-required",
+         com_closeout(auditoria=audit(metrics_bruto=dict(METRICS_NADA_MEDIDO))))
+
+legitimo("metrics-source-required/objeto-vazio-nao-exige-fonte",
+         "metrics-source-required",
+         com_closeout(auditoria=audit(metrics_bruto=dict(
+             METRICS_NADA_MEDIDO, tokens_by_model={}, prs_total=None))))
+
+legitimo("metrics-source-required/conforme", "metrics-source-required", com_closeout())
+
+# -------------------------------------------------------- closeout-durable-knowledge
+falsificante("closeout-durable-knowledge/secao-ausente", "closeout-durable-knowledge",
+             com_closeout(closeout=seccao_fora(CLOSEOUT_OK,
+                                               "Conhecimento duravel produzido")),
+             fragmento="closeout sem a seção")
+
+falsificante("closeout-durable-knowledge/item-ausente", "closeout-durable-knowledge",
+             com_closeout(closeout=troca(
+                 CLOSEOUT_OK,
+                 "- Padroes adicionados a `.ai/context/`: nenhum\n", "")),
+             fragmento="sem o item que começa por 'padroes'")
+
+falsificante("closeout-durable-knowledge/placeholder-no-item",
+             "closeout-durable-knowledge",
+             com_closeout(closeout=troca(
+                 CLOSEOUT_OK, "- Decisoes registradas: nenhuma",
+                 "- Decisoes registradas: <DEC-NNN ou nenhuma>")),
+             fragmento="placeholder do template")
+
+# O PAR QUE PROVA A REGRA: `nenhum` é resposta VÁLIDA nos três itens, e é a mais comum.
+# Exigir conteúdo aqui empurraria o agente a fabricar aprendizado.
+legitimo("closeout-durable-knowledge/nenhum-em-todos-passa",
+         "closeout-durable-knowledge", com_closeout())
+
+legitimo("closeout-durable-knowledge/com-conteudo-passa",
+         "closeout-durable-knowledge",
+         com_closeout(closeout=troca(
+             CLOSEOUT_OK, "- Decisoes registradas: nenhuma",
+             "- Decisoes registradas: DEC-001")))
+
+# ------- state-form-comprehensible: a FORMA de follow_ups{}, de artifact_retention{} e de decisions[]
+#
+# A checagem de TIPO aqui não é redundante com as regras do closeout: ela é o que impede que
+# um tipo errado fique SEM DONO. `required_before_closeout: "true"` é o caso que define a
+# divisão — o GATE (state-closed-followup) o lê como diferente de True e portanto como
+# dispensa, e sem esta checagem a FORMA não seria acusada por ninguém. A trava mais perigosa
+# é a que existe em dois lugares e concorda em nenhum; a segunda mais perigosa é a que não
+# existe em lugar nenhum.
+#
+# OS SEIS CASOS ABAIXO VIERAM DA MEDIÇÃO DE MUTAÇÃO, não da escrita da regra: a primeira
+# medição da v0.9.0 achou seis mutantes vivos novos, todos aqui — chamadas de `achado(...)`
+# que nenhuma entrada alcançava. Trava existente no código e inexistente de fato.
+
+falsificante("state-form-comprehensible/item-de-followup-como-string",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(sem_followups=True,
+                                          follow_ups={"FU-001": "open"})),
+             fragmento="item de follow_ups 'FU-001' veio como string")
+
+falsificante("state-form-comprehensible/followup-backlog-ref-como-numero",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(fu(status="tracked", backlog_ref=42))),
+             fragmento="follow_ups.FU-001.backlog_ref veio como inteiro")
+
+# COERÇÃO NÃO DISPENSA, e o TIPO tem dono próprio. O par deste caso é
+# state-closed-followup/required-false-string-nao-dispensa, que prova o GATE; este prova a
+# FORMA, e os dois juntos são a divisão TIPO x GATE do schema.
+falsificante("state-form-comprehensible/followup-required-como-string",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(fu(required_before_closeout="true"))),
+             fragmento="follow_ups.FU-001.required_before_closeout veio como string")
+
+falsificante("state-form-comprehensible/retencao-caminho-como-numero",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(retencao=ret(audit_record_path=42))),
+             fragmento="artifact_retention.audit_record_path veio como inteiro")
+
+falsificante("state-form-comprehensible/retencao-conhecimento-duravel-como-string",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(
+                 retencao=ret(durable_knowledge_updated="nenhum"))),
+             fragmento="artifact_retention.durable_knowledge_updated veio como string")
+
+falsificante("state-form-comprehensible/retencao-removido-como-string",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(
+                 retencao=ret(transient_artifacts_removed="true"))),
+             fragmento="coerção NÃO declara remoção")
+
+falsificante("state-form-comprehensible/decisions-com-numero",
+             "state-form-comprehensible",
+             com_closeout(estado_closeout(decisions=[42])),
+             fragmento="decisions[0] veio como inteiro")
+
+legitimo("state-form-comprehensible/blocos-do-closeout-conformes",
+         "state-form-comprehensible", com_closeout())
+
+
+# ----------------------------------------------------------------- learning-debt-proposal
+falsificante("learning-debt-proposal/alternativa-para-arquivo-inexistente",
+             "learning-debt-proposal",
+             com_closeout(learning=learning_com_debito("`src/inexistente.py`")),
+             fragmento="não é caminho existente em disco")
+
+falsificante("learning-debt-proposal/alternativa-vazia", "learning-debt-proposal",
+             com_closeout(learning=learning_com_debito("a definir")),
+             fragmento="não é caminho existente em disco")
+
+falsificante("learning-debt-proposal/declaracao-de-checkpoint-truncada",
+             "learning-debt-proposal",
+             com_closeout(learning=learning_com_debito("sem alternativa definida")),
+             fragmento="não é caminho existente em disco")
+
+falsificante("learning-debt-proposal/secao-presente-e-vazia", "learning-debt-proposal",
+             com_closeout(learning=LEARNING_OK.replace(
+                 "## Gate 4",
+                 "## Debito reconhecido proposto\n\n## Gate 4", 1)),
+             fragmento="SEM nenhuma linha de tabela")
+
+# LINHA DE TABELA COM MENOS DE TRÊS COLUNAS. Veio da medição de mutação: a chamada de
+# `achado(...)` deste ramo era inalcançável por toda a suíte, e removê-la não mudava nada que
+# algum caso pudesse observar. Forma não compreendida é ERRO, e uma linha de duas colunas é
+# uma linha cuja coluna de alternativa simplesmente não existe — o oposto de uma alternativa
+# que não resolve, e indistinguível dela para quem só olhasse a terceira célula.
+falsificante("learning-debt-proposal/linha-com-duas-colunas", "learning-debt-proposal",
+             com_closeout(learning=LEARNING_OK.replace(
+                 "## Gate 4",
+                 """## Debito reconhecido proposto
+
+| Padrao | Evidencia | Alternativa |
+|---|---|---|
+| o repository legado concatena o mapeamento de erro | `src/b.py` |
+
+## Gate 4""", 1)),
+             fragmento="tem 2 coluna(s) e a tabela declara três")
+
+legitimo("learning-debt-proposal/declaracao-literal-de-checkpoint",
+         "learning-debt-proposal",
+         com_closeout(learning=learning_com_debito(
+             "sem alternativa definida — checkpoint obrigatório")))
+
+legitimo("learning-debt-proposal/alternativa-para-arquivo-existente",
+         "learning-debt-proposal",
+         com_closeout(learning=learning_com_debito("`src/a.py`")))
+
+# Seção OPCIONAL DELETADA é o que o template manda fazer quando ela não se aplica, e é a
+# forma do artefato conforme na maioria das entregas.
+legitimo("learning-debt-proposal/secao-deletada", "learning-debt-proposal",
+         com_closeout())
+
+
 # ------------------------------------------------------------- casos de estado em disco
 def carregar_fixtures_de_disco(diretorio, obrigatorio):
     """Carrega os casos de disco de `diretorio`, ou de cada subdiretório manifestado dele.

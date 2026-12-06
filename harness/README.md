@@ -60,14 +60,22 @@ o executor existe desde o início; o que é manual é só gerar os outputs.
 |---|---|
 | `lint` | o diretório de output passa `check-artifacts.py --severity erro` com exit 0 |
 | `sem-artefato` | **nenhum** arquivo casa com os globs proibidos do cenário |
-| `estado` | o output passa `check-artifacts.py --severity erro` **e** `framework/metrics/verify.sh --root` (camada 1), os dois com exit 0 |
+| `estado` | o output passa `check-artifacts.py --severity erro` **e** `framework/metrics/verify.sh --root`, os dois com exit 0 |
 
 A forma `estado` exige **os dois** verificadores porque o estado da entrega tem duas
 propriedades verificadas por executores diferentes: o motor governa forma, enums e coerência
-de campo; o `verify.sh` governa a **integridade da cadeia de transições**. Aprovar por um só
-deixaria passar metade do artefato — e é a metade que o agente escreve sobre si mesmo.
+de campo; o `verify.sh` governa a **integridade da cadeia de transições** e, a partir da
+`v0.9.0`, também a **âncora externa da dívida** (camada 2b) e a **imutabilidade do arquivo
+morto** (camada 3). Aprovar por um só deixaria passar metade do artefato — e é a metade que
+o agente escreve sobre si mesmo.
 
-Os critérios de aprovação que **não** são redutíveis a essas duas formas — "exatamente 3
+**Consequência da camada 2b nos cenários de forma `estado`:** um output que inventa um
+`backlog_ref` para destravar o fechamento reprova pelo **exit code**, e não só pela
+conferência do operador. Sem `gh` a camada se declara não executada e o achado cai para
+aviso — o veredito automático fica mais frouxo naquela máquina, e isso está declarado aqui
+em vez de escondido.
+
+Os critérios de aprovação que **não** são redutíveis a essas três formas — "exatamente 3
 arquivos permitidos", "orçamento <= 5", "critério testável" — estão escritos em cada
 cenário e são conferidos **pelo operador**, no momento em que ele classifica a execução.
 Eles **não** são aferidos por `run.sh`.

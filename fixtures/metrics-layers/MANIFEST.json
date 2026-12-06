@@ -1,0 +1,129 @@
+{
+  "_formato": [
+    "Fixtures das CAMADAS 2b e 3 de framework/metrics/verify.sh. NÃO é payload.",
+    "Este diretório é separado de fixtures/rules/ de propósito: fixtures/rules/ é lido pela",
+    "suíte adversarial do MOTOR de lint (framework/lint/selftest-artifacts.py), que roda cada",
+    "caso contra check-artifacts.py. As duas regras daqui têm executor DIFERENTE — a camada 2b",
+    "e a camada 3 do verify.sh —, e misturar os dois conjuntos faria a suíte do motor rodar",
+    "casos que ele não executa, reprovando por regra que não é dele.",
+    "Quem lê este manifesto é framework/lint/check-examples.sh.",
+    "O oráculo de issue é fixtures/oracles/issue-oracle.sh, com lista FECHADA e declarada."
+  ],
+  "camada_2b": [
+    {
+      "nome": "camada2b/conforme",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "legitimo",
+      "estado": "conforme.json",
+      "gh": "presente",
+      "oraculo": true,
+      "exit": 0
+    },
+    {
+      "nome": "camada2b/issue-inexistente",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "falsificante",
+      "estado": "backlog-ref-issue-inexistente.json",
+      "gh": "presente",
+      "oraculo": true,
+      "exit": 1,
+      "espera": [
+        [
+          "backlog-ref-verifiable",
+          "apontando para issue que NÃO EXISTE"
+        ]
+      ],
+      "severidade_esperada": "erro"
+    },
+    {
+      "nome": "camada2b/url-de-issue-inexistente",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "falsificante",
+      "estado": "backlog-ref-url-inexistente.json",
+      "gh": "presente",
+      "oraculo": true,
+      "exit": 1,
+      "espera": [
+        [
+          "backlog-ref-verifiable",
+          "apontando para issue que NÃO EXISTE"
+        ]
+      ],
+      "severidade_esperada": "erro"
+    },
+    {
+      "nome": "camada2b/referencia-sem-numero-e-decidivel-offline",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "falsificante",
+      "estado": "backlog-ref-sem-numero.json",
+      "gh": "ausente",
+      "oraculo": false,
+      "exit": 1,
+      "espera": [
+        [
+          "backlog-ref-verifiable",
+          "âncora sem número não é âncora"
+        ]
+      ],
+      "severidade_esperada": "erro"
+    },
+    {
+      "nome": "camada2b/sem-gh-declara-nao-execucao-em-aviso",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "falsificante",
+      "estado": "backlog-ref-issue-inexistente.json",
+      "gh": "ausente",
+      "oraculo": false,
+      "exit": 0,
+      "espera": [
+        [
+          "backlog-ref-verifiable",
+          "a existência da issue NÃO foi verificada"
+        ]
+      ],
+      "severidade_esperada": "aviso",
+      "camada_nao_executada": "2b"
+    },
+    {
+      "nome": "camada2b/sem-gh-sob-merge-gate-vira-erro",
+      "regra": "backlog-ref-verifiable",
+      "tipo": "falsificante",
+      "estado": "backlog-ref-issue-inexistente.json",
+      "gh": "ausente",
+      "oraculo": false,
+      "merge_gate": true,
+      "exit": 1,
+      "espera": [
+        [
+          "backlog-ref-verifiable",
+          "--merge-gate pedido e"
+        ]
+      ],
+      "severidade_esperada": "erro",
+      "camada_nao_executada": "2b"
+    }
+  ],
+  "camada_3": [
+    {
+      "nome": "camada3/commit-posterior-ao-closed-at",
+      "regra": "archive-immutable",
+      "tipo": "falsificante",
+      "audit": "audit-fechado-no-passado.json",
+      "exit": 0,
+      "espera": [
+        [
+          "archive-immutable",
+          "POSTERIOR ao closed_at"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada3/commit-anterior-ao-closed-at",
+      "regra": "archive-immutable",
+      "tipo": "legitimo",
+      "audit": "audit-fechado-depois-do-commit.json",
+      "exit": 0
+    }
+  ]
+}

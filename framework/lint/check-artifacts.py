@@ -113,7 +113,28 @@ RULES = {
     "delivery-map-parallel-disjoint": "portada_aviso",
     "cross-delivery-conflict": "portada_aviso",
     "task-issue-multidev": "portada_aviso",
+    "state-closed-followup": "contrato_novo",
+    "followup-tracked-ref": "portada",
+    "retention-order": "contrato_novo",
+    "audit-record-schema": "contrato_novo",
+    "audit-no-person": "portada_aviso",
+    "metrics-source-required": "contrato_novo",
+    "closeout-durable-knowledge": "contrato_novo",
+    "learning-debt-proposal": "contrato_novo",
 }
+
+# As DUAS regras do closeout que NÃO estão na tabela acima, e por quê.
+#
+# `backlog-ref-verifiable` e `archive-immutable` têm executor PRÓPRIO — as camadas 2b e 3 de
+# framework/metrics/verify.sh —, e por isso não aparecem em RULES: a tabela é a lista
+# canônica do que ESTE motor executa, e declarar aqui regra que ele não roda seria
+# exatamente a mentira que a tabela existe para impedir.
+#
+# As duas precisam de coisa que este motor não tem e não deve ter: uma consulta ao GitHub
+# (a issue existe?) e uma consulta ao git (o arquivo foi tocado depois do closed_at?). Um
+# motor de lint de artefato que abre subprocesso de rede por achado é um motor que ninguém
+# roda em medição de mutação. O catálogo (framework/lint/rules.yaml) declara as duas com o
+# executor real, e o check 5 confronta o executor contra o script que existe em disco.
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
 # id da regra -> progressao | integridade. Ver .ai/agent/registry.md.
@@ -194,6 +215,25 @@ RULES_ISENCAO = {
     "delivery-map-parallel-disjoint": "integridade",
     "cross-delivery-conflict": "integridade",
     "task-issue-multidev": "integridade",
+    # A família do CLOSEOUT é a primeira que NÃO se divide: as oito regras deste motor são
+    # `integridade`, todas, e as duas do verify.sh também. O motivo é que nenhuma delas
+    # existe para impedir avanço — a entrega já parou. Elas existem para impedir que o
+    # RASTRO DO FECHAMENTO seja fabricado: dívida obrigatória declarada fechada, âncora
+    # apontando para issue inexistente, artefato removido antes de o registro existir,
+    # número de métrica sem fonte.
+    #
+    # Dar `progressao` a qualquer uma delas seria conceder isenção pelo PRÓPRIO CAMPO que a
+    # regra avalia: `state-closed-followup` lê `final_status`, e é `final_status` no enum
+    # que concede a isenção. A entrega se isentaria da trava que julga o fechamento dela
+    # escrevendo o valor que a trava existe para verificar.
+    "state-closed-followup": "integridade",
+    "followup-tracked-ref": "integridade",
+    "retention-order": "integridade",
+    "audit-record-schema": "integridade",
+    "audit-no-person": "integridade",
+    "metrics-source-required": "integridade",
+    "closeout-durable-knowledge": "integridade",
+    "learning-debt-proposal": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -247,10 +287,16 @@ LEVEIS_VALIDOS = (1, 2, 3, 4, 5)
 # final_status: null, que é o valor da entrega ABERTA; os valores de fechamento são do
 # registry, porque é lá que mora a regra de tolerância que depende deles. O check 5
 # confronta cada valor desta constante com o registry.
-FINAL_STATUS_ENUM = ("closed", "frozen")
+FINAL_STATUS_ENUM = ("closed", "closed_with_required_follow_up_tracked",
+                     "blocked_by_required_follow_up", "frozen")
 
-# Prefixo da família de fechamento. A família tem UM membro nesta versão (closed); a
-# verificação é por prefixo para que um membro novo não exija reescrever a regra.
+# Prefixo da família de fechamento. A família tem DOIS membros nesta versão — `closed` e
+# `closed_with_required_follow_up_tracked` —, e o segundo entrou SEM que nenhuma regra
+# fosse reescrita, porque a verificação sempre foi por prefixo. Era disso que a decisão de
+# verificar por prefixo tratava.
+#
+# `blocked_by_required_follow_up` NÃO pertence à família: é a entrega que não fechou, e
+# `state-closed-followup` não morde nela — é precisamente o valor que ela deveria ter.
 FINAL_STATUS_FAMILIA_FECHADA = "closed"
 
 # Status admitidos quando a entrega declara final_status. BLOCKED* entra porque entrega
@@ -464,6 +510,79 @@ PREMISSA_NIVEL_3 = ("level 3", "l3", "nivel 3")
 # o claim que duas sessões escrevem ao mesmo tempo sem conflito de merge visível.
 RE_ANCORA_COM_NUMERO = re.compile(r"\d")
 
+# ------------------------------------------- closeout: follow-up, retenção e arquivo morto
+# Enums extraídos do ESQUELETO JSON do template, como todos os outros. O check 1 os
+# confronta campo por campo com json.loads e split("|").
+FOLLOWUP_STATUS_ENUM = ("open", "tracked", "done", "cancelled")
+FOLLOWUP_PRIORITY_ENUM = ("low", "medium", "high", "critical")
+RETENTION_STRATEGY_ENUM = ("pending", "delete_transient_artifacts",
+                           "archive_closeout_only", "keep_active")
+
+# Os TRÊS valores que tiram o follow-up da condição de dívida aberta. Qualquer outra coisa
+# — "Open", "resolvido", 42, null, chave ausente — conta como ABERTA.
+#
+# A escolha é fail-closed e é o oposto de "valor fora do enum é ignorado": trocar a caixa de
+# uma letra não pode ser a via que fecha a entrega com dívida obrigatória em pé. É a mesma
+# construção de ai_review_mode, onde valor desconhecido conta como `independent`.
+FOLLOWUP_RESOLVIDOS = ("tracked", "done", "cancelled")
+FOLLOWUP_TRACKED = "tracked"
+
+# Formas do item de follow_ups{} e do bloco artifact_retention{}.
+FOLLOWUP_CAMPOS_TEXTO = ("title", "priority", "status", "backlog_ref", "source")
+RETENTION_CAMPOS_TEXTO = ("strategy", "closeout_summary_path", "audit_record_path")
+RETENTION_CAMPOS_LISTA = ("durable_knowledge_updated",)
+RETENTION_CAMPOS_BOOLEANO = ("transient_artifacts_removed",)
+
+# Arquivo morto. A convenção do prefixo `_` é UMA e vale nos dois lados, lint e instalador:
+# diretório com prefixo `_` NÃO é entrega. Por isso o arquivo morto tem varredura própria —
+# as regras state-* e as de artefato de entrega não o alcançam, e é correto que não
+# alcancem: ele não é uma entrega em andamento.
+ARQUIVO_MORTO_DIR = ".ai/deliveries/_archive"
+SUFIXO_AUDIT = "-audit.json"
+AUDIT_CAMPOS_OBRIGATORIOS = ("audit_schema_version", "delivery_id", "closed_at")
+AUDIT_BLOCO_METRICAS = "metrics"
+AUDIT_CHAVE_FONTES = "sources"
+
+# Tokens que denunciam identificador de PESSOA dentro do bloco `metrics`. LISTA FECHADA e
+# declarada, como a blocklist de paráfrase.
+#
+# A comparação é sobre a CHAVE, em qualquer profundidade do bloco, normalizada sem acento e
+# em minúsculas. Limite declarado em rules.yaml: nome de pessoa escondido num VALOR de
+# string não é pego — `{"prs": "collect.sh"}` e `{"prs": "@alguem"}` são indistinguíveis
+# para esta regra, e inventar heurística de nome próprio produziria falso-positivo em
+# `claude-code` e em todo id de modelo.
+METRICS_TOKENS_DE_PESSOA = (
+    "author", "autor", "reviewer", "revisor", "approver", "aprovador",
+    "assignee", "owner", "merged_by", "reviewed_by", "approved_by", "closed_by",
+    "committer", "per_person", "por_pessoa", "developer", "desenvolvedor",
+)
+
+# Tamanho mínimo de uma chave de `sources` para que ela possa COBRIR um campo de `metrics`.
+# Sem o piso, uma única entrada `{"l": "..."}` cobriria lead_time_* inteiro por prefixo — e
+# a regra passaria a ser satisfeita por uma letra.
+FONTE_PREFIXO_MINIMO = 3
+
+# Artefatos do closeout, encontrados por NOME exato no diretório da entrega.
+CLOSEOUT_NOME = "closeout.md"
+LEARNING_NOME = "learning-update.md"
+
+# Prefixos normalizados (sem acento, minúsculas) dos três itens da seção de conhecimento
+# durável do closeout. O casamento é por PREFIXO da chave do item de lista, porque a chave
+# real carrega crase e caminho (`Padrões adicionados a \`.ai/context/\``) e exigir o literal
+# inteiro faria a regra depender da pontuação do template.
+CLOSEOUT_DURAVEL_CHAVES = ("decisoes", "padroes", "regras")
+CLOSEOUT_SECAO_DURAVEL = "conhecimento durável produzido"
+CLOSEOUT_SECAO_DURAVEL_SEM_ACENTO = "conhecimento duravel produzido"
+
+# Respostas que declaram ausência de conhecimento durável, e são LEGÍTIMAS. "nenhum" é a
+# resposta mais comum do artefato, e reprová-la empurraria o agente a fabricar aprendizado
+# — exatamente o ruído que o anti-cerimônia desta fase existe para conter.
+CLOSEOUT_DURAVEL_VAZIO_VALIDO = ("nenhum", "nenhuma", "nada")
+
+# Seção do débito proposto no learning update, e a coluna que a regra lê.
+LEARNING_SECAO_DEBITO = "débito reconhecido proposto"
+LEARNING_SECAO_DEBITO_SEM_ACENTO = "debito reconhecido proposto"
+
 # ------------------------------------------------- blocklist de paráfrase (lista FECHADA)
 # A comparação é feita sobre a citação normalizada: minúsculas, sem acento, espaço em
 # branco colapsado. As variantes acentuadas estão aqui VERBATIM, como declaradas na
@@ -548,10 +667,11 @@ TASK_STATUS_EM_DIANTE = TASK_STATUS_ENUM[TASK_STATUS_ENUM.index("in_progress"):]
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
 ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions",
-                       "regressions_detected", "risks")
+                       "regressions_detected", "risks", "decisions")
 ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning",
                         "human_checkpoints", "prs", "verification_baseline",
-                        "cross_delivery_dependencies")
+                        "cross_delivery_dependencies", "follow_ups",
+                        "artifact_retention")
 TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
@@ -1663,6 +1783,63 @@ def regra_state_form(rel, dados):
                            "tasks.%s.%s veio como %s (%r), esperado booleano: coerção NÃO "
                            "declara breaking change" % (tid, campo, _tipo(task[campo]),
                                                         task[campo]))
+
+    # FORMA do item de follow_ups{} e do bloco artifact_retention{}, nascidos nesta versão.
+    # A divisão TIPO x GATE é a mesma: o tipo é integridade e nunca silencia, e o gate
+    # (state-closed-followup, retention-order) é o que lê a semântica. Sem a checagem de
+    # tipo, `required_before_closeout: "true"` ficaria sem dono: o gate o leria como
+    # diferente de True e portanto como dispensa, e a forma não seria acusada por ninguém.
+    followups = dados.get("follow_ups")
+    if isinstance(followups, dict):
+        for fid in sorted(followups):
+            item = followups[fid]
+            if not isinstance(item, dict):
+                achado("state-form-comprehensible", rel,
+                       "item de follow_ups %r veio como %s e as regras o percorrem como "
+                       "objeto: forma não compreendida é ERRO" % (fid, _tipo(item)))
+                continue
+            for campo in FOLLOWUP_CAMPOS_TEXTO:
+                if campo in item and item[campo] is not None \
+                        and not isinstance(item[campo], str):
+                    achado("state-form-comprehensible", rel,
+                           "follow_ups.%s.%s veio como %s (%r), esperado string"
+                           % (fid, campo, _tipo(item[campo]), item[campo]))
+            if "required_before_closeout" in item \
+                    and not isinstance(item["required_before_closeout"], bool):
+                achado("state-form-comprehensible", rel,
+                       "follow_ups.%s.required_before_closeout veio como %s (%r), "
+                       "esperado booleano: COERÇÃO NÃO DISPENSA — 0, \"false\", \"no\" e "
+                       "null não dispensam o follow-up, e ausência do campo conta como "
+                       "true" % (fid, _tipo(item["required_before_closeout"]),
+                                 item["required_before_closeout"]))
+    retencao = dados.get("artifact_retention")
+    if isinstance(retencao, dict):
+        for campo in RETENTION_CAMPOS_TEXTO:
+            if campo in retencao and retencao[campo] is not None \
+                    and not isinstance(retencao[campo], str):
+                achado("state-form-comprehensible", rel,
+                       "artifact_retention.%s veio como %s (%r), esperado string"
+                       % (campo, _tipo(retencao[campo]), retencao[campo]))
+        for campo in RETENTION_CAMPOS_LISTA:
+            if campo in retencao and not isinstance(retencao[campo], list):
+                achado("state-form-comprehensible", rel,
+                       "artifact_retention.%s veio como %s e as regras o percorrem como "
+                       "lista: forma não compreendida é ERRO"
+                       % (campo, _tipo(retencao[campo])))
+        for campo in RETENTION_CAMPOS_BOOLEANO:
+            if campo in retencao and not isinstance(retencao[campo], bool):
+                achado("state-form-comprehensible", rel,
+                       "artifact_retention.%s veio como %s (%r), esperado booleano: "
+                       "coerção NÃO declara remoção, e a ORDEM da retenção (registro "
+                       "antes da remoção) é guard"
+                       % (campo, _tipo(retencao[campo]), retencao[campo]))
+    decisoes = dados.get("decisions")
+    if isinstance(decisoes, list):
+        for i, entrada in enumerate(decisoes):
+            if not isinstance(entrada, str):
+                achado("state-form-comprehensible", rel,
+                       "decisions[%d] veio como %s (%r), esperado string no esquema "
+                       "DEC-NNN" % (i, _tipo(entrada), entrada))
 
     # FORMA dos booleanos de planning{}. A divisão é deliberada e é a que o fail-closed
     # exige: TIPO é integridade (nunca silencia, nem em entrega congelada) e GATE é
@@ -3250,6 +3427,412 @@ def regra_task_issue_multidev(rel, dados):
                   "ausente" if "task_issue" not in task else repr(valor)))
 
 
+# -------------------------- closeout: a dívida que fecha a entrega, e a ordem da retenção
+def _followups_de(dados):
+    f = dados.get("follow_ups") if isinstance(dados, dict) else None
+    return f if isinstance(f, dict) else {}
+
+
+def _itens_de_followup(dados):
+    """Pares (id, item) dos follow-ups cujo item é objeto. Item fora da forma é acusado por
+    state-form-comprehensible, que roda ANTES — aqui ele é ignorado para que a semântica
+    não seja avaliada sobre forma que o leitor não compreende."""
+    fs = _followups_de(dados)
+    return [(fid, fs[fid]) for fid in sorted(fs) if isinstance(fs[fid], dict)]
+
+
+def _followup_obrigatorio(item):
+    """Default TRUE. Ausência conta como obrigatório, e coerção NÃO dispensa: só o booleano
+    false explícito dispensa. Mesma construção de `obrigatorio` no checkpoint e de
+    `human_review_required` no PR."""
+    return item.get("required_before_closeout") is not False
+
+
+def _followup_aberto(item):
+    """True quando o follow-up NÃO está em nenhum dos três estados resolvidos.
+
+    Status ausente, nulo, de tipo errado ou fora do enum conta como ABERTO. É o ramo
+    fail-closed: o campo é escrito pelo avaliado, e o valor que o liberaria do gate é
+    exatamente o que ele tem incentivo para escrever."""
+    valor = item.get("status")
+    return not (isinstance(valor, str) and valor in FOLLOWUP_RESOLVIDOS)
+
+
+def _fechamento_declarado(dados):
+    """O valor de final_status quando ele pertence à FAMÍLIA DE FECHAMENTO, ou None.
+
+    A comparação é por PREFIXO, como manda o registry: `closed` e
+    `closed_with_required_follow_up_tracked` entram, `blocked_by_required_follow_up` e
+    `frozen` não. Valor fora do enum também não entra — valor desconhecido não concede a
+    isenção que o canônico concederia, e aqui ele também não traz a obrigação do
+    fechamento, porque `state-final-status-enum` já o acusou."""
+    valor = dados.get("final_status")
+    if not isinstance(valor, str) or valor not in FINAL_STATUS_ENUM:
+        return None
+    if not valor.startswith(FINAL_STATUS_FAMILIA_FECHADA):
+        return None
+    return valor
+
+
+def regra_state_closed_followup(rel, dados):
+    """final_status na família `closed*` com follow-up obrigatório AINDA ABERTO.
+
+    Entrega que fecha com dívida obrigatória aberta fecha mentindo, e o valor que ela
+    deveria ter escrito existe: `blocked_by_required_follow_up`.
+
+    A regra é de classe `integridade`, e tem de ser: conceder-lhe isenção por `final_status`
+    seria conceder isenção pelo PRÓPRIO CAMPO que a regra avalia — a entrega se isentando da
+    trava que julga o fechamento dela."""
+    fechamento = _fechamento_declarado(dados)
+    if fechamento is None:
+        return
+    for fid, item in _itens_de_followup(dados):
+        if not _followup_obrigatorio(item):
+            continue
+        if not _followup_aberto(item):
+            continue
+        valor = item.get("status")
+        achado("state-closed-followup", rel,
+               "entrega com final_status %r e o follow-up %s com "
+               "required_before_closeout=true e status %s: entrega que fecha com dívida "
+               "obrigatória aberta fecha mentindo. O valor correto para esta entrega é "
+               "blocked_by_required_follow_up, e o caminho para %r é o follow-up em "
+               "`tracked` com backlog_ref apontando issue existente"
+               % (fechamento, fid,
+                  "ausente" if "status" not in item else repr(valor), fechamento))
+
+
+def regra_followup_tracked_ref(rel, dados):
+    """follow-up `tracked` exige backlog_ref preenchido e NÃO placeholder.
+
+    É a camada OFFLINE da âncora. A camada que distingue dívida rastreada de dívida escrita
+    é `backlog-ref-verifiable`, executada pela camada 2b de .ai/metrics/verify.sh — esta
+    aqui é o que se verifica sem rede, e ela não substitui a outra."""
+    for fid, item in _itens_de_followup(dados):
+        if item.get("status") != FOLLOWUP_TRACKED:
+            continue
+        valor = item.get("backlog_ref")
+        if isinstance(valor, str) and desmarcar(valor) and not eh_placeholder(valor):
+            continue
+        achado("followup-tracked-ref", rel,
+               "follow-up %s declara status `tracked` e backlog_ref %s: `tracked` significa "
+               "rastreado FORA deste arquivo, e sem a referência ele é um follow-up aberto "
+               "com outro nome"
+               % (fid, "ausente" if "backlog_ref" not in item else repr(valor)))
+
+
+def regra_retention_order(rel, dados, rel_dir):
+    """transient_artifacts_removed = true exige audit_record_path preenchido E o arquivo
+    EXISTINDO em disco.
+
+    Codifica a ordem da retenção: nada é removido antes de o permanente estar consolidado e
+    o registro gravado. A razão é que a remoção é irreversível e o registro é a única coisa
+    que sobrevive a ela — declarar a remoção feita com o registro inexistente é declarar
+    que o rastro foi apagado e nada ficou no lugar."""
+    retencao = dados.get("artifact_retention")
+    if not isinstance(retencao, dict):
+        return
+    if retencao.get("transient_artifacts_removed") is not True:
+        return
+    valor = retencao.get("audit_record_path")
+    if not isinstance(valor, str) or not desmarcar(valor) or eh_placeholder(valor):
+        achado("retention-order", rel,
+               "artifact_retention.transient_artifacts_removed = true e "
+               "audit_record_path %s: a ordem da retenção é registro ANTES da remoção, e "
+               "remoção declarada sem registro é rastro apagado sem nada no lugar"
+               % ("ausente" if "audit_record_path" not in retencao else repr(valor)))
+        return
+    caminho = caminho_da_evidencia(valor)
+    if existe_no_repo(caminho):
+        return
+    # Caminho relativo ao diretório da entrega também vale: o closeout escreve
+    # `_archive/<id>-audit.json` tanto na forma completa quanto na relativa ao .ai/.
+    alternativas = [caminho]
+    if not caminho.startswith(".ai/"):
+        alternativas.append(".ai/deliveries/" + caminho.lstrip("./"))
+        alternativas.append(rel_dir + "/" + caminho.lstrip("./"))
+    for alternativa in alternativas:
+        if existe_no_repo(alternativa):
+            return
+    achado("retention-order", rel,
+           "artifact_retention.transient_artifacts_removed = true e audit_record_path "
+           "aponta para %r, que NÃO existe em disco (procurado em: %s): registro de "
+           "auditoria inexistente com o transitório removido é a entrega sem rastro "
+           "nenhum" % (caminho, ", ".join(alternativas)))
+
+
+# -------------------------------- closeout: o arquivo morto, com varredura PRÓPRIA
+def arquivos_de_auditoria():
+    """Registros de auditoria sob .ai/deliveries/_archive/**.
+
+    Varredura PRÓPRIA, e ela existe porque o arquivo morto está deliberadamente fora de
+    `diretorios_de_entrega()` e de `estados_encontrados()`: a convenção do prefixo `_` diz
+    que ele não é entrega, e vale nos dois lados, lint e instalador.
+
+    Sem esta função as três regras do registro não alcançariam alvo nenhum e devolveriam
+    zero achados sobre nada — que é a aparência de conformidade sem a verificação."""
+    out = []
+    for rel, nome in caminhar(ARQUIVO_MORTO_DIR):
+        if nome.endswith(SUFIXO_AUDIT):
+            out.append(rel)
+    return out
+
+
+def _ler_auditoria(rel):
+    """(dados, ok). Forma que o leitor não compreende é ACHADO de schema, nunca ausência."""
+    texto = ler_texto(rel)
+    if texto is None:
+        return None, False  # já acusado como file-encoding-utf8
+    try:
+        dados = json.loads(texto)
+    except ValueError as exc:
+        achado("audit-record-schema", rel,
+               "registro de auditoria não é JSON válido: %s — entrada que o verificador "
+               "não compreende é achado de erro, nunca ausência de achado" % exc)
+        return None, False
+    if not isinstance(dados, dict):
+        achado("audit-record-schema", rel,
+               "topo do registro de auditoria não é objeto, e sim %s"
+               % NOMES_DE_TIPO.get(type(dados), type(dados).__name__))
+        return None, False
+    return dados, True
+
+
+def regra_audit_record_schema(rel, dados):
+    """O registro tem audit_schema_version, delivery_id, closed_at e o bloco metrics."""
+    for campo in AUDIT_CAMPOS_OBRIGATORIOS:
+        valor = dados.get(campo)
+        if not isinstance(valor, str) or not valor.strip() or eh_placeholder(valor):
+            achado("audit-record-schema", rel,
+                   "registro de auditoria sem %r utilizável (%s): o arquivo morto existe "
+                   "para ser auditável, e registro sem os campos que o identificam e o "
+                   "datam não audita nada"
+                   % (campo, "ausente" if campo not in dados else repr(valor)))
+    if AUDIT_BLOCO_METRICAS not in dados:
+        achado("audit-record-schema", rel,
+               "registro de auditoria sem o bloco %r: registro sem métrica não é ignorado "
+               "pelo relatório por acidente — ele é contado como registro que NÃO mede, e "
+               "a ausência do bloco tem de ser visível" % AUDIT_BLOCO_METRICAS)
+        return
+    metricas = dados[AUDIT_BLOCO_METRICAS]
+    if not isinstance(metricas, dict):
+        achado("audit-record-schema", rel,
+               "bloco %r veio como %s e as regras o percorrem como objeto: forma não "
+               "compreendida é ERRO"
+               % (AUDIT_BLOCO_METRICAS,
+                  NOMES_DE_TIPO.get(type(metricas), type(metricas).__name__)))
+
+
+def _chaves_recursivas(no, prefixo=""):
+    """Pares (caminho, chave) de todas as chaves de um objeto JSON, em qualquer
+    profundidade. Lista e escalar não contribuem chave."""
+    out = []
+    if isinstance(no, dict):
+        for chave in no:
+            caminho = prefixo + "." + str(chave) if prefixo else str(chave)
+            out.append((caminho, str(chave)))
+            out.extend(_chaves_recursivas(no[chave], caminho))
+    elif isinstance(no, list):
+        for i, item in enumerate(no):
+            out.extend(_chaves_recursivas(item, "%s[%d]" % (prefixo, i)))
+    return out
+
+
+def regra_audit_no_person(rel, dados):
+    """Nenhum identificador de pessoa dentro do bloco `metrics`.
+
+    Autor, revisor e aprovador existem no closeout e no checkpoint, que são documentos de
+    ENTREGA. A métrica é de PROCESSO, e um recorte por pessoa num time pequeno é
+    reidentificável mesmo "anonimizado". Ver DEC-008 no repositório do framework."""
+    metricas = dados.get(AUDIT_BLOCO_METRICAS)
+    if not isinstance(metricas, dict):
+        return
+    for caminho, chave in _chaves_recursivas(metricas):
+        normalizada = _sem_acento_minusculo(chave)
+        for token in METRICS_TOKENS_DE_PESSOA:
+            if token in normalizada:
+                achado("audit-no-person", rel,
+                       "bloco metrics traz a chave %r (em metrics.%s), que é identificador "
+                       "de pessoa: métrica mede ENTREGA, nunca pessoa. Autor, revisor e "
+                       "aprovador moram no closeout e no checkpoint"
+                       % (chave, caminho))
+                break
+
+
+def _valor_medido(valor):
+    """True quando o campo de métrica carrega MEDIÇÃO, e portanto exige fonte.
+
+    `null` é valor válido e significa "sem fonte": não exige fonte, porque não houve
+    medição a creditar. Objeto vazio é a mesma coisa — `tokens_by_model: {}` é "não medi".
+    Booleano CONTA: `ci_green_first_try: false` é medição, e medição sem fonte é achado."""
+    if valor is None:
+        return False
+    if isinstance(valor, bool):
+        return True
+    if isinstance(valor, (int, float)):
+        return True
+    if isinstance(valor, dict):
+        return bool(valor)
+    if isinstance(valor, list):
+        return bool(valor)
+    if isinstance(valor, str):
+        return bool(valor.strip())
+    return True
+
+
+def regra_metrics_source_required(rel, dados):
+    """Todo número PREENCHIDO em `metrics` tem entrada correspondente em `sources`.
+
+    `null` é legítimo e NÃO exige fonte. Número preenchido exige: é a mesma construção de
+    `usage_log` no estado da entrega — o que distingue um número reportado de um número
+    inventado é o campo que diz quem o reportou.
+
+    O casamento é por PREFIXO com fronteira de `_`, e com piso de tamanho: `{"prs": …}`
+    cobre `prs_total`, `{"tokens": …}` cobre `tokens_by_model`, e `{"l": …}` não cobre
+    nada. Sem o piso a regra passaria a ser satisfeita por uma letra."""
+    metricas = dados.get(AUDIT_BLOCO_METRICAS)
+    if not isinstance(metricas, dict):
+        return
+    fontes_bruto = metricas.get(AUDIT_CHAVE_FONTES)
+    fontes = {}
+    if isinstance(fontes_bruto, dict):
+        for chave in fontes_bruto:
+            valor = fontes_bruto[chave]
+            if isinstance(chave, str) and len(chave) >= FONTE_PREFIXO_MINIMO \
+                    and isinstance(valor, str) and valor.strip():
+                fontes[chave] = valor
+
+    def coberto(campo):
+        for chave in fontes:
+            if campo == chave:
+                return True
+            if campo.startswith(chave) and campo[len(chave):len(chave) + 1] == "_":
+                return True
+        return False
+
+    for campo in sorted(metricas):
+        if campo == AUDIT_CHAVE_FONTES:
+            continue
+        if not _valor_medido(metricas[campo]):
+            continue
+        if coberto(campo):
+            continue
+        achado("metrics-source-required", rel,
+               "metrics.%s está PREENCHIDO (%r) e nenhuma entrada de metrics.sources o "
+               "cobre (fontes declaradas: %s): número sem fonte é achado, não métrica. "
+               "Campo que o coletor não conseguiu medir sai null, que é valor válido e "
+               "significa \"sem fonte\""
+               % (campo, metricas[campo],
+                  ", ".join(sorted(fontes)) or "nenhuma"))
+
+
+def avaliar_arquivo_morto():
+    """As três regras do registro de auditoria, sob leitor único por arquivo."""
+    for rel in arquivos_de_auditoria():
+        dados, ok = _ler_auditoria(rel)
+        if not ok:
+            continue
+        regra_audit_record_schema(rel, dados)
+        regra_audit_no_person(rel, dados)
+        regra_metrics_source_required(rel, dados)
+
+
+# --------------------------- closeout: os dois artefatos em disco, e o anti-ruído deles
+def _chave_normalizada(valor):
+    """Chave de item de lista, sem acento, sem crase e sem ênfase, em minúsculas."""
+    return _sem_acento_minusculo(sem_enfase(valor).replace("`", "")).strip()
+
+
+def regra_closeout_durable_knowledge(rel, secs):
+    """O closeout tem a seção de conhecimento durável PREENCHIDA — e `nenhum` vale.
+
+    `nenhum` é a resposta mais comum do artefato e é legítima. Exigir conteúdo aqui
+    empurraria o agente a fabricar aprendizado, que é precisamente o ruído que o
+    anti-cerimônia desta fase existe para conter. O que a regra cobra é a seção EXISTIR com
+    os três itens RESPONDIDOS: o que sai do rastro da execução e entra no repositório é a
+    única coisa do closeout que sobrevive à retenção, e deixá-la em branco é fechar a
+    entrega sem dizer o que ficou."""
+    s = secao_por_titulo(secs, CLOSEOUT_SECAO_DURAVEL, CLOSEOUT_SECAO_DURAVEL_SEM_ACENTO)
+    if s is None:
+        achado("closeout-durable-knowledge", rel,
+               "closeout sem a seção %r: ela é OBRIGATÓRIA e `nenhum` é resposta válida. "
+               "Seção ausente não é 'não houve aprendizado' — é o fechamento sem dizer o "
+               "que entra no repositório" % CLOSEOUT_SECAO_DURAVEL)
+        return
+    respostas = {}
+    for n, valor in itens_lista(s["corpo"]):
+        if ":" not in valor:
+            continue
+        chave, resto = valor.split(":", 1)
+        normalizada = _chave_normalizada(chave)
+        for prefixo in CLOSEOUT_DURAVEL_CHAVES:
+            if normalizada.startswith(prefixo):
+                respostas.setdefault(prefixo, []).append((n, resto.strip()))
+                break
+    for prefixo in CLOSEOUT_DURAVEL_CHAVES:
+        itens = respostas.get(prefixo)
+        if not itens:
+            achado("closeout-durable-knowledge", rel,
+                   "seção de conhecimento durável sem o item que começa por %r: os três "
+                   "itens — decisões registradas, padrões adicionados a .ai/context/ e "
+                   "regras adicionadas ao AGENTS.md — são respondidos, e `nenhum` é "
+                   "resposta válida em cada um" % prefixo)
+            continue
+        for n, resposta in itens:
+            if eh_placeholder(resposta):
+                achado("closeout-durable-knowledge", rel,
+                       "linha %d: item %r da seção de conhecimento durável com o "
+                       "placeholder do template (%r): placeholder tem a aparência do campo "
+                       "cheio e não responde nada. `nenhum` é resposta válida"
+                       % (n, prefixo, resposta))
+
+
+def regra_learning_debt_proposal(rel, secs):
+    """Débito proposto no learning update exige alternativa UTILIZÁVEL.
+
+    Duas formas, e só duas: caminho de arquivo que EXISTE com o padrão a seguir no lugar,
+    ou a declaração literal de checkpoint obrigatório. É a mesma exigência de
+    `context-debt-alternative` sobre .ai/context/, e pela mesma razão: débito com
+    alternativa apontando para lugar nenhum libera, na prática, a replicação do padrão que
+    acabou de ser marcado como débito.
+
+    A diferença é que aqui o débito é PROPOSTA, e proposta não confirmada não entra como
+    débito — entra como `established`. O que a regra impede é a proposta nascer já
+    decorativa."""
+    s = secao_por_titulo(secs, LEARNING_SECAO_DEBITO, LEARNING_SECAO_DEBITO_SEM_ACENTO)
+    if s is None:
+        return  # seção OPCIONAL: ausência é a deleção que o template manda fazer
+    linhas = linhas_de_tabela(s["corpo"])
+    if not linhas:
+        achado("learning-debt-proposal", rel,
+               "seção %r presente e SEM nenhuma linha de tabela: seção opcional não "
+               "aplicável é DELETADA, nunca mantida vazia — seção vazia com rótulo ensina "
+               "que o artefato tem conteúdo onde não tem" % LEARNING_SECAO_DEBITO)
+        return
+    for n, celulas in linhas:
+        if len(celulas) < 3:
+            achado("learning-debt-proposal", rel,
+                   "linha %d da tabela de débito proposto tem %d coluna(s) e a tabela "
+                   "declara três — padrão, evidência e alternativa: forma não compreendida "
+                   "é ERRO" % (n, len(celulas)))
+            continue
+        padrao, _evidencia, alternativa = celulas[0], celulas[1], celulas[2]
+        if eh_placeholder(padrao) and eh_placeholder(alternativa):
+            continue  # linha de placeholder do template, não débito proposto
+        if _normaliza_citacao(alternativa) \
+                == _normaliza_citacao(ALTERNATIVA_CHECKPOINT):
+            continue
+        caminho = caminho_da_evidencia(alternativa)
+        if existe_no_repo(caminho):
+            continue
+        achado("learning-debt-proposal", rel,
+               "linha %d: débito proposto %r com alternativa %r, que não é caminho "
+               "existente em disco nem a declaração literal %r. Débito cuja alternativa "
+               "aponta para lugar nenhum libera a replicação do padrão que ele marcou "
+               "como débito" % (n, desmarcar(padrao), desmarcar(alternativa),
+                                ALTERNATIVA_CHECKPOINT))
+
+
 # ------------------- Level 4 e 5: as regras que cruzam o estado com o DISCO
 def regra_rollback_validated_evidence(rel, dados, rel_dir):
     """rollback_validated = true exige a seção de validação do rollback-plan PREENCHIDA.
@@ -3768,6 +4351,12 @@ def avaliar_estado(rel, ext):
     regra_spec_lens_before_gate1(rel, dados)
     regra_escalation_operational(rel, dados)
     regra_task_issue_multidev(rel, dados)
+    # A família do CLOSEOUT que lê SÓ o estado, na mesma ordem e pelo mesmo motivo: a forma
+    # de follow_ups{} já foi validada por regra_state_form acima, e o enum de final_status
+    # por regra_state_final_status_enum — para que um valor fora do enum não vire a via que
+    # dispensa o gate do fechamento em silêncio.
+    regra_state_closed_followup(rel, dados)
+    regra_followup_tracked_ref(rel, dados)
 
     # A isenção é registrada DEPOIS das regras acima e vale SÓ para classe `progressao`.
     final = dados.get("final_status")
@@ -3816,6 +4405,10 @@ def avaliar_markdown_de_entrega(rel, ctx):
     elif nome.startswith(PREFIXO_AI_REVIEW):
         regra_ai_review_sections_filled(rel, secs)
         regra_enum_ai_review(rel, secs)
+    if nome == CLOSEOUT_NOME:
+        regra_closeout_durable_knowledge(rel, secs)
+    if nome == LEARNING_NOME:
+        regra_learning_debt_proposal(rel, secs)
 
 
 # -------------------------------------------- contexto por entrega: o cruzamento de fatos
@@ -3984,6 +4577,10 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
     # é a mesma construção do baseline — comparar com algo que já existia.
     regra_rollback_validated_evidence(rel, estado, rel_dir)
     regra_breaking_consumers_evidence(rel, estado, rel_dir)
+    # A ordem da retenção também cruza o estado com o DISCO, e pelo mesmo motivo: o gatilho
+    # é um booleano que o agente escreve sobre si mesmo (`removi o transitório`) e a
+    # evidência é o ARQUIVO do registro de auditoria existindo.
+    regra_retention_order(rel, estado, rel_dir)
 
 
 def avaliar_contexto(rel):
@@ -4068,6 +4665,11 @@ def avaliar(root):
             if os.path.basename(rel) == ESTADO_NOME:
                 continue
             protegido("dado de entrega", rel, regra_delivery_json_shape, rel)
+    # O ARQUIVO MORTO roda FORA do laço de entregas, e tem de rodar: `_archive` está
+    # deliberadamente fora de `diretorios_de_entrega()` pela convenção do prefixo `_`, e
+    # sem esta chamada as três regras do registro de auditoria não alcançariam alvo nenhum.
+    protegido("arquivo morto", ARQUIVO_MORTO_DIR, avaliar_arquivo_morto,
+              regra="audit-record-schema")
     for rel in arquivos_de_contexto():
         protegido("arquivo de contexto", rel, avaliar_contexto, rel)
     protegido("AGENTS.md", "AGENTS.md", avaliar_agents)

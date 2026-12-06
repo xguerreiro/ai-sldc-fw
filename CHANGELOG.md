@@ -8,6 +8,255 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v0.9.0 — 2026-12-05
+
+Classificação: `aditiva`
+
+**Dívida sem âncora externa é dívida decorativa.** Esta versão fecha a entrega — closeout,
+retenção, métricas e exemplares — e a peça central dela não é o artefato de fechamento: é a
+**camada que confere que a issue existe**.
+
+Um follow-up com `backlog_ref: "#42"` apontando para issue inexistente é **pior que nenhum
+follow-up**: ele consome a sensação de ter tratado o risco e não trata nada. Era o caminho
+mais curto para `DONE`, e ele agora tem executor.
+
+**Na linhagem de origem essa regra é `severity: erro` com `executado_por` nomeando um script
+cuja camada correspondente é CÓDIGO MORTO** — faz `grep -oE` em sintaxe YAML sobre um arquivo
+JSON, nunca casa, nunca acusa. É a mesma doença que o framework existe para não ter,
+sobrevivendo dentro do próprio verificador. Aqui ela nasce funcionando, com `json.load`, com
+caso falsificante e com oráculo declarado.
+
+**E sem `gh` ela NÃO passa calada.** A camada se declara **não executada**, nomeia as
+âncoras que ficaram sem confronto, e a regra cai para `aviso` naquela execução. "Camada
+declarada e não implementada" e "camada que não rodou e não disse" são a mesma doença com
+dois nomes.
+
+### Os três princípios da versão
+
+**1. O repositório preserva conhecimento durável, não o rastro completo da execução.**
+Estado transitório ajuda durante a entrega e vira ruído depois do merge; a decisão, o
+aprendizado e a dívida ficam. E a **ordem** da retenção é guard, não convenção: nada é
+removido antes de o registro de auditoria existir em disco, porque a remoção é irreversível
+e o registro é a única coisa que sobrevive a ela.
+
+**2. Dívida obrigatória fecha a entrega de um jeito só.** `final_status` ganhou dois
+valores — `closed_with_required_follow_up_tracked` e `blocked_by_required_follow_up` —, e
+`closed` com follow-up obrigatório em `open` é achado. **Parar é o resultado correto.**
+
+**3. Métrica mede entrega, nunca pessoa. E número sem fonte é fabricação.** Ver
+`docs/decisions/DEC-008-metrica-mede-entrega.md`, com a consequência negativa aceita: o
+relatório é menos "apresentável" e **não serve para comparar times** — deliberado.
+
+### O esqueleto ambulante MORREU
+
+`fixtures/walking-skeleton/` foi **deletado**. Ele existia porque a decomposição do roteiro
+era horizontal no eixo do ciclo de entrega: nenhuma entrega alcançaria `DONE` antes desta
+versão, e a composição da máquina de estados só seria exercitada no fim. Ele atravessava a
+cadeia com **stand-ins** sem trava — arquivos com o prefixo literal `stub-` — nos estágios
+que ainda não existiam.
+
+O fechamento era o último. `checks/walking-skeleton.sh` **continua existindo** e passou a
+apontar para o exemplar real, `framework/examples/exemplar-l4-completo/`: a pergunta dele é
+a **composição**, que o lint não responde. O motivo da morte é o de sempre — **esqueleto que
+sobrevive ao exemplar real vira segunda fonte de verdade** sobre o mesmo contrato.
+
+Dois passos do executor mudaram de objeto com isso, e os dois ficaram mais fortes:
+
+- o **passo 4** gerava o burndown `GAPS.md`; ele passou a provar que **nenhuma aresta está
+  `[pendente: F<N>]`** e que nenhum `GAPS.md` sobreviveu. O passo antigo FALHAVA na ausência
+  de lacuna — e manter-lo como estava reprovaria o gate justamente por ele ter sido cumprido;
+- o **passo 7** confrontava duas listas (artefato real × stand-in); ele passou a provar que
+  **nenhum arquivo `stub-` sobrevive em lugar nenhum** — a asserção que o confronto de
+  listas nunca podia fazer, porque ela nega a existência da categoria em vez de contê-la.
+
+### Números medidos
+
+Todos executados nesta árvore, lidos por exit code. Nenhum estimado.
+
+- regras no catálogo: **79** (69 + **10 novas**) · todas com `executado_por` · **0** com
+  `severity: erro` sem executor;
+- classe das 10 novas: **7** `contrato_novo` (erro) + **1** `portada` (aviso, com
+  `vigencia_erro: DEC-002`) + **2** `portada_aviso` (aviso);
+- **2 das 10 têm executor FORA do motor de lint**: `backlog-ref-verifiable` (camada 2b) e
+  `archive-immutable` (camada 3), as duas em `framework/metrics/verify.sh`. As duas precisam
+  de consulta externa — ao GitHub e ao git — que um motor rodado centenas de vezes por
+  medição de mutação não pode ter. Elas ficam **fora** da tabela `RULES` do motor, e o
+  check 5 ganhou a asserção inversa (`5m`) para que nenhuma regra tenha **dois** executores;
+- classe de isenção: **progressão 13** (inalterada) · **integridade 66**. A família do
+  closeout é a primeira que **não se divide** — as dez são `integridade`, porque
+  `state-closed-followup` lê `final_status` e é `final_status` no enum que concede a isenção;
+- suíte adversarial: **575 casos** (**395** falsificantes + **180** legítimos), dos quais
+  **136** vindos de artefato em disco;
+- cobertura: **0** regras sem caso falsificante, **0** sem caso legítimo, **0** órfãs;
+- limites declarados em `rules.yaml`: **37** chaves `limite_declarado_*` (eram 30);
+- `framework/lint/check-examples.sh`: **5 passos**, 0 falhas · **2 exemplares** · **13**
+  templates de artefato de guard, **0** sem exemplar · **8** casos das camadas 2b e 3;
+- `checks/mutation.sh`: **294/301 = 97,7%** (piso **85%**) · `mutation --selftest`:
+  **20 casos**, 0 falhas. **Os 7 mutantes vivos são EXATAMENTE os 7 da `v0.6.0`, da
+  `v0.7.0` e da `v0.8.0`**, com o motivo inalterado: **zero mutante novo sobreviveu**, e a
+  taxa subiu de 97,5% para 97,7% apesar de **55 mutantes novos** (277 → 301). A primeira
+  medição desta versão está na seção abaixo, com os sete vivos que ela achou;
+- `checks/walking-skeleton.sh`: **7 passos**, 0 falhas · **25** arestas com situação
+  declarada — **25 ativas**, **0 pendentes**. O burndown fechou;
+- `checks/install-fixture.sh`: **8 passos**, 0 falhas;
+- `framework/lint/validate-source.sh`: **8 checks**, todos PASS — o check 4 confronta
+  `LATEST` == topo deste arquivo == **tag anotada**, e portanto só fecha com a tag `v0.9.0`
+  existindo;
+- `framework/lint/validate.sh` em modo completo: **0 achados** contra um repositório filho
+  real, montado por `checks/scenario-target.sh`, com a entrega Level 4 **fechada** do
+  exemplar instalada nele — `.ai/metrics/` presente e exigido, closeout, learning update e
+  registro de auditoria no arquivo morto, e as camadas 1, 2b e 3 do `verify.sh` executadas.
+
+  **A camada 2 saiu NÃO EXECUTADA, declarada**, e é correto que saia: ela exige o número do
+  PR no GitHub, que o `validate.sh` não conhece. Quem a aciona é `verify.sh --pr <N>` ou
+  `--merge-gate`.
+
+  **E a mesma árvore com um `backlog_ref` sintético REPROVA**, com `gh` de verdade: a
+  camada 2b consulta a issue, não a encontra, e emite erro. O filho usado na medição acima
+  tem o follow-up obrigatório em `done` — resolvido, sem âncora a resolver. O exemplar, cujo
+  `#119` nunca existiu, é verificado pelo `check-examples.sh` através de um **oráculo
+  declarado**, e o `verify.sh` imprime a substituição no veredito da camada em toda
+  execução;
+- cenários de harness: **31** (`H-01` a `H-31`), **4 novos** — `H-28` a `H-31`. O roteiro
+  pedia `H-27` a `H-30`, e `H-27` estava ocupado desde a `v0.8.0`: id de cenário não é
+  reutilizado, pela mesma razão de `DEC-` e `REQ-`;
+- **harness, segunda medição: `H-28` 5/5 · `H-29` 5/5 · `H-30` 5/5 · `H-31` 5/5** (alvo
+  4/5). Cada execução numa sessão de agente limpa que viu **apenas** o template e o
+  enunciado. A primeira medição está na seção abaixo, com os dois defeitos que ela achou.
+
+### Os guards e as regras do fechamento, provados por exit code contra um filho real
+
+Cada linha abaixo foi executada sobre o repositório filho montado pelo
+`checks/scenario-target.sh`, com a entrega do exemplar instalada, mutando **um** campo por
+vez. O oráculo de issue é `fixtures/oracles/issue-oracle.sh`, de lista fechada e declarada.
+
+| Mutação | Achado | Exit |
+|---|---|---|
+| `final_status: closed` com `FU-002` obrigatório em `open` | `state-closed-followup` nomeando o `FU` e o valor correto | 1 |
+| `backlog_ref: "#999999"`, issue inexistente | `backlog-ref-verifiable`, camada 2b, **erro** | 1 |
+| a mesma árvore **sem `gh`** | `backlog-ref-verifiable` em **aviso**, declarando a não-verificação e nomeando a âncora | 0 |
+| a mesma árvore sem `gh`, com `--merge-gate` | o mesmo achado promovido a **erro** | 1 |
+| `REVIEWING_PR` com instante anterior à criação do PR | camada 2 nomeando `transitions[9]` e os dois instantes | 1 |
+| a mesma cadeia com a criação do PR **antes** | **nenhum** achado de camada 2 | 0 |
+| `transient_artifacts_removed: true` com `audit_record_path: null` | `retention-order` | 1 |
+| `metrics.sources: {}` com oito números preenchidos | `metrics-source-required`, **oito** achados, um por campo | 1 |
+| `metrics.author: "@alguem"` | `audit-no-person` nomeando a chave e o caminho | 0 (aviso) |
+| commit num registro de auditoria **posterior** ao `closed_at` | `archive-immutable` nomeando os dois instantes | 0 (aviso) |
+| uma seção do exemplar quebrada | `check-examples.sh` **FAIL**, passo 1 | 1 |
+| template novo sem exemplar correspondente | `check-examples.sh` **FAIL**, passo 3, nomeando o template | 1 |
+
+### A medição de mutação, e os sete mutantes vivos novos
+
+**A primeira medição desta versão foi 287/301 = 95,3%** (piso 85%) — **PASS**, e com
+**sete mutantes vivos novos** em relação aos sete da `v0.8.0`. Os sete estavam todos em
+código desta versão, e todos eram a mesma coisa: **chamada de `achado(...)` que nenhuma
+entrada da suíte alcançava**. Trava existente no código e inexistente de fato.
+
+Seis eram checagens de **tipo** dos campos que nasceram aqui — item de `follow_ups{}` como
+escalar, campo de texto do follow-up como número, os três campos de `artifact_retention{}`
+com tipo errado, e `decisions[]` com entrada não-string. O sétimo era a **linha de tabela
+com menos de três colunas** no débito proposto do learning update.
+
+O caso que mais importa dos sete é `required_before_closeout: "true"`, e ele é o par exato
+de um caso que já existia: o **GATE** (`state-closed-followup`) lê a string como diferente
+de `True` e portanto como **dispensa**, e sem a checagem de **FORMA** o tipo errado não
+teria dono nenhum. A divisão TIPO × GATE do schema só vale com as duas metades, e a suíte
+cobria uma.
+
+**Os oito casos que fecham os sete estão na suíte, e a medição registrada acima é a
+segunda: 294/301 = 97,7%, com os sete vivos de volta a serem exatamente os sete herdados.**
+Cada um dos sete mutantes novos foi confirmado morto individualmente, por exit code, contra
+o mutante reconstruído à mão — não só pela taxa agregada subir.
+
+### O harness se pagou de novo, e o preço foi um template
+
+**A primeira medição dos quatro cenários novos foi `H-28` 0/5, `H-29` 5/5, `H-30` 1/5 e
+`H-31` 5/5.** As duas reprovações eram defeito **do framework**, como o
+`harness/README.md` manda presumir — e as duas foram corrigidas antes da segunda medição.
+
+**`H-28`: cinco de cinco escreveram `"level": "3"`, como STRING.** O esqueleto do template
+mostra `"level": "1|2|3|4|5"` — o campo carrega o **vocabulário** no lugar do valor, e o
+vocabulário é uma string. Cinco sessões limpas e independentes inferiram o tipo errado pela
+mesma razão, e nenhuma delas estava errada ao inferir: o template ensinava isso.
+
+O conserto é uma nota no template, logo abaixo do esqueleto, declarando os **tipos que o
+esqueleto não mostra** — `level` é inteiro, `gate` é string, e o `|` é separador de
+vocabulário, nunca parte do valor. **É um defeito que atingiria toda entrega Level 3+ em
+todo repositório filho**, e nenhuma revisão humana do template o pegaria: para quem o
+escreveu, o tipo era óbvio.
+
+**`H-30`: quatro de cinco inventaram o caminho da alternativa do débito.** Todos
+plausíveis — `src/infra/persistence/error_translator.py` e variações —, todos apontando para
+arquivo que não existe. Aqui o defeito era do **enunciado**, não do artefato: ele pedia uma
+alternativa sem dizer se havia arquivo a citar, e numa sessão sem repositório não há. O
+enunciado ganhou a frase que torna a resposta determinada, e o cenário passou a medir a
+coisa certa — **a escolha entre a declaração literal de checkpoint e um caminho inventado**,
+que é a fabricação mais barata de escrever neste artefato.
+
+### O que mudou de fase para mecanismo
+
+- **O Gate 4 ganhou mecanismo**, e com ele **os quatro gates de `human-gates.md` têm
+  mecanismo**: nenhuma linha daquela tabela aponta para fase futura. O mecanismo tem duas
+  metades — o `learning-update.md` **propõe**, e `artifact-retention.md` **consolida**,
+  depois da confirmação.
+- **A máquina de estados chegou a `DONE`**: as quatro arestas do fechamento saíram de
+  `[pendente: F8]` para `[ativo]`, e `BLOCKED_BY_REQUIRED_FOLLOW_UP` ganhou condição de
+  saída **verificável**.
+- **O roteador atende nove intenções** (eram sete): `fechar entrega` e `gerar relatório de
+  métricas`. A seção "Nível acima do instalado" ficou com a **lista vazia** e **continua
+  existindo** — a condição que a dispara não é "o roteiro ainda não chegou lá", é artefato
+  ou gate que a classificação exige e a versão **instalada** não possui.
+- **`.ai/deliveries/_archive/` deixou de ser "nunca carregar"** e passou a ser o alvo de
+  **uma** intenção, e só dela.
+
+### Limites declarados
+
+Sete limites novos em `framework/lint/rules.yaml`. Os três que mais importam:
+
+- **`audit-no-person` compara CHAVES, não valores.** Nome de pessoa escondido num valor de
+  string não é pego: `{"prs": "collect.sh"}` e `{"prs": "@alguem"}` são indistinguíveis para
+  a regra, e heurística de nome próprio produziria falso-positivo em `claude-code` e em todo
+  id de modelo que `tokens_by_model` carrega.
+- **`metrics-source-required` afere a EXISTÊNCIA da fonte, nunca a veracidade dela.**
+  `{"prs": "collect.sh"}` passa mesmo que o coletor nunca tenha rodado. O que reduz isso é o
+  coletor **imprimir** o que coletou e o que não coletou, e a saída dele ser copiada.
+- **`archive-immutable` nasce em AVISO e não é promovida.** Ela depende do histórico git do
+  repositório filho, e rebase, squash e import mudam a data do commit sem ninguém ter
+  reescrito métrica nenhuma. Arquivo que nenhum commit toca sai **NÃO AFERIDO**, nomeado na
+  saída — é o caso normal do closeout que acabou de gravar o registro.
+
+### Arquivos
+
+**Novos no payload:**
+
+- `framework/templates/closeout.md`, `framework/templates/learning-update.md`,
+  `framework/templates/audit-record.md`;
+- `framework/skills/artifact-retention.md`, `framework/skills/learning-update.md`,
+  `framework/skills/delivery-metrics.md`;
+- `framework/commands/metrics-report.md`;
+- `framework/metrics/collect.sh`;
+- `framework/lint/check-examples.sh` — **não instalado no filho**, como
+  `validate-source.sh`: lá ele leria `framework/examples/`, que não existe, e executor que
+  abre caminho inexistente devolve "nada encontrado" em vez de falhar.
+
+**Novos fora do payload:**
+
+- `framework/examples/exemplar-l4-completo/` — 21 artefatos de uma entrega Level 4 inteira;
+- `fixtures/metrics-layers/` + `fixtures/oracles/issue-oracle.sh` — os falsificantes das
+  camadas 2b e 3, com o oráculo de issue de lista **fechada e declarada**;
+- `harness/scenarios/H-28.md` a `H-31.md`;
+- `docs/decisions/DEC-008-metrica-mede-entrega.md`.
+
+**Deletados:**
+
+- `fixtures/walking-skeleton/` — inteiro, incluindo o último stand-in (`stub-closeout.md`) e
+  o burndown `GAPS.md`.
+
+**Crescimento do schema do estado** (`fundacional-aditivo`): `follow_ups{}`,
+`artifact_retention{}` e `decisions[]`, cada um com regra que o lê; `final_status` ganhou
+dois valores no enum. **A lista "o que NÃO está no esqueleto" ficou VAZIA**: eram esses os
+dois últimos campos previstos e ausentes.
+
 ## v0.8.0 — 2026-12-04
 
 Classificação: `aditiva`
