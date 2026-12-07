@@ -88,6 +88,18 @@ jobs:
       - name: check-examples (conformidade dos exemplares, 5 passos)
         run: bash framework/lint/check-examples.sh
 
+      # Entra na v1.1.0. Motivo: os checks de FONTE não tinham suíte adversarial, e o
+      # achado nº 1 da F3 sobreviveu seis versões por falta de aparato — não de conserto.
+      # Roda no job `gates` e NÃO só dentro do sanity-central: o sanity-central depende de
+      # `mutation-aggregate`, que é o caminho crítico de 17 min, e uma trava de catálogo
+      # quebrada deve reprovar em 2 min, não em 20.
+      #
+      # Custo medido, não estimado: 142 s de parede local. São seis invocações completas
+      # de validate-source.sh e check-examples.sh sobre clones — o preço de provar que
+      # CADA sítio chamador alcança o leitor, em vez de confiar em grep.
+      - name: selftest-source (suíte adversarial dos checks de fonte, 6 passos)
+        run: bash checks/selftest-source.sh
+
   mutation:
     # Mede o furo da suíte, em fatias. NENHUMA fatia emite veredito de piso.
     runs-on: ubuntu-latest

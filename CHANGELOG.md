@@ -8,6 +8,117 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v1.1.0 — 2026-12-07
+
+Classificação: `aditiva`
+
+**O catálogo tinha quatro leitores, e o mais fraco deles governava.** Esta versão fecha o
+achado nº 1 da F3 — aberto desde a `v0.4.0`, em seis versões — e, junto com ele, a razão
+pela qual ele durou tanto: os checks do repositório central não tinham suíte adversarial
+nenhuma, então qualquer trava neles era trava sem caso falsificante.
+
+`framework/lint/rules.yaml` era lido por **quatro** executores, cada um com o seu
+`json.load` puro: o check 5 e o check 11b de `validate-source.sh`, o check 3 de
+`check-examples.sh` e o passo 2a de `sanity-central.sh`. `json.load` resolve chave
+duplicada ficando com a **última**, em silêncio — uma chave repetida dentro de uma regra
+virava a `severity` ou a `classe` dela sem nada acusar, **no gate que guarda a honestidade
+do catálogo**. O defeito foi descoberto na F3 por acidente, numa prova de mutação
+deliberada que inseriu `"classe_isencao"` num objeto que já tinha a chave: o check 5
+**passou**. A superfície era de 16 regras quando ele nasceu e de **81** quando foi fechado.
+
+O conserto é de seis linhas. O que faltava era aparato — e aparato que falta é defeito que
+dura.
+
+### Um leitor, e nenhum fallback
+
+- `checks/catalog-reader.py` — leitor **único** do catálogo, central-only (vive em
+  `checks/`, não é instalado e não precisa de entrada na tabela de exclusões do MANIFEST).
+  Fail-closed em **seis** eixos: ausência, ilegibilidade, não-UTF-8, JSON inválido, literal
+  que `json.load` aceita e nenhum schema deveria (`NaN`, `Infinity`, `-Infinity`) e chave
+  duplicada no mesmo escopo;
+- os **quatro** sítios passaram a chamá-lo, e **nenhum tem fallback**: na ausência do
+  leitor cada um emite achado próprio e reprova. Cair para `json.load` em silêncio
+  reintroduziria a isenção inteira, com o gate verde;
+- o leitor **não** formata achado nem decide exit code — devolve `(dados, problemas)` e
+  cada chamador anexa à sua própria lista, porque leitor que formata achado impõe o formato
+  dele a quatro checks com formatos diferentes.
+
+**Limite declarado:** a técnica do `object_pairs_hook` fica duplicada entre este leitor e o
+`_hook_de_pares` do motor, de propósito. Os dois leem artefatos **diferentes** (estado ×
+catálogo), não compartilham valor que possa divergir, e importar nome privado do payload
+para dentro de ferramenta central acoplaria o gate ao interno do motor. Se um **terceiro**
+artefato precisar da trava, extraia.
+
+### A suíte que faltava, e o passo 14 do ritual
+
+- `checks/selftest-source.sh` — suíte adversarial dos checks de **fonte**, invocada por
+  `sanity-central.sh` e registrada como **passo 14** do ritual de release. Herda o contrato
+  do `selftest-artifacts.py` sem renegociar: assert por **fragmento da mensagem E exit
+  code**, caso falsificante **e** caso legítimo, e a árvore real nunca mutada — cada caso
+  roda sobre clone descartável e o passo 5 confronta `$ROOT` com o clone de controle por
+  `diff -r`;
+- **10 asserções**, 0 falhas, **uma por sítio chamador**. O passo 3 é o que mais importa:
+  com `catalog-reader.py` removido, os executores reprovam **nomeando a ausência**, em vez
+  de passar;
+- roda também no job `gates` do `ci.yml`, e **não** só dentro do `sanity-central`: o
+  `sanity-central` depende de `mutation-aggregate`, que é o caminho crítico de 17 min, e
+  uma trava de catálogo quebrada deve reprovar em 2 min e não em 20.
+
+**Custo medido, não estimado: 142 s de parede local.** São seis invocações completas de
+`validate-source.sh` e `check-examples.sh` sobre clones — o preço de provar que **cada**
+sítio chamador alcança o leitor, em vez de confiar em `grep`. É o segundo gate mais caro do
+repositório, depois do mutation, e quem acrescentar caso aqui deve conferir o tempo antes:
+é o mesmo erro que a F9 cometeu com o mutation e pagou.
+
+### A suíte foi falsificada contra si mesma, e o primeiro desenho dela reprovou
+
+Suíte que passa com o defeito de volta não vale nada, então o conserto do check 5 foi
+**revertido num clone** e a suíte rodada contra ele. O primeiro desenho **passou** — e o
+motivo é a lição desta entrega.
+
+Aquele desenho agrupava os checks 5 e 11b numa asserção só, com o fragmento genérico
+`chave duplicada no mesmo escopo`. Com o check 5 revertido e o 11b consertado, o **sítio
+consertado produziu a mensagem** e satisfez a asserção pelo sítio revertido: mascaramento,
+a classe de falso resultado que o item 1 do contrato nomeia e que custou sete casos na
+construção da suíte do motor. Quem pegou o defeito foi o passo 6 — o `grep` estrutural —,
+e não a execução, que é a prova mais fraca segurando o veredito.
+
+O desenho atual tem **uma asserção por sítio**, cada uma com o fragmento próprio dele
+(`check 5: framework/lint/rules.yaml: …` × `11b: framework/lint/rules.yaml: …`). Reposta a
+reversão, a suíte reprova em **três** asserções, duas delas de execução, e o 11b
+corretamente continua passando. A mensagem de falha nomeia a hipótese certa: "reprovou mas
+SEM a mensagem esperada — outro check pode estar mascarando o defeito-alvo".
+
+**Consequência registrada para quem acrescentar caso aqui:** fragmento de asserção que não
+distingue o sítio não é asserção de sítio. Agrupar dois executores sob uma mensagem comum
+produz um gate que fica verde com metade do conserto revertido.
+
+**Dois limites declarados, os dois impressos pelo próprio executor.** O passo 2a de
+`sanity-central.sh` é confrontado **estruturalmente**, não por execução, porque invocar o
+`sanity-central` por caso arrastaria os gates inteiros para dentro da suíte — e confronto
+estrutural é piso, não contrato completo. E o caso legítimo assere sobre os **checks sob
+teste** (5 e 11) em vez do exit code global do `validate-source.sh`, porque o clone é feito
+sem `.git` e o check 4 reprova **corretamente** sobre árvore sem repositório: é o mesmo
+vermelho verdadeiro e sem defeito que o `EVOLUTION.md` descreve para o push sequencial.
+
+### Andaime de continuidade varrido
+
+`HANDOFF.md` teve quatro blocos defasados corrigidos — um deles autocontraditório — contra
+o que os executores dizem hoje. É andaime não-payload e **não** é o motivo desta release:
+a isenção de CHANGELOG dele continua valendo (ver `EVOLUTION.md`, "Isenção declarada").
+Os números que a varredura corrigiu, cada um conferido por execução: **11** guards ativos
+não exercitados (a nota dizia 9), o furo de output vazio do harness em **30 dos 34**
+cenários (dizia 21), a dívida do harness em **170** gerações (dizia 55 num parágrafo e 170
+noutro), e a proteção de branch exigindo `mutation-aggregate` **e** `sanity-central` (a
+nota só citava o primeiro).
+
+**Achado da varredura que esta versão NÃO fecha:** o passo 2 do ritual de release atribui
+"toda mudança tem entrada no `CHANGELOG.md`" ao check 7 (7a), e **7a afere a classificação
+das entradas existentes, não a presença de entrada por mudança**. O passo 5 está marcado
+com rigor como "nenhum executor possível"; o passo 2 se apresenta como verificado e é
+meio-gate. A assimetria está registrada em `HANDOFF.md`, na seção da varredura, e pede
+decisão: ou o passo 2 ganha executor de presença, ou é marcado como parcial.
+
 ## v1.0.0 — 2026-12-06
 
 Classificação: `aditiva`

@@ -94,6 +94,8 @@ gate "selftest-artifacts.py (suíte adversarial do motor)" \
      python3 "$ROOT/framework/lint/selftest-artifacts.py"
 gate "check-examples.sh (conformidade dos exemplares)" \
      bash "$ROOT/framework/lint/check-examples.sh" --root "$ROOT"
+gate "selftest-source.sh (suíte adversarial dos checks de fonte)" \
+     bash "$ROOT/checks/selftest-source.sh" --root "$ROOT"
 if delegado mutation; then
   echo "    DELEGADO: mutation.sh (furo da suíte, no piso declarado) — o veredito do piso"
   echo "              vem do job de agregação das fatias, NÃO deste script."
@@ -114,6 +116,7 @@ echo ""
 # linhagem de origem atrás dela, nomeado no comentário.
 echo "passo 2 — honestidade do catálogo, da versão e das três peças da regra de ouro"
 if python3 - "$ROOT" >"$LOGDIR/p2.log" 2>&1 <<'PY'
+import importlib.util
 import json
 import os
 import re
@@ -135,12 +138,28 @@ def achado(t):
 # ---- 2a: NENHUMA regra `severity: erro` sem executor.
 # Na v7.0.0 da linhagem de origem havia SETE regras `severity: erro` sem executado_por:
 # elas se apresentavam como gate e não corriam. É a regra constitucional deste framework.
-try:
-    catalogo = json.load(open(CATALOGO, encoding="utf-8"))
-except Exception as exc:
-    achado("2a: %s não é legível com json.load: %s: %s"
-           % (os.path.relpath(CATALOGO, root), exc.__class__.__name__, exc))
-    catalogo = None
+# O catálogo é lido pelo leitor ÚNICO (checks/catalog-reader.py), nunca com json.load
+# puro — ver a docstring dele. FAIL-CLOSED na ausência do leitor: cair para o leitor fraco
+# em silêncio é exatamente a isenção que ele fecha.
+catalogo = None
+_lp = os.path.join(root, "checks", "catalog-reader.py")
+if not os.path.isfile(_lp):
+    achado("2a: checks/catalog-reader.py ausente: o catálogo não pode ser lido com a "
+           "trava de chave duplicada, e não há fallback (fail-closed)")
+else:
+    sys.dont_write_bytecode = True
+    try:
+        _spec = importlib.util.spec_from_file_location("aisldc_catalog_reader", _lp)
+        _leitor = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_leitor)
+    except Exception as exc:
+        achado("2a: checks/catalog-reader.py não pôde ser importado: %s: %s"
+               % (exc.__class__.__name__, exc))
+    else:
+        catalogo, _problemas = _leitor.ler_catalogo(
+            CATALOGO, os.path.relpath(CATALOGO, root))
+        for _p in _problemas:
+            achado("2a: " + _p)
 
 regras = []
 if isinstance(catalogo, dict) and isinstance(catalogo.get("regras"), list):

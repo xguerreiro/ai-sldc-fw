@@ -534,18 +534,40 @@ ISENCAO_PADRAO = "integridade"
 
 achados = []
 
+
+def carregar_leitor_de_catalogo(raiz):
+    """Importa o leitor ÚNICO do catálogo (checks/catalog-reader.py).
+
+    FAIL-CLOSED, e isto é o ponto: na ausência do leitor NÃO existe fallback para
+    `json.load` puro. Cair em silêncio para o leitor fraco reintroduziria exatamente a
+    isenção que o leitor único fecha — chave duplicada virando a `severity` de uma regra
+    sem nada acusar."""
+    lp = os.path.join(raiz, "checks", "catalog-reader.py")
+    if not os.path.isfile(lp):
+        return None, ("checks/catalog-reader.py ausente: o catálogo não pode ser lido com "
+                      "a trava de chave duplicada, e não há fallback (fail-closed)")
+    # Sem isto o import grava checks/__pycache__/ e o gate suja a árvore que verifica.
+    sys.dont_write_bytecode = True
+    try:
+        spec = importlib.util.spec_from_file_location("aisldc_catalog_reader", lp)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    except Exception as exc:
+        return None, ("checks/catalog-reader.py não pôde ser importado: %s: %s"
+                      % (exc.__class__.__name__, exc))
+    return mod, None
+
+
 # ---------------------------------------------------------------- catálogo
 cp = os.path.join(root, CATALOGO)
 catalogo = None
-if not os.path.isfile(cp):
-    achados.append("%s ausente" % CATALOGO)
+leitor, erro_leitor = carregar_leitor_de_catalogo(root)
+if leitor is None:
+    # Sem prefixo próprio: quem imprime já diz "check 5:", e "check 5: 5: ..." é ruído.
+    achados.append(erro_leitor)
 else:
-    try:
-        with open(cp, encoding="utf-8") as fh:
-            catalogo = json.load(fh)
-    except Exception as exc:
-        achados.append("%s não é legível com json.load: %s: %s"
-                       % (CATALOGO, exc.__class__.__name__, exc))
+    catalogo, problemas = leitor.ler_catalogo(cp, CATALOGO)
+    achados.extend(problemas)
 
 regras = {}
 if isinstance(catalogo, dict):
@@ -1486,6 +1508,7 @@ then echo "check 10 — PASS"; else echo "check 10 — FAIL"; FAIL=1; fi
 # O que o check cobre, então, é a superfície LIDA POR MÁQUINA: nome de arquivo, id de regra
 # e o schema do estado. O resto está declarado acima em vez de fingido como cobertura.
 if python3 - "$ROOT" <<'PYC11'
+import importlib.util
 import json
 import os
 import re
@@ -1528,13 +1551,29 @@ for atual, dirs, arquivos in os.walk(root):
                            % (rel, ", ".join(repr(c) for c in ruins)))
 
 # ---------------------------------------------------------------- 11b ids de regra
+# O catálogo é lido pelo leitor ÚNICO (checks/catalog-reader.py), nunca com json.load
+# puro: ver a docstring dele para o motivo. FAIL-CLOSED na ausência do leitor — não há
+# fallback, porque cair para o leitor fraco em silêncio é a isenção que ele fecha.
 ids = []
-try:
-    catalogo = json.load(open(CATALOGO, encoding="utf-8"))
-except Exception as exc:
-    achados.append("11b: %s não é legível com json.load: %s"
-                   % (os.path.relpath(CATALOGO, root), exc.__class__.__name__))
-    catalogo = None
+catalogo = None
+_lp = os.path.join(root, "checks", "catalog-reader.py")
+if not os.path.isfile(_lp):
+    achados.append("11b: checks/catalog-reader.py ausente: o catálogo não pode ser lido "
+                   "com a trava de chave duplicada, e não há fallback (fail-closed)")
+else:
+    sys.dont_write_bytecode = True
+    try:
+        _spec = importlib.util.spec_from_file_location("aisldc_catalog_reader", _lp)
+        _leitor = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_leitor)
+    except Exception as exc:
+        achados.append("11b: checks/catalog-reader.py não pôde ser importado: %s: %s"
+                       % (exc.__class__.__name__, exc))
+    else:
+        catalogo, _problemas = _leitor.ler_catalogo(
+            CATALOGO, os.path.relpath(CATALOGO, root))
+        for _p in _problemas:
+            achados.append("11b: " + _p)
 if isinstance(catalogo, dict) and isinstance(catalogo.get("regras"), list):
     for r in catalogo["regras"]:
         if not isinstance(r, dict):

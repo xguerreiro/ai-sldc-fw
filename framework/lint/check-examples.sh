@@ -57,6 +57,7 @@ done
 
 exec python3 - "$ROOT" <<'PY'
 import fnmatch
+import importlib.util
 import json
 import os
 import re
@@ -253,33 +254,42 @@ def probe(padrao):
 
 
 # ---- alvos específicos do catálogo, dentro de .ai/deliveries/
+# Lido pelo leitor ÚNICO (checks/catalog-reader.py), nunca com json.load puro — ver a
+# docstring dele. FAIL-CLOSED na ausência do leitor: sem fallback, de propósito.
 alvos = set()
-if not os.path.isfile(CATALOGO):
-    falha("3", "framework/lint/rules.yaml ausente: a lista de artefatos de guard não tem "
-               "de onde ser derivada (fail-closed)")
+catalogo = None
+_lp = os.path.join(root, "checks", "catalog-reader.py")
+if not os.path.isfile(_lp):
+    falha("3", "checks/catalog-reader.py ausente: o catálogo não pode ser lido com a "
+               "trava de chave duplicada, e não há fallback (fail-closed)")
 else:
+    sys.dont_write_bytecode = True
     try:
-        with open(CATALOGO, encoding="utf-8") as fh:
-            catalogo = json.load(fh)
+        _spec = importlib.util.spec_from_file_location("aisldc_catalog_reader", _lp)
+        _leitor = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_leitor)
     except Exception as exc:
-        catalogo = None
-        falha("3", "rules.yaml não é legível com json.load: %s: %s"
+        falha("3", "checks/catalog-reader.py não pôde ser importado: %s: %s"
                    % (exc.__class__.__name__, exc))
-    if isinstance(catalogo, dict) and isinstance(catalogo.get("regras"), list):
-        for r in catalogo["regras"]:
-            if not isinstance(r, dict):
+    else:
+        catalogo, _problemas = _leitor.ler_catalogo(CATALOGO, "framework/lint/rules.yaml")
+        for _p in _problemas:
+            falha("3", _p)
+if isinstance(catalogo, dict) and isinstance(catalogo.get("regras"), list):
+    for r in catalogo["regras"]:
+        if not isinstance(r, dict):
+            continue
+        bruto = r.get("target")
+        if not isinstance(bruto, str):
+            continue
+        # Target composto: `A + B`. Tokeniza por espaço e `+`.
+        for token in re.split(r"[\s+]+", bruto):
+            if not token.startswith(".ai/deliveries/"):
                 continue
-            bruto = r.get("target")
-            if not isinstance(bruto, str):
-                continue
-            # Target composto: `A + B`. Tokeniza por espaço e `+`.
-            for token in re.split(r"[\s+]+", bruto):
-                if not token.startswith(".ai/deliveries/"):
-                    continue
-                base = token.rstrip("/").split("/")[-1]
-                if not base or base in ("*", "*.md", "*.json"):
-                    continue   # catch-all: não nomeia artefato nenhum
-                alvos.add(base)
+            base = token.rstrip("/").split("/")[-1]
+            if not base or base in ("*", "*.md", "*.json"):
+                continue   # catch-all: não nomeia artefato nenhum
+            alvos.add(base)
 
 if alvos:
     ok("%d alvo(s) específico(s) derivado(s) do catálogo: %s"

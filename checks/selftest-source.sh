@@ -1,0 +1,343 @@
+#!/usr/bin/env bash
+# AI SLDC Framework — suíte adversarial dos checks de FONTE.
+#
+# Uso: checks/selftest-source.sh [--root <caminho>]
+#
+# POR QUE ESTE EXECUTOR EXISTE. O `selftest-artifacts.py` é a suíte adversarial do MOTOR:
+# ele monta artefatos num temp e confronta `check-artifacts.py`. Os checks do repositório
+# CENTRAL — os 11 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
+# passos de `sanity-central.sh` — nunca tiveram suíte nenhuma. A consequência foi medida:
+# o achado nº 1 da F3 (catálogo lido com `json.load` puro, chave duplicada resolvida em
+# silêncio) ficou ABERTO da F3 à v1.0.0 com a justificativa, escrita no HANDOFF, de que
+# "a trava exigiria caso falsificante, e o check 5 não tem mecanismo de fixture de
+# catálogo". O defeito sobreviveu seis versões por falta de aparato, não por falta de
+# conserto: o conserto era de seis linhas.
+#
+# CONTRATO, herdado do `selftest-artifacts.py` e não renegociado aqui:
+#
+#   1. ASSERT POR FRAGMENTO DA MENSAGEM **E** POR EXIT CODE. Nunca pelo exit code
+#      sozinho: um check qualquer reprovando por outro motivo faria o caso passar sem que
+#      o defeito-alvo fosse detectado — a classe de falso resultado que custou SETE casos
+#      na construção da suíte do motor.
+#
+#      LIMITE DECLARADO, e ele importa para quem ler um PASS daqui: nesta suíte a metade
+#      "exit code" do `assert_reprova` é VAZIA sobre o `validate-source.sh`. O clone é
+#      feito sem `.git`, então o check 4 (`LATEST` == topo do CHANGELOG == tag anotada)
+#      reprova em TODO clone, sempre, com ou sem o defeito-alvo. É a asserção de MENSAGEM
+#      que carrega o peso inteiro ali — e é precisamente por isso que o contrato exige as
+#      duas em vez de uma. Um `assert_reprova` só por exit code passaria nesta suíte com o
+#      conserto revertido.
+#   2. DOIS TIPOS DE CASO, ambos obrigatórios: falsificante (o check TEM de reprovar) e
+#      legítimo (a árvore conforme que ele NÃO pode reprovar — prova de ausência de
+#      falso-positivo).
+#   3. A ÁRVORE REAL NUNCA É MUTADA. Cada caso roda sobre um CLONE descartável, e o passo
+#      final confronta a árvore real contra o clone de controle com `diff -r`. Na F2 as
+#      sete provas de mutação deliberada foram feitas assim e `diff -r` confirmou; aqui o
+#      confronto é parte do executor, não disciplina de quem roda.
+#
+# LIMITE DECLARADO — cobertura. Esta suíte nasce cobrindo UM defeito-alvo: o leitor do
+# catálogo (`checks/catalog-reader.py`) e os quatro sítios que o chamam. Ela NÃO cobre os
+# outros checks de fonte, e não finge cobrir: o passo 5 imprime o que está e o que não
+# está coberto. Quem acrescentar check de fonte com caso falsificante acrescenta aqui.
+set -u
+
+ROOT="$(pwd -P)"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --root)
+      shift
+      [ "$#" -gt 0 ] || { echo "erro: --root exige um caminho" >&2; exit 1; }
+      ROOT="$1"; shift ;;
+    -h|--help) echo "uso: selftest-source.sh [--root <caminho>]"; exit 0 ;;
+    *) echo "erro: argumento desconhecido: $1" >&2; exit 1 ;;
+  esac
+done
+[ -d "$ROOT" ] || { echo "erro: --root não é diretório: $ROOT" >&2; exit 1; }
+ROOT="$(cd "$ROOT" && pwd -P)"
+
+echo "selftest-source.sh em $ROOT"
+FALHAS=0
+CASOS=0
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+LEITOR_REL="checks/catalog-reader.py"
+CATALOGO_REL="framework/lint/rules.yaml"
+
+# ------------------------------------------------------------------ util
+falha() {
+  echo "    FALHA: $*"
+  FALHAS=$((FALHAS + 1))
+}
+
+ok() {
+  echo "    ok: $*"
+}
+
+# Clona a árvore SEM .git (nenhum caso desta suíte depende de histórico, e copiar .git
+# multiplica o tempo por caso sem comprar asserção nenhuma).
+clonar() {
+  local destino="$1"
+  mkdir -p "$destino"
+  (cd "$ROOT" && tar cf - --exclude='./.git' --exclude='./__pycache__' \
+      --exclude='*/__pycache__' .) | (cd "$destino" && tar xf -)
+}
+
+# assert_reprova <rotulo> <fragmento> <comando...>
+# Exige exit != 0 E o fragmento na saída. Os dois, sempre.
+assert_reprova() {
+  local rotulo="$1"; shift
+  local fragmento="$1"; shift
+  CASOS=$((CASOS + 1))
+  local saida rc
+  saida="$("$@" 2>&1)" && rc=0 || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    falha "$rotulo: exit 0 — o check NÃO reprovou (esperado: reprovar)"
+    return
+  fi
+  if ! printf '%s' "$saida" | grep -qF "$fragmento"; then
+    falha "$rotulo: reprovou (exit $rc) mas SEM a mensagem esperada — outro check pode "\
+"estar mascarando o defeito-alvo. Fragmento ausente: $fragmento"
+    return
+  fi
+  ok "$rotulo: exit $rc e mensagem própria presente"
+}
+
+# assert_aprova <rotulo> <comando...>
+assert_aprova() {
+  local rotulo="$1"; shift
+  CASOS=$((CASOS + 1))
+  local saida rc
+  saida="$("$@" 2>&1)" && rc=0 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    falha "$rotulo: exit $rc — falso-positivo sobre árvore conforme. Saída:
+$(printf '%s' "$saida" | tail -15)"
+    return
+  fi
+  ok "$rotulo: exit 0 sobre árvore conforme"
+}
+
+# assert_checks_passam <rotulo> <"check A — PASS,check B — PASS"> <comando...>
+# Para o executor cujo veredito GLOBAL não é aferível sobre um clone: assere que os
+# checks SOB TESTE passaram, e que a mensagem do defeito-alvo não aparece em lugar
+# nenhum. Ver a nota do passo 4 para o motivo de o exit code global não servir aqui.
+assert_checks_passam() {
+  local rotulo="$1"; shift
+  local esperados="$1"; shift
+  CASOS=$((CASOS + 1))
+  local saida
+  saida="$("$@" 2>&1 || true)"
+  local faltando=""
+  local IFS=','
+  for e in $esperados; do
+    printf '%s' "$saida" | grep -qF "$e" || faltando="$faltando [$e]"
+  done
+  unset IFS
+  if [ -n "$faltando" ]; then
+    falha "$rotulo: check sob teste NÃO imprimiu PASS sobre árvore conforme:$faltando"
+    return
+  fi
+  if printf '%s' "$saida" | grep -qF "chave duplicada no mesmo escopo"; then
+    falha "$rotulo: falso-positivo — acusou chave duplicada em catálogo conforme"
+    return
+  fi
+  ok "$rotulo: checks sob teste em PASS e nenhum achado de chave duplicada"
+}
+
+# muta_catalogo <clone> <modo>
+# Aplica no CLONE a mutação nomeada. Nunca toca $ROOT.
+muta_catalogo() {
+  python3 - "$1/$CATALOGO_REL" "$2" <<'PY'
+import sys
+caminho, modo = sys.argv[1], sys.argv[2]
+texto = open(caminho, encoding="utf-8").read()
+
+if modo == "chave-duplicada":
+    # Duplica `severity` DENTRO da primeira regra. json.load puro fica com a última em
+    # silêncio: `aviso` vira `erro` e nada acusa. É a mutação EXATA que descobriu o
+    # defeito na F3, por acidente.
+    alvo = '"severity": "aviso"'
+    i = texto.find(alvo)
+    if i < 0:
+        sys.exit("fixture: não achei %s no catálogo" % alvo)
+    novo = texto[:i] + '"severity": "aviso", "severity": "erro"' + texto[i + len(alvo):]
+else:
+    # Os outros eixos fail-closed são exercitados no passo 1, direto contra o leitor,
+    # onde não precisam de clone. Modo sem uso aqui é código morto no aparato.
+    sys.exit("fixture: modo desconhecido: %s" % modo)
+
+open(caminho, "w", encoding="utf-8").write(novo)
+PY
+}
+
+# ------------------------------------------------------------------- passo 1
+# O LEITOR, direto. Cinco eixos fail-closed, cada um com a sua mensagem própria.
+echo "passo 1 — o leitor único, nos cinco eixos fail-closed"
+if python3 - "$ROOT" "$TMP"; then
+  ok "os cinco eixos do leitor devolvem problema com mensagem própria"
+else
+  falha "o leitor não é fail-closed em algum eixo (detalhe acima)"
+fi <<'PY'
+import importlib.util, os, sys
+
+root, tmp = sys.argv[1], sys.argv[2]
+lp = os.path.join(root, "checks", "catalog-reader.py")
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("aisldc_catalog_reader", lp)
+leitor = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(leitor)
+
+casos = [
+    ("ausente", None, "ausente"),
+    ("nao-utf8", b'{"regras": [], "x": "\xff\xfe"}', "não é UTF-8 válido"),
+    ("json-invalido", b'{"regras": [,]}', "não é JSON válido"),
+    ("literal-proibido", b'{"regras": [], "teto": NaN}', "nenhum schema deveria"),
+    ("chave-duplicada",
+     '{"regras": [{"id": "x", "severity": "aviso", "severity": "erro"}]}'.encode(),
+     "chave duplicada no mesmo escopo"),
+    ("topo-nao-objeto", b'[]', "topo do catálogo não é objeto"),
+]
+
+falhou = False
+for nome, conteudo, fragmento in casos:
+    alvo = os.path.join(tmp, "cat-%s.yaml" % nome)
+    if conteudo is not None:
+        open(alvo, "wb").write(conteudo)
+    dados, problemas = leitor.ler_catalogo(alvo, "rules.yaml")
+    if not any(fragmento in p for p in problemas):
+        print("      eixo %s: NENHUM problema com o fragmento %r. Problemas: %r"
+              % (nome, fragmento, problemas))
+        falhou = True
+
+# Caso LEGÍTIMO do leitor: catálogo conforme não produz problema nenhum.
+alvo = os.path.join(tmp, "cat-legitimo.yaml")
+open(alvo, "w", encoding="utf-8").write('{"regras": [{"id": "x", "severity": "aviso"}]}')
+dados, problemas = leitor.ler_catalogo(alvo, "rules.yaml")
+if problemas or not isinstance(dados, dict):
+    print("      eixo legítimo: catálogo conforme produziu problema: %r" % (problemas,))
+    falhou = True
+
+sys.exit(1 if falhou else 0)
+PY
+
+# ------------------------------------------------------------------- passo 2
+# CADA SÍTIO CHAMADOR alcança o leitor, provado por reprovação sobre clone mutado.
+# Sem isto o passo 1 provaria só que o leitor funciona — não que alguém o usa.
+echo "passo 2 — os sítios chamadores reprovam sobre catálogo com chave duplicada"
+CLONE_DUP="$TMP/dup"
+clonar "$CLONE_DUP"
+muta_catalogo "$CLONE_DUP" "chave-duplicada" || falha "fixture de chave duplicada falhou"
+
+# UMA ASSERÇÃO POR SÍTIO, com o fragmento PRÓPRIO de cada um. Isto não é zelo: a primeira
+# versão desta suíte agrupava os checks 5 e 11b numa asserção só, com o fragmento genérico
+# "chave duplicada no mesmo escopo". Revertendo o conserto do check 5 e deixando o do 11b,
+# a asserção agrupada PASSOU — o sítio consertado mascarou o revertido, e quem pegou o
+# defeito foi o passo 6 (grep estrutural), não a execução. É exatamente a classe de falso
+# resultado do item 1 do contrato, encontrada ao falsificar a própria suíte.
+assert_reprova "check 5 de validate-source.sh" \
+  "check 5: framework/lint/rules.yaml: chave duplicada no mesmo escopo" \
+  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP"
+
+assert_reprova "check 11b de validate-source.sh" \
+  "11b: framework/lint/rules.yaml: chave duplicada no mesmo escopo" \
+  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP"
+
+assert_reprova "check 3 de check-examples.sh" "chave duplicada no mesmo escopo" \
+  bash "$CLONE_DUP/framework/lint/check-examples.sh" --root "$CLONE_DUP"
+
+# ------------------------------------------------------------------- passo 3
+# A PROPRIEDADE MAIS IMPORTANTE: na ausência do leitor NÃO há fallback para json.load.
+# Um fallback silencioso reintroduziria a isenção inteira, e o gate ficaria verde.
+echo "passo 3 — leitor ausente é FAIL, nunca fallback silencioso"
+CLONE_SEM="$TMP/sem-leitor"
+clonar "$CLONE_SEM"
+rm -f "$CLONE_SEM/$LEITOR_REL"
+
+# Um por sítio aqui também, pelo mesmo motivo do passo 2: fragmento genérico deixaria um
+# sítio consertado mascarar o outro revertido.
+assert_reprova "check 5 sem o leitor" \
+  "check 5: checks/catalog-reader.py ausente" \
+  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM"
+
+assert_reprova "check 11b sem o leitor" \
+  "11b: checks/catalog-reader.py ausente" \
+  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM"
+
+assert_reprova "check 3 de check-examples.sh sem o leitor" "catalog-reader.py ausente" \
+  bash "$CLONE_SEM/framework/lint/check-examples.sh" --root "$CLONE_SEM"
+
+# ------------------------------------------------------------------- passo 4
+# CASO LEGÍTIMO: clone intocado não produz o achado. Prova de ausência de falso-positivo —
+# sem ele, um executor que reprovasse SEMPRE passaria nos passos 2 e 3.
+#
+# POR QUE O EXIT CODE GLOBAL DO validate-source.sh NÃO SERVE AQUI, e isto é limite
+# declarado, não conveniência: o clone é feito SEM `.git`, então o check 4 — que confronta
+# `LATEST` == topo do CHANGELOG == **tag git anotada** — reprova CORRETAMENTE sobre árvore
+# sem repositório. É o mesmo vermelho verdadeiro e sem defeito que o `EVOLUTION.md`
+# descreve para o push sequencial. Copiar `.git` para cada clone compraria um exit code
+# global e nada mais: nenhuma asserção desta suíte depende de histórico. Então o caso
+# legítimo assere sobre os checks SOB TESTE (5 e 11), que é a asserção precisa.
+echo "passo 4 — clone intocado não produz o achado (ausência de falso-positivo)"
+CLONE_OK="$TMP/controle"
+clonar "$CLONE_OK"
+
+assert_checks_passam "validate-source.sh sobre clone intocado" \
+  "check 5 — PASS,check 11 — PASS" \
+  bash "$CLONE_OK/framework/lint/validate-source.sh" --root "$CLONE_OK"
+
+assert_aprova "check-examples.sh sobre clone intocado" \
+  bash "$CLONE_OK/framework/lint/check-examples.sh" --root "$CLONE_OK"
+
+# ------------------------------------------------------------------- passo 5
+# A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
+echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
+if diff -r -q -x '.git' -x '__pycache__' "$ROOT" "$CLONE_OK" >/dev/null 2>&1; then
+  ok "diff -r contra o clone de controle: a árvore real não foi mutada"
+else
+  falha "diff -r acusou diferença entre a árvore real e o clone de controle: "\
+"alguma mutação escapou para \$ROOT"
+fi
+
+echo "    COBERTURA DECLARADA desta suíte:"
+echo "      coberto: checks/catalog-reader.py (6 eixos) · check 5 e 11b de"
+echo "               validate-source.sh · check 3 de check-examples.sh"
+echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
+echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
+echo "               sanity-central por caso arrastaria os gates inteiros para dentro"
+echo "               desta suíte. Confronto estrutural é piso, não contrato completo."
+echo "      NÃO coberto: os outros 9 checks de validate-source.sh, os passos 1 e 3-6 de"
+echo "               sanity-central.sh, walking-skeleton.sh, install-fixture.sh,"
+echo "               anti-ceremony.sh e mutation.sh."
+
+# Confronto estrutural do quarto sítio: nenhum leitor fraco sobreviveu em lugar nenhum.
+echo "passo 6 — nenhum leitor fraco do catálogo sobreviveu"
+CASOS=$((CASOS + 1))
+FRACOS="$(grep -rn 'json\.load' \
+  "$ROOT/framework/lint/validate-source.sh" \
+  "$ROOT/framework/lint/check-examples.sh" \
+  "$ROOT/checks/sanity-central.sh" 2>/dev/null \
+  | grep -i 'catalogo\|rules\.yaml' || true)"
+if [ -n "$FRACOS" ]; then
+  falha "ainda há json.load puro sobre o catálogo:
+$FRACOS"
+else
+  ok "nenhum json.load puro sobre o catálogo nos três executores"
+fi
+
+CASOS=$((CASOS + 1))
+if grep -q 'ler_catalogo' "$ROOT/checks/sanity-central.sh" &&
+   grep -q 'catalog-reader.py ausente' "$ROOT/checks/sanity-central.sh"; then
+  ok "sanity-central.sh chama ler_catalogo e é fail-closed na ausência do leitor"
+else
+  falha "sanity-central.sh não chama ler_catalogo, ou não é fail-closed na ausência dele"
+fi
+
+echo
+echo "selftest-source: $CASOS asserção(ões) · falhas: $FALHAS"
+if [ "$FALHAS" -eq 0 ]; then
+  echo "selftest-source: PASS"
+  exit 0
+fi
+echo "selftest-source: FAIL"
+exit 1

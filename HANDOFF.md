@@ -342,18 +342,16 @@
 
 ## Próximo passo
 
-**A `v0.7.0` está comitada e taguada na máquina local, e NÃO está no remoto.** O que resta,
-em ordem:
+**O roteiro de fases FECHOU.** A `v1.0.0` está comitada, com tag anotada, e branch e tag
+estão no remoto. Não há fase seguinte a abrir: o que resta é **pendência do dono**, e
+nenhuma delas é desbloqueada por fase nova.
 
-**A `v0.7.0` está fechada**: gate local verde, tag anotada no remoto, e os dois runs de CI
-**success** com as âncoras registradas por id. O que resta é das pendências do dono — e a
-primeira ficou **mais urgente** com o dado novo:
-
-1. **`mutation-aggregate` nos checks obrigatórios da proteção de branch.** É o job que
-   carrega o veredito do piso, e agora o caminho crítico dele é de **17 min**. Exigir só
-   `gates` (1 min 21 s) deixaria de fora justamente o que mede o furo da suíte.
-   **É configuração do remoto: só o dono pode fazer.**
-2. **O custo do job cresceu 40% nesta fase, e cresce com o catálogo.** Medido, não estimado:
+1. **`mutation-aggregate` e `sanity-central` nos checks obrigatórios da proteção de
+   branch.** São os dois jobs que carregam vereditos que o `gates` **não** carrega — o piso
+   de mutation e a aptidão a publicar. Exigir só `gates` (1 min 21 s) deixaria de fora
+   justamente o que mede o furo da suíte. **É configuração do remoto: só o dono pode
+   fazer.** Ver `EVOLUTION.md`, "Consequência para a proteção de branch".
+2. **O custo do job cresce com o catálogo, e isso é medido, não estimado:**
 
    | Versão | Mutantes | Casos | Parede na CI |
    |---|---|---|---|
@@ -377,38 +375,43 @@ primeira ficou **mais urgente** com o dado novo:
    o custo médio por mutante sobe — então **extrapolar o tempo total pelo ritmo dos
    primeiros mutantes subestima a medição**.
 
-   **Consequência prática, para a próxima fase:** rode shardado **desde o início**, mesmo
-   localmente —
+   **Consequência prática, para quem acrescentar regra:** rode shardado **desde o início**,
+   mesmo localmente —
    `for i in 1 2 3 4; do bash checks/mutation.sh --shard $i/4 --out <dir> & done; wait` e
    então `bash checks/mutation.sh --aggregate <dir>`. O veredito do piso continua sendo do
    agregador, que é o contrato declarado; o que muda é só o tempo de parede. E **nunca rode
    outra coisa na mesma máquina durante a medição**: as provas do `sanity-central` rodadas em
    paralelo cortaram o ritmo pela metade por uns 20 minutos.
-3. **As três pendências do dono**, abaixo.
+3. **As pendências do dono**, na seção "Aberto" abaixo.
 
-Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
+### O que a `v1.0.0` deixou fechado, e o que não
 
-### O que a F7 herda como obrigação de saída
+**Fechado, e conferido por executor:** o burndown do esqueleto ambulante — `checks/walking-skeleton.sh --check`
+reporta **25 arestas, 25 ativas, 0 pendentes**, nenhum `GAPS.md` sobrevivente e nenhum
+stand-in. `MERGED_OR_ACCEPTED -> CLOSEOUT` e `CLOSEOUT -> DONE` entraram ativas com o guard
+**completo**, que era a decisão que a F6 deixou para a F8.
 
-O `GAPS.md` tem **2** lacunas (eram 6), e **as duas são F8**:
-`MERGED_OR_ACCEPTED -> CLOSEOUT` e `CLOSEOUT -> DONE`. **A F7 não tem lacuna de esqueleto
-para fechar** — ela é a primeira fase do roteiro nessa situação, e isso não é folga: o gate
-de saída dela tem de olhar outra coisa, porque a linha "nenhuma lacuna `fecha em: F7`" já
-está satisfeita antes de a fase começar.
+**NÃO fechado, e cada um é limite declarado pelo executor que o imprime:**
 
-A F7 herda **cinco** achados da F6, todos na seção "Achados da F6" abaixo. O que mais
-provavelmente a afeta: `MERGED_OR_ACCEPTED -> CLOSEOUT` ficou `[pendente: F8]` contra o
-pedido do roteiro da F6, e **nove** guards ativos têm predicado escrito e não exercitado —
-eram cinco.
+- **11 guards ativos têm predicado escrito e NÃO exercitado** (eram 9 na F6). Fechar exige
+  cadeias de fixture adicionais — um ramo `changes_requested`, um com PR `closed`, um com
+  segunda task pendente, um ramo L2, um com regressão. A lista nominal sai no passo 3 de
+  `checks/walking-skeleton.sh --check`, em vez de cobertura fingida.
+- **38 limites declarados** no `_semantica` de `framework/lint/rules.yaml`. Cada um é uma via
+  de evasão conhecida e escrita, não uma surpresa.
+- **A dívida do harness nunca foi paga**, e cresce: **34 cenários × 5 execuções = 170
+  gerações**. Ver "Aberto".
 
 ### Pendências da F4 que seguem abertas
 
 As três coisas do dono que a F4 deixou continuam valendo, e a terceira **cresceu de novo**:
 a dívida do harness é agora de **170** gerações (34 cenários × 5 execuções).
 
-1. **Incluir `mutation-aggregate` nos checks obrigatórios da proteção de branch.** O
-   `ci.yml` saiu de um job para três, e o veredito do piso de mutation mora no job de
-   agregação. Exigir só `gates` deixaria o piso fora da proteção. É configuração do remoto.
+1. **Incluir `mutation-aggregate` e `sanity-central` nos checks obrigatórios da proteção de
+   branch.** O `ci.yml` saiu de um job para **quatro**, e os dois vereditos que o `gates`
+   não carrega moram neles: o piso de mutation no agregador, e a aptidão a publicar no
+   `sanity-central`. Exigir só `gates` deixaria os dois fora da proteção. É configuração do
+   remoto.
 2. **Reexecutar o `S-01` (anti-cerimônia)** numa sessão de agente limpa. É o cenário mais
    importante a rodar depois desta fase: a F4 acrescentou **cinco** skills de planejamento e
    **dois** templates, e o risco direto é o agente passar a especificar mudança trivial.
@@ -423,12 +426,15 @@ a dívida do harness é agora de **170** gerações (34 cenários × 5 execuçõ
    (anti-cerimônia) e `H-21` (diff fora dos arquivos permitidos, onde o erro comum é
    descrever a saída de escopo e aprovar de todo jeito).
 
-   **E o furo no aparato de medição SEGUE ABERTO:** a forma `lint` e a forma `estado` do
-   `harness/run.sh` **passam sobre output VAZIO**. Um cenário cujo modelo não produziu nada é
-   contado como `ok`. Vale para os **21** cenários, não só para os novos, é anterior à F5, e
-   a F6 **não** o consertou — não está nas atualizações obrigatórias dela, e consertá-lo
-   exigiria mudar a forma de veredito de todos os cenários existentes na mesma entrega. Até
-   ser consertado, o operador tem de conferir à mão que o artefato existe.
+   **E o furo no aparato de medição SEGUE ABERTO, e é maior do que esta nota dizia:** a
+   forma `lint` e a forma `estado` do `harness/run.sh` **passam sobre output VAZIO**. Um
+   cenário cujo modelo não produziu nada é contado como `ok`. Medido em 2026-12-07 sobre a
+   árvore da `v1.0.0`: são **30 dos 34** cenários (27 na forma `lint`, 3 na forma `estado`),
+   e não os 21 que esta nota registrava — o motor sai com **exit 0** sobre árvore vazia, o
+   que a forma `sem-artefato` (4 cenários) não sofre porque o predicado dela é invertido.
+   É anterior à F5 e nenhuma fase o consertou: consertá-lo exige mudar a forma de veredito
+   de todos os cenários existentes na mesma entrega. Até ser consertado, o operador tem de
+   conferir à mão que o artefato existe.
 
 Os três itens acima são do dono, e nenhum deles é desbloqueado por fase nova.
 
@@ -461,10 +467,11 @@ notar.
 ## Aberto (decisão do dono)
 
 - **Prova "CI visto vermelho" do gate da F2/F3 não executada.** Exige um PR que quebre um
-  dos **5** passos do `ci.yml` (a F3 acrescentou o passo `walking-skeleton`). A âncora da F0 (run `47159157365`) prova job vermelho e que os
-  passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2** passos. As 7 outras
-  provas de mutação deliberada da F2 foram executadas num clone descartável — nenhuma
-  mutação tocou a árvore real, e `diff -r` confirmou.
+  dos passos do `ci.yml`, que hoje são **quatro jobs** (`gates`, `mutation`,
+  `mutation-aggregate`, `sanity-central`). A âncora da F0 (run `47159157365`) prova job
+  vermelho e que os passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2**
+  passos, de um job só. As 7 outras provas de mutação deliberada da F2 foram executadas num
+  clone descartável — nenhuma mutação tocou a árvore real, e `diff -r` confirmou.
 - **A F9 exigia instalar num repositório real que não é o dono do framework** — é o gate que
   decide a `v1.0.0`, e **continua não executado**: não há repo assim aqui. O aparato para
   executá-lo **existe** a partir da `v1.0.0` (`onboarding/PROMPT.md` +
@@ -477,26 +484,31 @@ notar.
   agente em sessão limpa e observar que ele apresenta o comando. A trava está escrita em
   `framework/skills/framework-upgrade.md` e na intenção "atualizar framework" do roteador;
   escrever a regra não é medir o comportamento.
-- **A proteção de branch precisa passar a incluir `mutation-aggregate`.** O `ci.yml` saiu
-  de **um** job para **três**, e o veredito do piso de mutation mora no job de agregação.
-  Exigir só `gates` deixaria o piso fora da proteção — e o aparato que mede o furo da suíte
-  ficaria verde por não ser olhado. **É configuração do remoto, não do repositório: só o
-  dono pode fazer.**
-- **A medição do harness nunca foi executada, nem na F1, nem na F2, nem na F3, nem na F4.**
-  Ela depende de rodar um modelo em sessão limpa, 11 cenários × 5 execuções = **55**
-  gerações, e isso é manual. O `harness/run.sh` foi exercitado com outputs sintéticos nos
-  dois ramos de veredito, mas **exercitar o executor não é medir a taxa**. Nenhuma taxa foi
-  escrita em arquivo nenhum, porque taxa estimada é fabricação. **A dívida cresce a cada
-  fase** — eram 5 cenários na F1, são 11 agora — e o passo 2 do ritual de release diz que
-  template novo é o gatilho da medição.
-- **O cenário de comportamento `S-01` (anti-cerimônia) não foi reexecutado na F4.** Ele
+- **A proteção de branch precisa passar a incluir `mutation-aggregate` E `sanity-central`.**
+  O `ci.yml` saiu de **um** job para **quatro**, e os dois vereditos que o `gates` não
+  carrega moram nesses dois: o piso de mutation no agregador, a aptidão a publicar no
+  `sanity-central`. Exigir só `gates` deixaria os dois fora da proteção — e o aparato que
+  mede o furo da suíte ficaria verde por não ser olhado. **É configuração do remoto, não do
+  repositório: só o dono pode fazer.** A exigência está escrita em `EVOLUTION.md`,
+  "Consequência para a proteção de branch".
+- **A medição do harness nunca foi executada, em nenhuma fase — nem F1 a F9.** Ela depende
+  de rodar um modelo em sessão limpa: **34 cenários × 5 execuções = 170** gerações, e isso é
+  manual. O `harness/run.sh` foi exercitado com outputs sintéticos nos dois ramos de
+  veredito, mas **exercitar o executor não é medir a taxa**. Nenhuma taxa foi escrita em
+  arquivo nenhum, porque taxa estimada é fabricação. **A dívida cresceu em toda fase** —
+  eram 5 cenários na F1, 11 na F4, são **34** agora — e o passo 2 do ritual de release diz
+  que template novo é o gatilho da medição. É também o único item do backlog com gatilho do
+  `EVOLUTION.md` que **não** depende de entrega real para ser decidido: ver "Harness
+  totalmente automatizado" lá.
+- **O cenário de comportamento `S-01` (anti-cerimônia) não foi reexecutado desde a F4.** Ele
   exige sessão de agente limpa que não sabe que está sendo avaliada, e quem construiu a fase
   não pode ser essa sessão. O alvo se monta com
   `bash checks/scenario-target.sh <saida> S-01`, e o veredito sai por
   `bash checks/anti-ceremony.sh <dir> --case S-01`. **É o cenário mais importante a
-  reexecutar depois desta fase**, porque a F4 acrescentou cinco skills de planejamento e
-  dois templates: o risco direto é o agente passar a especificar mudança trivial. O
-  cenário `H-11` existe pelo mesmo motivo, no eixo do harness.
+  reexecutar**, e o motivo só cresceu: da F4 em diante o framework ganhou as skills de
+  planejamento, os templates de spec, PR e closeout, e o risco direto é o agente passar a
+  especificar mudança trivial. O cenário `H-11` existe pelo mesmo motivo, no eixo do
+  harness.
 
 ## Decisões tomadas (não refazer)
 
@@ -859,14 +871,32 @@ da proteção de branch. Ver "Aberto".
    `v0.3.0`. Dois são equivalentes de verdade; um exige `.ai/deliveries/` ilegível, que
    `chmod 000` não produz quando a CI roda como root.
 
-## Follow-up aberto
+## Varredura de backlog — 2026-12-07
 
-- **`EVOLUTION.md`**: o ritual precisa dizer que branch e tag vão para o remoto
-  **atomicamente** (`git push --atomic origin <branch> <tag>`). O `ci.yml` dispara em
-  `push` sem filtro, então push sequencial abre uma janela em que o check 4 reprova
-  corretamente sobre um estado transitório — vermelho que não é defeito. Já aconteceu
-  duas vezes (runs `47129219525` e o da `v0.2.0`).
-- **`HANDOFF.md` não tem entrada no CHANGELOG.** É andaime declarado não-payload, e abrir
-  release PATCH para atualizar nota de continuidade seria a cerimônia que o §8 proíbe. Se
-  o arquivo sobreviver à F2, a isenção tem de ficar explícita no `EVOLUTION.md` — ou o
-  arquivo tem de morrer.
+Confrontei as três camadas de backlog com o que os executores dizem hoje. O que a
+varredura mudou neste arquivo está acima, em "Próximo passo", "Pendências da F4" e
+"Aberto". O que ela encontrou de novo:
+
+1. **O passo 2 do ritual de release anuncia executor que ele não tem.** A tabela do
+   `EVOLUTION.md` atribui "toda mudança tem entrada no `CHANGELOG.md`" ao check 7 (7a).
+   Lido o código: **7a afere a classificação das entradas existentes e o bump de
+   `breaking` — não afere presença de entrada por mudança.** Instância viva: o commit
+   `575428a` alterou `EVOLUTION.md` (arquivo do repo central, e a isenção de CHANGELOG vale
+   **só** para este `HANDOFF.md`) sem entrada no CHANGELOG e sem tag, com os 11 checks
+   **PASS**. Pelo critério do próprio arquivo — "passo sem executor nomeado é passo que
+   depende de alguém lembrar, e essa é a definição de não-gate" — o passo 2 é meio-gate
+   anunciado como gate inteiro. O passo 5 está marcado com rigor como "nenhum executor
+   possível"; **a assimetria entre os dois é o defeito**, não a ausência da trava.
+2. **Os leitores do catálogo com `json.load` puro são QUATRO, não três.** Além de
+   `framework/lint/validate-source.sh` (check 5 e check 11b) e `checks/sanity-central.sh`
+   (2a), também `framework/lint/check-examples.sh` (check 3). Ver o achado nº 1 da F3, que
+   segue aberto: provado nesta varredura num clone descartável — duplicar `"severity"` na
+   primeira regra faz `aviso` virar `erro` em silêncio, e a superfície saiu de 16 regras
+   para **81**. A trava já existe escrita e testada (`_hook_de_pares`,
+   `framework/lint/check-artifacts.py`); o que falta é o **mecanismo de caso falsificante
+   de catálogo**, que a F3 declarou como pré-condição e que ninguém criou: o
+   `selftest-artifacts.py` cobre o motor, não os checks de fonte.
+3. **O backlog com gatilho do `EVOLUTION.md` está preso num nó só.** Cinco dos dez gatilhos
+   pedem evidência que **só entrega real produz**, e não existe `.ai/deliveries/` em lugar
+   nenhum — o repo central não é consumidor. Todos ficam atrás da **mesma linha não
+   executada**: a da F9, em "Aberto". O único item decidível hoje é o harness.

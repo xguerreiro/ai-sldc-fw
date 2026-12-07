@@ -25,7 +25,7 @@ não-gate.
 
 | # | Passo | Executor | Como o resultado é lido |
 |---|---|---|---|
-| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
+| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/selftest-source.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
 | 2 | Toda mudança tem entrada no `CHANGELOG.md`, classificada `aditiva \| compatível \| breaking` | check 7 de `validate-source.sh` (7a) | entrada sem classificação é **achado**: ausência não é "não é breaking" |
 | 3 | Entrada `breaking` exige incremento do **MAIOR** | check 7 de `validate-source.sh` (7a) | exit code |
 | 4 | `LATEST` == topo do `CHANGELOG.md` == **tag git anotada** | check 4 de `validate-source.sh` | exit code; tag leve é FAIL |
@@ -38,6 +38,7 @@ não-gate.
 | 11 | **Nenhum identificador com acento ou palavra em português** — nome de arquivo, id de regra, chave e enum do schema do estado | check 11 de `validate-source.sh` | exit code; dois limites declarados no cabeçalho do check |
 | 12 | **O repositório central está apto a publicar** — os passos acima mais a honestidade do catálogo, a proveniência da versão e as três peças da regra de ouro | `checks/sanity-central.sh` | exit code; rodado **depois** da tag, porque o passo 4 só fecha com a tag existindo |
 | 13 | **Um repositório filho está apto a operar** — install-check, lint completo, `AGENTS.md` preenchido com comandos verificados, `.ai/context/` com tema conforme, índice do slot local presente | `checks/sanity-install.sh` | exit code; é o gate da adoção, e precisa de um repositório instalado como alvo |
+| 14 | **O leitor do catálogo é único e fail-closed** — nenhum executor abre `rules.yaml` com `json.load` puro, e na ausência do leitor nenhum cai para ele em silêncio | `checks/selftest-source.sh` | exit code; cada caso roda sobre **clone descartável** e o passo 5 confronta a árvore real com `diff -r` |
 
 Os passos 12 e 13 **invocam** os outros em vez de duplicá-los, e existem porque executar um
 gate e conferir que o repositório está apto são coisas diferentes. Na linhagem de origem os
@@ -51,6 +52,28 @@ outros como se fosse verificado. Num framework anterior **dois** passos deste ri
 anunciados como verificados sem nenhum script atrás: uma release saiu com duas seções
 `### breaking` e bump MENOR, e uma decisão autodeclarada `fundacional` sem arquivo. O
 `EVOLUTION.md` dizia a regra certa. Dizer não é executar.
+
+### O passo 14 existe porque os checks de fonte não tinham quem os falsificasse
+
+Até a `v1.0.0` o framework tinha suíte adversarial para o **motor** (`selftest-artifacts.py`,
+que monta artefatos num temp e confronta `check-artifacts.py`) e **nenhuma** para os checks
+do repositório central. A consequência foi medida, não suposta: o catálogo era lido por
+**quatro** executores, cada um com o seu `json.load` puro, e `json.load` resolve chave
+duplicada ficando com a última **em silêncio** — uma chave repetida dentro de uma regra
+podia virar a `severity` ou a `classe` dela sem nada acusar, no gate que guarda a
+honestidade do catálogo. O defeito foi descoberto na F3 **por acidente**, numa prova de
+mutação deliberada, e sobreviveu seis versões com a justificativa escrita de que "a trava
+exigiria caso falsificante, e o check 5 não tem mecanismo de fixture de catálogo".
+
+O conserto era de seis linhas. O que faltava era o aparato — e aparato que falta é defeito
+que dura. É por isso que o passo 14 é um passo do ritual e não uma nota: quem acrescentar
+check de fonte sem caso falsificante repete a história, e agora há onde o caso morar.
+
+**Limite declarado:** a suíte nasce cobrindo **um** defeito-alvo — o leitor do catálogo e os
+quatro sítios que o chamam. O passo 5 dela imprime o que está e o que **não** está coberto,
+e o quarto sítio (`sanity-central.sh`) é confrontado estruturalmente em vez de por execução,
+porque invocar o `sanity-central` por caso arrastaria os gates inteiros para dentro da
+suíte. Confronto estrutural é piso, não contrato completo, e está dito como tal.
 
 ### O mutation local e o mutation da CI medem a mesma coisa por caminhos diferentes
 
