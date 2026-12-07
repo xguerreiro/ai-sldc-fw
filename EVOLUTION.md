@@ -65,10 +65,16 @@ Os dois caminhos foram confrontados na `v0.5.0` e chegaram ao mesmo número — 
 mesma lista de mutantes vivos. Quando divergirem, o defeito é no sharding e não no piso:
 confronte rodando a medição completa localmente.
 
-**Consequência para a proteção de branch:** o job `mutation-aggregate` tem de estar entre os
-checks obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção, e o
-aparato que mede o furo da suíte ficaria verde por não ser olhado — que é a classe de
-defeito que o passo 7 deste ritual existe para não ter.
+**Consequência para a proteção de branch:** os jobs `mutation-aggregate` **e**
+`sanity-central` têm de estar entre os checks obrigatórios. Exigir só `gates` deixaria de
+fora **os dois vereditos que o `gates` não carrega** — o piso de mutation e a aptidão a
+publicar —, e o aparato que mede o furo da suíte ficaria verde por não ser olhado, que é a
+classe de defeito que o passo 7 deste ritual existe para não ter.
+
+`sanity-central` entrou na `v1.0.0` e roda com `--delegated mutation`: ele depende de
+`gates` e de `mutation-aggregate`, e **declara na saída** que o veredito do piso não saiu
+dele. Delegação não é dispensa — é a diferença entre "não medi" e "medi em outro lugar, e
+digo onde".
 
 ### A ordem importa: `sanity-central.sh` roda DEPOIS da tag
 

@@ -187,10 +187,44 @@
   evidência** — e o que tornaria estes números evidência é a CI chegar neles por um caminho
   que o agente não controla. **Enquanto a tag não for ao remoto, não há esse caminho.**
 
-  **Falta ao dono:** `git push --atomic origin main v1.0.0` e conferir os dois runs de CI,
-  por id de run, na tabela de âncoras externas. O push é atômico por obrigação: push
-  sequencial abre uma janela em que o check 4 reprova corretamente sobre um estado
-  transitório.
+  **FEITO, também a pedido do dono, depois desta nota:** commit `34e59e9` em `main`, tag
+  `v1.0.0` **anotada** no mesmo commit, e
+  `git push --atomic origin main v1.0.0` — **os dois estão no remoto**, confrontados
+  (`main` local `34e59e9` == `origin/main` `34e59e9`; `refs/tags/v1.0.0` presente no
+  `git ls-remote`). O push é atômico por obrigação: push sequencial abre uma janela em que o
+  check 4 reprova corretamente sobre um estado transitório.
+
+  **Com a tag existindo, o gate fechou inteiro na máquina local:** `validate-source.sh`
+  **11/11 PASS** (o check 4 leu `LATEST == topo do CHANGELOG == tag anotada: v1.0.0`) e
+  `checks/sanity-central.sh --delegated mutation` devolveu **exit 0** e
+  **`APTO A PUBLICAR, COM GATE(S) DELEGADO(S): mutation`**. O veredito do piso veio do
+  agregador das quatro fatias, que é o dono dele pelo contrato declarado:
+  **298/305 = 97,7%**.
+
+  **REPRODUZIDO PELA CI, e é isso que torna estes números evidência em vez de relatório de
+  agente.** Os dois runs que o push atômico disparou fecharam **success** com os **7 jobs**
+  cada, conferidos por **id de run**:
+
+  | Run | Ref | SHA | Veredito | Jobs |
+  |---|---|---|---|---|
+  | `47733640341` | `main` | `34e59e9` | **success** | 7/7 |
+  | `47733640321` | tag `v1.0.0` | `34e59e9` | **success** | 7/7 |
+
+  O `ci.yml` saiu de três para **quatro** jobs: entrou `sanity-central`, que depende de
+  `gates` **e** de `mutation-aggregate` e roda com `--delegated mutation`.
+
+  **O confronto do número, em três caminhos independentes.** O `mutation-aggregate` da CI
+  mediu **298/305 = 97,7%** nos **dois** runs, com as **mesmas** quatro fatias
+  (76/77 · 74/76 · 74/76 · 74/76) e a **mesma** lista nominal de 7 vivos da medição local.
+  O `sanity-central` da CI devolveu **`APTO A PUBLICAR, COM GATE(S) DELEGADO(S): mutation`**
+  nos dois runs, igual ao local.
+
+  **Os 7 vivos são exatamente os 7 herdados**, e nenhum deles está no código novo: zero
+  mutante novo sobreviveu, apesar de 4 mutantes novos (301 → 305).
+
+  **E a proteção de branch precisa incluir `sanity-central` além de `mutation-aggregate`.**
+  São os dois jobs que carregam veredito que o `gates` não carrega. É configuração do
+  remoto: só o dono pode fazer.
 
   O `bash checks/sanity-central.sh` foi rodado **depois** da tag, que é a ordem que o ritual
   exige — a asserção de proveniência da versão só fecha com a tag existindo.
@@ -496,6 +530,8 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47129262091` | tag `v0.1.0` | `d12129b` | failure | defeito de ambiente, corrigido na `v0.2.1` |
 | `47156957804` | tag `v0.2.0` | `59633d0` | failure | idem |
 | `47158322244` | tag `v0.2.1` | `ea30ce7` | **success** | o conserto pegou: o log mostra `t [tag update] v0.2.1` |
+| `47733640341` | `main` | `34e59e9` | **success** | `v1.0.0`, **7 jobs**: `mutation-aggregate` mediu 298/305 = 97,7% e `sanity-central` devolveu `APTO A PUBLICAR` |
+| `47733640321` | tag `v1.0.0` | `34e59e9` | **success** | idem, mesmas quatro fatias e mesma lista de 7 vivos — o confronto do número por caminho que o agente não controla |
 | `47129256266` | `main` | `d12129b` | success | a fundação passa |
 | `47170400454` | `main` | `39ffb2f` | **success** | F2: os 4 passos do gate verdes na CI |
 | `47170400688` | tag `v0.3.0` | `39ffb2f` | **success** | idem, em run disparado por push de **tag** — que é o único tipo que já mostrou o defeito de "tag é leve" |
