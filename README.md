@@ -37,6 +37,15 @@ Versão corrente: ver `LATEST`.
 
 ## Mapa de diretórios
 
+### Para começar
+
+Se esta é a sua primeira vez usando o framework, leia
+[`framework/docs/PRIMEIROS-PASSOS.md`](framework/docs/PRIMEIROS-PASSOS.md). O documento
+explica o modelo mental, a instalação, os níveis de mudança, os checkpoints e os primeiros
+pedidos em linguagem natural. Depois consulte [`framework/docs/GUIA.md`](framework/docs/GUIA.md)
+para o fluxo operacional e [`framework/docs/REFERENCIA.md`](framework/docs/REFERENCIA.md)
+para a referência técnica.
+
 | Caminho | Propriedade | O que é |
 |---|---|---|
 | `framework/` | payload | o que é instalado no filho: `framework/<p>` → `.ai/<p>` |
