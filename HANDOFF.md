@@ -397,7 +397,7 @@ stand-in. `MERGED_OR_ACCEPTED -> CLOSEOUT` e `CLOSEOUT -> DONE` entraram ativas 
   cadeias de fixture adicionais — um ramo `changes_requested`, um com PR `closed`, um com
   segunda task pendente, um ramo L2, um com regressão. A lista nominal sai no passo 3 de
   `checks/walking-skeleton.sh --check`, em vez de cobertura fingida.
-- **38 limites declarados** no `_semantica` de `framework/lint/rules.yaml`. Cada um é uma via
+- **39 limites declarados** no `_semantica` de `framework/lint/rules.yaml`. Cada um é uma via
   de evasão conhecida e escrita, não uma surpresa.
 - **A dívida do harness nunca foi paga**, e cresce: **34 cenários × 5 execuções = 170
   gerações**. Ver "Aberto".

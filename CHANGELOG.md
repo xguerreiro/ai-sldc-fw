@@ -8,6 +8,50 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v1.1.1 — 2026-12-07
+
+Classificação: `compatível`
+
+**Uma contagem em prosa contra a tabela — duas foram conferidas, uma estava errada — e a
+declaração do limite que faltava.** A prosa explicativa do catálogo dizia `AS TRÊS
+REGRAS DE CLASSE progressao desta versão` com a tabela já em **treze**. O dado nunca
+driftou: o campo `classe_isencao` de cada regra é confrontado com `RULES_ISENCAO` do
+motor nos dois sentidos pelo check 5l, e `.ai/agent/registry.md` já dizia treze. Driftou
+só o texto, e atravessou versões porque contagem escrita em prosa não tem executor e o
+limite não estava declarado.
+
+- `framework/lint/rules.yaml`, `_semantica.classe_isencao`: a contagem passa a **treze**,
+  com as três primeiras nomeadas como primeiras. A **família do checkpoint** passa a ser
+  enumerada no bloco — ela não estava lá, e sem ela a soma das famílias dava onze contra o
+  total declarado. A enumeração é completa de propósito: a soma confere sem sair do
+  arquivo;
+- `framework/lint/check-artifacts.py`, comentário da família do closeout: a contagem do
+  motor (**oito**) estava **correta** e a frase já creditava as duas do `verify.sh`. O que
+  faltava era o total da família visível no mesmo lugar, para concordar de olho com as
+  **dez** do registry — agora a frase diz as três coisas: dez na família, oito aqui, duas
+  no `verify.sh`, nomeadas;
+- `HANDOFF.md`: 38 → **39** limites declarados, pela chave nova abaixo. A contagem estava
+  exata, e mexer no `_semantica` sem atualizá-la criaria a mesma classe de drift que esta
+  entrada fecha.
+
+### O limite declarado, em vez de check
+
+`_semantica.limite_declarado_contagem_em_prosa` é a chave nova. **Não** foi adicionado
+check de contagem, e a razão está escrita nela: o número só existe como numeral em frase,
+então o check teria de extraí-lo de um parágrafo em PT — o que amarra o gate à redação, e
+os dois modos de falha são ruins. Fail-closed reprova quem apenas reescreveu o texto, e a
+saída óbvia passa a ser afrouxar a regex. Fail-open deixa de medir em silêncio, que é a
+classe de defeito que este aparato existe para não ter.
+
+O que reduz o risco no lugar do check já existia e passou a estar dito: o check 5
+**imprime** a contagem autoritativa em toda execução, então quem edita o texto tem o
+número do executor na tela. E nenhum executor lê a contagem — errá-la desinforma o leitor
+sem afrouxar trava, que é o que a distingue das travas que o check 5 guarda.
+
+**Limite não resolvido, e nomeado:** a mesma contagem em `.ai/agent/registry.md` segue sem
+executor. Ela é a declaração do **proprietário** do vocabulário, e mudar o registry já
+custa decision-log e bump MAIOR — processo mais pesado que o check que faltaria.
+
 ## v1.1.0 — 2026-12-07
 
 Classificação: `aditiva`

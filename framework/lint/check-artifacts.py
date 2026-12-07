@@ -217,8 +217,9 @@ RULES_ISENCAO = {
     "delivery-map-parallel-disjoint": "integridade",
     "cross-delivery-conflict": "integridade",
     "task-issue-multidev": "integridade",
-    # A família do CLOSEOUT é a primeira que NÃO se divide: as oito regras deste motor são
-    # `integridade`, todas, e as duas do verify.sh também. O motivo é que nenhuma delas
+    # A família do CLOSEOUT é a primeira que NÃO se divide: as DEZ regras da família são
+    # `integridade`, todas — as OITO deste motor, abaixo, mais as DUAS cujo executor é o
+    # verify.sh (backlog-ref-verifiable e archive-immutable). O motivo é que nenhuma delas
     # existe para impedir avanço — a entrega já parou. Elas existem para impedir que o
     # RASTRO DO FECHAMENTO seja fabricado: dívida obrigatória declarada fechada, âncora
     # apontando para issue inexistente, artefato removido antes de o registro existir,
