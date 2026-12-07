@@ -259,6 +259,61 @@ mais governança que uma refatoração extensa e mecânica.
 Uma entrega maior passa por uma sequência controlada. O agente pode parar entre as etapas
 quando falta decisão humana ou evidência.
 
+O diagrama abaixo mostra o caminho principal. Ele é uma visão de orientação: a classificação
+define quais etapas são necessárias, e os guards do estado impedem que uma entrega avance
+sem a evidência exigida.
+
+```mermaid
+flowchart TD
+    A([Pedido em linguagem natural]) --> B[Discovery mínimo]
+    B --> C[Classificar tamanho e risco]
+
+    C --> D{Qual é o nível?}
+    D -->|Level 1| E[Implementar mudança local]
+    D -->|Level 2| F[Task card e escopo fechado]
+    D -->|Level 3| G[Clarificação, spec e fatiamento]
+    D -->|Level 4| H[Spec, design, mapa, PRs e rollback]
+    D -->|Level 5| I[Level 4 + revisão de risco]
+
+    G --> J{Contrato ou checkpoint obrigatório?}
+    H --> J
+    I --> K{Aprovação humana ancorada}
+    K -->|Aprovada| J
+    K -->|Rejeitada| X([BLOCKED])
+
+    J -->|Sim| L[WAITING_HUMAN_CHECKPOINT]
+    J -->|Não| M[Tasks prontas]
+    L -->|Aprovada| M
+    L -->|Rejeitada| X
+
+    E --> N[Verificar com baseline]
+    F --> O[Implementar task]
+    M --> O
+    O --> N
+
+    N --> P{Verificação passou?}
+    P -->|Não| Q[Registrar falha ou regressão]
+    Q --> O
+    P -->|Sim| R[Preparar PR]
+    R --> S[Revisar diff e evidências]
+    S --> T{Decisão humana de merge}
+    T -->|Aprovado| U[Fechar entrega e arquivar evidências]
+    T -->|Achados| O
+    U --> V([DONE])
+
+    classDef human fill:#fff3cd,stroke:#b58105,color:#4a3600;
+    classDef blocked fill:#f8d7da,stroke:#b02a37,color:#58151c;
+    classDef done fill:#d1e7dd,stroke:#146c43,color:#0f5132;
+    class L,K,T human;
+    class X blocked;
+    class V done;
+```
+
+Leia os losangos como decisões, não como etapas automáticas. Os pontos amarelos pertencem
+ao humano: o agente prepara a evidência, mas não aprova contrato, risco ou merge sozinho.
+Um retorno para implementação significa que há achados para corrigir; não é uma falha do
+fluxo.
+
 ### 1. Discovery
 
 O agente identifica os arquivos afetados, os comandos de verificação e os padrões locais
