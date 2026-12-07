@@ -69,8 +69,12 @@ O conserto era de seis linhas. O que faltava era o aparato — e aparato que fal
 que dura. É por isso que o passo 14 é um passo do ritual e não uma nota: quem acrescentar
 check de fonte sem caso falsificante repete a história, e agora há onde o caso morar.
 
-**Limite declarado:** a suíte nasce cobrindo **um** defeito-alvo — o leitor do catálogo e os
-quatro sítios que o chamam. O passo 5 dela imprime o que está e o que **não** está coberto,
+**Limite declarado:** a suíte nasceu cobrindo **um** defeito-alvo — o leitor do catálogo e
+os quatro sítios que o chamam — e na `v1.1.1` passou a **dois**, com a fronteira esquerda do
+prefixo de source no check 10 (passo 4b). O segundo entrou pela regra deste passo e não por
+exceção a ela: mexer em check de fonte custou o caso falsificante **e** o caso legítimo, que
+ali é a metade que impede alargar a fronteira até reabrir o furo.
+O passo 5 dela imprime o que está e o que **não** está coberto,
 e o quarto sítio (`sanity-central.sh`) é confrontado estruturalmente em vez de por execução,
 porque invocar o `sanity-central` por caso arrastaria os gates inteiros para dentro da
 suíte. Confronto estrutural é piso, não contrato completo, e está dito como tal.

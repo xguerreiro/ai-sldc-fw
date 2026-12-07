@@ -135,7 +135,7 @@ ali, para atualizar somente o bloco gerenciado.
 ### O que não fazer na instalação
 
 - Não misture `install.sh` com `init-project.sh` no mesmo repositório.
-- Não copie manualmente o conteúdo de `framework/` para `.ai/`.
+- Não copie manualmente o payload do framework central para `.ai/`.
 - Não altere o bloco `aisldc:managed` do `AGENTS.md`.
 - Não execute o instalador no meio de uma entrega ativa.
 - Não troque uma tag por um branch móvel quando a instalação precisa ser reproduzível.

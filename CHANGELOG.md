@@ -52,6 +52,30 @@ sem afrouxar trava, que é o que a distingue das travas que o check 5 guarda.
 executor. Ela é a declaração do **proprietário** do vocabulário, e mudar o registry já
 custa decision-log e bump MAIOR — processo mais pesado que o check que faltaria.
 
+### O check 10 estava medindo errado, e o conserto é da forma de medir
+
+O check 10 (nenhum caminho de source em artefato de payload) reprovava em duas linhas de
+`framework/docs/PRIMEIROS-PASSOS.md`, e **nenhuma das duas era drift de caminho**:
+
+- o padrão não tinha **fronteira esquerda**, então casava `framework/` no MEIO de outro
+  nome: o comando da instalação **global** (`~/.ai-sldc-framework/init-project.sh`) era
+  acusado de ser caminho de source. "Consertar" o texto trocaria um comando **correto** por
+  um errado para satisfazer o medidor — a mesma saída que o check 4 da `v0.2.1` já ensinou a
+  não tomar. O padrão agora exige fronteira: `./framework/x`, `$ROOT/framework/x` e o
+  literal `framework/` seguem casando; `<algo>-framework/x` não;
+- a outra linha era uma menção **deliberada** ao caminho de source, numa proibição ("não
+  copie manualmente..."). A exceção do check 10 é **derivada do install.sh, nunca escrita à
+  mão**, então abrir lista de isenção aqui seria quebrar a propriedade que faz o check
+  valer. A frase foi reescrita para dizer a mesma coisa sem escrever o literal.
+
+**Com caso falsificante, porque é mexida em check de fonte** — passo 14 do ritual.
+`checks/selftest-source.sh` ganha o **passo 4b**, com as duas metades que o contrato dela
+exige: caminho de source real num artefato de payload **tem** de ser acusado, e o caminho da
+instalação global **não** pode ser. A segunda é a que importa: ela impede alargar a fronteira
+até reabrir o furo, e foi confrontada revertendo o conserto num clone descartável — com a
+fronteira revertida, ela reprova. A suíte sai de **um** defeito-alvo para **dois** e de **10
+para 12 asserções** — medido, não estimado —, e o passo 5 dela declara a cobertura nova.
+
 ## v1.1.0 — 2026-12-07
 
 Classificação: `aditiva`
