@@ -26,7 +26,24 @@ if [ -z "$CASOS" ]; then
 fi
 [ -n "$CASOS" ] || { echo "erro: nenhum cenário em fixtures/scenarios/" >&2; exit 1; }
 
-GIT="git -c user.name=aisldc-fixture -c user.email=fixture@aisldc.invalid -c commit.gpgsign=false -c tag.gpgsign=false -c init.defaultBranch=main"
+# AUTO-GC DESLIGADO NA ORIGEM SINTÉTICA, e não é preferência: é conserto de um defeito
+# MEDIDO deste fixture. A origem sintética é criada com `git add -A` + `commit` de centenas
+# de arquivos e CLONADA no segundo seguinte pelo install.sh. O `git clone` de um repositório
+# local copia (ou liga) os objetos SOLTOS um por um, e o auto-gc do git — disparado pelo
+# próprio commit e destacado em segundo plano — repacota esses objetos enquanto o clone os
+# enumera. O clone então falha com:
+#
+#   git: fatal: failed to copy file to '<dest>/.git/objects/XX/<oid>': No such file or directory
+#
+# MEDIÇÃO QUE ESTABELECEU A CAUSA (8 execuções por arm): a árvore da v0.9.0 falhava 0/8; a da
+# v1.0.0, 4/8; a da v1.0.0 SEM os arquivos novos, 0/8 — e 60 arquivos de ENCHIMENTO sobre a
+# base estável reproduziram 2/8. Não é nenhum arquivo em particular: é o NÚMERO de objetos
+# soltos. Com gc.auto=0 e maintenance.auto=false: 0/8.
+#
+# É por isso que não é "flake de ambiente": a taxa é função do tamanho da árvore, então ela
+# PIORA a cada fase. Um gate que reprova metade das vezes é pior que gate nenhum — ele ensina
+# a reexecutar até passar, que é o oposto de ler o exit code.
+GIT="git -c gc.auto=0 -c maintenance.auto=false -c user.name=aisldc-fixture -c user.email=fixture@aisldc.invalid -c commit.gpgsign=false -c tag.gpgsign=false -c init.defaultBranch=main"
 TAG="$(cat "$ROOT/LATEST" 2>/dev/null || echo v0.0.0-scenario)"
 
 mkdir -p "$OUT" || exit 1

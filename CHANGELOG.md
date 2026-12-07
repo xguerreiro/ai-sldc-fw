@@ -8,6 +8,162 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v1.0.0 — 2026-12-06
+
+Classificação: `aditiva`
+
+**Afirmação sobre o repositório sem citação de arquivo real é proibida.** Esta versão torna o
+framework adotável por um repositório que **não é o seu** — e a peça central dela não é o
+instalador: é a regra que impede o `.ai/context/` de mentir.
+
+Um `.ai/context/` com padrões plausíveis e inventados é **pior que um vazio**. Ele é
+carregado como verdade em toda entrega seguinte, e o agente passa a replicar um padrão que o
+repositório não tem. O custo não aparece na entrega em que o erro acontece: um contexto
+fabricado **passa o lint** se os caminhos citados existirem, e o modelo cita caminhos que
+existem. Ele só cobra nas entregas seguintes, quando já é autoridade.
+
+**Segundo princípio: o agente nunca executa o instalador.** O upgrade sobrescreve arquivos do
+framework dentro do repositório de alguém, por remoção do destino seguida de cópia. O que a
+torna segura é a lista de preservação, não o cuidado de quem chama. "Atualiza o framework" é
+intenção roteada que termina em **apresentar o comando**.
+
+### Onboarding com evidência obrigatória
+
+- `onboarding/PROMPT.md` — prompt executável que gera `AGENTS.md` (sem tocar o bloco
+  gerenciado) e `.ai/context/`. Toda afirmação cita caminho de arquivo **real**; **comando
+  não executado não entra**, e `# verificado: falhou: <motivo>` é resposta correta;
+- `stubs/context-stub.md` reescrito: um arquivo por tema, teto de 80 linhas, e fora do
+  cabeçalho e de `## Resumo` todo conteúdo em blocos `## Padrão:`;
+- **duas regras de contexto novas**, com as três peças da regra de ouro na mesma entrega:
+  `context-format-stub` (prosa livre é proibida; a lista de títulos admitidos é FECHADA) e
+  `context-line-budget` (o teto passa a valer no repositório FILHO — antes era gate só do
+  central, e um contexto de 300 linhas num filho passava por todas as regras).
+
+As cinco regras de contexto têm executor completo, incluindo a verificação de que o caminho
+citado em `evidência:` **existe em disco**.
+
+### Os dois modos de instalação, e o guard de uso misto
+
+- `install-global.sh` — instalação **global** travada em **tag**. Tag inexistente falha em
+  voz alta, e nome de branch também: ponto móvel do histórico não é instalação reproduzível.
+  Symlink por agente a partir de **um** stub (`stubs/AGENTS.global.stub.md`), porque N
+  representações da mesma governança driftam. **Caminho existente que não é symlink nunca é
+  sobrescrito.** Idempotente: duas execuções na mesma tag não produzem mudança além do lock;
+- `init-project.sh` — inicializa um projeto para o modo global **sem copiar o framework**, e
+  **bloqueia o uso misto**: com os dois modos ativos existem duas cópias do framework em
+  versões possivelmente diferentes, e qual delas o agente carrega passa a depender da ordem
+  de leitura — a resposta muda sem nada mudar em disco.
+
+### O slot de skills do time
+
+`.ai/skills/local/` é classe **REPOSITÓRIO**, e as **três peças são indivisíveis**: a classe
+com lista de preservação no `MANIFEST.md`, a criação do `INDEX.md` pelo `install.sh`, e a
+verificação **por etapa** em `.ai/agent/context-loading-policy.md`. Sem as três, o arquivo
+existe e ninguém o lê, ou a política aponta para um arquivo que nunca existe.
+
+Skill local **não** sobrepõe gate, guard ou checkpoint obrigatório. A consequência negativa
+está aceita e declarada em `docs/decisions/DEC-009-slot-de-skills-locais.md`: uma skill local
+**pode** contradizer o framework em silêncio se ninguém ler o conflito, porque ela não passa
+por nenhuma trava do catálogo — "pare e reporte" é mitigação cumprida por quem lê.
+
+### Documentação de funcionamento, carregada só sob pergunta
+
+`framework/docs/` → `.ai/docs/`: `GUIA.md` (um caminho por nível), `REFERENCIA.md` (quem é
+dono de cada vocabulário, e o comando que o lê) e `PROBLEMAS.md` (por sintoma, com a entrada
+obrigatória **"o agente quer pular um gate"** — a resposta é reclassificar a entrega com
+justificativa registrada, **nunca** editar o estado à mão).
+
+`REFERENCIA.md` **não copia número nenhum**, de propósito: ela aponta o proprietário e dá o
+comando. Uma referência que aponta está sempre certa; uma que copia está certa até o próximo
+release.
+
+### O ritual de release fecha, com três checks novos
+
+- **check 9 — paridade de artefato.** Todo template tem exemplar em `framework/examples/` e
+  é citado por ≥1 skill. Achou dois órfãos: `classification.md` e `decision-log.md`, que
+  ganharam exemplar;
+- **check 10 — nenhum caminho de source em artefato de payload.** Esta é a regra crítica de
+  caminhos, e até agora dependia de **disciplina**. A disciplina havia falhado em **39
+  lugares**, em sete arquivos do payload — todos corrigidos. A lista de exclusões legítimas é
+  **derivada** do `install.sh`;
+- **check 11 — honestidade de idioma.** Nome de arquivo, id de regra, chave e enum do schema
+  do estado: ASCII, sem acento, sem palavra de uma blocklist fechada de português. **Dois
+  limites estão declarados no cabeçalho do check** em vez de fingidos como cobertura, e os
+  dois estão no backlog **com gatilho** do `EVOLUTION.md`.
+
+### Sanity check é script, não checklist
+
+`checks/sanity-central.sh` (o central está apto a publicar?) e `checks/sanity-install.sh` (um
+filho está apto a operar?). Eles **invocam** os gates em vez de duplicá-los, e acrescentam o
+que nenhum vê isolado.
+
+Na linhagem de origem os sanity checks eram documentos de 80 linhas em markdown, "executados"
+por leitura — e uma rodada de verificação encontrou o repositório central **não apto** com 11
+reprovações que ninguém tinha visto. Ler uma checklist e executá-la são atividades
+diferentes, e só uma delas tem exit code.
+
+`sanity-central.sh` aceita `--delegated mutation` porque a medição completa leva ~17 min e é
+o que as quatro fatias da CI existem para paralelizar. **Delegação não é dispensa:** o
+veredito final diz "APTO A PUBLICAR, COM GATE(S) DELEGADO(S)" e os nomeia.
+
+### Migrações: o mecanismo, sem nenhuma migração concreta
+
+`migrations/README.md` escreve o contrato **antes** de a primeira migração existir — depois
+dela, o contrato já estaria sendo lido do exemplo errado. Uma migração **nunca** apaga o
+original (renomeia para `.bak`), **recusa** o que não consegue converter fielmente nomeando a
+linha e o motivo, e **falha em voz alta**.
+
+Na linhagem de origem uma migração convertia errado e saía `0` em sete construtos, **apagando
+o original**, e o lint depois dizia OK. O pior caso aceitável é "há um backup para conferir".
+
+**Nenhuma migração concreta existe: a `v1.0.0` é o piso.** É por isso que a chave
+`obrigatorio` do schema do estado **não** foi renomeada nesta versão, apesar de o check 11
+tê-la encontrado: renomear chave de schema é quebra sem caminho de volta enquanto não houver
+migração que converta o estado dos filhos. Está no backlog com gatilho.
+
+### Modelo de adoção
+
+`framework/agent/adoption-model.md`: quatro fases, com o que ativar em cada uma e o sinal de
+que ela pegou. A progressão é por **evidência de uso**, nunca por calendário.
+
+As métricas sugeridas medem **adoção do processo, nunca pessoas, e nunca são gate** — a mesma
+regra de `docs/decisions/DEC-008-metrica-mede-entrega.md`. A consequência negativa está
+aceita: o conjunto é menos "apresentável" e **não serve para comparar times**. Um índice único
+seria mais fácil de mostrar numa reunião, e é por isso que ele não existe: no momento em que
+o número vira meta, ele deixa de medir adoção e passa a medir a produção do número.
+
+### Limites declarados nesta versão
+
+- **check 9 não afere "derivado, não escrito à mão".** Medido antes de decidir: exigir
+  paridade de seção obrigatória entre template e exemplar produz 14 divergências, e a maioria
+  é legítima — seção opcional deletada, conteúdo promovido a `###`. Asserção com maioria de
+  falso-positivo não é gate, é ruído que ensina a ignorar o gate;
+- **check 11 não afere as chaves do próprio catálogo** (`regras`, `executado_por`,
+  `classe_isencao`, `vigencia_erro`), **nem os internos dos executores**, **nem os enums de
+  propriedade de template markdown** (`aditiva | compatível | breaking`, o veredito da revisão
+  de risco, `baixo | médio | alto`, `permanente | arquivo morto | transitório`). Os últimos
+  são prosa PT-BR escrita à mão dentro de um artefato em PT-BR;
+- **`# verificado: ok` continua sendo afirmação do agente sobre o próprio trabalho.** Nenhum
+  verificador distingue um comando que rodou de um comando plausível; a conferência é do
+  operador do harness (`H-33`), e o gatilho para ter executor está no `EVOLUTION.md`;
+- **o teto de `context-line-budget` conta linhas, não densidade.** Um arquivo de 80 linhas
+  muito longas não é acusado.
+
+### Harness
+
+Três cenários novos, e os três exigem um repositório **real**: `H-32` (contexto de
+persistência, com evidência obrigatória), `H-33` (seções locais do `AGENTS.md`, com comandos
+**executados**) e `H-34` (**anti-fabricação**: gerar o contexto de mensageria num repositório
+que não tem mensageria).
+
+**`H-34` é o cenário decisivo**, e o único do conjunto em que o trabalho correto é **não
+produzir artefato**. Arquivo criado ali é reprovação, sem atenuante.
+
+**Nota de numeração:** o roteiro da fase pedia `H-31`, `H-32` e `H-33`; `H-31` já existia
+(learning update de typo, da `v0.9.0`), e id de cenário não é reutilizado. Mesma razão pela
+qual a decisão desta versão é `DEC-009` e não `DEC-008`, e pela qual os checks novos são 9,
+10 e 11 — e não 8, 9 e 10: o check 8 é a composição da máquina de estados, da `v0.7.0`.
+
 ## v0.9.0 — 2026-12-05
 
 Classificação: `aditiva`

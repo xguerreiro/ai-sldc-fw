@@ -99,7 +99,7 @@ somente quando existir baseline capturado antes.
   da captura: um `captured_at` retroagido passa na regra. O que o pega é a lista — uma
   falha da mudança não aparece numa lista capturada na árvore limpa, então retroagir o
   baseline obriga a também **fabricar** `failing_tests`, que é um movimento muito mais
-  explícito. O limite está declarado em `framework/lint/rules.yaml`
+  explícito. O limite está declarado em `.ai/lint/rules.yaml`
   (`limite_declarado_baseline_retroativo`).
 - Não troca o comando de verificação por outro mais fácil de passar, nem restringe o alvo
   (um arquivo de teste em vez da suíte) sem dizer que restringiu.

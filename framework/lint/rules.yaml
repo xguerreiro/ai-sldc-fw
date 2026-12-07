@@ -17,10 +17,11 @@
       "AUSÊNCIA SIGNIFICA QUE A REGRA É DECLARATIVA: ela descreve o contrato e nenhum script a",
       "verifica. Regra sem executado_por NUNCA pode ser citada como gate.",
       "RESOLUÇÃO DO CAMINHO, confrontada pelo check 5a de validate-source.sh: valor SEM barra",
-      "resolve sob framework/lint/ (ex.: check-artifacts.py -> framework/lint/check-artifacts.py);",
-      "valor COM barra resolve sob framework/ (ex.: metrics/verify.sh ->",
-      "framework/metrics/verify.sh). As duas formas apontam para arquivo que o check exige",
-      "EXISTIR em disco.",
+      "resolve AO LADO deste catálogo (ex.: check-artifacts.py -> .ai/lint/check-artifacts.py);",
+      "valor COM barra resolve sob a RAIZ DO PAYLOAD (ex.: metrics/verify.sh ->",
+      ".ai/metrics/verify.sh). As duas formas apontam para arquivo que o check exige",
+      "EXISTIR em disco. O caminho é escrito aqui na forma INSTALADA; no repositório central",
+      "a mesma resolução vale sobre a raiz do payload, pelo mapeamento um-para-um do MANIFEST.",
       "A segunda forma nasceu na v0.9.0 com backlog-ref-verifiable e archive-immutable, e nasceu",
       "porque as duas precisam de consulta externa — ao GitHub e ao git — que o motor de lint de",
       "artefato não tem e não deve ter: um motor que abre subprocesso de rede por achado é um",
@@ -45,7 +46,7 @@
     ],
     "classe_isencao": [
       "ISENÇÃO POR ESTADO DA ENTREGA. Duas classes, e só duas. Proprietário do vocabulário:",
-      "framework/agent/registry.md.",
+      ".ai/agent/registry.md.",
       "  progressao  — a regra existe para impedir que a entrega AVANCE sem gate, e entrega",
       "                parada não avança: silencia em entrega com final_status no enum.",
       "  integridade — NUNCA silencia. Enum inválido, forma incompreensível, citação fabricada",
@@ -179,12 +180,30 @@
       "Linha de tabela com MENOS DE TRÊS COLUNAS é achado de forma, e o caso dela veio da",
       "medição de mutação: a chamada de achado daquele ramo era inalcançável por toda a suíte."
     ],
+    "limite_declarado_context_teto": [
+      "O teto de linhas de context-line-budget é declarado em UM lugar: a constante",
+      "CONTEXT_TETO_LINHAS de check-artifacts.py. O passo 4 de check-examples.sh LÊ a",
+      "constante do fonte do motor em vez de redeclarar o número, e a razão é a doutrina deste",
+      "framework: a trava mais perigosa é a que existe em dois lugares e concorda em nenhum.",
+      "Antes da v1.0.0 o teto era um gate SÓ do repositório central (check-examples.sh passo 4,",
+      "sobre framework/examples/) e NÃO corria no repositório filho: um arquivo de contexto de",
+      "300 linhas num filho passava por todas as regras. A regra agora corre nos dois lugares,",
+      "com um dono só.",
+      "LIMITE: o teto conta LINHAS do arquivo, não densidade. Um arquivo de 80 linhas muito",
+      "longas não é acusado, e nenhuma contagem de caractere é feita — o teto existe para",
+      "limitar o custo de leitura, e linha é a unidade que o stub declara."
+    ],
     "limite_declarado_context_readme": [
-      "As regras de conteúdo de .ai/context/ (context-summary-section, context-pattern-evidence,",
-      "context-debt-alternative) NÃO avaliam .ai/context/README.md: esse arquivo nasce do stub",
-      "(stubs/context-stub.md) e é índice com placeholders, não artefato de contexto preenchido.",
-      "Consequência aceita e declarada: contexto escrito DENTRO de README.md escapa dessas três",
-      "regras. O limite está aqui em vez de fingido como cobertura, e tem caso na suíte."
+      "As CINCO regras de conteúdo de .ai/context/ (context-summary-section,",
+      "context-pattern-evidence, context-debt-alternative, context-format-stub e",
+      "context-line-budget) NÃO avaliam .ai/context/README.md: esse arquivo nasce do stub",
+      "(stubs/context-stub.md) e é o TEMPLATE do formato — ele carrega placeholders, dois",
+      "blocos de padrão de exemplo e um status acknowledged_debt cuja alternativa aponta para",
+      "um caminho que não existe. Avaliá-lo reprovaria o próprio template, em toda instalação.",
+      "Consequência aceita e declarada: contexto escrito DENTRO de README.md escapa dessas",
+      "cinco regras. O limite está aqui em vez de fingido como cobertura, e tem caso na suíte.",
+      "context-summary-file-forbidden NÃO está nesta lista: ela varre o DIRETÓRIO por nome de",
+      "arquivo e não lê conteúdo, então não tem o que isentar."
     ],
     "limite_declarado_delivery_json": [
       "delivery-json-shape governa FORMA de dado JSON AUXILIAR dentro de diretório de entrega,",
@@ -196,7 +215,7 @@
     ],
     "limite_declarado_sobreposicao_verify": [
       "A asserção 'último to == status' aparece em DOIS executores: na regra",
-      "state-transition-registered (motor) e na camada 1 de framework/metrics/verify.sh.",
+      "state-transition-registered (motor) e na camada 1 de .ai/metrics/verify.sh.",
       "A duplicação é deliberada, é ÚNICA e está declarada aqui. Motivo: o motor roda com",
       "--root fora do validate.sh (harness de nivelamento, esqueleto de composição), e nessas",
       "execuções o verify.sh não corre; sem a asserção no motor, status sem registro passaria",
@@ -206,16 +225,16 @@
     ],
     "limite_declarado_estado_opcional": [
       "A EXISTÊNCIA do delivery-state.json não é regra do motor. Para Level 1 e 2 o estado é",
-      "opcional (framework/agent/level-policy.md); para Level 3+ é obrigatório, e o nível só é",
+      "opcional (.ai/agent/level-policy.md); para Level 3+ é obrigatório, e o nível só é",
       "conhecido a partir de um estado ou de uma classificação. Exigir o arquivo aqui reprovaria",
       "toda entrega Level 2 legítima, que é falso-positivo que ensina o time a desligar o lint.",
       "Consequência aceita e declarada: entrega Level 3+ que NUNCA abriu estado não é acusada",
       "por este motor. A trava correspondente é o guard de transição, que mora na máquina de",
-      "estados (framework/agent/state-machine.md) e é exercido pelo executor de composição",
+      "estados (.ai/agent/state-machine.md) e é exercido pelo executor de composição",
       "do repositório central, em checks/."
     ],
     "limite_declarado_agents_existencia": [
-      "A EXISTÊNCIA de AGENTS.md não é regra do motor: é verificada por framework/lint/validate.sh,",
+      "A EXISTÊNCIA de AGENTS.md não é regra do motor: é verificada por .ai/lint/validate.sh,",
       "que é quem conhece o layout instalado. O motor só avalia o arquivo quando ele existe.",
       "Duplicar a verificação nos dois lugares criaria duas cópias da mesma regra em linguagens",
       "diferentes — a classe de defeito que derrubou a regra de versão de schema no framework de",
@@ -242,7 +261,7 @@
     ],
     "limite_declarado_card_level_1": [
       "task-card-exists morde a partir do Level 2. Level 1 não gera artefato durável nenhum",
-      "(framework/agent/level-policy.md: nem task card, nem classificação escrita, nem",
+      "(.ai/agent/level-policy.md: nem task card, nem classificação escrita, nem",
       "diretório de entrega), e exigir card ali contradiria o princípio anti-cerimônia.",
       "Consequência aceita e declarada: estado Level 1 com task em definition_of_ready done e",
       "sem card não é acusado por esta regra."
@@ -295,7 +314,7 @@
       "de vezes por medição de mutation, e chamada de rede ali é tempo que ninguém recupera.",
       "A saída do comando é descartada sem ser lida — o que interessa é o exit code.",
       "A flag --gh {auto,presente,ausente} existe para que a suíte adversarial prove os DOIS",
-      "ramos por exit code. O runner canônico (framework/lint/validate.sh) nunca a passa."
+      "ramos por exit code. O runner canônico (.ai/lint/validate.sh) nunca a passa."
     ],
     "limite_declarado_ancora_opaca": [
       "checkpoint-decision-ref AFERE FORMA DE ÂNCORA, NÃO CONFERIBILIDADE. O que ela recusa",
@@ -317,7 +336,7 @@
       "checkpoint-decision-ref — mordem a partir do Level 3, e NÃO mordem em entrega cujo",
       "nível não pôde ser lido (nível inválido já é achado próprio de state-level-valid).",
       "Motivo: o template exige citação em Level 3+ e âncora em Level 5, e em Level 1 e 2 o",
-      "estado é opcional (framework/agent/level-policy.md).",
+      "estado é opcional (.ai/agent/level-policy.md).",
       "As regras de INTEGRIDADE ESTRUTURAL não têm piso de nível: checkpoint-status-enum,",
       "checkpoint-quote-paraphrase, gate1-written-by-checkpoint e waiting-room-transition",
       "mordem em qualquer nível. Citação parafraseada num Level 2 continua sendo o relato do",
@@ -329,7 +348,7 @@
       "A CONDIÇÃO DE OBRIGATORIEDADE DO GATE 2 NÃO É VERIFICÁVEL NESTA VERSÃO. O estado da",
       "entrega não tem campo que diga 'esta mudança toca scheduler, fila, migração ou",
       "autorização', e inventar um aqui seria campo sem regra que o leia.",
-      "Quem reconhece o gatilho é a classificação (framework/skills/change-classification.md,",
+      "Quem reconhece o gatilho é a classificação (.ai/skills/change-classification.md,",
       "escalada por operação); o que este catálogo cobra é a CONSEQUÊNCIA — checkpoint",
       "declarado obrigatório tem de estar aprovado antes de a entrega sair da sala de espera.",
       "Consequência aceita: entrega que DEVERIA ter aberto checkpoint de Gate 2 e não abriu",
@@ -443,13 +462,13 @@
     ],
     "limite_declarado_design_doc_sem_escritor": [
       "l4-planning-artifacts LÊ planning.design_doc_done e NENHUMA SKILL DESTA VERSÃO O",
-      "ESCREVE. O template existe (framework/templates/design-doc.md) e a etapa de design",
-      "está na ordem do fluxo Level 4 (framework/agent/level-policy.md), mas o roteiro desta",
+      "ESCREVE. O template existe (.ai/templates/design-doc.md) e a etapa de design",
+      "está na ordem do fluxo Level 4 (.ai/agent/level-policy.md), mas o roteiro desta",
       "fase não pediu uma skill de design doc: quem aplica o template é o modo Planner, na",
       "etapa de design, e o campo é gravado na mesma escrita de estado.",
       "Consequência aceita e declarada: é o único dos onze booleanos de planning{} cujo",
       "escritor não é nomeável por caminho de arquivo. O limite está aqui, e na tabela 'quem",
-      "escreve' de framework/templates/delivery-state.md, em vez de preenchido com um",
+      "escreve' de .ai/templates/delivery-state.md, em vez de preenchido com um",
       "ponteiro para arquivo que não existe — referência silenciosa para arquivo que nunca",
       "existiu sobrevive a releases porque nada checa links."
     ],
@@ -460,7 +479,7 @@
       "ordem certa.",
       "DEPENDÊNCIA DECLARADA: a integridade da cadeia de transitions — from[N] == to[N-1],",
       "timestamps estritamente crescentes, from != to — é propriedade EXCLUSIVA de",
-      "framework/metrics/verify.sh (camada 1) e NÃO é reimplementada aqui. A visita à sala de",
+      ".ai/metrics/verify.sh (camada 1) e NÃO é reimplementada aqui. A visita à sala de",
       "espera é de waiting-room-transition. Entrega sem transição registrada para",
       "WAITING_HUMAN_CHECKPOINT já é acusada por aquela regra, e esta não duplica o achado.",
       "Consequência aceita: uma entrega que escrevesse spec_review_done: true DEPOIS do gate",
@@ -528,7 +547,7 @@
       "A detecção de veredito duplo continua existindo, por outro caminho: linha que não casa",
       "por igualdade e CONTÉM mais de um valor do vocabulário é achado de 'dois vereditos na",
       "linha'.",
-      "O vocabulário é propriedade do TEMPLATE (framework/templates/risk-review.md, seção",
+      "O vocabulário é propriedade do TEMPLATE (.ai/templates/risk-review.md, seção",
       "Veredito), como a classificação de compatibilidade do contract-check, e são valores de",
       "PROSA PT-BR — não identificadores. O check 1 de validate-source.sh confronta a",
       "constante RISK_VERDICT_ENUM do motor com o template, valor por valor.",
@@ -642,6 +661,24 @@
       "classe": "contrato_novo"
     },
     {
+      "id": "context-format-stub",
+      "target": ".ai/context/*.md",
+      "check": "Fora do cabeçalho (título do arquivo + blockquote) e de '## Resumo', TODA seção de um arquivo de contexto é um bloco '## Padrão: <nome>', e há ao menos um. Prosa livre é proibida: a regra de leitura em dois tempos lê o resumo e decide se segue, então conteúdo fora dos blocos é conteúdo que o leitor nunca alcança — presente no arquivo e invisível. A lista de títulos admitidos é FECHADA: título novo é achado, nunca 'não reconheci, deixa passar'. Bloco de padrão sem nome também é achado. README.md está fora do alvo (ver limite_declarado_context_readme).",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "context-line-budget",
+      "target": ".ai/context/*.md",
+      "check": "Arquivo de contexto tem no máximo CONTEXT_TETO_LINHAS linhas (80 nesta versão, declarado numa constante do motor e LIDO dela pelo passo 4 de check-examples.sh em vez de redeclarado). Acima do teto o arquivo deixa de ser lido, e o que não é lido não governa nada. O conserto é dividir o tema em dois, nunca subir o teto. README.md está fora do alvo (ver limite_declarado_context_readme).",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
       "id": "agents-managed-block",
       "target": "AGENTS.md",
       "check": "Os dois marcadores do bloco gerenciado estão presentes e em ordem: <!-- aisldc:managed:start --> antes de <!-- aisldc:managed:end -->. Sem eles o instalador não atualiza o bloco e o repositório congela na versão em que estava.",
@@ -702,7 +739,7 @@
     {
       "id": "state-status-enum",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "status pertence ao enum extraído do esqueleto JSON do template (framework/templates/delivery-state.md) com json.loads e split(\"|\"). Valor falsy — \"\", null, 0, false, [], {} — é achado, nunca tratado como string vazia: são valores PRESENTES e nenhum deles é um estado. O placeholder de enum do próprio esqueleto também reprova.",
+      "check": "status pertence ao enum extraído do esqueleto JSON do template (.ai/templates/delivery-state.md) com json.loads e split(\"|\"). Valor falsy — \"\", null, 0, false, [], {} — é achado, nunca tratado como string vazia: são valores PRESENTES e nenhum deles é um estado. O placeholder de enum do próprio esqueleto também reprova.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -765,7 +802,7 @@
     {
       "id": "state-transition-registered",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Mudança de status tem entrada correspondente em transitions: toda entrada é objeto com from, to e at; status diferente de NEW com transitions vazio é achado; e o status corrente é o 'to' da ÚLTIMA entrada registrada. A integridade interna da cadeia (from[N] == to[N-1], timestamps crescentes, from != to) é do framework/metrics/verify.sh e não é reimplementada aqui — ver limite_declarado_sobreposicao_verify.",
+      "check": "Mudança de status tem entrada correspondente em transitions: toda entrada é objeto com from, to e at; status diferente de NEW com transitions vazio é achado; e o status corrente é o 'to' da ÚLTIMA entrada registrada. A integridade interna da cadeia (from[N] == to[N-1], timestamps crescentes, from != to) é do .ai/metrics/verify.sh e não é reimplementada aqui — ver limite_declarado_sobreposicao_verify.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -904,7 +941,7 @@
     {
       "id": "waiting-room-transition",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Havendo checkpoint obrigatório declarado, a cadeia de transitions VISITA WAITING_HUMAN_CHECKPOINT antes da primeira transição para TASKING. Se entrar na sala de espera fosse opcional, quem nunca entra nunca encontra a tranca: a checagem de 'todos aprovados' mora na aresta que SAI dela. DEPENDÊNCIA DECLARADA: esta regra lê a cadeia de transitions, que o próprio agente escreve. A INTEGRIDADE da cadeia (from[N] == to[N-1], timestamps estritamente crescentes, último to == status) é propriedade da camada 1 de framework/metrics/verify.sh, e NÃO é reimplementada aqui. Sem aquela camada, esta regra é burlável por construção de cadeia falsa.",
+      "check": "Havendo checkpoint obrigatório declarado, a cadeia de transitions VISITA WAITING_HUMAN_CHECKPOINT antes da primeira transição para TASKING. Se entrar na sala de espera fosse opcional, quem nunca entra nunca encontra a tranca: a checagem de 'todos aprovados' mora na aresta que SAI dela. DEPENDÊNCIA DECLARADA: esta regra lê a cadeia de transitions, que o próprio agente escreve. A INTEGRIDADE da cadeia (from[N] == to[N-1], timestamps estritamente crescentes, último to == status) é propriedade da camada 1 de .ai/metrics/verify.sh, e NÃO é reimplementada aqui. Sem aquela camada, esta regra é burlável por construção de cadeia falsa.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -913,7 +950,7 @@
     {
       "id": "gate1-written-by-checkpoint",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "planning.gate1_approved = true exige ao menos UM checkpoint com gate: \"1\", status: approved e decision_quote utilizável. O campo é escrito por um lugar só — framework/skills/human-checkpoint.md, no Gate 1 aprovado — e `true` sem o checkpoint que o escreveu é o avaliado aprovando o próprio gate, que é a forma mais direta de todas as travas desta versão deixarem de valer de uma vez.",
+      "check": "planning.gate1_approved = true exige ao menos UM checkpoint com gate: \"1\", status: approved e decision_quote utilizável. O campo é escrito por um lugar só — .ai/skills/human-checkpoint.md, no Gate 1 aprovado — e `true` sem o checkpoint que o escreveu é o avaliado aprovando o próprio gate, que é a forma mais direta de todas as travas desta versão deixarem de valer de uma vez.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",

@@ -17,6 +17,7 @@ set -u
 FRAMEWORK_PATHS="
 framework/agent
 framework/commands
+framework/docs
 framework/lint
 framework/metrics
 framework/skills
@@ -263,6 +264,15 @@ else
   : > "$TARGET/.ai/skills/local/.gitkeep"
   echo "  criado (repositório): .ai/skills/local"
 fi
+
+# O índice do slot de skills do time. É criado UMA VEZ, como todo caminho REPOSITÓRIO, e
+# nunca tocado depois — o `create_once_file` já imprime `skip` na segunda execução.
+#
+# O arquivo é indivisível do mecanismo: sem ele, a seção "Skills locais do time" de
+# .ai/agent/context-loading-policy.md manda verificar um arquivo que nunca existe, e a
+# verificação passa a ser sempre negativa sem nada acusar. É por isso que o
+# --install-check exige a presença dele.
+create_once_file "stubs/skills-local-INDEX.stub.md" ".ai/skills/local/INDEX.md"
 
 # ------------------------------------------------------------- 8. HÍBRIDO: AGENTS.md
 REPO_NAME="$(basename "$TARGET")"

@@ -24,7 +24,24 @@ while [ "$#" -gt 0 ]; do
 done
 
 TAG="v0.0.0-test"
-GIT="git -c user.name=aisldc-fixture -c user.email=fixture@aisldc.invalid -c commit.gpgsign=false -c tag.gpgsign=false -c init.defaultBranch=main -c advice.detachedHead=false"
+# AUTO-GC DESLIGADO NA ORIGEM SINTÉTICA, e não é preferência: é conserto de um defeito
+# MEDIDO deste fixture. A origem sintética é criada com `git add -A` + `commit` de centenas
+# de arquivos e CLONADA no segundo seguinte pelo install.sh. O `git clone` de um repositório
+# local copia (ou liga) os objetos SOLTOS um por um, e o auto-gc do git — disparado pelo
+# próprio commit e destacado em segundo plano — repacota esses objetos enquanto o clone os
+# enumera. O clone então falha com:
+#
+#   git: fatal: failed to copy file to '<dest>/.git/objects/XX/<oid>': No such file or directory
+#
+# MEDIÇÃO QUE ESTABELECEU A CAUSA (8 execuções por arm): a árvore da v0.9.0 falhava 0/8; a da
+# v1.0.0, 4/8; a da v1.0.0 SEM os arquivos novos, 0/8 — e 60 arquivos de ENCHIMENTO sobre a
+# base estável reproduziram 2/8. Não é nenhum arquivo em particular: é o NÚMERO de objetos
+# soltos. Com gc.auto=0 e maintenance.auto=false: 0/8.
+#
+# É por isso que não é "flake de ambiente": a taxa é função do tamanho da árvore, então ela
+# PIORA a cada fase. Um gate que reprova metade das vezes é pior que gate nenhum — ele ensina
+# a reexecutar até passar, que é o oposto de ler o exit code.
+GIT="git -c gc.auto=0 -c maintenance.auto=false -c user.name=aisldc-fixture -c user.email=fixture@aisldc.invalid -c commit.gpgsign=false -c tag.gpgsign=false -c init.defaultBranch=main -c advice.detachedHead=false"
 
 TMPROOT="$(mktemp -d 2>/dev/null)" || { echo "erro: mktemp falhou" >&2; exit 1; }
 SRC="$TMPROOT/source"
@@ -111,6 +128,7 @@ assert_dir  ".ai/templates"
 assert_dir  ".ai/context"
 assert_dir  ".ai/deliveries"
 assert_dir  ".ai/skills/local"
+assert_dir  ".ai/docs"
 assert_file ".ai/agent/registry.md"
 assert_file ".ai/agent/delivery-router.md"
 assert_file ".ai/agent/level-policy.md"
@@ -121,6 +139,20 @@ assert_file ".ai/commands/start-change.md"
 assert_file ".ai/lint/validate.sh"
 assert_file ".ai/context/README.md"
 assert_file ".ai/deliveries/README.md"
+# O índice do slot de skills do time. As três peças do mecanismo são indivisíveis: o
+# MANIFEST o declara classe REPOSITÓRIO, o instalador o cria do stub, e a política de
+# carregamento manda verificá-lo em cada etapa. Sem esta asserção a terceira peça aponta
+# para um arquivo que pode nunca ter sido criado, e a verificação da política fica sempre
+# negativa sem nada acusar.
+assert_file ".ai/skills/local/INDEX.md"
+assert_grep ".ai/skills/local/INDEX.md" "nem sobrepõem gate" \
+            "INDEX.md do slot local traz a regra anti-sobreposição"
+# Documentação de FUNCIONAMENTO, classe FRAMEWORK. Ela não é carregada por padrão em
+# nenhuma intenção — e é por isso que a ausência dela passaria desapercebida
+# indefinidamente se nada a olhasse.
+assert_file ".ai/docs/GUIA.md"
+assert_file ".ai/docs/REFERENCIA.md"
+assert_file ".ai/docs/PROBLEMAS.md"
 assert_file ".ai/framework.lock"
 assert_absent ".ai/lint/validate-source.sh"
 assert_file "AGENTS.md"
@@ -163,6 +195,12 @@ printf '# Padrão local\n\n%s\n' "$SENT_CTX" > "$TGT/.ai/context/padrao-local.md
 # preservação: sem a lista FRAMEWORK_PRESERVE do install.sh, o upgrade apaga este arquivo
 # e o passo 5 reprova.
 printf '# Skill local\n\n%s\n' "$SENT_SKILL" > "$TGT/.ai/skills/local/skill-local.md"
+# O INDEX.md é criado do stub pelo instalador E É DO TIME a partir daí: a linha que o time
+# escreve nele tem de sobreviver ao upgrade como qualquer outro conteúdo local. Sem esta
+# sentinela, um instalador que recriasse o índice "para atualizar o formato" apagaria o
+# índice de skills do time e nada acusaria.
+printf '\n| `deploy-da-casa` | `deploy.md` | `%s` |\n' "$SENT_SKILL" \
+  >> "$TGT/.ai/skills/local/INDEX.md"
 python3 - "$TGT/AGENTS.md" "$SENT_LOCAL" <<'PY'
 import sys
 path, sentinela = sys.argv[1], sys.argv[2]
@@ -177,6 +215,7 @@ PY
 check $? "seção local do AGENTS.md editada"
 assert_grep ".ai/context/padrao-local.md" "$SENT_CTX" "arquivo de contexto local escrito"
 assert_grep ".ai/skills/local/skill-local.md" "$SENT_SKILL" "skill local escrita"
+assert_grep ".ai/skills/local/INDEX.md" "$SENT_SKILL" "linha do time escrita no INDEX.md"
 commit_tudo "conteúdo local do repositório filho"
 echo ""
 
@@ -186,8 +225,10 @@ run_install
 assert_rc 0
 assert_grep ".ai/context/padrao-local.md" "$SENT_CTX" "arquivo de contexto sobreviveu ao upgrade"
 assert_grep ".ai/skills/local/skill-local.md" "$SENT_SKILL" "skill local sobreviveu à sobrescrita de .ai/skills"
+assert_grep ".ai/skills/local/INDEX.md" "$SENT_SKILL" "linha do time no INDEX.md sobreviveu ao upgrade"
 assert_grep "AGENTS.md" "$SENT_LOCAL" "seção local do AGENTS.md sobreviveu ao upgrade"
 assert_log "skip (repositório): .ai/context/README.md" "caminho REPOSITÓRIO reportado como skip"
+assert_log "skip (repositório): .ai/skills/local/INDEX.md" "INDEX.md do slot local reportado como skip no upgrade"
 assert_log "preservado (repositório): .ai/skills/local" "instalador reportou a preservação de .ai/skills/local"
 
 sujos="$( $GIT -C "$TGT" status --porcelain )"

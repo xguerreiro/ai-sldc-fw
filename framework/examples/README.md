@@ -26,6 +26,12 @@ porque é a terceira peça da regra de ouro das dez regras `state-*` — o artef
 que se mostra a um agente antes de ele preencher o seu. Template vazio ensina a forma;
 exemplar conforme ensina o preenchimento.
 
+A partir da `v1.0.0` ele traz também a **classificação escrita**
+(`.ai/deliveries/FEATURE-001/classification.md`). Ela entrou porque o estado do fragmento
+já dizia `artifacts.classification: "done"` e o artefato não existia em disco — o exemplar
+afirmava ter produzido algo que não estava lá. Em Level 2 a classificação é escrita, e agora
+o exemplar mostra **como**.
+
 Zero achados é exigência verificada pelo check 6 de `framework/lint/validate-source.sh`.
 Serve a dois propósitos:
 
@@ -56,12 +62,35 @@ mesmo contrato, e duas fontes driftam. `checks/walking-skeleton.sh` continua exi
 passou a apontar para este exemplar — a pergunta dele é a **composição**, que o lint não
 responde.
 
+### O decision log do repositório fictício
+
+`exemplar-l4-completo/docs/decisions/DEC-001-autorizacao-decidida-no-service.md` entrou na
+`v1.0.0`. Ele **não** é um artefato da `FEATURE-001`: o closeout daquela entrega diz
+"Decisões registradas: nenhuma", e isso continua verdadeiro. A decisão **antecede** a
+entrega, e é o que torna legítimo o padrão "autorização decidida em um lugar só" que o
+`.ai/context/arquitetura.md` do exemplar afirma.
+
+Ele existe por duas razões, nesta ordem: é o exemplar conforme do
+`framework/templates/decision-log.md` — a terceira peça da regra de ouro, cobrada pelo
+check 9 —, e mostra que decisão é conhecimento **permanente**, que vive em
+`docs/decisions/` do repositório e **sobrevive** à remoção do diretório da entrega.
+
+**LIMITE DECLARADO.** O check 7b varre o repositório inteiro procurando citações `DEC-NNN`
+e exige arquivo em `docs/decisions/` **da raiz**. Ele não sabe que este subdiretório é um
+repositório fictício, então a citação `DEC-001` daqui é resolvida contra
+`docs/decisions/DEC-001-fundacao-e-versionamento.md`, que é uma decisão do **framework** e
+não tem nada a ver com esta. A coincidência de número é o que faz o check passar, e ela é
+deliberada: o id foi escolhido entre os que já existem na raiz. Ensinar o check 7b a
+reconhecer subárvore fictícia exigiria declarar "raízes de repositório" no verificador — e
+isso é trava nova, fora do escopo da `v1.0.0`.
+
 ## Quem verifica o quê
 
 | Executor | Pergunta |
 |---|---|
 | check 6 de `framework/lint/validate-source.sh` | a suíte adversarial do motor passa, e o `exemplar-conforme` passa limpo? |
-| `framework/lint/check-examples.sh` | **todo** exemplar é conforme em severidade `erro`? Todo template de artefato de guard tem exemplar? As regras de contexto valem? As camadas 2b e 3 do `verify.sh` mordem? |
+| `framework/lint/check-examples.sh` | **todo** exemplar é conforme em severidade `erro`? Todo template de artefato de guard tem exemplar? As **cinco** regras de contexto valem, com o teto lido da constante do motor? As camadas 2b e 3 do `verify.sh` mordem? |
+| check 9 de `framework/lint/validate-source.sh` | **todo** template — não só os de guard — tem exemplar aqui, e é citado por >=1 skill? |
 | `checks/walking-skeleton.sh` | a máquina de estados se sustenta ao longo da cadeia do `exemplar-l4-completo`? |
 
 Os três estão na CI. O motivo de `check-examples.sh` ter entrado: **exemplar não-conforme

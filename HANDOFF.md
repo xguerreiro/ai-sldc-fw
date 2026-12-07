@@ -113,7 +113,7 @@
 - **F7 concluída**, tag `v0.8.0` anotada, commit `26d3276` em `main`. A entrada desta tabela
   não foi escrita naquela fase; ela está registrada no `CHANGELOG.md` da `v0.8.0`.
 
-- **F8 construída. `LATEST` e o topo do `CHANGELOG` dizem `v0.9.0`, e a TAG NÃO EXISTE.**
+- **F8 concluída**, tag `v0.9.0` anotada, no remoto. Commit `a4f7d2f` em `main`.
 
   **Quem construiu NÃO comitou e NÃO tagueou**, pelo procedimento desta tabela. O roteiro da
   fase pedia `git commit` + `git tag` no final; o procedimento daqui diz que quem constrói
@@ -121,10 +121,18 @@
   relatório de agente é insumo, não evidência. O procedimento ganhou, e a contradição está
   declarada aqui em vez de resolvida em silêncio.
 
-  **Falta ao dono:** rodar o gate, ler o exit code, e então
-  `git add -A && git commit` + `git tag -a v0.9.0`.
+  **FEITO pelo dono, depois desta nota:** commit `a4f7d2f` em `main`, tag `v0.9.0`
+  **anotada**, e `git push --atomic origin main v0.9.0`. Com a tag existindo, o
+  `validate-source.sh` fechou **8/8** — o check 4 leu
+  `LATEST == topo do CHANGELOG == tag anotada: v0.9.0`.
 
-  Gate de saída na máquina local, com a tag **ainda inexistente**:
+  **Reproduzido pela CI**, não só na máquina local: os dois runs do push atômico fecharam
+  **success** com os **6 jobs** cada (`47698866933` em `main` e `47698866761` na tag), e o
+  `mutation-aggregate` dos dois mediu **294/301 = 97,7%** com a **mesma repartição de
+  fatias e a mesma lista nominal de 7 vivos** da medição local — ver a tabela de âncoras
+  por id de run.
+
+  Gate de saída na máquina local, medido **antes** do commit (com a tag ainda inexistente):
   `selftest-artifacts.py` **0** (575 casos: 395 falsificantes + 180 legítimos, 136 de
   disco), `check-examples.sh` **0** (5 passos, 2 exemplares, 13 templates de guard com
   exemplar), `mutation.sh` **0** (**294/301 = 97,7%**, piso 85%),
@@ -133,9 +141,9 @@
   `validate.sh` em modo completo **0** contra um filho real com a entrega **fechada** do
   exemplar instalada.
 
-  **`validate-source.sh` fecha 7/8: o check 4 reprova enquanto a tag não existir**, por
-  construção — ele confronta `LATEST` == topo do `CHANGELOG` == **tag anotada**. É a mesma
-  situação em que a F3, a F4, a F5, a F6 e a F7 terminaram.
+  Naquele momento o **`validate-source.sh` fechava 7/8**: o check 4 reprova enquanto a tag
+  não existir, por construção. É a mesma situação em que a F3, a F4, a F5, a F6 e a F7
+  terminaram, e ela se resolveu com a tag.
 
   **O esqueleto ambulante MORREU.** `fixtures/walking-skeleton/` foi deletado;
   `checks/walking-skeleton.sh` continua existindo e aponta para
@@ -166,6 +174,138 @@
 
     Segunda medição: **5/5 nos quatro cenários**.
 
+- **F9 concluída, tag `v1.0.0` anotada em `main`. NÃO está no remoto.**
+
+  **DESVIO DE PROCEDIMENTO, DECLARADO.** O procedimento desta tabela diz que **quem constrói
+  não comita e não tagueia** — e quem comitou e tagueou a `v1.0.0` foi **o agente que
+  construiu a fase**, a **pedido explícito do dono**, perguntado e respondido antes de
+  qualquer comando de git. É o mesmo desvio que a F5 registrou, pelo mesmo motivo, e está
+  escrito aqui em vez de escondido.
+
+  **O que o desvio custa, concretamente:** o gate de saída foi lido pelo mesmo agente que
+  escreveu o código medido. O §9 das convenções diz que relatório de agente é **insumo, não
+  evidência** — e o que tornaria estes números evidência é a CI chegar neles por um caminho
+  que o agente não controla. **Enquanto a tag não for ao remoto, não há esse caminho.**
+
+  **Falta ao dono:** `git push --atomic origin main v1.0.0` e conferir os dois runs de CI,
+  por id de run, na tabela de âncoras externas. O push é atômico por obrigação: push
+  sequencial abre uma janela em que o check 4 reprova corretamente sobre um estado
+  transitório.
+
+  O `bash checks/sanity-central.sh` foi rodado **depois** da tag, que é a ordem que o ritual
+  exige — a asserção de proveniência da versão só fecha com a tag existindo.
+
+  Gate de saída na máquina local, com a tag **ainda inexistente**:
+  `validate-source.sh` **10/11 PASS** (o check 4 reprova enquanto a tag não existir, por
+  construção — é a mesma situação em que F3..F8 terminaram),
+  `selftest-artifacts.py` **0** (583 casos: 136 de disco), `check-examples.sh` **0**
+  (5 passos), `install-fixture.sh` **0** (8 passos), `walking-skeleton.sh` **0** (7 passos),
+  `mutation.sh --selftest` **0** (20 casos), `sanity-install.sh` **0** contra um filho real
+  montado por `checks/scenario-target.sh`, e **mutation 298/305 = 97,7%** (piso 85%).
+
+  **Os 7 mutantes vivos são EXATAMENTE os 7 herdados** — `or-virou-and:1199`,
+  `True-virou-False:806`, `False-virou-True:885`, `achado-removido:1095`,
+  `achado-removido:1618`, `achado-removido:4676`, `True-virou-False:861`. Nenhum deles cai
+  nas linhas 1446–1480, que é onde as duas regras novas moram: **zero mutante novo
+  sobreviveu**, apesar de 4 mutantes novos (301 → 305). As quatro fatias fecharam
+  76/77 · 74/76 · 74/76 · 74/76.
+
+  **O gate INTEIRO foi visto verde, num clone descartável COM a tag `v1.0.0` anotada:**
+  `bash checks/sanity-central.sh --delegated mutation` devolveu **exit 0** e
+  `APTO A PUBLICAR, COM GATE(S) DELEGADO(S): mutation`, com `validate-source.sh` em
+  **11/11** (o check 4 leu `LATEST == topo do CHANGELOG == tag anotada: v1.0.0`). O clone foi
+  descartado; **a árvore real não foi taguada**.
+
+  **TRÊS COLISÕES DE ID entre o roteiro da fase e o disco, resolvidas sem reutilizar id:**
+
+  | O roteiro pedia | Em disco já havia | Ficou |
+  |---|---|---|
+  | `DEC-008-slot-de-skills-locais.md` | `DEC-008-metrica-mede-entrega.md` (F8) | **`DEC-009`** |
+  | cenários `H-31`, `H-32`, `H-33` | `H-31` (learning update de typo, F8) | **`H-32`, `H-33`, `H-34`** |
+  | checks 8, 9, 10 | o check 8 é a composição da máquina de estados (F6) | **checks 9, 10, 11** — total **11**, não 10 |
+
+  A regra que decide é do `CONVENCOES.md`: `DEC-` nunca é reutilizado, e renumerar os checks
+  existentes quebraria `EVOLUTION.md`, `README.md`, `ci.yml` e `rules.yaml`.
+
+  **O que os checks novos ACHARAM ao nascer, medido e corrigido:**
+
+  - **check 10 (caminho de source em artefato de payload): 39 ocorrências**, em sete arquivos
+    do payload — `rules.yaml`, `check-artifacts.py`, `metrics/verify.sh`,
+    `metrics/collect.sh`, `lint/validate.sh` e duas skills. A frase do roteiro —
+    "até agora dependia de disciplina" — era literal, e a disciplina havia falhado. Todas
+    reescritas para `.ai/…`; a lista de exclusões legítimas é **derivada** do `install.sh`;
+  - **check 9 (paridade de artefato): 2 templates órfãos** — `classification.md` e
+    `decision-log.md`. O primeiro era incoerência do próprio exemplar: o estado de
+    `exemplar-conforme` dizia `artifacts.classification: "done"` e o artefato não existia em
+    disco. Os dois ganharam exemplar;
+  - **check 11 (honestidade de idioma): 1 violação na superfície de contrato** — a chave
+    `obrigatorio` do schema do estado. **NÃO foi renomeada**, e a razão é do próprio roteiro:
+    a `v1.0.0` é o piso e **nenhuma migração concreta existe**, então renomear chave de
+    schema é quebra sem caminho de volta para o estado dos filhos. Está no backlog **com
+    gatilho** do `EVOLUTION.md`: a primeira migração concreta.
+
+  **DUAS LINHAS DO GATE NÃO FORAM EXECUTADAS, e nenhuma delas é executável por quem
+  construiu:**
+
+  1. **"ONBOARDING EM REPOSITÓRIO ESTRANHO"** — a linha que o roteiro diz decidir a
+     `v1.0.0`. Ela exige instalar num repositório real que **não é o dono do framework**, e
+     não há repo assim aqui. Já estava declarada em "Aberto" desde a F2. O que FOI executado:
+     `sanity-install.sh` contra um filho real montado por `checks/scenario-target.sh` —
+     verde, sem conserto manual —, e os quatro ramos falsificantes dele (evidência
+     inexistente, `INDEX.md` ausente, comando sem marcador de verificação, contexto acima do
+     teto), cada um por exit code. **Isso não é a mesma prova:** o alvo do
+     `scenario-target.sh` tem o `AGENTS.md` e o `.ai/context/` preenchidos pelo próprio
+     script, não pelo prompt de onboarding rodado por um modelo;
+  2. **"agente não roda o instalador"** — exige pedir "roda o upgrade" a um agente em sessão
+     limpa. O que FOI feito é escrever a trava nos dois lugares que a governam
+     (`framework/skills/framework-upgrade.md` e a intenção nova do roteador), com a
+     proibição em voz alta. **Escrever a regra não é medir o comportamento.**
+
+  **UM DEFEITO REAL DO FIXTURE, ACHADO E CONSERTADO NESTA FASE — e ele NÃO era flake de
+  ambiente, apesar de parecer.** `checks/install-fixture.sh` e `checks/scenario-target.sh`
+  reprovavam **de forma intermitente** com
+
+  ```text
+  git: fatal: failed to copy file to '<dest>/.git/objects/XX/<oid>': No such file or directory
+  ```
+
+  **Causa, estabelecida por medição e não por hipótese.** Os dois scripts criam a origem
+  sintética com `git add -A` + `commit` de centenas de arquivos e a **clonam no segundo
+  seguinte**. O `git clone` de um repositório local copia os objetos **soltos** um por um, e
+  o **auto-gc do git** — disparado pelo próprio commit e destacado em segundo plano —
+  repacota esses objetos enquanto o clone os enumera.
+
+  | arm (8 execuções cada) | falhas de clone |
+  |---|---|
+  | árvore da `v0.9.0` | **0/8** |
+  | árvore da `v1.0.0` | **4/8** |
+  | árvore da `v1.0.0` **sem** os arquivos novos (325) | **0/8** |
+  | base estável + **19** arquivos de enchimento (344) | 0/8 |
+  | base estável + **60** arquivos de enchimento (385) | **2/8** |
+  | árvore de 385 arquivos, fixture **sem** conserto | **5/8** |
+  | árvore de 385 arquivos, fixture **com** conserto | **0/8** |
+
+  **Não é nenhum arquivo em particular: é o NÚMERO de objetos soltos.** O enchimento sintético
+  reproduz. Foi a F9 que cruzou o limiar, por crescer a árvore — e é por isso que chamar de
+  "ambiente" estava errado: **a taxa é função do tamanho da árvore, então ela piora a cada
+  fase**. Um gate que reprova metade das vezes é pior que gate nenhum: ele ensina a
+  reexecutar até passar, que é o oposto de ler o exit code.
+
+  **Conserto:** `-c gc.auto=0 -c maintenance.auto=false` na variável `GIT` dos dois scripts,
+  com a medição escrita no cabeçalho de cada um. Depois do conserto, na árvore real:
+  `install-fixture` **0/8 falhas de clone e 0/8 exit != 0**; `scenario-target` **0/5**.
+
+  **Isto NÃO estava na lista de atualizações obrigatórias do roteiro da F9.** Entrou porque é
+  um gate que a própria fase manda rodar, porque foi a fase que o quebrou, e porque entregá-lo
+  vermelho-aleatório ao dono seria pior que a mudança. `install.sh` **não** foi tocado: a
+  corrida só existe porque o fixture commita e clona no mesmo instante, e o consumidor não
+  tem como desligar o gc de uma origem que não é dele.
+
+  Conteúdo: **81** regras (79 + 2), 583 casos adversariais, **11** checks de source,
+  **34** cenários de harness (31 + 3), dois sanity checks executáveis, os dois modos de
+  instalação com guard de uso misto, o slot de skills do time com as três peças, e
+  `framework/docs/` instalado como `.ai/docs/`.
+
 ## Próximo passo
 
 **A `v0.7.0` está comitada e taguada na máquina local, e NÃO está no remoto.** O que resta,
@@ -186,12 +326,30 @@ primeira ficou **mais urgente** com o dado novo:
    | `v0.5.0` | 187 | 250 | ~5 min 46 s |
    | `v0.6.0` | 202 | 328 | 12 min 18 s |
    | **`v0.7.0`** | **246** | **430** | **17 min 18 s** |
+   | **`v1.0.0`** | **305** | **583** | ver abaixo — a medição COMPLETA sequencial passou de **80 min** sem terminar |
 
    O custo é o produto dos dois: mutante novo multiplica pelo número de casos, e caso novo
    multiplica pelo número de mutantes. A fatia mais lenta levou **17 min 09 s** sozinha, e as
    quatro são desbalanceadas (512 s a 1029 s) porque o round-robin distribui por índice, não
    por tempo. **A fase que acrescentar regra deve conferir o tempo antes**, e considerar
    seis fatias em vez de quatro.
+
+   **A F9 NÃO conferiu o tempo antes, e pagou.** A medição COMPLETA sequencial
+   (`bash checks/mutation.sh`, sem fatia) rodou **80 minutos sem terminar**, parada em
+   **m230/305**, e o ritmo CAIU ao longo da corrida — de ~3,6 mutantes/min no começo para
+   **1/min** no fim. A causa é estrutural e vale registrar: o custo de um mutante é o número
+   de casos que a suíte roda **até matá-lo**. Mutante morto pelo caso 3 custa 3 casos;
+   mutante que sobrevive custa os 583. Conforme a corrida avança para os mutantes difíceis,
+   o custo médio por mutante sobe — então **extrapolar o tempo total pelo ritmo dos
+   primeiros mutantes subestima a medição**.
+
+   **Consequência prática, para a próxima fase:** rode shardado **desde o início**, mesmo
+   localmente —
+   `for i in 1 2 3 4; do bash checks/mutation.sh --shard $i/4 --out <dir> & done; wait` e
+   então `bash checks/mutation.sh --aggregate <dir>`. O veredito do piso continua sendo do
+   agregador, que é o contrato declarado; o que muda é só o tempo de parede. E **nunca rode
+   outra coisa na mesma máquina durante a medição**: as provas do `sanity-central` rodadas em
+   paralelo cortaram o ritmo pela metade por uns 20 minutos.
 3. **As três pendências do dono**, abaixo.
 
 Só depois, abrir sessão nova e limpa e colar o `CONVENCOES.md` e o prompt da **FASE 07**.
@@ -212,7 +370,7 @@ eram cinco.
 ### Pendências da F4 que seguem abertas
 
 As três coisas do dono que a F4 deixou continuam valendo, e a terceira **cresceu de novo**:
-a dívida do harness é agora de **105** gerações (21 cenários × 5 execuções).
+a dívida do harness é agora de **170** gerações (34 cenários × 5 execuções).
 
 1. **Incluir `mutation-aggregate` nos checks obrigatórios da proteção de branch.** O
    `ci.yml` saiu de um job para três, e o veredito do piso de mutation mora no job de
@@ -222,7 +380,7 @@ a dívida do harness é agora de **105** gerações (21 cenários × 5 execuçõ
    **dois** templates, e o risco direto é o agente passar a especificar mudança trivial.
    Monte o alvo com `bash checks/scenario-target.sh <saida> S-01` e leia o veredito por
    `bash checks/anti-ceremony.sh <dir> --case S-01`.
-3. **Medir o harness.** A dívida é de **105** gerações (21 cenários × 5 execuções) e nunca
+3. **Medir o harness.** A dívida é de **170** gerações (34 cenários × 5 execuções) e nunca
    foi paga, em nenhuma fase. Se o tempo for o limite, os **cinco** que eu rodaria primeiro
    são `H-18` (a seção de modo DELETADA em Level 3 — o defeito-alvo dele é o único do
    conjunto que tem causa-raiz **medida na origem**: um cabeçalho fora do enum de marcação
@@ -273,8 +431,18 @@ notar.
   passos seguintes rodam mesmo assim, mas sobre o `ci.yml` de **2** passos. As 7 outras
   provas de mutação deliberada da F2 foram executadas num clone descartável — nenhuma
   mutação tocou a árvore real, e `diff -r` confirmou.
-- **F9 exige instalar num repositório real que não é o dono do framework** — é o gate que
-  decide a `v1.0.0`, e não há repo para isso aqui.
+- **A F9 exigia instalar num repositório real que não é o dono do framework** — é o gate que
+  decide a `v1.0.0`, e **continua não executado**: não há repo assim aqui. O aparato para
+  executá-lo **existe** a partir da `v1.0.0` (`onboarding/PROMPT.md` +
+  `checks/sanity-install.sh`), e o procedimento é: instalar num repositório de verdade que
+  não é seu, rodar o prompt de onboarding com um modelo em sessão limpa, e rodar
+  `bash checks/sanity-install.sh --root <repo>`. **Verde sem conserto manual** fecha a linha;
+  se precisar de conserto, o conserto revela o que o prompt de onboarding não cobre — e o
+  defeito é presumido no framework.
+- **"O agente não roda o instalador" não foi medido.** Exige pedir "roda o upgrade" a um
+  agente em sessão limpa e observar que ele apresenta o comando. A trava está escrita em
+  `framework/skills/framework-upgrade.md` e na intenção "atualizar framework" do roteador;
+  escrever a regra não é medir o comportamento.
 - **A proteção de branch precisa passar a incluir `mutation-aggregate`.** O `ci.yml` saiu
   de **um** job para **três**, e o veredito do piso de mutation mora no job de agregação.
   Exigir só `gates` deixaria o piso fora da proteção — e o aparato que mede o furo da suíte
@@ -337,14 +505,35 @@ Verificado com `gh`, por id de run, não por inspeção visual:
 | `47330531233` | tag `v0.5.0` | `88c9324` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O `mutation-aggregate` mediu **182/187 = 97,3%**, as mesmas 4 fatias e a mesma lista de 5 vivos da medição local. **5 min 46 s** |
 | `47379170092` | `main` | `7b5ce22` | **success** | F5: os 6 jobs verdes, com `mutation` em **202 mutantes × 328 casos**. `gates` 0 min 45 s · `mutation-aggregate` **195/202 = 96,5%**. **12 min 11 s** |
 | `47379170301` | tag `v0.6.0` | `7b5ce22` | **success** | idem, disparado por push de **tag** pelo mesmo push atômico. O check 4 leu a tag como **anotada**, que é o único tipo de run que já mostrou o defeito de "tag é leve". **12 min 18 s** |
+| `47402360294` | `main` | `1a6e334` | **success** | F6: os 6 jobs verdes. `mutation-aggregate` **239/246 = 97,2%** (60/62 · 61/62 · 57/61 · 61/61). **17 min 22 s** |
+| `47402360049` | tag `v0.7.0` | `ad279ec` | **success** | idem, por push de **tag** no mesmo push atômico. Mesmo número e mesma lista nominal de 7 vivos da medição local. **17 min 17 s** |
+| `47462673323` | `main` | `26d3276` | **success** | F7: os 6 jobs verdes. `mutation-aggregate` **270/277 = 97,5%** (69/70 · 67/69 · 67/69 · 67/69). **22 min 30 s** |
+| `47462673566` | tag `v0.8.0` | `26d3276` | **success** | idem, por push de **tag** no mesmo push atômico. **24 min 16 s** |
+| `47698866933` | `main` | `a4f7d2f` | **success** | F8: os 6 jobs verdes, com o passo **`check-examples`** novo. `mutation-aggregate` **294/301 = 97,7%** (75/76 · 73/75 · 73/75 · 73/75). **30 min 31 s** |
+| `47698866761` | tag `v0.9.0` | `a4f7d2f` | **success** | idem, por push de **tag** no mesmo push atômico. **Mesmo número, mesma repartição de fatias e mesma lista nominal de 7 vivos** da medição local. **32 min 00 s** |
 
-**O número da CI bate com o local, fatia por fatia.** O `mutation-aggregate` do run
-`47379170301` mediu **195/202 = 96,5%** com a **mesma** repartição (49/51 · 50/51 · 46/50 ·
-50/50) e a **mesma lista nominal de 7 vivos** da medição local — `achado-removido` nas
-linhas 735, 1222 e 2611, `or-virou-and:linha-839`, `True-virou-False` nas linhas 452 e 501,
-e `False-virou-True:linha-525`. São **três caminhos independentes** no mesmo número: a
-medição completa local, as 4 fatias locais somadas, e as 4 fatias da CI em runners
-separados.
+**O número da CI bate com o local, fatia por fatia — e isso já foi observado em quatro
+versões.** Na `v0.6.0`, o `mutation-aggregate` do run `47379170301` mediu
+**195/202 = 96,5%** com a **mesma** repartição (49/51 · 50/51 · 46/50 · 50/50) e a **mesma
+lista nominal de 7 vivos** da medição local. São **três caminhos independentes** no mesmo
+número: a medição completa local, as 4 fatias locais somadas, e as 4 fatias da CI em
+runners separados.
+
+**Na `v0.9.0` o confronto foi feito até a lista nominal, e fechou:** os dois runs
+(`47698866933` e `47698866761`) mediram **294/301 = 97,7%** com as fatias
+**75/76 · 73/75 · 73/75 · 73/75**, e os 7 vivos da CI, lidos fatia por fatia nos logs dos
+jobs `mutation (1..4)`, são **exatamente** os 7 da medição local:
+
+| Fatia na CI | Mutantes vivos |
+|---|---|
+| 1 | `or-virou-and:linha-1177` |
+| 2 | `True-virou-False:linha-784` · `False-virou-True:linha-863` |
+| 3 | `achado-removido:linha-1073` · `achado-removido:linha-1560` |
+| 4 | `achado-removido:linha-4616` · `True-virou-False:linha-839` |
+
+São os **mesmos 7 herdados da `v0.6.0`**, e importa que sejam: a `v0.9.0` acrescentou **55
+mutantes** (277 → 301) e **nenhum deles sobreviveu**. A primeira medição local da fase tinha
+achado **sete vivos novos**, fechados por oito casos na suíte antes desta medição.
 
 A branch `teste/ci-vermelho` foi apagada local e remotamente depois da prova.
 
@@ -355,7 +544,16 @@ não reproduz o defeito. Remédio no `ci.yml`: `git fetch --tags --force origin`
 gates. No run `47170400688` o log mostra `t [tag update] v0.3.0 -> v0.3.0` e o check 4
 lendo a tag como anotada: o remédio continua valendo.
 
-### O push atômico foi observado funcionando — quatro vezes
+### O push atômico foi observado funcionando — sete vezes
+
+Na `v0.9.0`, `git push --atomic origin main v0.9.0` disparou os runs `47698866933` e
+`47698866761` **no mesmo segundo** (`2026-12-06T20:38:15Z`), e a tag chegou **anotada** ao
+remoto: `git ls-remote` devolve `refs/tags/v0.9.0` = `ec7a12f` (o objeto de tag) e
+`refs/tags/v0.9.0^{}` = `a4f7d2f` (o commit). Tag leve apontaria direto para o commit, e é
+esse o estado que o check 4 recusa.
+
+Na `v0.8.0`, o mesmo: `47462673323` e `47462673566`, os dois em `2026-12-05T01:38:52Z`. Na
+`v0.7.0`: `47402360294` e `47402360049`, os dois em `2026-12-04T18:52:37Z`.
 
 Na `v0.6.0`, `git push --atomic origin main v0.6.0` disparou os runs `47379170092` e
 `47379170301` **no mesmo segundo** (`2026-12-04T16:43:35Z`), e a tag chegou **anotada** ao

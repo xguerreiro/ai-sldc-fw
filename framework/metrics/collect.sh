@@ -181,7 +181,7 @@ for campo in sorted(NAO_COLETAVEIS):
 metricas["sources"] = fontes
 
 saida = {
-    "_coletor": "framework/metrics/collect.sh",
+    "_coletor": ".ai/metrics/collect.sh",
     "_prs_pedidos": prs,
     "_gh": "disponível e autenticado" if gh_ok else "INDISPONÍVEL: " + (
         gh_motivo or "motivo não determinado"),

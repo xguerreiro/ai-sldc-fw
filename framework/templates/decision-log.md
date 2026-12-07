@@ -1,5 +1,10 @@
 # DEC-<NNN> — <título da decisão>
 
+> **Nome do arquivo da instância: `DEC-NNN-<slug>.md`**, dentro de `docs/decisions/` do
+> repositório — **não** dentro do diretório da entrega. A decisão sobrevive à entrega que a
+> produziu: ela é conhecimento **permanente**, e o diretório da entrega é removido no
+> closeout.
+>
 > ID único por repositório, NUNCA reutilizado. Decisão substituída não é apagada:
 > muda de status e aponta a substituta.
 

@@ -76,7 +76,25 @@ ORACULO = os.path.join(root, "fixtures", "oracles", "issue-oracle.sh")
 CAMADAS = os.path.join(root, "fixtures", "metrics-layers")
 
 TEMPLATE_DO_ESTADO = "delivery-state.md"
-CONTEXT_TETO_LINHAS = 80
+
+
+def _teto_de_contexto(caminho_do_motor):
+    """O teto NÃO é redeclarado aqui: é LIDO da constante do motor.
+
+    Antes da v1.0.0 o teto era um gate só deste script, com o número escrito nele. Ele agora
+    é a regra context-line-budget, cujo dono é o motor — e duas declarações do mesmo teto em
+    dois executores é a trava que existe em dois lugares e concorda em nenhum. Fail-closed:
+    constante que não se acha é achado, nunca um padrão silencioso."""
+    try:
+        with open(caminho_do_motor, encoding="utf-8") as fh:
+            fonte = fh.read()
+    except OSError:
+        return None
+    m = re.search(r"^CONTEXT_TETO_LINHAS\s*=\s*(\d+)\s*$", fonte, re.M)
+    return int(m.group(1)) if m is not None else None
+
+
+CONTEXT_TETO_LINHAS = _teto_de_contexto(MOTOR)
 
 falhas = []
 
@@ -324,12 +342,23 @@ if de_guard:
        % (len(de_guard), len(templates)))
 
 # ============================================================================== passo 4
-# As regras de CONTEÚDO de .ai/context/ são do motor (context-summary-section,
-# context-pattern-evidence, context-debt-alternative) e já correram no passo 1. O que este
-# passo acrescenta é o TETO DE LINHAS, que NÃO é regra do motor, e a exigência de pelo
-# menos um bloco de padrão — um arquivo de contexto com `## Resumo` e nada mais passa no
-# motor e não ensina padrão nenhum.
+# As CINCO regras de conteúdo de .ai/context/ são do motor (context-summary-section,
+# context-pattern-evidence, context-debt-alternative, context-format-stub e
+# context-line-budget) e já correram no passo 1, com severidade `erro`.
+#
+# O QUE ESTE PASSO AINDA FAZ, e por que não é duplicação: ele CONFRONTA a contagem. O motor
+# diz "este arquivo está conforme"; este passo conta os blocos de padrão, as linhas de
+# evidência e as linhas do arquivo, e reprova quando a contagem não fecha. Um bloco sem
+# evidência que o motor não tenha visto significaria que a regra e este passo discordam
+# sobre o que é um bloco — e é exatamente o tipo de divergência que nenhum dos dois acusa
+# sozinho.
+#
+# O TETO é lido da constante do motor, nunca redeclarado aqui.
 sys.stdout.write("passo 4 — exemplos de .ai/context/ contra as regras de contexto\n")
+if CONTEXT_TETO_LINHAS is None:
+    falha("4", "não encontrei a constante CONTEXT_TETO_LINHAS em %s: o teto de "
+               "context-line-budget tem UM dono, e sem ler a constante este passo "
+               "redeclararia o número — fail-closed" % os.path.relpath(MOTOR, root))
 RE_PADRAO = re.compile(r"^##\s+Padr[ãa]o:\s*(.+?)\s*$")
 contextos = 0
 for nome in nomes_de_exemplo:
@@ -363,15 +392,15 @@ for nome in nomes_de_exemplo:
             falha("4", "%s tem %d bloco(s) de padrão e %d linha(s) de evidência: cada "
                        "padrão cita o arquivo que o exemplifica"
                        % (rel, len(blocos), evidencias))
-        if len(linhas) > CONTEXT_TETO_LINHAS:
+        if CONTEXT_TETO_LINHAS is not None and len(linhas) > CONTEXT_TETO_LINHAS:
             falha("4", "%s tem %d linhas e o teto é %d: arquivo de contexto acima do teto "
                        "deixa de ser lido, e o que não é lido não governa nada"
                        % (rel, len(linhas), CONTEXT_TETO_LINHAS))
         else:
-            ok("%s: %d linha(s), %d padrão(ões), resumo presente"
-               % (rel, len(linhas), len(blocos)))
+            ok("%s: %d linha(s) (teto %s, lido do motor), %d padrão(ões), resumo presente"
+               % (rel, len(linhas), CONTEXT_TETO_LINHAS, len(blocos)))
 if contextos == 0:
-    falha("4", "nenhum arquivo de .ai/context/ em nenhum exemplar: as três regras de "
+    falha("4", "nenhum arquivo de .ai/context/ em nenhum exemplar: as cinco regras de "
                "contexto ficaram sem exemplar conforme")
 
 # ============================================================================== passo 5

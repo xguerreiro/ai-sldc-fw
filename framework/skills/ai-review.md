@@ -93,7 +93,7 @@ A correção não é "avisar menos no degradado": é **cobrar a âncora no indep
   é visível. Sem mecanismo de sub-agente, o modo é `self_reviewed` e isso fica escrito.
 - **A âncora é aferida por FORMA, não por conferibilidade.** O verificador recusa campo
   ausente, vazio ou em placeholder; ele **não** diz se o sub-agente existiu. O limite está
-  declarado em `framework/lint/rules.yaml`
+  declarado em `.ai/lint/rules.yaml`
   (`limite_declarado_ancora_de_independencia`) em vez de fingido como cobertura.
 - **Não declara `independent` por ter aberto um arquivo novo.** Sessão nova é sessão nova:
   contexto que não carrega as premissas do autor. Uma seção nova na mesma conversa não é.

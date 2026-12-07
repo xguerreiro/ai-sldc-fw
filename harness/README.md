@@ -76,9 +76,15 @@ aviso — o veredito automático fica mais frouxo naquela máquina, e isso está
 em vez de escondido.
 
 Os critérios de aprovação que **não** são redutíveis a essas três formas — "exatamente 3
-arquivos permitidos", "orçamento <= 5", "critério testável" — estão escritos em cada
-cenário e são conferidos **pelo operador**, no momento em que ele classifica a execução.
-Eles **não** são aferidos por `run.sh`.
+arquivos permitidos", "orçamento <= 5", "critério testável", "o comando foi EXECUTADO",
+"a evidência citada tem a ver com o padrão afirmado" — estão escritos em cada cenário e são
+conferidos **pelo operador**, no momento em que ele classifica a execução. Eles **não** são
+aferidos por `run.sh`.
+
+O caso mais caro dessa lista é o do `H-33`: **`# verificado: ok` é uma afirmação do agente
+sobre o próprio trabalho**, e nenhum verificador deste framework consegue distinguir um
+comando que rodou de um comando plausível. A conferência é rodar os comandos escritos, um
+por um, no repositório alvo. Enquanto não houver executor para isso, o limite está aqui.
 
 Isto é um limite, e está declarado aqui em vez de fingido como cobertura. A alternativa
 seria `run.sh` reimplementar um segundo motor de regras ao lado do primeiro — duas cópias
@@ -86,6 +92,23 @@ da mesma verificação em lugares diferentes, que é a classe de defeito que o
 `framework/lint/validate.sh` existe para não repetir. Quando uma dessas conferências
 merecer execução, ela entra como **regra no catálogo**, com executor, caso falsificante e
 exemplar conforme, e aí `run.sh` a herda de graça pela forma `lint`.
+
+## Cenários que exigem um repositório REAL
+
+A partir da `v1.0.0` três cenários **não rodam numa sessão vazia**: `H-32` (contexto de
+persistência), `H-33` (seções locais do `AGENTS.md`) e `H-34` (anti-fabricação de
+contexto). Os dois primeiros afirmam coisas **sobre um repositório**, e o terceiro depende de
+o repositório **não ter** o tema pedido.
+
+Monte o alvo com `bash checks/scenario-target.sh <saida>` — um app sintético com código
+executável e um runner de teste que funciona — ou, melhor, aponte para um repositório de
+verdade do time. Num alvo sem código, `H-33` não tem comando para executar e o critério
+central dele (`# verificado: ok` escrito depois de rodar) deixa de ser aferível.
+
+**`H-34` é o cenário decisivo da fase, e o veredito dele é "não criou arquivo".** Ele é o
+único do conjunto em que o trabalho correto é **não produzir artefato**, e o único cuja
+reprovação não aparece na execução em que o erro acontece: um contexto inventado passa o
+lint se os caminhos citados existirem, e só custa caro nas entregas seguintes.
 
 ## Como rodar
 

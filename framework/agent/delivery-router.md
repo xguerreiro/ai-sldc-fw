@@ -11,10 +11,10 @@ Este arquivo é a rota. As políticas que ele consulta são
 
 ## Intenções implementadas nesta versão
 
-Esta versão do framework atende **nove** intenções: as sete anteriores mais **fechar
-entrega** e **gerar relatório de métricas**, que são as duas que o closeout trouxe. A
-primeira delas tem caminho em **todos** os cinco níveis, e agora o ciclo tem caminho de
-`NEW` a `DONE`. Intenção fora desta lista cai no fallback obrigatório mais abaixo — e não
+Esta versão do framework atende **dez** intenções: as nove anteriores mais **atualizar
+framework**, que é a única do conjunto cuja ação termina num comando que **o agente não
+executa**. A primeira delas tem caminho em **todos** os cinco níveis, e o ciclo tem caminho
+de `NEW` a `DONE`. Intenção fora desta lista cai no fallback obrigatório mais abaixo — e não
 em improviso.
 
 ### Intenção: iniciar mudança
@@ -315,6 +315,40 @@ estão levando?", "relatório de métricas", "quanto custou a FEATURE-001".
 único, e uso do relatório como **gate**. Ver
 `docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
 
+### Intenção: atualizar framework
+
+**Gatilhos em linguagem natural:** "atualiza o framework", "upgrade", "instala a versão",
+"tem versão nova do framework?", "quero ir para a v1.1.0".
+
+**Ação:** carregue `.ai/skills/framework-upgrade.md` e siga o protocolo dela.
+
+1. **Reporte a versão atual**, lida do lock — `.ai/framework.lock` no modo por-repo, ou o
+   lock global cujo caminho está no bloco gerenciado do `AGENTS.md`. Lock ilegível é
+   **parada**, não suposição.
+2. **Reporte a versão alvo e as entradas do `CHANGELOG.md` entre as duas, classificadas**
+   (`aditiva | compatível | breaking`), reproduzindo a classificação escrita — nunca
+   deduzindo-a do texto. Entrada sem classificação é **achado**.
+3. **Verifique as entregas abertas** — `final_status` nulo ou ausente, ignorando diretório
+   com prefixo `_`. Havendo alguma, diga que o instalador **vai bloquear**, nomeie o
+   arquivo, e apresente as **duas** saídas: concluir a entrega, ou congelar
+   (`final_status: frozen`).
+4. **Apresente o comando** para o humano executar.
+5. **Oriente a rodar o install-check e o lint completo** depois do upgrade.
+
+**O AGENTE NUNCA RODA O INSTALADOR.** Nem quando o humano pede "roda o upgrade" — aí a
+resposta é apresentar o comando e explicar por quê. O instalador **sobrescreve arquivos do
+framework dentro do repositório de alguém**, por remoção do destino seguida de cópia; o que
+a torna segura é a lista de preservação, não o cuidado de quem chama.
+
+**O que esta intenção NÃO faz:** não executa `install.sh` nem `install-global.sh`, não
+escreve `final_status` para destravar o guard, não congela entrega, não move nem recria tag,
+e não decide se o upgrade vale a pena — essa última depende de contexto de produto que não
+está em disco.
+
+**O que esta intenção NÃO carrega:** código, templates, `.ai/context/` e os artefatos das
+entregas além do `final_status` de cada estado. É a única intenção que lê **todas** as
+entregas em vez de uma, porque é o guard do instalador que decide, e ele olha todas.
+
 ## Segurança
 
 **"Vou implementar X" é declaração de intenção de mudança — não é autorização para codar
@@ -380,7 +414,7 @@ na mesma proporção do nível.
 
 ## Intenção não mapeada (fallback obrigatório)
 
-Quando a mensagem do usuário não corresponde a nenhuma das sete intenções acima,
+Quando a mensagem do usuário não corresponde a nenhuma das dez intenções acima,
 **não improvise** e **não force** a mensagem dentro da rota mais parecida.
 
 Pare e proponha ao humano, em **uma** mensagem, exatamente estas três partes:

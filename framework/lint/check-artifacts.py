@@ -10,7 +10,7 @@ Uso:
   check-artifacts.py --print-rules
 
 A tabela RULES abaixo é a LISTA CANÔNICA do que este motor executa, exposta por
---print-rules e confrontada com framework/lint/rules.yaml NOS DOIS SENTIDOS pelo
+--print-rules e confrontada com .ai/lint/rules.yaml NOS DOIS SENTIDOS pelo
 check 5 de framework/lint/validate-source.sh.
 
 Invariantes de implementação, cada um vindo de defeito real medido:
@@ -55,6 +55,8 @@ RULES = {
     "context-summary-file-forbidden": "contrato_novo",
     "context-pattern-evidence": "contrato_novo",
     "context-debt-alternative": "contrato_novo",
+    "context-format-stub": "contrato_novo",
+    "context-line-budget": "contrato_novo",
     "agents-managed-block": "contrato_novo",
     "agents-local-filled": "contrato_novo",
     "no-framework-files-in-ai": "contrato_novo",
@@ -126,14 +128,14 @@ RULES = {
 # As DUAS regras do closeout que NÃO estão na tabela acima, e por quê.
 #
 # `backlog-ref-verifiable` e `archive-immutable` têm executor PRÓPRIO — as camadas 2b e 3 de
-# framework/metrics/verify.sh —, e por isso não aparecem em RULES: a tabela é a lista
+# .ai/metrics/verify.sh —, e por isso não aparecem em RULES: a tabela é a lista
 # canônica do que ESTE motor executa, e declarar aqui regra que ele não roda seria
 # exatamente a mentira que a tabela existe para impedir.
 #
 # As duas precisam de coisa que este motor não tem e não deve ter: uma consulta ao GitHub
 # (a issue existe?) e uma consulta ao git (o arquivo foi tocado depois do closed_at?). Um
 # motor de lint de artefato que abre subprocesso de rede por achado é um motor que ninguém
-# roda em medição de mutação. O catálogo (framework/lint/rules.yaml) declara as duas com o
+# roda em medição de mutação. O catálogo (.ai/lint/rules.yaml) declara as duas com o
 # executor real, e o check 5 confronta o executor contra o script que existe em disco.
 
 # --------------------------------------------------- classe de ISENÇÃO POR ESTADO DA ENTREGA
@@ -248,7 +250,7 @@ STATUS_DEBITO = "acknowledged_debt"
 # ------------------------------------------------------- estado da entrega: fonte única
 # Versão vigente do schema do estado da entrega. CONSTANTE ÚNICA DO MOTOR, confrontada
 # pelo check 1 de validate-source.sh com o schema_version do esqueleto do template
-# (framework/templates/delivery-state.md) e com a versão declarada no registry. Três
+# (.ai/templates/delivery-state.md) e com a versão declarada no registry. Três
 # lugares declarando a versão e nenhum check confrontando-os é como uma versão vigente se
 # torna duas — foi o que aconteceu na origem: um arquivo exemplificava "3.1" e falava em
 # "aceita qualquer 3.x" enquanto o registry declarava piso "4.0".
@@ -309,10 +311,30 @@ STATUS_TERMINAL_PREFIXO = "BLOCKED"
 # Nomes de instância dos dois artefatos de planejamento. O nome é CONTRATO: o verificador
 # encontra o artefato por nome, e instância fora do padrão existe em disco e é invisível ao
 # lint — artefato presente com governança ausente, que é a pior combinação possível.
+# ------------------------------------------------------- forma e teto de .ai/context/
+# Teto de linhas de um arquivo de contexto. O teto é do stub (stubs/context-stub.md: "Teto
+# de 80 linhas"), e a regra que o lê é ERRO, diferente do teto da spec: arquivo de contexto
+# acima do teto deixa de ser lido, e o que não é lido não governa nada — enquanto uma spec
+# longa ainda é lida.
+#
+# ESTE É O ÚNICO LUGAR QUE DECLARA O NÚMERO. O passo 4 de check-examples.sh o LÊ desta
+# constante em vez de redeclará-lo; duas declarações do mesmo teto em dois executores é a
+# trava que existe em dois lugares e concorda em nenhum.
+CONTEXT_TETO_LINHAS = 80
+
+# Títulos de seção admitidos num arquivo de contexto, normalizados. Fora do cabeçalho
+# (título do arquivo + blockquote) e de `## Resumo`, todo conteúdo mora em `## Padrão:`.
+#
+# A verificação é de FORMA, e o que ela protege é a regra de leitura em dois tempos: o
+# agente lê `## Resumo` e decide se segue. Prosa livre entre os padrões é conteúdo que a
+# leitura em dois tempos NUNCA alcança — presente no arquivo e invisível ao leitor.
+CONTEXT_SECAO_RESUMO = "resumo"
+CONTEXT_PREFIXOS_PADRAO = ("padrão:", "padrao:")
+
 SPEC_NOME = "spec.md"
 CONTRATO_NOME = "contract-check.md"
 
-# Teto de linhas da spec em Level 3. O teto é do template (framework/templates/spec.md), e a
+# Teto de linhas da spec em Level 3. O teto é do template (.ai/templates/spec.md), e a
 # regra que o lê é AVISO: spec de 42 linhas não deve bloquear ninguém.
 SPEC_TETO_LINHAS = 40
 SPEC_NIVEL_DO_TETO = 3
@@ -335,7 +357,7 @@ CRITERIO_PALAVRAS = ("Dado", "Quando", "Então")
 CRITERIO_PALAVRAS_SEM_ACENTO = {"Então": "Entao"}
 
 # Enum de compatibilidade do contract check. Proprietário: o template
-# (framework/templates/contract-check.md). As formas sem acento entram porque o valor é
+# (.ai/templates/contract-check.md). As formas sem acento entram porque o valor é
 # escrito à mão por quem preenche, e recusar "compativel" seria falso-positivo.
 COMPAT_ENUM = ("aditiva", "compatível", "compativel", "breaking")
 COMPAT_BREAKING = "breaking"
@@ -400,7 +422,7 @@ PR_REVIEW_DECISION_ENUM = ("approve", "approve_with_notes",
                            "needs_human_judgment")
 
 # Vocabulário da entrada de regressions_detected[]. Proprietário: a linha "Formato de
-# entrada de `regressions_detected`" de framework/templates/delivery-state.md, confrontada
+# entrada de `regressions_detected`" de .ai/templates/delivery-state.md, confrontada
 # literal por literal pelo check 1 — o esqueleto declara a lista VAZIA, então não há enum a
 # extrair com json.loads, e constante sem confronto drifta em silêncio.
 REGRESSION_TYPE_ENUM = ("contract_change", "semantic_change", "flaky", "preexisting")
@@ -1419,6 +1441,42 @@ def regra_context_debt_alternative(rel, secs):
             for p in problemas or ["alternativa não é caminho existente nem a declaração "
                                    "literal de checkpoint"]:
                 achado("context-debt-alternative", rel, "padrão %r: %s" % (s["titulo"], p))
+
+
+def regra_context_format_stub(rel, secs):
+    """Fora de `## Resumo` e dos blocos `## Padrão:`, não há seção nenhuma.
+
+    Fail-closed por construção: a lista de títulos admitidos é FECHADA, então uma seção com
+    título novo é achado — nunca "não reconheci, deixa passar"."""
+    for s in secs:
+        norm = s["titulo_norm"]
+        if norm == CONTEXT_SECAO_RESUMO:
+            continue
+        if norm.startswith(CONTEXT_PREFIXOS_PADRAO):
+            if not norm.split(":", 1)[1].strip():
+                achado("context-format-stub", rel,
+                       "seção de padrão sem nome na linha %d (%r): o nome do padrão é o "
+                       "que o agente procura ao decidir se o arquivo se aplica"
+                       % (s["linha"], s["titulo"]))
+            continue
+        achado("context-format-stub", rel,
+               "seção %r (linha %d) fora do formato do stub: arquivo de contexto só tem "
+               "'## %s' e blocos '## Padrão: <nome>'. Prosa livre é proibida — ela é "
+               "conteúdo que a leitura em dois tempos nunca alcança"
+               % (s["titulo"], s["linha"], CONTEXT_SECAO_RESUMO.capitalize()))
+    if not padroes_de(secs):
+        achado("context-format-stub", rel,
+               "arquivo de contexto sem nenhum bloco '## Padrão: <nome>': resumo e nada "
+               "mais passa pelas outras regras e não ensina padrão nenhum")
+
+
+def regra_context_line_budget(rel, texto):
+    n = len(texto.splitlines())
+    if n > CONTEXT_TETO_LINHAS:
+        achado("context-line-budget", rel,
+               "arquivo de contexto com %d linhas e o teto é %d: acima do teto o arquivo "
+               "deixa de ser lido, e o que não é lido não governa nada. Tema grande se "
+               "divide em dois temas, nunca sobe o teto" % (n, CONTEXT_TETO_LINHAS))
 
 
 def regra_agents(rel, texto):
@@ -3317,7 +3375,7 @@ def regra_spec_lens_before_gate1(rel, dados):
 
     LIMITE DECLARADO: o campo booleano não tem timestamp, então a ordem é inferida da
     CONJUNÇÃO — gate já aprovado E lente ainda não feita não pode ter acontecido na ordem
-    certa. A integridade da cadeia de `transitions` é de framework/metrics/verify.sh, e a
+    certa. A integridade da cadeia de `transitions` é de .ai/metrics/verify.sh, e a
     visita à sala de espera é de waiting-room-transition: nenhuma das duas é
     reimplementada aqui."""
     nivel = _nivel_inteiro(dados)
@@ -4183,7 +4241,7 @@ def regra_task_card_exists(rel, dados, cards):
     """Task com DoR done tem task-card-<TASK>.md em disco.
 
     LIMITE DECLARADO: só morde em Level >= 2. Level 1 não gera artefato durável nenhum
-    (framework/agent/level-policy.md), e exigir card ali contradiria o princípio
+    (.ai/agent/level-policy.md), e exigir card ali contradiria o princípio
     anti-cerimônia que o framework inteiro existe para preservar."""
     nivel = dados.get("level")
     if isinstance(nivel, bool) or not isinstance(nivel, int) or nivel < NIVEL_CARD:
@@ -4591,12 +4649,14 @@ def avaliar_contexto(rel):
     regra_context_summary_section(rel, secs)
     regra_context_pattern_evidence(rel, secs)
     regra_context_debt_alternative(rel, secs)
+    regra_context_format_stub(rel, secs)
+    regra_context_line_budget(rel, texto)
 
 
 def avaliar_agents():
     rel = "AGENTS.md"
     if not os.path.isfile(abs_de(rel)):
-        # A EXISTÊNCIA do AGENTS.md é verificada por framework/lint/validate.sh, que é
+        # A EXISTÊNCIA do AGENTS.md é verificada por .ai/lint/validate.sh, que é
         # quem conhece o layout instalado. Duplicar aqui criaria duas cópias da mesma
         # regra em lugares diferentes, que é como regra drifta.
         return

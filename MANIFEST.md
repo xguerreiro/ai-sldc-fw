@@ -18,8 +18,13 @@ Exemplos: `framework/agent/registry.md` é instalado como `.ai/agent/registry.md
 `framework/lint/validate.sh` é instalado como `.ai/lint/validate.sh`.
 
 Nada fora de `framework/` é instalado. `README.md`, `CHANGELOG.md`, `EVOLUTION.md`,
-`LATEST`, `MANIFEST.md`, `install.sh`, `stubs/`, `fixtures/`, `checks/`, `harness/` e
-`docs/` pertencem ao repositório central e nunca são copiados para o filho.
+`LATEST`, `MANIFEST.md`, `install.sh`, `install-global.sh`, `init-project.sh`, `stubs/`,
+`fixtures/`, `checks/`, `harness/`, `onboarding/`, `migrations/` e `docs/` pertencem ao
+repositório central e nunca são copiados para o filho.
+
+`framework/docs/` **é** payload e **é** instalado, como `.ai/docs/`: ele é a documentação
+de **funcionamento** do framework, lida por quem opera o repositório filho. Não confundir
+com `docs/`, na raiz, que é o decision log do repositório central.
 
 A regra que decide é a primeira frase deste parágrafo; a enumeração é ilustrativa e existe
 para que um diretório de topo novo não fique sem menção. Diretório de topo criado e não
@@ -34,15 +39,17 @@ vice-versa.
 <!-- aisldc:framework-paths:start -->
 framework/agent
 framework/commands
+framework/docs
 framework/lint
 framework/metrics
 framework/skills
 framework/templates
 <!-- aisldc:framework-paths:end -->
 
-O único diretório previsto pelo layout que **ainda não existe** nesta versão é
-`framework/docs`. Ele entra na lista normativa acima na fase que o cria, e não antes:
-caminho declarado aqui sem existir em disco reprova o check 2.
+`framework/docs` entrou na lista normativa na `v1.0.0`, que é a versão que o criou — a
+regra é a de sempre: caminho declarado aqui sem existir em disco reprova o check 2, e
+diretório em disco fora desta lista reprova pelo sentido inverso. **Todos** os diretórios
+previstos pelo layout existem a partir desta versão.
 
 ## Classes de propriedade de arquivo
 
@@ -66,6 +73,7 @@ erro só no modo completo de `framework/lint/validate.sh`.
 | `.ai/context/README.md` | `stubs/context-stub.md` |
 | `.ai/deliveries/README.md` | `stubs/deliveries-README.md` |
 | `.ai/skills/local/` | diretório vazio (marcador `.gitkeep`) |
+| `.ai/skills/local/INDEX.md` | `stubs/skills-local-INDEX.stub.md` |
 | `AGENTS.md` | `stubs/AGENTS.stub.md` |
 
 ### Caminho REPOSITÓRIO dentro de destino FRAMEWORK
@@ -83,7 +91,7 @@ recriaria vazio — perda silenciosa de dado do repositório filho, que nem o `g
 acusaria, porque o marcador `.gitkeep` volta idêntico.
 
 A regra vigente é a da classe REPOSITÓRIO: **`.ai/skills/local` é preservado através da
-sincronização**. O `install.sh` guarda o caminho antes de remover o destino FRAMEWORK que o
+sincronização** (ver `docs/decisions/DEC-009-slot-de-skills-locais.md`). O `install.sh` guarda o caminho antes de remover o destino FRAMEWORK que o
 contém e o restaura depois da cópia (lista `FRAMEWORK_PRESERVE`). O comportamento tem caso
 falsificante no passo 5 de `checks/install-fixture.sh`.
 

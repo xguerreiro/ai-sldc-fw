@@ -28,7 +28,7 @@ set -u
 
 # --------------------------------------------------------------- SEVERIDADE_PORTADAS
 # Severidade das regras de classe `portada` e `portada_aviso` do catálogo
-# (framework/lint/rules.yaml). ESTA VARIÁVEL GOVERNA SOMENTE ESSAS DUAS CLASSES.
+# (.ai/lint/rules.yaml). ESTA VARIÁVEL GOVERNA SOMENTE ESSAS DUAS CLASSES.
 #
 # Regras de classe `contrato_novo` nascem e permanecem em `erro` e NÃO passam por aqui:
 # não há legado a rampear num contrato que nasce agora.
@@ -77,7 +77,7 @@ repo_finding() {
 echo "validate.sh ($MODE) em $ROOT"
 
 # --------------------------------------- diretórios FRAMEWORK esperados em .ai/
-for d in agent commands lint metrics skills templates; do
+for d in agent commands docs lint metrics skills templates; do
   [ -d "$ROOT/.ai/$d" ] || erro "diretório esperado ausente: .ai/$d"
 done
 
@@ -86,11 +86,32 @@ for d in context deliveries skills/local; do
   [ -d "$ROOT/.ai/$d" ] || repo_finding "diretório esperado ausente: .ai/$d"
 done
 
+# --------------------------------------- índice do slot de skills do time
+# EXIGIDO, e a razão é a indivisibilidade do mecanismo: a seção "Skills locais do time" de
+# .ai/agent/context-loading-policy.md manda verificar este arquivo em CADA etapa. Sem ele a
+# verificação é sempre negativa e nada acusa — o slot existiria como diretório vazio e a
+# política apontaria para um arquivo que nunca existe.
+#
+# É achado de classe REPOSITÓRIO: o conteúdo é do time, então aviso no install-check e erro
+# no modo completo. A AUSÊNCIA, porém, é do instalador — ele cria o arquivo do stub na
+# primeira instalação —, e é por isso que o install-check o olha.
+[ -f "$ROOT/.ai/skills/local/INDEX.md" ] \
+  || repo_finding "ausente: .ai/skills/local/INDEX.md (criado do stub na instalação)"
+
 # --------------------------------------- lock de instalação
 [ -f "$ROOT/.ai/framework.lock" ] || erro "ausente: .ai/framework.lock"
 
 # --------------------------------------- registry instalado
 [ -f "$ROOT/.ai/agent/registry.md" ] || erro "ausente: .ai/agent/registry.md"
+
+# --------------------------------------- documentação de funcionamento instalada
+# Os três são classe FRAMEWORK, então ERRO nos dois modos. Eles não são carregados por
+# padrão em nenhuma intenção — e é justamente por isso que a ausência deles passaria
+# desapercebida indefinidamente se nada a olhasse: ninguém abre PROBLEMAS.md antes de ter
+# um problema, e aí é tarde para descobrir que o arquivo não foi instalado.
+for f in GUIA.md REFERENCIA.md PROBLEMAS.md; do
+  [ -f "$ROOT/.ai/docs/$f" ] || erro "ausente: .ai/docs/$f"
+done
 
 # --------------------------------------- AGENTS.md: EXISTÊNCIA
 # Só a existência. Os marcadores do bloco gerenciado e o preenchimento das seções locais
@@ -121,35 +142,34 @@ if ! command -v python3 >/dev/null 2>&1; then
   # o que ela afirma é que o motor NÃO RODOU, e isso é verdade para TODAS as regras,
   # listadas ou não.
   aviso "python3 ausente: o motor de lint NÃO foi executado."
-  aviso "python3 ausente: as 77 regras abaixo não correram neste repositório —"
+  aviso "python3 ausente: as 79 regras abaixo não correram neste repositório —"
   aviso "python3 ausente:   agents-local-filled, agents-managed-block, ai-review-independence-"
-  aviso "python3 ausente:   evidence, ai-review-mode-required, ai-review-sections-filled, ai-"
-  aviso "python3 ausente:   review-self-reviewed-warning, audit-no-person, audit-record-schema,"
-  aviso "python3 ausente:   baseline-before-first-task, breaking-consumers-evidence, checkpoint-"
-  aviso "python3 ausente:   decision-quote, checkpoint-decision-ref, checkpoint-quote-paraphrase,"
-  aviso "python3 ausente:   checkpoint-required-approved, checkpoint-status-enum, closeout-"
-  aviso "python3 ausente:   durable-knowledge, context-debt-alternative, context-pattern-evidence,"
-  aviso "python3 ausente:   context-summary-file-forbidden, context-summary-section, contract-"
-  aviso "python3 ausente:   breaking-versioning, contract-consumers-evidence, cross-delivery-"
+  aviso "python3 ausente:   evidence, ai-review-mode-required, ai-review-sections-filled, ai-review-"
+  aviso "python3 ausente:   self-reviewed-warning, audit-no-person, audit-record-schema, baseline-"
+  aviso "python3 ausente:   before-first-task, breaking-consumers-evidence, checkpoint-decision-quote,"
+  aviso "python3 ausente:   checkpoint-decision-ref, checkpoint-quote-paraphrase, checkpoint-required-"
+  aviso "python3 ausente:   approved, checkpoint-status-enum, closeout-durable-knowledge, context-"
+  aviso "python3 ausente:   debt-alternative, context-format-stub, context-line-budget, context-"
+  aviso "python3 ausente:   pattern-evidence, context-summary-file-forbidden, context-summary-section,"
+  aviso "python3 ausente:   contract-breaking-versioning, contract-consumers-evidence, cross-delivery-"
   aviso "python3 ausente:   conflict, delivery-json-shape, delivery-map-parallel-disjoint, dor-"
   aviso "python3 ausente:   checklist-coherent, enum-ai-review, enum-pr-review, escalation-"
-  aviso "python3 ausente:   operational, file-encoding-utf8, followup-tracked-ref, gate1-written-"
-  aviso "python3 ausente:   by-checkpoint, id-format, l4-planning-artifacts, l4-rollback-when-"
-  aviso "python3 ausente:   operational, l5-approval-anchored, l5-risk-review, learning-debt-"
-  aviso "python3 ausente:   proposal, metrics-source-required, no-framework-files-in-ai, planning-"
-  aviso "python3 ausente:   contract-gate, pr-breaking-declared, pr-not-guarantees-filled, pr-"
-  aviso "python3 ausente:   status-enum, regression-against-baseline, report-baseline, report-"
-  aviso "python3 ausente:   diff-planned-vs-real, retention-order, risk-review-verdict, rollback-"
-  aviso "python3 ausente:   validated-evidence, spec-acceptance-testable, spec-ears-format, spec-"
-  aviso "python3 ausente:   lens-before-gate1, spec-line-budget, spec-req-ids, spec-traceability,"
-  aviso "python3 ausente:   state-canonical-location, state-closed-followup, state-final-status-"
-  aviso "python3 ausente:   coherent, state-final-status-enum, state-form-comprehensible, state-"
-  aviso "python3 ausente:   level-valid, state-pr-reference, state-required-fields, state-schema-"
-  aviso "python3 ausente:   current, state-status-enum, state-transition-registered, task-card-"
-  aviso "python3 ausente:   allowed-files, task-card-exists, task-card-out-of-scope, task-card-"
-  aviso "python3 ausente:   verification, task-issue-multidev, task-requirements-link, task-"
-  aviso "python3 ausente:   status-enum, tasks-parallel-disjoint, template-no-na, waiting-room-"
-  aviso "python3 ausente:   transition"
+  aviso "python3 ausente:   operational, file-encoding-utf8, followup-tracked-ref, gate1-written-by-"
+  aviso "python3 ausente:   checkpoint, id-format, l4-planning-artifacts, l4-rollback-when-"
+  aviso "python3 ausente:   operational, l5-approval-anchored, l5-risk-review, learning-debt-proposal,"
+  aviso "python3 ausente:   metrics-source-required, no-framework-files-in-ai, planning-contract-gate,"
+  aviso "python3 ausente:   pr-breaking-declared, pr-not-guarantees-filled, pr-status-enum,"
+  aviso "python3 ausente:   regression-against-baseline, report-baseline, report-diff-planned-vs-real,"
+  aviso "python3 ausente:   retention-order, risk-review-verdict, rollback-validated-evidence, spec-"
+  aviso "python3 ausente:   acceptance-testable, spec-ears-format, spec-lens-before-gate1, spec-line-"
+  aviso "python3 ausente:   budget, spec-req-ids, spec-traceability, state-canonical-location, state-"
+  aviso "python3 ausente:   closed-followup, state-final-status-coherent, state-final-status-enum,"
+  aviso "python3 ausente:   state-form-comprehensible, state-level-valid, state-pr-reference, state-"
+  aviso "python3 ausente:   required-fields, state-schema-current, state-status-enum, state-"
+  aviso "python3 ausente:   transition-registered, task-card-allowed-files, task-card-exists, task-"
+  aviso "python3 ausente:   card-out-of-scope, task-card-verification, task-issue-multidev, task-"
+  aviso "python3 ausente:   requirements-link, task-status-enum, tasks-parallel-disjoint, template-no-"
+  aviso "python3 ausente:   na, waiting-room-transition"
   aviso "python3 ausente: e as QUATRO camadas de .ai/metrics/verify.sh também NÃO rodaram —"
   aviso "python3 ausente:   cadeia offline, âncora de PR, backlog-ref-verifiable e archive-immutable."
   aviso "python3 ausente: instale python3 e rode de novo antes de chamar este gate verde."

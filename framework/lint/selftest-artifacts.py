@@ -699,6 +699,67 @@ legitimo("context-debt-alternative/declaracao-literal-de-checkpoint",
 legitimo("context-debt-alternative/padrao-established-sem-alternativa",
          "context-debt-alternative", base())
 
+# ------------------------------------------------------------------ context-format-stub
+falsificante("context-format-stub/secao-de-prosa-livre",
+             "context-format-stub",
+             com(**{".ai__context__arquitetura.md":
+                    CONTEXTO_OK + "\n## Notas gerais\n\n"
+                    "O time prefere nomes curtos.\n"}),
+             fragmento="fora do formato do stub")
+
+falsificante("context-format-stub/padrao-sem-nome",
+             "context-format-stub",
+             com(**{".ai__context__arquitetura.md":
+                    troca(CONTEXTO_OK, "## Padrão: camada fina", "## Padrão:")}),
+             fragmento="seção de padrão sem nome")
+
+falsificante("context-format-stub/resumo-e-nada-mais",
+             "context-format-stub",
+             com(**{".ai__context__arquitetura.md":
+                    seccao_fora(CONTEXTO_OK, "Padrão: camada fina")}),
+             fragmento="sem nenhum bloco '## Padrão: <nome>'")
+
+legitimo("context-format-stub/resumo-mais-padroes",
+         "context-format-stub", base())
+
+# O cabeçalho do arquivo (título + blockquote) NÃO é seção de nível 2, e por isso não entra
+# na lista fechada. Sem este caso, uma regra que recusasse o blockquote passaria o
+# falsificante acima e reprovaria todo arquivo de contexto legítimo do stub.
+legitimo("context-format-stub/blockquote-de-cabecalho-nao-e-secao",
+         "context-format-stub",
+         com(**{".ai__context__arquitetura.md":
+                troca(CONTEXTO_OK, "# Contexto do repositório\n",
+                      "# Contexto do repositório\n\n> Um arquivo por tema. "
+                      "Teto de 80 linhas.\n")}))
+
+# ------------------------------------------------------------------ context-line-budget
+def _contexto_longo(n_padroes):
+    """Arquivo de contexto conforme em TODA regra menos o teto: cada bloco é válido, cita
+    caminho existente e tem status no enum. O único defeito é o tamanho."""
+    bloco = ("\n## Padrão: regra número %d\n"
+             "\n- status: `established`\n"
+             "- evidência: `src/a.py:1`\n"
+             "- descrição: Bloco legítimo que existe só para o arquivo crescer.\n"
+             "- quando usar: Em nenhum lugar: este arquivo é de teste.\n")
+    return CONTEXTO_OK + "".join(bloco % i for i in range(n_padroes))
+
+
+_LONGO = _contexto_longo(14)
+assert len(_LONGO.splitlines()) > 80, "o caso do teto precisa passar de 80 linhas"
+_CURTO = _contexto_longo(9)
+assert len(_CURTO.splitlines()) <= 80, "o caso legítimo precisa caber no teto"
+
+falsificante("context-line-budget/acima-do-teto",
+             "context-line-budget",
+             com(**{".ai__context__arquitetura.md": _LONGO}),
+             fragmento="e o teto é 80")
+
+legitimo("context-line-budget/na-borda-do-teto",
+         "context-line-budget",
+         com(**{".ai__context__arquitetura.md": _CURTO}))
+
+legitimo("context-line-budget/arquivo-curto", "context-line-budget", base())
+
 # ------------------------------------------------------------------- agents-managed-block
 falsificante("agents-managed-block/sem-marcador-de-abertura", "agents-managed-block",
              com(**{"AGENTS.md": troca(AGENTS_OK, MARKER_START, "")}),

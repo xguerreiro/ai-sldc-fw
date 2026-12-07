@@ -63,8 +63,9 @@ set -u
 AQUI="$(cd "$(dirname "$0")" && pwd -P)"
 
 # Fonte única da versão vigente do schema: a constante SCHEMA_VERSION do motor de lint,
-# que vive ao lado deste script tanto no repositório do framework (framework/lint/) quanto
-# no repositório filho (.ai/lint/). Este script NÃO redeclara a versão: dois lugares
+# que vive um diretório ao lado deste script (`../lint/`) nos dois lugares em que este
+# script existe — o repositório do framework e o filho. Este script NÃO redeclara a versão:
+# dois lugares
 # declarando a mesma versão e nenhum check confrontando-os é como uma versão vigente se
 # torna duas.
 MOTOR="$AQUI/../lint/check-artifacts.py"
@@ -163,11 +164,11 @@ ARQUIVO_MORTO_REL = os.path.join(".ai", "deliveries", "_archive")
 SUFIXO_AUDIT = "-audit.json"
 
 # Severidade das regras que este script executa, por CLASSE do catálogo
-# (framework/lint/rules.yaml). `contrato_novo` nasce e permanece em erro; `portada_aviso`
+# (.ai/lint/rules.yaml). `contrato_novo` nasce e permanece em erro; `portada_aviso`
 # tem o aviso como alvo final e NÃO é promovida por --severity erro.
 # Achado de camada que NÃO tem id no catálogo. As camadas 1 e 2 são asserções próprias
 # deste script — a integridade da cadeia é propriedade EXCLUSIVA dele (ver
-# limite_declarado_sobreposicao_verify em framework/lint/rules.yaml) e a âncora de PR
+# limite_declarado_sobreposicao_verify em .ai/lint/rules.yaml) e a âncora de PR
 # nasceu com ela. Inventar id de catálogo para as duas criaria regra que o catálogo
 # declara e que nenhuma outra peça da regra de ouro cobre.
 SEM_ID_DE_CATALOGO = "(camada sem id de catálogo)"

@@ -8,7 +8,7 @@
 # qualquer exit code for diferente de zero. Os passos são SEPARADOS de propósito: quando
 # um quebra, o nome do passo já diz qual aparato caiu.
 #
-# ===================================================================== TRÊS JOBS, E POR QUÊ
+# ==================================================================== QUATRO JOBS, E POR QUÊ
 # O mutation saiu do job `gates` e virou uma matriz de 4 fatias mais um job de agregação.
 # Motivo medido: a medição cresceu de 109x103 mutantes x casos na v0.3.0 para 187x250 na
 # v0.5.0 — 14 min 23 s na máquina local, e a CI é mais lenta. As 4 fatias em paralelo
@@ -24,9 +24,26 @@
 # em 93,6%, com o total em 97,3%. O agregador é fail-closed: fatia ausente, repetida ou
 # discordante é FAIL, e `mutation.sh --selftest` prova cada um desses ramos por exit code.
 #
-# ATENÇÃO DE PROTEÇÃO DE BRANCH: `mutation-aggregate` tem de estar entre os checks
-# obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção — e o job
-# que mede o piso ficaria verde por não ser olhado.
+# O QUARTO JOB ENTRA NA v1.0.0: `sanity-central`. Ele NÃO é mais um gate — ele é o executor
+# da pergunta "o repositório central está APTO A PUBLICAR?", e invoca os outros em vez de
+# duplicá-los. O que ele acrescenta é o que nenhum gate vê isolado: a honestidade do catálogo
+# (nenhuma regra `severity: erro` sem executor, e o executor de cada regra existindo em
+# disco), a proveniência da versão (LATEST == CHANGELOG == tag ANOTADA) e as três peças da
+# regra de ouro lidas dos marcadores da própria suíte adversarial.
+#
+# ELE RODA COM `--delegated mutation`, E ISSO ESTÁ DECLARADO NA SAÍDA DELE. Medido: a
+# medição completa de mutation leva ~17 min e é justamente o que as quatro fatias existem
+# para paralelizar. Rodá-la de novo dentro deste job dobraria o caminho crítico para chegar
+# ao mesmo número duas vezes. Delegação não é dispensa: o veredito final do script diz
+# "APTO A PUBLICAR, COM GATE(S) DELEGADO(S)" e os nomeia.
+#
+# POR QUE ELE É SCRIPT E NÃO CHECKLIST: na linhagem de origem os sanity checks eram
+# documentos de 80 linhas em markdown, "executados" por leitura, e uma rodada de verificação
+# encontrou o repositório central NÃO APTO com 11 reprovações que ninguém tinha visto.
+#
+# ATENÇÃO DE PROTEÇÃO DE BRANCH: `mutation-aggregate` E `sanity-central` têm de estar entre
+# os checks obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção — e
+# o job que mede o piso ficaria verde por não ser olhado.
 name: ci
 
 on:
@@ -45,7 +62,7 @@ jobs:
       - name: tags autoritativas (o checkout materializa tag anotada como leve)
         run: git fetch --tags --force origin
 
-      - name: validate-source (8 checks)
+      - name: validate-source (11 checks)
         run: bash framework/lint/validate-source.sh
 
       - name: suíte adversarial do motor de lint
@@ -110,3 +127,25 @@ jobs:
 
       - name: mutation — soma das fatias e veredito do piso (85%)
         run: bash checks/mutation.sh --aggregate fatias
+
+  sanity-central:
+    # APTIDÃO A PUBLICAR. Depende dos dois outros porque o veredito do piso é deles, e é
+    # esse veredito que ele delega.
+    #
+    # A asserção de proveniência da versão (2e) só fecha com a TAG EXISTINDO, e isso é o
+    # comportamento correto: num push de branch em que o LATEST já subiu e a tag ainda não
+    # existe, ela reprova sobre um estado transitório — o mesmo vermelho verdadeiro que o
+    # check 4 já produz hoje, e a razão de o push de branch e tag ser ATÔMICO.
+    needs: [gates, mutation-aggregate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout (com tags, exigidas pela proveniência da versão)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: tags autoritativas (o checkout materializa tag anotada como leve)
+        run: git fetch --tags --force origin
+
+      - name: sanity-central (o central está apto a publicar?)
+        run: bash checks/sanity-central.sh --delegated mutation

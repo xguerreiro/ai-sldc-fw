@@ -8,7 +8,7 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
-# 8 checks. TODOS correm SEMPRE.
+# 11 checks. TODOS correm SEMPRE.
 #
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
@@ -1213,6 +1213,424 @@ print("  check 8: %d arestas com situação declarada — ativas: %d · pendente
       "futura: %d" % (len(arestas), len(ativos), len(pendentes)))
 PYC8
 then echo "check 8 — PASS"; else echo "check 8 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 9
+# PARIDADE DE ARTEFATO: todo template tem exemplar em framework/examples/ e é citado por
+# ao menos uma skill. Template órfão é FAIL nos dois sentidos.
+#
+# POR QUE AS DUAS METADES, E NÃO UMA
+#   sem exemplar  — a terceira peça da regra de ouro falta, e o template ensina a FORMA sem
+#                   ensinar o preenchimento. É a peça que apodrece em silêncio: ninguém a
+#                   executa, e um exemplar que nunca existiu não deixa rastro.
+#   sem skill     — o template existe e NENHUM procedimento o abre. Ele não é alcançável
+#                   por intenção nenhuma: um artefato que o framework sabe validar e não
+#                   sabe pedir.
+#
+# RELAÇÃO COM check-examples.sh: a metade do exemplar ali cobre só os templates de artefato
+# de GUARD (alvo específico no catálogo) e faz o confronto INVERSO contra o catálogo. Este
+# check cobre TODOS os templates e acrescenta a citação por skill. Os dois derivam a lista
+# de disco, nunca à mão.
+#
+# LIMITE DECLARADO — "derivado, não escrito à mão" NÃO é aferido aqui.
+# Este check verifica EXISTÊNCIA de exemplar e CITAÇÃO por skill. Ele NÃO verifica que o
+# exemplar foi derivado do template, e em particular NÃO exige paridade de seção entre os
+# dois. Medido antes de decidir: exigir que toda seção `(OBRIGATÓRIA)` do template apareça
+# no exemplar produz 14 divergências nesta árvore, e a maioria é LEGÍTIMA — seção opcional
+# deletada (que o template manda deletar), conteúdo obrigatório promovido a `###` dentro de
+# outra seção, condição satisfeita de outra forma. Uma asserção com maioria de
+# falso-positivo não é gate: é ruído que ensina a ignorar o gate.
+# O limite está aqui em vez de fingido como cobertura.
+if python3 - "$ROOT" <<'PYC9'
+import fnmatch
+import os
+import re
+import sys
+
+root = sys.argv[1]
+TEMPLATES = os.path.join(root, "framework", "templates")
+EXEMPLOS = os.path.join(root, "framework", "examples")
+SKILLS = os.path.join(root, "framework", "skills")
+achados = []
+
+
+def generaliza(nome):
+    """Nome de instância declarado -> GLOB: <...> e NNN viram curinga."""
+    t = re.sub(r"<[^>]*>", "*", nome)
+    return re.sub(r"NNN+", "*", t)
+
+
+def padroes(caminho, stem):
+    try:
+        texto = open(caminho, encoding="utf-8").read()
+    except OSError as exc:
+        achados.append("9a: %s ilegível: %s" % (stem, exc.__class__.__name__))
+        return [stem + ".md"]
+    m = re.search(r"Nome do arquivo da inst[âa]ncia:\s*\**`([^`]+)`", texto)
+    if m is not None:
+        return [generaliza(m.group(1))]
+    return [stem + ".md", stem + "-*.md"]
+
+
+if not os.path.isdir(TEMPLATES):
+    achados.append("9a: framework/templates/ ausente (fail-closed)")
+    templates = []
+else:
+    templates = [n for n in sorted(os.listdir(TEMPLATES)) if n.endswith(".md")]
+if not templates:
+    achados.append("9a: nenhum template em framework/templates/: ausência de artefato não "
+                   "é paridade satisfeita")
+
+# ---- exemplares em disco, por nome de arquivo
+exemplares = {}
+if not os.path.isdir(EXEMPLOS):
+    achados.append("9a: framework/examples/ ausente: a terceira peça da regra de ouro não "
+                   "existe, e ausência de medição não é aprovação")
+else:
+    for atual, dirs, nomes in os.walk(EXEMPLOS):
+        dirs[:] = sorted(dirs)
+        for arq in sorted(nomes):
+            exemplares.setdefault(arq, []).append(
+                os.path.relpath(os.path.join(atual, arq), root))
+
+# ---- texto de todas as skills, para a citação
+skills_texto = {}
+if not os.path.isdir(SKILLS):
+    achados.append("9b: framework/skills/ ausente (fail-closed)")
+else:
+    for arq in sorted(os.listdir(SKILLS)):
+        if arq.endswith(".md"):
+            try:
+                skills_texto[arq] = open(os.path.join(SKILLS, arq), encoding="utf-8").read()
+            except OSError as exc:
+                achados.append("9b: framework/skills/%s ilegível: %s"
+                               % (arq, exc.__class__.__name__))
+
+pares = []
+for nome in templates:
+    stem = nome[: -len(".md")]
+    ps = padroes(os.path.join(TEMPLATES, nome), stem)
+
+    # 9a — exemplar correspondente
+    encontrados = []
+    for p in ps:
+        for arq in sorted(exemplares):
+            if fnmatch.fnmatch(arq, p):
+                encontrados.extend(exemplares[arq])
+    if not encontrados:
+        achados.append(
+            "9a: o template framework/templates/%s NÃO tem exemplar correspondente em "
+            "framework/examples/ (procurei por %s). Template órfão ensina a forma sem "
+            "ensinar o preenchimento, e a terceira peça da regra de ouro fica faltando"
+            % (nome, " ou ".join(ps)))
+
+    # 9b — citado por ao menos uma skill, pelo caminho de RUNTIME
+    citado = [s for s, txt in skills_texto.items() if (".ai/templates/" + nome) in txt]
+    if not citado and skills_texto:
+        achados.append(
+            "9b: o template framework/templates/%s NÃO é citado por nenhuma skill de "
+            "framework/skills/ (procurei o caminho de runtime '.ai/templates/%s'). "
+            "Template que nenhum procedimento abre não é alcançável por intenção nenhuma: "
+            "o framework sabe validá-lo e não sabe pedi-lo" % (nome, nome))
+    if encontrados and citado:
+        pares.append((nome, sorted(set(encontrados))[0], len(citado)))
+
+for a in achados:
+    print("  check 9: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 9: %d templates, cada um com exemplar em framework/examples/ E citado por "
+      ">=1 skill" % len(pares))
+print("  check 9: derivação do exemplar NÃO é aferida (limite declarado no cabeçalho do "
+      "check)")
+PYC9
+then echo "check 9 — PASS"; else echo "check 9 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 10
+# NENHUM CAMINHO DE SOURCE EM ARTEFATO DE PAYLOAD.
+#
+# O conteúdo do payload referencia caminhos de RUNTIME (`.ai/...`), que é a forma instalada
+# no filho. Quem lê aquele texto é um agente rodando no repositório filho, onde
+# `framework/` NÃO EXISTE — e uma referência para lá é um ponteiro para lugar nenhum,
+# exatamente a classe de defeito que o CONVENÇÕES chama de "referência interna para um
+# arquivo que nunca existiu".
+#
+# ESTA É A REGRA CRÍTICA DE CAMINHOS, E ATÉ A v1.0.0 ELA DEPENDIA DE DISCIPLINA.
+# Medido no momento em que o check nasceu: 39 ocorrências, em sete arquivos do payload —
+# rules.yaml, check-artifacts.py, metrics/verify.sh, metrics/collect.sh, lint/validate.sh e
+# duas skills. Disciplina não é executor.
+#
+# A EXCEÇÃO É DERIVADA, NUNCA ESCRITA À MÃO: referência a um caminho que NÃO é instalado
+# (FRAMEWORK_EXCLUDES do install.sh) é legítima — reescrevê-la para `.ai/...` seria uma
+# mentira, porque o arquivo não existe no filho. A lista vem do install.sh.
+#
+# LIMITE DECLARADO: o check é TEXTUAL e casa o prefixo literal `framework/`. Uma referência
+# escrita sem o prefixo ("o registry, em agent/registry.md") está fora do alcance dele.
+if python3 - "$ROOT" <<'PYC10'
+import os
+import re
+import sys
+
+root = sys.argv[1]
+PAYLOAD = os.path.join(root, "framework")
+INSTALL = os.path.join(root, "install.sh")
+RE_CAMINHO = re.compile(r"framework/[A-Za-z0-9_./-]*")
+achados = []
+
+# ---- exclusões, DERIVADAS do install.sh
+exclusoes = []
+try:
+    fonte = open(INSTALL, encoding="utf-8").read()
+except OSError as exc:
+    achados.append("10: install.sh ilegível (%s): a lista de exclusões não tem de onde ser "
+                   "derivada, e lista escrita à mão aqui é a próxima a driftar"
+                   % exc.__class__.__name__)
+else:
+    m = re.search(r'^FRAMEWORK_EXCLUDES="\n(.*?)^"\s*$', fonte, re.M | re.S)
+    if m is None:
+        achados.append("10: não encontrei FRAMEWORK_EXCLUDES em install.sh (fail-closed)")
+    else:
+        exclusoes = [l.strip() for l in m.group(1).splitlines() if l.strip()]
+
+if not exclusoes and not achados:
+    achados.append("10: FRAMEWORK_EXCLUDES vazia: sem exclusão nenhuma, este check não "
+                   "sabe distinguir referência legítima de drift")
+
+excluidos_abs = set(os.path.join(root, e) for e in exclusoes)
+
+
+def eh_excluido(rel):
+    """O ARQUIVO que estou lendo não é instalado no filho?"""
+    abs_p = os.path.join(root, rel)
+    for e in excluidos_abs:
+        if abs_p == e or abs_p.startswith(e + os.sep):
+            return True
+    return False
+
+
+ocorrencias = 0
+arquivos = 0
+if not os.path.isdir(PAYLOAD):
+    achados.append("10: framework/ ausente (fail-closed)")
+for atual, dirs, nomes in os.walk(PAYLOAD):
+    dirs[:] = sorted(dirs)
+    for nome in sorted(nomes):
+        abs_p = os.path.join(atual, nome)
+        rel = os.path.relpath(abs_p, root).replace(os.sep, "/")
+        if eh_excluido(rel):
+            continue
+        try:
+            texto = open(abs_p, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            # Arquivo que não decodifica como UTF-8 é achado do check 7b, que varre o
+            # repositório inteiro e reporta "não é UTF-8 válido" por caminho. Aqui ele é
+            # pulado sem virar aprovação silenciosa: o contador de arquivos não o conta, e
+            # a linha final diz quantos foram efetivamente varridos.
+            continue
+        arquivos += 1
+        for n, linha in enumerate(texto.splitlines(), 1):
+            for achado in RE_CAMINHO.findall(linha):
+                # Referência a caminho NÃO instalado é legítima.
+                if any(achado.startswith(e) for e in exclusoes):
+                    continue
+                ocorrencias += 1
+                achados.append(
+                    "10: %s:%d referencia o caminho de SOURCE %r. No repositório filho esse "
+                    "caminho não existe: a forma instalada é %r"
+                    % (rel, n, achado, ".ai/" + achado[len("framework/"):]))
+
+for a in achados:
+    print("  check 10: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 10: %d arquivos do payload varridos, 0 caminho de source em texto voltado "
+      "ao runtime" % arquivos)
+print("  check 10: exclusões legítimas derivadas do install.sh: %s"
+      % ", ".join(exclusoes))
+PYC10
+then echo "check 10 — PASS"; else echo "check 10 — FAIL"; FAIL=1; fi
+
+# =============================================================== check 11
+# HONESTIDADE DE IDIOMA. Todo texto em PT-BR; todo IDENTIFICADOR em inglês, ASCII, sem
+# acento (CONVENÇÕES §2).
+#
+# O defeito que isto existe para não ter: no framework de origem os dois idiomas se
+# misturavam nos identificadores, e a mistura produziu pelo menos uma referência interna
+# para um arquivo que nunca existiu — sobrevivendo a vários releases porque nada checava
+# links. Acento é o caso pior: ele atravessa normalização de Unicode, sistema de arquivos e
+# codificação de terminal, e dois identificadores "iguais" deixam de casar.
+#
+# O QUE É AFERIDO
+#   11a  nome de arquivo e de diretório, em TODO o repositório: ASCII puro.
+#   11b  id de regra do catálogo: ASCII puro, e sem palavra de uma blocklist de PT.
+#   11c  chave do esqueleto JSON do estado da entrega: ASCII puro.
+#   11d  valor dos enums declarados NO ESQUELETO JSON do estado: ASCII puro.
+#
+# LIMITES DECLARADOS, e são dois — medidos, não presumidos:
+#
+#   (1) AS CHAVES DO PRÓPRIO CATÁLOGO ESTÃO EM PT, e NÃO são aferidas: `regras`,
+#       `executado_por`, `classe`, `classe_isencao`, `vigencia_erro`, `_formato`,
+#       `_semantica`. O mesmo vale para os nomes internos de função e variável dos
+#       executores em Python e bash (`achado`, `caminhar`, `regra_*`, `falha`). Nenhum
+#       deles cruza contrato para o repositório filho: são vocabulário interno do catálogo e
+#       dos motores, e renomeá-los é quebra para todo leitor do catálogo — com bump MAIOR e
+#       decision-log. Está no backlog com gatilho em EVOLUTION.md.
+#
+#   (2) OS ENUMS DE PROPRIEDADE DE TEMPLATE MARKDOWN SÃO PROSA PT-BR, ACENTUADA, e também
+#       não são aferidos: compatibilidade de contrato (`aditiva | compatível | breaking`),
+#       veredito da revisão de risco, risco da classificação (`baixo | médio | alto`) e
+#       classificação de retenção (`permanente | arquivo morto | transitório`). Eles são
+#       escritos À MÃO por humano dentro de um artefato em PT-BR, e o motor já aceita a
+#       forma sem acento justamente porque quem preenche escreve das duas maneiras. Tratá-los
+#       como identificador os tornaria ilegíveis no artefato que os carrega.
+#
+# O que o check cobre, então, é a superfície LIDA POR MÁQUINA: nome de arquivo, id de regra
+# e o schema do estado. O resto está declarado acima em vez de fingido como cobertura.
+if python3 - "$ROOT" <<'PYC11'
+import json
+import os
+import re
+import sys
+
+root = sys.argv[1]
+CATALOGO = os.path.join(root, "framework", "lint", "rules.yaml")
+TEMPLATE = os.path.join(root, "framework", "templates", "delivery-state.md")
+achados = []
+
+# Blocklist FECHADA de palavras de língua portuguesa em identificador. É a mesma técnica
+# (e o mesmo limite) da detecção de prosa em comando de verificação: distinguir idioma não é
+# decidível, então a lista é declarada e o limite é dito. Falso-negativo é possível;
+# falso-positivo não, porque toda palavra da lista é inequivocamente PT.
+PT = (
+    "achado", "alternativa", "ancora", "aprovacao", "arquivo", "aviso", "cadeia", "camada",
+    "caminho", "campo", "citacao", "classe", "comando", "contexto", "contrato", "debito",
+    "decisao", "entrega", "erro", "espera", "estado", "evidencia", "fase", "isencao",
+    "motivo", "nivel", "padrao", "prazo", "premissa", "regra", "resumo", "revisao", "risco",
+    "sala", "tarefa", "teto", "verificacao", "vigencia",
+)
+
+
+def nao_ascii(s):
+    return [c for c in s if ord(c) > 127]
+
+
+# ---------------------------------------------------------------- 11a nomes de arquivo
+nomes = 0
+for atual, dirs, arquivos in os.walk(root):
+    dirs[:] = sorted(d for d in dirs if d != ".git")
+    for nome in sorted(dirs) + sorted(arquivos):
+        nomes += 1
+        ruins = nao_ascii(nome)
+        if ruins:
+            rel = os.path.relpath(os.path.join(atual, nome), root)
+            achados.append("11a: %s tem caractere não-ASCII no nome (%s): nome de arquivo é "
+                           "identificador, e acento nele atravessa normalização de Unicode, "
+                           "sistema de arquivos e codificação de terminal"
+                           % (rel, ", ".join(repr(c) for c in ruins)))
+
+# ---------------------------------------------------------------- 11b ids de regra
+ids = []
+try:
+    catalogo = json.load(open(CATALOGO, encoding="utf-8"))
+except Exception as exc:
+    achados.append("11b: %s não é legível com json.load: %s"
+                   % (os.path.relpath(CATALOGO, root), exc.__class__.__name__))
+    catalogo = None
+if isinstance(catalogo, dict) and isinstance(catalogo.get("regras"), list):
+    for r in catalogo["regras"]:
+        if not isinstance(r, dict):
+            continue
+        rid = r.get("id")
+        if not isinstance(rid, str):
+            achados.append("11b: regra com id que não é string: %r" % (rid,))
+            continue
+        ids.append(rid)
+        ruins = nao_ascii(rid)
+        if ruins:
+            achados.append("11b: o id de regra %r tem caractere não-ASCII (%s)"
+                           % (rid, ", ".join(repr(c) for c in ruins)))
+        tokens = set(re.split(r"[-_]", rid.lower()))
+        for palavra in sorted(tokens & set(PT)):
+            achados.append("11b: o id de regra %r contém a palavra em português %r. Id de "
+                           "regra é identificador: inglês, ASCII, sem acento"
+                           % (rid, palavra))
+elif catalogo is not None:
+    achados.append("11b: %s sem a lista 'regras' (fail-closed)"
+                   % os.path.relpath(CATALOGO, root))
+if not ids and catalogo is not None:
+    achados.append("11b: nenhum id de regra lido: ausência de identificador não é "
+                   "honestidade de idioma satisfeita")
+
+# ------------------------------------------- 11c/11d esqueleto JSON do estado da entrega
+def chaves_e_valores(o, chaves, valores):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            chaves.append(k)
+            chaves_e_valores(v, chaves, valores)
+    elif isinstance(o, list):
+        for v in o:
+            chaves_e_valores(v, chaves, valores)
+    elif isinstance(o, str):
+        valores.append(o)
+
+
+chaves, valores = [], []
+try:
+    texto = open(TEMPLATE, encoding="utf-8").read()
+except OSError as exc:
+    achados.append("11c: %s ilegível: %s"
+                   % (os.path.relpath(TEMPLATE, root), exc.__class__.__name__))
+else:
+    m = re.search(r"^```json\s*$(.*?)^```\s*$", texto, re.M | re.S)
+    if m is None:
+        achados.append("11c: não encontrei o esqueleto ```json em %s (fail-closed)"
+                       % os.path.relpath(TEMPLATE, root))
+    else:
+        try:
+            esqueleto = json.loads(m.group(1))
+        except ValueError as exc:
+            achados.append("11c: o esqueleto de %s não é JSON válido: %s"
+                           % (os.path.relpath(TEMPLATE, root), exc))
+        else:
+            chaves_e_valores(esqueleto, chaves, valores)
+
+for k in sorted(set(chaves)):
+    ruins = nao_ascii(k)
+    if ruins:
+        achados.append("11c: a chave %r do esqueleto do estado tem caractere não-ASCII "
+                       "(%s). Chave de JSON é identificador"
+                       % (k, ", ".join(repr(c) for c in ruins)))
+
+# 11d — só os valores que DECLARAM ENUM, reconhecidos pela barra do esqueleto ("a|b|c").
+# Valor de placeholder em prosa ("<título>") NÃO é enum e está fora: ele é texto para quem
+# preenche, em PT-BR como todo o resto do artefato.
+enums = 0
+for v in sorted(set(valores)):
+    if "|" not in v or v.startswith("<"):
+        continue
+    enums += 1
+    for valor in v.split("|"):
+        valor = valor.strip()
+        ruins = nao_ascii(valor)
+        if ruins:
+            achados.append("11d: o valor de enum %r (do esqueleto do estado) tem caractere "
+                           "não-ASCII (%s). Valor de enum é identificador"
+                           % (valor, ", ".join(repr(c) for c in ruins)))
+
+if not chaves and not achados:
+    achados.append("11c: nenhuma chave lida do esqueleto do estado (fail-closed)")
+
+for a in achados:
+    print("  check 11: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 11: %d nomes de arquivo e diretório, todos ASCII" % nomes)
+print("  check 11: %d ids de regra, todos ASCII e sem palavra da blocklist de PT" % len(ids))
+print("  check 11: %d chaves e %d declarações de enum do esqueleto do estado, todas ASCII"
+      % (len(set(chaves)), enums))
+print("  check 11: chaves do catálogo, internos dos executores e enums de template "
+      "markdown NÃO são aferidos (dois limites declarados no cabeçalho do check)")
+PYC11
+then echo "check 11 — PASS"; else echo "check 11 — FAIL"; FAIL=1; fi
 
 # =============================================================== veredito
 if [ "$FAIL" -eq 0 ]; then

@@ -25,14 +25,26 @@ não-gate.
 
 | # | Passo | Executor | Como o resultado é lido |
 |---|---|---|---|
-| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (8 checks), `framework/lint/selftest-artifacts.py`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` | exit code, nunca inspeção visual |
+| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
 | 2 | Toda mudança tem entrada no `CHANGELOG.md`, classificada `aditiva \| compatível \| breaking` | check 7 de `validate-source.sh` (7a) | entrada sem classificação é **achado**: ausência não é "não é breaking" |
 | 3 | Entrada `breaking` exige incremento do **MAIOR** | check 7 de `validate-source.sh` (7a) | exit code |
 | 4 | `LATEST` == topo do `CHANGELOG.md` == **tag git anotada** | check 4 de `validate-source.sh` | exit code; tag leve é FAIL |
 | 5 | Tag publicada nunca é movida — erro gera tag de correção nova | nenhum executor possível | **declarado como limite**: é disciplina de quem publica, porque o repositório não enxerga o histórico de tags do remoto |
 | 6 | Toda decisão citada (`DEC-NNN`) tem arquivo em `docs/decisions/` | check 7 de `validate-source.sh` (7b) | exit code; varre **todo** arquivo de texto do repositório |
 | 7 | Toda regra de lint tem executor real, caso falsificante e exemplar conforme | checks 5 e 6 de `validate-source.sh` | exit code; `severity: erro` sem `executado_por` é recusado |
-| 8 | A partir da F4: as lacunas da fase que está saindo desapareceram do `GAPS.md` do esqueleto ambulante | `checks/walking-skeleton.sh --check` | exit code; `GAPS.md` em disco tem de bater com o que o executor gera |
+| 8 | O esqueleto ambulante não tem lacuna pendente, e nenhum stand-in sobrevive | `checks/walking-skeleton.sh --check` | exit code; o `GAPS.md` deixou de existir na `v0.9.0`, quando o burndown fechou |
+| 9 | **Todo template tem exemplar e é citado por >=1 skill** | check 9 de `validate-source.sh` | exit code; template órfão é FAIL nos dois sentidos |
+| 10 | **Nenhum artefato do payload referencia caminho de source** (`framework/…`) | check 10 de `validate-source.sh` | exit code; a lista de exclusões legítimas é derivada do `install.sh` |
+| 11 | **Nenhum identificador com acento ou palavra em português** — nome de arquivo, id de regra, chave e enum do schema do estado | check 11 de `validate-source.sh` | exit code; dois limites declarados no cabeçalho do check |
+| 12 | **O repositório central está apto a publicar** — os passos acima mais a honestidade do catálogo, a proveniência da versão e as três peças da regra de ouro | `checks/sanity-central.sh` | exit code; rodado **depois** da tag, porque o passo 4 só fecha com a tag existindo |
+| 13 | **Um repositório filho está apto a operar** — install-check, lint completo, `AGENTS.md` preenchido com comandos verificados, `.ai/context/` com tema conforme, índice do slot local presente | `checks/sanity-install.sh` | exit code; é o gate da adoção, e precisa de um repositório instalado como alvo |
+
+Os passos 12 e 13 **invocam** os outros em vez de duplicá-los, e existem porque executar um
+gate e conferir que o repositório está apto são coisas diferentes. Na linhagem de origem os
+sanity checks eram documentos de 80 linhas em markdown, "executados" por leitura: uma rodada
+de verificação encontrou o repositório central **não apto** com 11 reprovações que ninguém
+tinha visto — porque ler uma checklist e executá-la são atividades diferentes, e só uma
+delas tem exit code.
 
 O passo 5 é o único sem executor, e está marcado como tal em vez de listado junto com os
 outros como se fosse verificado. Num framework anterior **dois** passos deste ritual eram
@@ -57,6 +69,17 @@ confronte rodando a medição completa localmente.
 checks obrigatórios. Exigir só `gates` deixaria o piso de mutation fora da proteção, e o
 aparato que mede o furo da suíte ficaria verde por não ser olhado — que é a classe de
 defeito que o passo 7 deste ritual existe para não ter.
+
+### A ordem importa: `sanity-central.sh` roda DEPOIS da tag
+
+O passo 4 do ritual confronta `LATEST` == topo do `CHANGELOG.md` == **tag git anotada**.
+Antes de a tag existir, esse confronto reprova **corretamente** sobre um estado transitório —
+o `LATEST` já diz a versão nova e a tag ainda não foi criada. É o mesmo vermelho verdadeiro e
+sem defeito que o push sequencial produz.
+
+Consequência operacional: `bash checks/sanity-central.sh` é rodado **depois** de
+`git tag -a`, e é o único momento em que a proveniência da versão pode fechar. O script diz
+isso em voz alta quando a tag falta, em vez de reprovar sem explicar.
 
 ### Push de branch e tag é atômico
 
@@ -106,6 +129,28 @@ Adição a qualquer um desses arquivos que não altera nem remove contrato exist
 No framework de origem a fundação foi declarada "congelada" **depois** de já estar
 congelada de fato, e cada correção posterior custou bump MAIOR. O congelamento é
 declarado aqui, na primeira versão, para que o custo seja conhecido antes de ser pago.
+
+## Depois da `v1.0.0` — backlog COM GATILHO
+
+A `v1.0.0` fecha o escopo. Os itens abaixo foram deliberadamente **não** feitos, e cada um
+tem **gatilho de reabertura**: item sem gatilho volta como escopo infinito, e a forma mais
+confiável de um framework crescer para sempre é ter uma lista de "seria bom" sem critério
+de quando.
+
+**Implementar um destes sem o gatilho é fora de escopo, e o gatilho é parte da decisão.**
+
+| Item | Gatilho de reabertura |
+|---|---|
+| Promover regras de classe `portada` e `portada_aviso` de `aviso` para `erro` | lista de não-conformidades colhida em **~15 entregas reais**. Ver `docs/decisions/DEC-002-rampa-de-severidade.md`: data de calendário não é critério |
+| Julgamento semântico de citação de aprovação, além da blocklist fechada de paráfrase | a **primeira falsificação observada em entrega real** — não em simulação, não em cenário de harness |
+| Julgamento de âncora de independência da AI Review | a existência de mecanismo de sub-agente com **id verificável** por quem lê o artefato |
+| Adaptador para uma segunda plataforma de agente, além dos stubs de convenção | segunda plataforma **em uso real no time** — e então com geração **derivada** do stub único e check de sincronia, nunca uma segunda representação escrita à mão |
+| Padrões-alvo de arquitetura (`direction.md`): o que o repositório **quer** ser, não o que é | **~15–20 entregas rodadas** E o mesmo achado incidental aparecendo **3+ vezes** |
+| Harness totalmente automatizado | o custo da execução manual exceder o da automação. Hoje a dívida é de 5 execuções × número de cenários, e gerar os outputs depende de rodar um modelo |
+| Renomear os identificadores em português que o check 11 **não** afere: as chaves do catálogo (`regras`, `executado_por`, `classe_isencao`, `vigencia_erro`), os internos dos executores, e a chave `obrigatorio` do schema do estado | a **primeira migração concreta** em `migrations/`. Renomear chave de schema é `fundacional` (bump MAIOR + decision-log) **e** quebra sem caminho de volta enquanto não houver migração que converta o estado dos filhos — e a `v1.0.0` é o piso, sem versão anterior a migrar |
+| Enums de propriedade de template markdown em inglês ASCII (`aditiva \| compatível \| breaking`, o veredito da revisão de risco, `baixo \| médio \| alto`, `permanente \| arquivo morto \| transitório`) | evidência, colhida em entrega real, de que a forma acentuada produziu não-conformidade. Eles são **prosa escrita à mão por humano** dentro de um artefato em PT-BR, e o motor já aceita a forma sem acento |
+| Ensinar o check 7b a reconhecer subárvore de repositório fictício em `framework/examples/` | um segundo exemplar precisar de decision log com id que **não** exista na raiz. Hoje a coincidência de número é deliberada e está declarada em `framework/examples/README.md` |
+| Executor para "o comando do `AGENTS.md` foi realmente executado" | hoje `# verificado: ok` é afirmação do agente sobre o próprio trabalho, conferida pelo operador do harness (`H-33`). O gatilho é um mecanismo que capture a saída da execução de forma que o artefato possa citá-la como âncora |
 
 ## Defesa primária contra release quebrado
 

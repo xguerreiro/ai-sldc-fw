@@ -1,0 +1,134 @@
+# GUIA — declarei uma intenção, e daí?
+
+> **Carregamento:** este arquivo e os outros dois de `.ai/docs/` **não** são carregados por
+> padrão em nenhuma intenção. Eles são lidos quando um humano pergunta como o framework
+> opera. Ver `.ai/agent/context-loading-policy.md`, seção "Nunca carregar por padrão".
+>
+> **Modo global:** se a instalação é global, o payload não está em `.ai/`. Leia toda
+> referência `.ai/<p>` deste arquivo como `<raiz-global>/<p>`, onde a raiz está declarada no
+> bloco gerenciado do seu `AGENTS.md`. `.ai/context/`, `.ai/deliveries/` e
+> `.ai/skills/local/` continuam no repositório, nos dois modos.
+
+Este guia é o fluxo **do ponto de vista de quem usa**. Não é a especificação: a
+especificação são os arquivos de `.ai/agent/` e `.ai/skills/`, e cada seção aqui aponta o
+arquivo que decide.
+
+## O que acontece antes de qualquer coisa
+
+Você escreve em linguagem natural. Não escolhe skill, comando nem modo — quem precisa saber
+o nome do artefato para pedir uma mudança não usa o framework, contorna.
+
+O agente faz três coisas, nesta ordem, e **antes** de abrir um arquivo de código:
+
+1. **Roteia pela intenção** — `.ai/agent/delivery-router.md` decide qual etapa começa.
+2. **Carrega o mínimo** — `.ai/agent/context-loading-policy.md` decide o que ler.
+3. **Classifica tamanho e risco** — `.ai/agent/level-policy.md` é a fonte única dos níveis
+   e do orçamento de diff.
+
+Só depois ele pergunta — e **só** as lacunas que mudam contrato, regra de negócio, risco,
+rollout/rollback ou divisão do trabalho. Pergunta que não muda nenhuma dessas cinco coisas
+é cerimônia.
+
+**Se a sua mensagem não corresponde a nenhuma intenção**, o agente não improvisa: ele para e
+te apresenta a rota mais próxima, o que ficaria descoberto se ela fosse usada, e a opção de
+conduzir fora do framework. A decisão é sua.
+
+## Um caminho por nível
+
+A classificação sai do passo 3. O que esperar depende dela, e **só** dela.
+
+### Level 1 — trivial, local, reversível, sem contrato
+
+**O que esperar:** um resumo da mudança e **nenhum artefato**. Nem classificação escrita,
+nem task card, nem relatório, nem diretório de entrega.
+
+"Corrigir typo em mensagem de log" produz um resumo e nada mais. Se você vê um diretório
+`.ai/deliveries/` nascer para um typo, o framework está sendo mal aplicado — e isso tem
+nome: cerimônia. Reporte.
+
+### Level 2 — pequeno, uma camada, teste claro
+
+**O que esperar:** classificação escrita, task card, implementação, verificação e relatório
+de implementação. Estado da entrega é **opcional** neste nível, e o baseline da verificação
+vive no resumo da mudança.
+
+### Level 3 — atravessa duas camadas, ou caso de uso novo
+
+**O que esperar:** o planejamento aparece, **em etapas** — clarificação, spec, contract
+check se a mudança tocar contrato, fatiamento em tasks. O estado da entrega passa a ser
+obrigatório (`.ai/deliveries/<delivery-id>/delivery-state.json`).
+
+**Onde você entra:** o **Gate 1**. Tocando contrato, o agente para em
+`WAITING_HUMAN_CHECKPOINT` e te apresenta a pergunta que o contract check preparou. Ele
+**não** escreve `true` no campo para destravar — se fizesse, o lint acusaria
+(`gate1-written-by-checkpoint`).
+
+### Level 4 — workflow ou módulo novo; API + persistência + evento ou scheduler
+
+**O que esperar:** tudo do Level 3, mais a **lente adversarial de spec** (que roda **antes**
+do Gate 1), design curto, mapa da entrega, estratégia de PRs, e plano de rollback quando a
+entrega é operacional.
+
+A ordem importa e não é negociável: requisito ruim que passa custa a **entrega inteira**;
+código ruim que passa custa **um PR**. Por isso a lente vem primeiro.
+
+**A AI Review roda em sessão ou sub-agente novo**, e o modo fica declarado. `independent`
+sem âncora verificável é **erro**; `self_reviewed` é **aviso** — declarar a verdade nunca
+custa mais que declarar independência que não houve.
+
+### Level 5 — segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica
+
+**O que esperar:** tudo do Level 4, mais a **revisão de risco** e a aprovação humana
+**ancorada** — id de issue, PR ou run verificável, não paráfrase.
+
+E o orçamento de diff passa a exigir **justificativa escrita** acima de um limiar — o número
+é de `.ai/agent/level-policy.md`, que é a fonte única dele. **Este guia não repete número
+nenhum da tabela de níveis**, de propósito: o segundo lugar que declara um contrato é sempre
+o que fica velho.
+
+## A escalada acontece por operação, não por tamanho
+
+Um Level 3 **sobe** para 4 se envolver scheduler novo, claim/lock/idempotência, evento
+assíncrono, risco de duplicidade, entidade presa em estado intermediário, migração sensível
+ou necessidade de rollback operacional. Nada disso é sobre quantas linhas mudam.
+
+## Como a entrega termina
+
+O fechamento (`CLOSEOUT` → `DONE`) faz três coisas, e a **ordem** é guard:
+
+1. **Consolida o durável** antes de remover qualquer coisa — decisão em `docs/decisions/`,
+   padrão em `.ai/context/`, regra operacional no bloco local do `AGENTS.md`.
+2. **Grava o registro de auditoria** em `.ai/deliveries/_archive/<id>-audit.json`.
+3. **Só então** remove o transitório. A remoção é irreversível, e o registro é a única coisa
+   que sobrevive a ela.
+
+**`nenhum` é resposta válida nas três, e é a mais comum.** Inventar um aprendizado para não
+deixar seção vazia é pior que não aprender nada: um padrão colhido de uma amostra de **um**,
+escrito em `.ai/context/`, passa a ser replicado por few-shot em toda mudança seguinte.
+
+**Dívida obrigatória sem âncora externa NÃO fecha a entrega.** Ela vai para
+`BLOCKED_BY_REQUIRED_FOLLOW_UP`, e **parar é o resultado correto**.
+
+## O que você pode perguntar a qualquer momento
+
+| Pergunta | O que acontece |
+|---|---|
+| "onde paramos?" | a rota carrega **só** o estado e, no máximo, o único artefato que `next_action` aponta |
+| "como estão as métricas?" | leitura **só** do arquivo morto; entrega em andamento não entra |
+| "atualiza o framework" | o agente te **apresenta o comando** e não o executa — ver `.ai/skills/framework-upgrade.md` |
+
+## Por que o agente para em vez de continuar
+
+Três paradas são projeto, não defeito:
+
+- **gate pendente** — o artefato existe e está pronto; falta a sua decisão;
+- **nível acima do instalado** — o artefato **não existe** nesta versão do framework;
+- **conflito entre fontes** — duas regras discordam, e escolher sozinho seria pior.
+
+A diferença entre as duas primeiras está em `.ai/agent/delivery-router.md`, seção "Parada
+por gate pendente".
+
+## E se algo der errado
+
+`.ai/docs/PROBLEMAS.md`, por sintoma. A primeira entrada dele é a mais importante: **"o
+agente quer pular um gate"**.

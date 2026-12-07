@@ -246,6 +246,25 @@ que lê o arquivo morto, e é a única que **não** lê o diretório da entrega 
 **Nada mais.** Não o código, não as reviews, não os task cards, não o `.ai/context/`. O
 registro de auditoria existe precisamente para que o relatório não precise da entrega.
 
+### Atualizar framework
+
+- o **lock de instalação**: `.ai/framework.lock` no modo por-repo, ou o lock global cujo
+  caminho está no bloco gerenciado do `AGENTS.md`;
+- `.ai/skills/framework-upgrade.md` — o protocolo;
+- o `CHANGELOG.md` **da origem do framework**, para as entradas entre a versão atual e a
+  alvo, com a classificação de cada uma;
+- **todo** `.ai/deliveries/*/delivery-state.json` do repositório — e só o campo
+  `final_status` de cada um importa aqui.
+
+É a única intenção que lê **todas** as entregas em vez de uma, e a razão é o guard: entrega
+aberta bloqueia o upgrade, e saber de uma só delas produziria um relatório que o instalador
+contradiz no primeiro segundo.
+
+**Nada mais. Nem código, nem templates, nem `.ai/context/`, nem os outros artefatos das
+entregas.** Upgrade não é mudança de código: nada nesta intenção decide implementação.
+
+**E o agente não executa o instalador.** Ver `.ai/skills/framework-upgrade.md`.
+
 ### Intenção não mapeada
 
 - `.ai/agent/delivery-router.md`, seção "Intenção não mapeada (fallback obrigatório)"
@@ -280,6 +299,11 @@ decidir.
 ## Nunca carregar por padrão
 
 - `docs/` do repositório filho;
+- `.ai/docs/` — a documentação de **funcionamento** do framework (`GUIA.md`,
+  `REFERENCIA.md`, `PROBLEMAS.md`). Ela é carregada **só** quando um humano pergunta como o
+  framework opera, e nunca como contexto de uma etapa de entrega: ela descreve o processo,
+  não o repositório, e carregá-la por reflexo paga o custo de três arquivos de processo em
+  toda mudança;
 - `.ai/examples/`;
 - `.ai/deliveries/_archive/` — diretório com prefixo `_` não é entrega. **Uma** intenção o
   lê, e só ela: "gerar relatório de métricas". Fora dela, o arquivo morto é ruído caro —
@@ -292,6 +316,46 @@ decidir.
 "Por padrão" significa: sem um motivo nomeado na etapa. Com motivo nomeado — o usuário
 pediu, ou a etapa depende daquele arquivo — carregue e diga por quê.
 
+## Skills locais do time
+
+`.ai/skills/local/` é classe **REPOSITÓRIO**: o time é o dono, e o upgrade do framework
+**nunca** toca aquele diretório. O índice é `.ai/skills/local/INDEX.md`, com uma linha por
+skill e o **gatilho** que a torna aplicável.
+
+**Em cada etapa, antes de executar, verifique:**
+
+1. `.ai/skills/local/INDEX.md` **existe**?
+2. Ele tem entrada cujo **gatilho é compatível com a intenção atual**?
+
+Sendo as duas sim: **carregue a skill local nomeada por aquela entrada e aplique-a**, junto
+com o conjunto da etapa — não em lugar dele. Sendo qualquer uma não: siga sem ela, e isso é
+um resultado, não uma omissão.
+
+A verificação é **por etapa**, não uma vez por conversa: a intenção muda ao longo de uma
+entrega, e um gatilho que não casava na spec pode casar na preparação do PR.
+
+**Carregue a skill local, nunca o diretório inteiro.** O índice existe para que o
+carregamento custe um arquivo pequeno em vez de todos — é a mesma razão da seção `## Resumo`
+em `.ai/context/`.
+
+### O limite, e ele é da mesma natureza do anti-bypass
+
+Skills locais são **complementares** às do framework. **Não substituem nem sobrepõem gate,
+guard ou checkpoint obrigatório.** Skill local que contradiz uma regra do framework é
+**conflito**: pare e reporte — nomeando a skill local, a regra do framework que ela
+contradiz e a etapa que estava em curso.
+
+Não é precedência. A hierarquia de autoridade do `AGENTS.md` põe `.ai/skills/*` acima de
+`.ai/context/*` e abaixo de `.ai/agent/*`, e uma skill local mais **específica** não é por
+isso mais **autoritativa**: especificidade decide qual arquivo descreve melhor a situação,
+nunca qual gate pode ser dispensado.
+
+A consequência negativa disso está aceita e declarada em
+`docs/decisions/DEC-009-slot-de-skills-locais.md`, no repositório do framework: uma skill
+local **pode** contradizer o framework em silêncio se ninguém ler o conflito, porque ela não
+passa por nenhuma trava do catálogo. "Pare e reporte" é mitigação cumprida por quem lê, não
+trava cumprida por executor.
+
 ## Propriedade do carregamento (anti-bypass)
 
 O carregamento de `.ai/skills/*` é propriedade **exclusiva** de
@@ -300,7 +364,11 @@ nunca porque um mecanismo de descoberta a achou parecida com a conversa.
 
 **Nunca registre `.ai/skills/` como diretório de skills auto-descobríveis de um agente.**
 Nem em configuração de ferramenta, nem em caminho de busca, nem em instrução do tipo "leia
-todas as skills disponíveis".
+todas as skills disponíveis". **Isso vale igualmente para `.ai/skills/local/`**, e vale
+**mais**: a skill local não passou por nenhuma das travas do framework — ela não tem regra
+no catálogo, não tem caso falsificante e não tem exemplar conforme —, então o que a mantém
+dentro da governança é exclusivamente o fato de ser carregada pelo gatilho declarado no
+índice. Descoberta autônoma remove a única coisa que a limita.
 
 A razão é concreta: descoberta autônoma carrega skill **fora da intenção roteada**. Uma
 skill carregada por semelhança de texto traz consigo o seu protocolo, e esse protocolo
