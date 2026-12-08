@@ -29,7 +29,7 @@
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-desmarcado.json",
         ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-desmarcado.md",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -45,7 +45,7 @@
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-coerente.json",
         ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-em-bloco-de-codigo.md",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "proibidas": [
         "dor-checklist-coherent"

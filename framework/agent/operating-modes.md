@@ -115,7 +115,8 @@ como ele foi revisado. Não declara `human_review_required: false` por conveniê
 **Faz:** compara o **diff concreto** com a task, o contrato e a estratégia de teste; conta
 os arquivos tocados contra os permitidos e **nomeia** os que estão fora; registra achados
 com severidade e `arquivo:linha`; decide com **um** valor do enum `pr_review_decision`.
-Protocolo em `.ai/skills/pr-review.md`. A triagem ampla é outro artefato e outra skill,
+Protocolo em `.ai/skills/pr-review.md`. A triagem ampla é outra SEÇÃO do mesmo arquivo e
+outra skill,
 `.ai/skills/ai-review.md`.
 
 **Não faz:** **não decide o merge** — isso é o Gate 3, e é indelegável. Não conserta o diff

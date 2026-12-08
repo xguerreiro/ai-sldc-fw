@@ -8,6 +8,96 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v2.0.0 — 2026-12-08
+
+Classificação: `breaking`
+
+**Uma entrega Level 5 completa produzia 21 arquivos, e o custo disso não era o número.** Era
+o que o número fazia com a leitura (19 arquivos para reconstruir a ordem de cabeça), com a
+seleção (`artifact-selection` decidia "criar ou não criar" 19 vezes por entrega, e o caminho
+mais curto — criar todos — era também o mais defensável na frente de um humano) e com o
+custo aparente de uma entrega pequena (um Level 3 legítimo criava três arquivos para uma
+mudança de duas camadas).
+
+**A unidade de artefato passou a ser a SEÇÃO.** Uma entrega Level 5 com uma task e um PR tem
+**9** arquivos no diretório ativo e 2 no arquivo morto. As consolidações:
+
+| Consolidado | Absorveu |
+|---|---|
+| `intake.md` | `context-discovery.md`, `classification.md` |
+| `planning.md` | `spec.md`, `contract-check.md`, `design-doc.md`, `delivery-map.md`, `pr-strategy.md` |
+| `safety.md` | `risk-review.md`, `rollback-plan.md` |
+| `approvals.md` | `human-checkpoint-<CHK-NNN>.md` |
+| `review-record-<PR-NNN>.md` | `pr-description-`, `ai-review-`, `pr-review-<PR-NNN>.md` |
+| `closeout.md` | `learning-update.md` |
+
+**Nenhuma seção foi removida, e o `delivery-state.json` não mudou em nada.**
+`schema_version` continua `1.0`: as 13 chaves de `artifacts{}` e os 11 booleanos de
+`planning{}` são **semânticos**, nunca foram nomes de arquivo, e passaram a marcar seção em
+vez de arquivo. Cada gate continua lido **por gate** de `human_checkpoints{}`, o veredito da
+revisão de risco continua bloqueante, e o rollback continua obrigatório sempre em Level 5.
+Consolidar os **registros** num arquivo não consolida as **decisões**.
+
+**Os dois formatos valem, e o antigo é nomeado.** O motor lê o nome consolidado **e** o
+legado, com as mesmas regras sobre as mesmas seções, e um artefato em nome antigo recebe o
+aviso `artifacts-legacy-layout` — regra nova, `portada_aviso`, com os destinos lidos de
+`LEGADO_PARA_CONSOLIDADO`, que é o único lugar que declara o par. Reprovar o formato antigo
+foi rejeitado por contradizer a regra de isenção do `registry.md`: entrega concluída não é
+reaberta para satisfazer uma regra que não existia quando ela foi fechada.
+
+A migração é **payload** e de operador, não de instalador: `.ai/lint/migrate-artifacts.py`,
+com relatório por padrão e `--apply` para escrever. Ela é fail-closed nas duas pontas —
+destino que já existe e não é origem de si mesmo não é sobrescrito, e sem a tabela do par
+ela para em vez de adivinhar. Os dois comportamentos têm caso falsificante em
+`checks/migration.sh`, que é o **passo 15** do ritual e encontrou dois defeitos reais no
+migrador antes desta release.
+
+**O que mudou de semântica, e é a parte que não é mecânica:**
+
+- `spec-line-budget` passou a contar o **bloco de spec**, não o arquivo. `planning.md` traz
+  cinco blocos, e um teto de arquivo passaria a morder toda entrega Level 4 legítima —
+  aviso com maioria de falso-positivo não é gate, é ruído que ensina a desligar o lint;
+- `risk-review-verdict` e as duas regras de contrato passaram a ser **gateadas pela presença
+  do bloco**, porque os blocos de risco e de contrato são `(OPCIONAL)` nos arquivos
+  consolidados. O gate é fail-closed — basta **uma** seção para o bloco contar como presente
+  — e o que obriga o bloco a existir continua no estado (`l5-risk-review`,
+  `planning-contract-gate`, `breaking-consumers-evidence`);
+- o `## Orçamento de diff` do `pr-review` virou `## Aderência ao orçamento de diff`:
+  `ai-review` tinha uma seção de mesmo título, `secao_por_titulo` devolve a **primeira** que
+  casa, e no arquivo consolidado a regra da triagem leria a seção da revisão humana em
+  silêncio. É a única reescrita de título que o migrador faz;
+- `RISK-NNN` deixou de ser escrito duas vezes: `Riscos de projeto` e `Riscos da entrega`
+  viraram uma tabela só, com coluna de fase;
+- a **lista (b)** de `artifact-selection` ganhou lugar em disco — a seção
+  `Artefatos não gerados` de `intake.md`. Antes dela, a razão de cada omissão não sobrevivia
+  a lugar nenhum.
+
+20 templates viraram **11**; 81 regras viraram **82**, e a nova só avisa. A suíte adversarial
+foi de 583 para **612** casos, com a família `legado/*` provando que o formato antigo
+continua verificado pelas mesmas regras.
+
+**Três defeitos pré-existentes fechados no caminho**, porque esta entrega os tocou:
+
+- **`l4-rollback-when-operational` ganhou a segunda perna.** `level-policy.md` dizia desde a
+  `v0.8.0` que em Level 5 o plano de rollback é obrigatório **sempre** — "não só quando a
+  entrega é operacional" —, e o executor cobrava só a perna de `planning.is_operational`.
+  Bastava declarar `false` numa entrega Level 5 para o gate deixar de morder, e quem escreve
+  esse campo é a classificação: o avaliado falando sobre a própria mudança. Em Level 5 a
+  condição passou a depender do **nível**, que `state-level-valid` cobra antes de qualquer
+  isenção. Reproduzido antes do conserto e coberto por três casos novos;
+- **as asserções de seção do cenário S-03 nunca casaram nada.** `resolve()` do
+  `anti-ceremony.sh` compara por prefixo do cabeçalho inteiro, que começa com `#`, e o
+  fixture escrevia os títulos sem o `## `. `section_must_exist` reprovava sempre e
+  `section_must_be_nonempty` **passava sempre sem casar nada** — a segunda é a pior das
+  duas, porque se apresenta como cobertura. O limite está declarado no próprio caso;
+- o **check 10** de `validate-source.sh` reprovava desde a `v1.1.0` por duas referências a
+  caminho de source em `framework/docs/PRIMEIROS-PASSOS.md`. **O crédito é da `v1.1.1`**,
+  não desta entrada: ela entrou entre a `v1.1.0` e esta, e fechou o vermelho pelo outro
+  lado — consertando a FORMA DE MEDIR (fronteira esquerda no padrão, para o caminho da
+  instalação global deixar de ser lido como caminho de source) em vez do texto. Desta
+  entrada sobrou a reescrita do bullet do "não copie manualmente", e as duas convivem.
+
+Decisão: `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
 ## v1.1.1 — 2026-12-07
 
 Classificação: `compatível`

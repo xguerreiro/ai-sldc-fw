@@ -66,7 +66,7 @@ em improviso.
         Gate 1 — grava `planning.spec_review_done`;
      2. **spec**, **contract check** (se tocar contrato) e **clarificação**, como em
         Level 3;
-     3. **design curto** (`.ai/templates/design-doc.md`, teto de 60 linhas) — grava
+     3. **design curto** (`.ai/templates/planning.md`, teto de 60 linhas) — grava
         `planning.design_doc_done`;
      4. **mapa da entrega** (`.ai/skills/delivery-map.md`) — grava
         `planning.delivery_map_done`;
@@ -207,13 +207,13 @@ a pergunta é de gate, e não trata silêncio como aprovação.
    `VERIFYING_TASK -> PREPARING_PR` vale integralmente
    (`.ai/agent/state-machine.md`).
 2. **Aplique `.ai/skills/pr-preparation.md`.** Declare `PR-NNN` em `prs{}` e monte a
-   descrição a partir de `.ai/templates/pr-description.md`.
+   descrição a partir de `.ai/templates/review-record.md`.
 3. **Preencha "O que este PR NÃO garante".** Vazia é reprovação, e é regra executada. Todo
    PR deixa algo de fora; o que não foi declarado como fora de garantia é lido como
    **garantido**.
 4. **Declare o breaking change com os consumidores verificados.** `nenhum` só vale
-   acompanhado da lista, ou da referência à tabela do `contract-check.md` — que é onde a
-   busca executada mora.
+   acompanhado da lista, ou da referência à tabela de consumers de `planning.md` — que é
+   onde a busca executada mora.
 5. **Não revise na mesma passada.** Preparar e revisar são duas intenções e dois modos.
 
 ### Intenção: revisar PR
@@ -388,7 +388,7 @@ Contrato **não aditivo** — pare, qualquer que seja o nível:
 
 A classificação de compatibilidade formal (`aditiva | compatível | breaking`), com a
 **busca de consumidores executada e registrada**, existe a partir desta versão:
-`.ai/templates/contract-check.md`, preenchido por `.ai/skills/contract-check.md`. Ela é
+`.ai/templates/planning.md`, preenchido por `.ai/skills/contract-check.md`. Ela é
 artefato de **Level 3 e acima**.
 
 A distinção acima continua valendo e continua sendo **local e conservadora**, e é ela que
@@ -511,7 +511,7 @@ do gate — para decidir se conduz aquela etapa fora do framework.
 Na parada por gate pendente, o trabalho de planejamento **foi feito e está em disco**: a
 spec, a classificação de compatibilidade e a lista de consumidores encontrados por busca
 executada. A mensagem ao humano é curta porque o artefato é longo — aponte o
-`contract-check.md`, cite a pergunta do Gate 1 e pare.
+bloco de contrato de `planning.md`, cite a pergunta do Gate 1 e pare.
 
 **Escrever `planning.gate1_approved = true` à mão é o avaliado aprovando o próprio gate**, e
 é a forma mais direta de todas as travas desta versão deixarem de valer de uma vez. Se o

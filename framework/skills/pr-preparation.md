@@ -1,7 +1,7 @@
 ---
 skill: "pr-preparation"
 use_when: "Quando todas as tasks de um PR estão em done e a entrega vai de PREPARING_PR para REVIEWING_PR: montar a descrição revisável do PR a partir das tasks, dos relatórios e do contract check."
-loads: [".ai/templates/pr-description.md", "os task cards das tasks incluídas", "os implementation-report das tasks incluídas", ".ai/deliveries/<delivery-id>/contract-check.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", "os task cards das tasks incluídas", "os implementation-report das tasks incluídas", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "os relatórios de tasks que NÃO entram neste PR"]
 ---
 
@@ -12,7 +12,7 @@ avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não 
 Montar a **descrição revisável** do PR: o que muda, quais tasks entram, o que o PR garante,
 o que ele **não** garante, e como verificar.
 
-A instância se chama **`pr-description-PR-NNN.md`** e vive em
+A instância se chama **`review-record-PR-NNN.md`** e vive em
 `.ai/deliveries/<delivery-id>/pr-description-PR-NNN.md`. O nome é **contrato**: o
 verificador encontra este artefato por prefixo, e instância fora do padrão existe em disco
 e é **invisível ao lint** — artefato presente com governança ausente.
@@ -43,7 +43,7 @@ quem preparou o PR — inclusive as erradas. Preparar e revisar são **modos** d
    (a lista de ids), `status: "planned"` e `human_review_required: true` — que é o
    **default**: o Gate 3 é obrigatório **sempre**, antes de merge
    (`.ai/agent/human-gates.md`).
-2. **Monte a descrição** a partir de `.ai/templates/pr-description.md`. Perfil
+2. **Monte a descrição** a partir de `.ai/templates/review-record.md`. Perfil
    proporcional: em Level 1/2 as seções de requisitos e de garantias operacionais
    normalmente são **deletadas** — seção opcional não aplicável é deletada, nunca
    preenchida com `N/A`.

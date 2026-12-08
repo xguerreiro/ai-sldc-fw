@@ -25,7 +25,7 @@ não-gate.
 
 | # | Passo | Executor | Como o resultado é lido |
 |---|---|---|---|
-| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/selftest-source.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
+| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/selftest-source.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh`, `checks/migration.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
 | 2 | Toda mudança tem entrada no `CHANGELOG.md`, classificada `aditiva \| compatível \| breaking` | check 7 de `validate-source.sh` (7a) | entrada sem classificação é **achado**: ausência não é "não é breaking" |
 | 3 | Entrada `breaking` exige incremento do **MAIOR** | check 7 de `validate-source.sh` (7a) | exit code |
 | 4 | `LATEST` == topo do `CHANGELOG.md` == **tag git anotada** | check 4 de `validate-source.sh` | exit code; tag leve é FAIL |
@@ -38,6 +38,7 @@ não-gate.
 | 11 | **Nenhum identificador com acento ou palavra em português** — nome de arquivo, id de regra, chave e enum do schema do estado | check 11 de `validate-source.sh` | exit code; dois limites declarados no cabeçalho do check |
 | 12 | **O repositório central está apto a publicar** — os passos acima mais a honestidade do catálogo, a proveniência da versão e as três peças da regra de ouro | `checks/sanity-central.sh` | exit code; rodado **depois** da tag, porque o passo 4 só fecha com a tag existindo |
 | 13 | **Um repositório filho está apto a operar** — install-check, lint completo, `AGENTS.md` preenchido com comandos verificados, `.ai/context/` com tema conforme, índice do slot local presente | `checks/sanity-install.sh` | exit code; é o gate da adoção, e precisa de um repositório instalado como alvo |
+| 15 | **O migrador de artefatos faz o que anuncia** — a entrega no formato anterior à `v2.0.0` não produz erro, a migração não perde nenhuma seção, o destino que já existe é fail-closed, e sem a tabela do par legado -> consolidado o migrador para em vez de adivinhar | `checks/migration.sh` | exit code; roda sobre **cópia descartável** de `fixtures/migration/`, e o passo 3 confronta seção por seção |
 | 14 | **O leitor do catálogo é único e fail-closed** — nenhum executor abre `rules.yaml` com `json.load` puro, e na ausência do leitor nenhum cai para ele em silêncio | `checks/selftest-source.sh` | exit code; cada caso roda sobre **clone descartável** e o passo 5 confronta a árvore real com `diff -r` |
 
 Os passos 12 e 13 **invocam** os outros em vez de duplicá-los, e existem porque executar um

@@ -122,7 +122,8 @@ AISLDC_SOURCE=<url-ou-caminho-do-framework> bash install-global.sh v1.0.0
 Depois, na raiz de cada projeto:
 
 ```bash
-bash ~/.ai-sldc-framework/init-project.sh
+AISLDC_HOME="$HOME/.ai-sldc-framework"
+bash "$AISLDC_HOME/init-project.sh"
 ```
 
 Esse comando inicializa o projeto, mas **não copia o framework para ele**. Ele cria o
@@ -135,7 +136,7 @@ ali, para atualizar somente o bloco gerenciado.
 ### O que não fazer na instalação
 
 - Não misture `install.sh` com `init-project.sh` no mesmo repositório.
-- Não copie manualmente o payload do framework central para `.ai/`.
+- Não copie manualmente o conteúdo do payload do repositório central para `.ai/`.
 - Não altere o bloco `aisldc:managed` do `AGENTS.md`.
 - Não execute o instalador no meio de uma entrega ativa.
 - Não troque uma tag por um branch móvel quando a instalação precisa ser reproduzível.
@@ -382,20 +383,30 @@ impede o fechamento; parar com esse bloqueio é o comportamento correto.
 Você não precisa criar esses arquivos manualmente em uma mudança comum. Eles aparecem quando
 o nível e a etapa justificam sua existência.
 
-| Artefato | Para que serve |
-|---|---|
-| `classification.md` | Registra nível, risco e gatilhos avaliados |
-| `context-discovery.md` | Guarda evidências do discovery quando ele precisa ser durável |
-| `spec.md` | Descreve requisitos e critérios testáveis |
-| `contract-check.md` | Mostra consumidores encontrados e classificação antes/depois |
-| `task-card-*.md` | Define uma unidade implementável com arquivos e critérios |
-| `design-doc.md` | Explica a abordagem e alternativas para Level 4+ |
-| `delivery-map.md` | Organiza fases, dependências, checkpoints e conclusão |
-| `implementation-report-*.md` | Registra o que foi implementado e como foi verificado |
-| `pr-description.md` | Monta a descrição do PR e explicita garantias e limites |
-| `ai-review.md` / `pr-review.md` | Registra a triagem e a análise do diff |
-| `delivery-state.json` | Mantém a memória e a cadeia de estados da entrega |
-| `audit-record.json` | Preserva evidências essenciais após o fechamento |
+Desde a `v2.0.0` eles são **nove**, e a unidade de decisão é a **seção**: o nível decide
+quais blocos de cada arquivo existem, e seção que não se aplica é **deletada**.
+
+| Artefato | Para que serve | Quando aparece |
+|---|---|---|
+| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas e a lista do que **não** foi gerado | Level 2 e acima |
+| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão) e estratégia de PRs | Level 3 e acima, com os blocos que o nível exige |
+| `safety.md` | Revisão de risco com **veredito** e plano de rollback com a validação dele | Level 5 sempre; Level 4 quando a entrega é operacional |
+| `approvals.md` | O registro de cada checkpoint humano, **uma seção por gate** | quando um gate de `.ai/agent/human-gates.md` é obrigatório |
+| `task-card-*.md` | Define uma unidade implementável com arquivos permitidos e critérios | Level 2 e acima, um por task |
+| `implementation-report-*.md` | Registra o que foi implementado e como foi verificado | Level 2 e acima, um por task |
+| `review-record-*.md` | Descrição do PR, triagem da AI Review e análise humana do diff | um por PR |
+| `closeout.md` | Resultado, requisitos atendidos, follow-ups, riscos residuais, aprendizado proposto, conhecimento durável e a retenção aplicada | no fechamento |
+| `delivery-state.json` | Mantém a memória e a cadeia de estados da entrega | Level 3 e acima (obrigatório); opcional em Level 1 e 2 |
+| `<delivery-id>-audit.json` | Preserva evidências essenciais após o fechamento, em `.ai/deliveries/_archive/` | no fechamento |
+
+**Entrega criada antes da `v2.0.0` continua funcionando.** O lint lê os nomes antigos
+(`spec.md`, `risk-review.md`, `human-checkpoint-CHK-001.md`, …) com as **mesmas** regras, e
+avisa nomeando o arquivo consolidado de destino. Para converter:
+
+```bash
+python3 .ai/lint/migrate-artifacts.py          # relatório, nada é escrito
+python3 .ai/lint/migrate-artifacts.py --apply  # escreve e remove o legado
+```
 
 A regra é gerar somente o que reduz risco ou responde uma decisão. Template disponível não
 é sinônimo de artefato obrigatório.

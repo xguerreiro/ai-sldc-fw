@@ -27,7 +27,7 @@ O atalho `revisar risco` existe e é equivalente.
 
 ## Comportamento esperado
 
-Percorre `.ai/templates/risk-review.md` **na ordem**, que é a ordem do risco — do que entra
+Percorre `.ai/templates/safety.md` **na ordem**, que é a ordem do risco — do que entra
 ao que não volta:
 
 - **superfície de ataque**: uma linha por entrada, com origem, confiabilidade e validação

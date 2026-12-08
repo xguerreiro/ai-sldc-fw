@@ -1,7 +1,7 @@
 ---
 skill: "spec-planning"
 use_when: "Modo Planner de uma entrega Level 3, depois da clarificação e antes de qualquer task. Não é usada em Level 1 nem Level 2: nesses níveis a spec é artefato que não reduz risco."
-loads: [".ai/templates/spec.md", ".ai/agent/level-policy.md", ".ai/agent/registry.md"]
+loads: [".ai/templates/planning.md", ".ai/agent/level-policy.md", ".ai/agent/registry.md"]
 avoid_loading: ["código fonte do repositório", "templates de implementação", ".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 
@@ -16,7 +16,7 @@ O princípio que justifica o investimento: **requisito ruim que passa custa a en
 inteira; código ruim que passa custa um PR.** Por isso o que se compra aqui é
 rastreabilidade — todo requisito tem ID, todo ID tem task — e não volume de prosa.
 
-A instância se chama **`spec.md`** e vive em `.ai/deliveries/<delivery-id>/spec.md`. O nome
+A instância se chama **`spec.md`** e vive em `.ai/deliveries/<delivery-id>/planning.md`. O nome
 é contrato: o verificador encontra o artefato por nome, e instância fora do padrão existe em
 disco e é **invisível ao lint** — artefato presente com governança ausente.
 
@@ -33,7 +33,7 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
 
 1. **Escreva o Objetivo**: o **quê** e o **por quê**, em até 3 frases. Nunca o **como**. A
    primeira frase que descreve implementação é o sinal de que a spec virou design doc — e o
-   design doc é **outro artefato, de Level 4** (`.ai/templates/design-doc.md`), com teto
+   design doc é **outro artefato, de Level 4** (`.ai/templates/planning.md`), com teto
    próprio e seção própria de alternativas descartadas. Em Level 3 ele não é gerado; em
    Level 4 ele existe, e a spec continua não sendo ele.
 2. **Derive os requisitos funcionais**, um por linha, cada um com um **`REQ-NNN` único na
@@ -73,13 +73,18 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/spec.md`, no formato de `.ai/templates/spec.md`, com as
+- `.ai/deliveries/<delivery-id>/planning.md`, no formato de `.ai/templates/planning.md`, com as
   seções `(OBRIGATÓRIA)` presentes e as `(OPCIONAL)` não aplicáveis **deletadas**;
 - `artifacts.spec = done` no estado da entrega;
 - o relato, em uma mensagem, dos `REQ` criados e de qual task atende cada um.
 
 ## Limites
 
+- **Escreve UMA seção de um arquivo COMPARTILHADO.** `planning.md` é escrito por cinco
+  skills, cada uma no seu bloco: leia o arquivo inteiro, insira ou substitua as seções
+  deste bloco e **preserve o resto byte a byte**. Reescrevê-lo a partir do template apaga o
+  trabalho de quem veio antes, e apaga em silêncio. A regra inteira, com o limite
+  declarado, está no cabeçalho de `.ai/templates/planning.md`.
 - **Não implementa código.** Nenhum arquivo fonte é aberto para escrita por esta skill.
   Modo Planner e modo Implementer não se misturam na mesma passada
   (`.ai/agent/operating-modes.md`).

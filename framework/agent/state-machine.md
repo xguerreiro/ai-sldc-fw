@@ -12,6 +12,31 @@ escrita estão em `.ai/templates/delivery-state.md`.
 Este arquivo responde a duas perguntas, e só a essas duas: **quais são os estados** e
 **o que tem de ser verdade antes de sair de um deles**.
 
+## O que a consolidação da `v2.0.0` mudou nos guards, e o que ela NÃO mudou
+
+A `v2.0.0` consolidou 19 artefatos de uma entrega Level 5 em 9. Para este arquivo isso
+mudou **uma** coisa: o **nome do arquivo** que alguns guards exigem em disco. O bloco de
+spec passou a morar em `planning.md`, o de rollback e o de revisão de risco em `safety.md`,
+o registro de cada checkpoint em `approvals.md`, e descrição de PR, triagem e análise do
+diff em `review-record-<PR-NNN>.md`.
+
+**Nenhuma pré-condição foi removida, relaxada ou fundida.** Em particular:
+
+- `delivery-state.json` **não mudou**: as chaves de `artifacts{}` e os onze booleanos de
+  `planning{}` são **semânticos**, não nomes de arquivo, e passaram a marcar **seção** em
+  vez de arquivo. `schema_version` continua `1.0`;
+- cada gate continua sendo lido **por gate**, de `human_checkpoints{}`, item por item, com o
+  campo `gate` de cada um. Consolidar os **registros** num arquivo não consolida as
+  **decisões**, e nenhuma aprovação passa a valer por outra;
+- o veredito da revisão de risco continua **bloqueante**, e o plano de rollback continua
+  **obrigatório sempre** em Level 5.
+
+**Os dois formatos valem.** O verificador lê o nome consolidado **e** o legado, com as
+mesmas regras sobre as mesmas seções, e um artefato em nome antigo recebe o aviso
+`artifacts-legacy-layout` nomeando o destino e o comando de migração
+(`.ai/lint/migrate-artifacts.py`). Entrega concluída antes da `v2.0.0` não é reaberta para
+satisfazer uma regra que não existia quando ela foi fechada.
+
 ## Estados
 
 Exatamente estes, nesta ordem. O conjunto é o mesmo do enum `status` do esqueleto de
@@ -68,7 +93,8 @@ CLASSIFIED -> PLANNING | READY_FOR_IMPLEMENTATION                    [ativo]
 
 PLANNING -> WAITING_HUMAN_CHECKPOINT                                 [ativo]
     guard: existe checkpoint obrigatório com status = pending
-           E spec de planejamento concluída (artifacts.spec = done E spec.md em disco)
+           E spec de planejamento concluída (artifacts.spec = done E planning.md em
+            disco, ou o legado spec.md numa entrega anterior à v2.0.0)
            E planning.clarification_done = true
            E SE planning.has_contract_change = true: planning.contract_check_done = true
            [EXCLUSIVO: havendo checkpoint obrigatório pendente, este é o ÚNICO ramo válido
@@ -100,6 +126,8 @@ PLANNING -> TASKING                                                  [ativo]
                   Gate 1. Regras: l4-planning-artifacts e l4-rollback-when-operational,
                   e o achado é UM POR CAMPO faltante]
     guard L5:    tudo de L4+ E
+                 planning.rollback_plan_done = true SEMPRE, independente de
+                   planning.is_operational E
                  planning.risk_review_done = true E
                  existe >=1 checkpoint com status=approved E decision_ref E
                    decision_quote preenchidos
@@ -148,11 +176,11 @@ VERIFYING_TASK -> PREPARING_PR                                       [ativo]
             falhando" é opinião do avaliado sobre a própria mudança]
 
 PREPARING_PR -> REVIEWING_PR                                         [ativo]
-    guard: pr-description-<PR-NNN>.md em disco no diretório da entrega E todas as tasks
+    guard: review-record-<PR-NNN>.md em disco no diretório da entrega E todas as tasks
            declaradas em prs.<PR>.tasks em done
 
 REVIEWING_PR -> WAITING_HUMAN_REVIEW                                 [ativo]
-    guard: ai-review-<PR-NNN>.md em disco E recomendação registrada (um valor do enum
+    guard: review-record-<PR-NNN>.md em disco E recomendação registrada (um valor do enum
            ai_review_recommendation) E
            em L4/5, prs.<PR>.ai_review_mode preenchido E
            quando ai_review_mode = independent, prs.<PR>.independence_evidence preenchido

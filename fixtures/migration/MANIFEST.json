@@ -1,0 +1,54 @@
+{
+  "_formato": [
+    "Árvore de um repositório filho com UMA entrega Level 4 completa no formato ANTERIOR à",
+    "v2.0.0, consumida por checks/migration.sh sobre uma CÓPIA descartável.",
+    "A árvore é `legado/`, e ela é literalmente o exemplar-l4-completo da v1.1.0: foi",
+    "extraída do git, não escrita à mão. Fixture escrita à mão é a próxima a driftar do",
+    "formato que ela afirma representar.",
+    "POR QUE ESTA FIXTURE EXISTE: o migrador é payload e, sem caso que o exercite, ele é a",
+    "classe de defeito que o passo 7 do ritual existe para não ter — aparato anunciado e",
+    "verificado por ninguém. Dois defeitos reais foram encontrados por ele antes de a",
+    "v2.0.0 sair: `closeout.md` ser origem E destino (o migrador acusava conflito com si",
+    "mesmo) e a primeira seção de cada checkpoint não ser demovida a `###` (três seções de",
+    "MESMO título no mesmo arquivo, e `secao_por_titulo` devolve a primeira).",
+    "LIMITE DECLARADO: a fixture em disco cobre UMA entrega, Level 4, com uma task e um PR.",
+    "Os casos que ela não traz são PRODUZIDOS pelo check a partir dela, sobre a cópia: o",
+    "passo 4 planta um `planning.md` escrito à mão (destino que já existe sem ser origem de",
+    "si mesmo), o passo 5 remove o check-artifacts.py ao lado (sem a tabela do par), e o",
+    "passo 6 duplica os três artefatos de PR para PR-002 (cardinalidade por PR).",
+    "O QUE CONTINUA FORA: entrega sem estado, entrega parcialmente migrada e entrega com",
+    "duas entregas no mesmo repositório. Nenhum dos três é coberto, e a razão de estarem",
+    "declarados aqui em vez de fingidos como cobertura é a de sempre — a lista do que um",
+    "aparato NÃO mede é parte do que ele afirma."
+  ],
+  "arvore": "legado",
+  "esperado": {
+    "arquivos_antes": 19,
+    "arquivos_depois": 9,
+    "legado_removido": 15,
+    "consolidados": [
+      "intake.md",
+      "planning.md",
+      "safety.md",
+      "approvals.md",
+      "review-record-PR-001.md",
+      "closeout.md"
+    ],
+    "preservados": [
+      "delivery-state.json",
+      "task-card-TASK-001.md",
+      "implementation-report-TASK-001.md"
+    ],
+    "secoes_por_consolidado": {
+      "intake.md": ["context-discovery.md"],
+      "planning.md": ["spec.md", "contract-check.md", "design-doc.md", "delivery-map.md", "pr-strategy.md"],
+      "safety.md": ["risk-review.md", "rollback-plan.md"],
+      "closeout.md": ["closeout.md", "learning-update.md"],
+      "review-record-PR-001.md": ["pr-description-PR-001.md", "ai-review-PR-001.md", "pr-review-PR-001.md"]
+    },
+    "titulos_reescritos": {
+      "## Escopo": "## Escopo revisado",
+      "## Orçamento de diff": "## Aderência ao orçamento de diff"
+    }
+  }
+}

@@ -1,5 +1,31 @@
 # Contract Check — renomear enabled para active no evento campaign.updated
 
+## Objetivo e problema (OBRIGATÓRIA)
+
+Permitir que o time de marketing baixe a lista de campanhas sem pedir acesso ao banco.
+O pedido hoje chega por ticket e é atendido à mão, uma vez por semana.
+
+## Requisitos funcionais (OBRIGATÓRIA)
+
+- REQ-001: O sistema DEVE expor GET /campaigns/export devolvendo CSV das campanhas visíveis ao solicitante
+
+## Critérios de aceite (OBRIGATÓRIA)
+
+### REQ-001
+- Dado um solicitante com acesso a duas campanhas
+- Quando ele chama GET /campaigns/export
+- Então o CSV traz duas linhas de dado e uma de cabeçalho
+
+## Fora de escopo (OBRIGATÓRIA)
+
+- exportação em XLSX
+
+## Rastreabilidade (OBRIGATÓRIA)
+
+| REQ | Task | Critério |
+|---|---|---|
+| REQ-001 | TASK-001 | 200 com duas linhas e cabeçalho |
+
 ## Superfície afetada (OBRIGATÓRIA)
 
 | Tipo | Identificação | Arquivo |

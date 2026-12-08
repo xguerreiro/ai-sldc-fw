@@ -387,10 +387,14 @@ try:
         valor = art.get("spec") if isinstance(art, dict) else None
         if valor != "done":
             return False, "artifacts.spec = %r; exigido done" % valor
-        if not os.path.isfile(os.path.join(destino, "spec.md")):
-            return False, ("artifacts.spec = done e spec.md NÃO existe no diretório da "
-                           "entrega: declaração do avaliado sobre si mesmo sem o artefato "
-                           "que ela afirma")
+        # O bloco de spec mora em planning.md desde a v2.0.0, e em spec.md antes dela. Os
+        # DOIS contam: o esqueleto ambulante afere que o artefato que a declaração afirma
+        # EXISTE, e uma entrega legada tem o mesmo conteúdo no nome antigo.
+        if not any(os.path.isfile(os.path.join(destino, n))
+                   for n in ("planning.md", "spec.md")):
+            return False, ("artifacts.spec = done e nem planning.md nem o legado spec.md "
+                           "existem no diretório da entrega: declaração do avaliado sobre "
+                           "si mesmo sem o artefato que ela afirma")
         planning = st.get("planning")
         if not isinstance(planning, dict):
             return False, "planning veio como %s, esperado objeto" % type(planning).__name__
@@ -622,11 +626,16 @@ try:
             return False, "nenhum PR declarado em prs{}: não há descrição a produzir"
         tarefas = tasks_de(st)
         for pid, item in itens:
-            nome = "pr-description-%s.md" % pid
-            if not os.path.isfile(os.path.join(destino, nome)):
-                return False, ("%s NÃO existe no diretório da entrega: o guard exige a "
-                               "descrição produzida a partir do template, não o campo do "
-                               "estado dizendo que ela existe" % nome)
+            # O registro de revisão consolidou descrição, triagem e análise do diff na
+            # v2.0.0. Os DOIS nomes contam: o guard afere que o artefato EXISTE, e uma
+            # entrega legada tem o mesmo conteúdo no nome antigo.
+            nomes = ("review-record-%s.md" % pid, "pr-description-%s.md" % pid)
+            if not any(os.path.isfile(os.path.join(destino, n)) for n in nomes):
+                return False, ("nem %s nem o legado %s existem no diretório da entrega: o "
+                               "guard exige a descrição produzida a partir do template, "
+                               "não o campo do estado dizendo que ela existe" % nomes)
+            nome = next(n for n in nomes
+                        if os.path.isfile(os.path.join(destino, n)))
             declaradas = item.get("tasks")
             if not isinstance(declaradas, list) or not declaradas:
                 return False, "%s sem a lista de tasks: prs.%s.tasks é a fronteira do PR" % (pid, pid)
@@ -634,7 +643,7 @@ try:
                 d = tarefas.get(tid)
                 if not isinstance(d, dict) or d.get("status") != "done":
                     return False, ("%s declara a task %r, que não está em done" % (pid, tid))
-        return True, ("descrição em disco e tasks em done: %s"
+        return True, ("registro de revisão em disco e tasks em done: %s"
                       % ", ".join(pid for pid, _i in itens))
 
     def guard_ai_review(st):
@@ -650,10 +659,13 @@ try:
         if isinstance(nivel, bool) or not isinstance(nivel, int):
             return False, "level %r não é inteiro de 1 a 5" % nivel
         for pid, item in itens:
-            nome = "ai-review-%s.md" % pid
+            nomes = ("review-record-%s.md" % pid, "ai-review-%s.md" % pid)
+            nome = next((n for n in nomes
+                         if os.path.isfile(os.path.join(destino, n))), None)
+            if nome is None:
+                return False, ("nem %s nem o legado %s existem no diretório da entrega"
+                               % nomes)
             caminho = os.path.join(destino, nome)
-            if not os.path.isfile(caminho):
-                return False, "%s NÃO existe no diretório da entrega" % nome
             texto = open(caminho, encoding="utf-8").read()
             recomendado = [v for v in AI_REVIEW_RECOMMENDATION_ENUM
                            if any(l.strip() == v for l in texto.splitlines())]
@@ -672,7 +684,7 @@ try:
                                    "independence_evidence = %r: independência sem âncora é "
                                    "indistinguível de independência afirmada"
                                    % (pid, ancora))
-        return True, ("ai-review em disco com recomendação registrada para %s"
+        return True, ("triagem em disco com recomendação registrada para %s"
                       % ", ".join(pid for pid, _i in itens))
 
     def guard_merge(st):

@@ -1,7 +1,7 @@
 ---
 skill: "spec-review-lens"
 use_when: "Em Level 4 e 5, ANTES do checkpoint do Gate 1 — e a cada revisão da spec até o Gate 1 aprovar. A spec existe e ainda não foi aprovada."
-loads: [".ai/deliveries/<delivery-id>/spec.md", ".ai/deliveries/<delivery-id>/contract-check.md", ".ai/agent/registry.md"]
+loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/registry.md"]
 avoid_loading: ["código fonte", "a opinião de outra revisão", "design doc", "task cards", ".ai/examples/", "docs/"]
 ---
 
@@ -20,7 +20,7 @@ spec com desconfiança.
 
 ## Entrada mínima
 
-- A **spec** da entrega (`.ai/deliveries/<delivery-id>/spec.md`). É o artefato central.
+- A **spec** da entrega (`.ai/deliveries/<delivery-id>/planning.md`). É o artefato central.
 - Os arquivos de `.ai/context/` cujos temas a spec toca, pela tabela por tema de
   `.ai/agent/context-loading-policy.md`.
 - A **classificação** da mudança: nível, risco e os gatilhos de escalada avaliados.

@@ -8,7 +8,7 @@ O agente decide muita coisa e **não decide quatro**. Este arquivo diz quais sã
 cada uma é obrigatória, qual pergunta o humano responde e o que fica registrado depois.
 
 O mecanismo de registro é `.ai/skills/human-checkpoint.md`; o artefato é
-`.ai/templates/human-checkpoint.md`; o estado da aprovação mora em `human_checkpoints{}`,
+`.ai/templates/approvals.md`; o estado da aprovação mora em `human_checkpoints{}`,
 no `.ai/deliveries/<delivery-id>/delivery-state.json`.
 
 ## Regra de altitude — obrigatória
@@ -126,7 +126,7 @@ isto, e é correto: ela não mergeou.
 
 **O Gate 4 ganhou mecanismo nesta versão, e o mecanismo tem duas metades.**
 
-A primeira é o **artefato**: `.ai/templates/learning-update.md`, produzido por
+A primeira é o **artefato**: `.ai/templates/closeout.md`, produzido por
 `.ai/skills/learning-update.md` no closeout. A seção final dele responde a pergunta do gate
 — "isto deve virar regra do repositório?" — e, respondendo `sim`, nomeia o `CHK-NNN`.
 

@@ -20,7 +20,7 @@
       "regra": "spec-req-ids",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "req-duplicado.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "req-duplicado.md"
       },
       "espera": [
         [
@@ -34,7 +34,7 @@
       "regra": "spec-req-ids",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "req-sem-id.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "req-sem-id.md"
       },
       "espera": [
         [
@@ -48,7 +48,7 @@
       "regra": "spec-req-ids",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "req-secao-vazia.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "req-secao-vazia.md"
       },
       "espera": [
         [
@@ -62,7 +62,7 @@
       "regra": "spec-req-ids",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "requisitos-secao-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "requisitos-secao-ausente.md"
       },
       "espera": [
         [
@@ -76,7 +76,7 @@
       "regra": "spec-req-ids",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -84,7 +84,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "req-orfao.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "req-orfao.md"
       },
       "espera": [
         [
@@ -98,7 +98,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "task-fantasma.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "task-fantasma.md"
       },
       "espera": [
         [
@@ -112,7 +112,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-nao-declarada.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-nao-declarada.md"
       },
       "espera": [
         [
@@ -126,7 +126,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-vazia.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-vazia.md"
       },
       "espera": [
         [
@@ -140,7 +140,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-ausente.md"
       },
       "espera": [
         [
@@ -154,7 +154,7 @@
       "regra": "spec-traceability",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -162,7 +162,7 @@
       "regra": "spec-ears-format",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "ears-prosa.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "ears-prosa.md"
       },
       "espera": [
         [
@@ -176,7 +176,7 @@
       "regra": "spec-ears-format",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -184,7 +184,7 @@
       "regra": "spec-acceptance-testable",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "criterio-sem-entao.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "criterio-sem-entao.md"
       },
       "espera": [
         [
@@ -198,7 +198,7 @@
       "regra": "spec-acceptance-testable",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "criterio-secao-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "criterio-secao-ausente.md"
       },
       "espera": [
         [
@@ -212,7 +212,7 @@
       "regra": "spec-acceptance-testable",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "criterio-secao-sem-bloco.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "criterio-secao-sem-bloco.md"
       },
       "espera": [
         [
@@ -226,7 +226,7 @@
       "regra": "spec-acceptance-testable",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -234,7 +234,7 @@
       "regra": "spec-line-budget",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "acima-do-teto.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "acima-do-teto.md"
       },
       "espera": [
         [
@@ -248,7 +248,7 @@
       "regra": "spec-line-budget",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -256,7 +256,7 @@
       "regra": "spec-traceability",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-coluna-renomeada.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-coluna-renomeada.md"
       }
     },
     {
@@ -264,7 +264,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-req-vazio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-req-vazio.md"
       },
       "espera": [
         [
@@ -278,7 +278,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-sem-task.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-sem-task.md"
       },
       "espera": [
         [
@@ -292,7 +292,7 @@
       "regra": "spec-traceability",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/spec.md": "rastreabilidade-linha-curta.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "rastreabilidade-linha-curta.md"
       },
       "espera": [
         [

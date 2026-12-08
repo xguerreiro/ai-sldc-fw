@@ -2226,21 +2226,57 @@ PR_REVIEW_OK = """# PR Review — PR-001
 approve_with_notes
 """
 
+# ------------------------------- o artefato CONSOLIDADO, e os três legados ao lado dele
+# Desde a v2.0.0 as três partes vivem num arquivo só, `review-record-<PR-NNN>.md`, e as
+# regras das três correm sobre ELE. Os nomes antigos continuam sendo lidos pelo motor, e os
+# casos `legado/*` mais abaixo são o que prova isso — a compatibilidade não é afirmação do
+# CHANGELOG, é caso na suíte.
+REVIEW_RECORD = ENTREGA + "/review-record-PR-001.md"
 AI_REVIEW = ENTREGA + "/ai-review-PR-001.md"
 PR_DESCRIPTION = ENTREGA + "/pr-description-PR-001.md"
 PR_REVIEW = ENTREGA + "/pr-review-PR-001.md"
 
+# A reescrita de título que o migrador faz, e por que ela existe: `ai-review` e `pr-review`
+# tinham os DOIS uma seção `## Orçamento de diff`, e `secao_por_titulo` devolve a PRIMEIRA
+# que casa — no arquivo consolidado a regra da triagem leria a seção da revisão humana, em
+# silêncio. O lado da revisão humana passa a ter título próprio, como no template.
+def _parte_de_revisao_humana(conteudo):
+    return (conteudo.replace("## Orçamento de diff\n",
+                             "## Aderência ao orçamento de diff\n")
+                    .replace("## Escopo\n", "## Escopo revisado\n"))
+
+
+def _corpo(conteudo):
+    """O texto a partir da primeira seção de nível 2, sem o cabeçalho do arquivo."""
+    i = conteudo.find("\n## ")
+    return conteudo[i + 1:] if i >= 0 else conteudo
+
+
+def review_record(descricao=None, ai=None, revisao=None):
+    """O artefato consolidado, com UMA das três partes substituída e as outras conformes.
+
+    As outras duas vêm CONFORMES de propósito: um caso que troca a parte da triagem não
+    pode produzir achado das regras de descrição de PR, ou o assert deixaria de isolar a
+    regra sob teste — e assert que não isola foi como sete resultados falsos entraram na
+    suíte original."""
+    partes = [
+        _corpo(PR_DESCRIPTION_OK if descricao is None else descricao),
+        _corpo(AI_REVIEW_OK if ai is None else ai),
+        _parte_de_revisao_humana(_corpo(PR_REVIEW_OK if revisao is None else revisao)),
+    ]
+    return "# Registro de revisão — PR-001\n" + "".join(partes)
+
 
 def com_ai_review(conteudo):
-    return arvore_com(base(), AI_REVIEW, conteudo)
+    return arvore_com(base(), REVIEW_RECORD, review_record(ai=conteudo))
 
 
 def com_pr_description(conteudo):
-    return arvore_com(base(), PR_DESCRIPTION, conteudo)
+    return arvore_com(base(), REVIEW_RECORD, review_record(descricao=conteudo))
 
 
 def com_pr_review(conteudo):
-    return arvore_com(base(), PR_REVIEW, conteudo)
+    return arvore_com(base(), REVIEW_RECORD, review_record(revisao=conteudo))
 
 
 # ------------------------------------------------------------- ai-review-sections-filled
@@ -2618,6 +2654,31 @@ legitimo("l4-rollback-when-operational/operacional-com-plano",
          com_estado(estado_l45(planning=plan(is_operational=True,
                                              rollback_plan_done=True))))
 
+# ---- a SEGUNDA PERNA, que entrou na v2.0.0: Level 5 exige o rollback SEMPRE.
+# O CASO QUE DEFINE A PERNA: `is_operational: false` NÃO dispensa em Level 5. Até a v1.1.0
+# dispensava, e a política dizia o contrário em voz alta desde a v0.8.0 — bastava declarar
+# `false` para o plano de rollback deixar de ser exigido no nível crítico, e quem escreve
+# `is_operational` é a classificação, que é o avaliado falando sobre a própria mudança.
+falsificante("l4-rollback-when-operational/level-5-nao-operacional-tambem-exige",
+             "l4-rollback-when-operational",
+             com_estado(estado_l5(planning=plan(is_operational=False))),
+             fragmento="é Level 5, onde o plano de rollback é obrigatório SEMPRE")
+
+# E a ausência do campo conta como false aqui também, pela mesma razão de sempre: campo
+# ausente que dispensaria um gate nunca dispensa.
+falsificante("l4-rollback-when-operational/level-5-com-campo-ausente",
+             "l4-rollback-when-operational",
+             com_estado(estado_l5(planning=plan(is_operational=False,
+                                                rollback_plan_done=KeyError))),
+             fragmento="ausente (conta como false)")
+
+# O par de controle: Level 5 não operacional COM o plano passa. Sem este caso, a perna nova
+# poderia morder toda entrega Level 5 e a suíte não notaria.
+legitimo("l4-rollback-when-operational/level-5-nao-operacional-com-plano",
+         "l4-rollback-when-operational",
+         com_estado(estado_l5(planning=plan(is_operational=False,
+                                            rollback_plan_done=True))))
+
 # ------------------------------------------------------------------------ l5-risk-review
 falsificante("l5-risk-review/level-5-sem-revisao-de-risco", "l5-risk-review",
              com_estado(estado_l45(level=5)),
@@ -2787,13 +2848,18 @@ ROLLBACK_PLAN_OK = """# Plano de rollback — FEATURE-001
 - Quem executou: @operadora-de-plantao
 """
 
+# Desde a v2.0.0 o plano de rollback e a revisão de risco vivem num arquivo só,
+# `safety.md`, em DOIS BLOCOS INDEPENDENTES. Cada helper escreve o seu bloco, e só ele: é o
+# recorte que uma entrega real tem — Level 4 operacional sem risco de segurança tem o
+# arquivo com o bloco de rollback e sem o de risco, e o inverso também existe.
+SAFETY = ENTREGA + "/safety.md"
 ROLLBACK = ENTREGA + "/rollback-plan.md"
 
 
-def com_rollback(conteudo, estado_texto=None):
+def com_rollback(conteudo, estado_texto=None, rel=None):
     arvore = com_estado(estado_texto if estado_texto is not None
                         else estado_l45(rollback_validated=True))
-    return arvore_com(arvore, ROLLBACK, conteudo)
+    return arvore_com(arvore, rel if rel is not None else SAFETY, conteudo)
 
 
 falsificante("rollback-validated-evidence/validado-sem-plano-em-disco",
@@ -2875,20 +2941,66 @@ rg -n "campaign.updated" --type py
 - Prazo de remoção do antigo: 2026-06-30
 """
 
+PLANNING = ENTREGA + "/planning.md"
 CONTRATO_EM_DISCO = ENTREGA + "/contract-check.md"
 TAREFA_QUEBRA = {"contains_breaking_change": True}
 
+# O BLOCO DE SPEC conforme, que acompanha todo caso de `planning.md` cujo alvo é outro
+# bloco. Ele vem CONFORME de propósito: um caso que ataca o bloco de contrato não pode
+# produzir achado das regras de spec, ou o assert deixaria de isolar a regra sob teste.
+PLANNING_SPEC_OK = """## Objetivo e problema
 
-def com_contrato(conteudo):
+O evento `campaign.updated` passa a sair versionado, sem remover a forma anterior.
+
+## Requisitos funcionais
+
+- REQ-001: O sistema DEVE publicar `campaign.updated` com o campo `version`
+
+## Critérios de aceite
+
+### REQ-001
+- Dado um consumidor que le a forma anterior
+- Quando a campanha e atualizada
+- Entao o payload antigo continua chegando igual
+
+## Fora de escopo
+
+- remocao da forma anterior do payload
+
+## Rastreabilidade
+
+| REQ | Task | Critério |
+|---|---|---|
+| REQ-001 | TASK-001 | o payload antigo continua chegando igual |
+"""
+
+
+def _corpo_de_secao(conteudo):
+    i = conteudo.find("\n## ")
+    return conteudo[i + 1:] if i >= 0 else conteudo
+
+
+def planning(contrato=None, mapa=None, spec=None):
+    """`planning.md` com o bloco de spec conforme mais os blocos passados."""
+    partes = [PLANNING_SPEC_OK if spec is None else _corpo_de_secao(spec)]
+    for extra in (contrato, mapa):
+        if extra is not None:
+            partes.append(_corpo_de_secao(extra))
+    return "# Planejamento — FEATURE-001\n\n" + "\n".join(partes)
+
+
+def com_contrato(conteudo, rel=None):
     arvore = com_estado(estado_l45(tarefa=TAREFA_QUEBRA))
     if conteudo is None:
         return arvore
-    return arvore_com(arvore, CONTRATO_EM_DISCO, conteudo)
+    if rel is not None:
+        return arvore_com(arvore, rel, conteudo)
+    return arvore_com(arvore, PLANNING, planning(contrato=conteudo))
 
 
-falsificante("breaking-consumers-evidence/breaking-sem-contract-check-em-disco",
+falsificante("breaking-consumers-evidence/breaking-sem-planning-em-disco",
              "breaking-consumers-evidence", com_contrato(None),
-             fragmento="NÃO tem contract-check.md em disco")
+             fragmento="NÃO tem planning.md (nem o legado contract-check.md) em disco")
 
 falsificante("breaking-consumers-evidence/secao-de-consumers-ausente",
              "breaking-consumers-evidence",
@@ -2970,9 +3082,9 @@ pode seguir com as ações listadas
 RISCO_EM_DISCO = ENTREGA + "/risk-review.md"
 
 
-def com_risco(conteudo, estado_texto=None):
+def com_risco(conteudo, estado_texto=None, rel=None):
     arvore = com_estado(estado_texto if estado_texto is not None else estado_l5())
-    return arvore_com(arvore, RISCO_EM_DISCO, conteudo)
+    return arvore_com(arvore, rel if rel is not None else SAFETY, conteudo)
 
 
 falsificante("risk-review-verdict/veredito-fora-do-vocabulario", "risk-review-verdict",
@@ -3120,9 +3232,12 @@ CARD_TASK_002_SOBREPOSTO = troca(CARD_TASK_002_DISJUNTO, "- `src/c.py`", "- `src
 CARD_002 = ENTREGA + "/task-card-TASK-002.md"
 
 
-def com_mapa(mapa, card_002=CARD_TASK_002_DISJUNTO):
+def com_mapa(mapa, card_002=CARD_TASK_002_DISJUNTO, rel=None):
     arvore = com_estado(estado_l45())
-    arvore = arvore_com(arvore, MAPA_EM_DISCO, mapa)
+    if rel is not None:
+        arvore = arvore_com(arvore, rel, mapa)
+    else:
+        arvore = arvore_com(arvore, PLANNING, planning(mapa=mapa))
     return arvore_com(arvore, CARD_002, card_002)
 
 
@@ -3859,6 +3974,147 @@ legitimo("learning-debt-proposal/alternativa-para-arquivo-existente",
 # forma do artefato conforme na maioria das entregas.
 legitimo("learning-debt-proposal/secao-deletada", "learning-debt-proposal",
          com_closeout())
+
+
+# ===========================================================================================
+# COMPATIBILIDADE — o formato ANTERIOR à v2.0.0 continua lido, e continua NOMEADO
+# ===========================================================================================
+#
+# A v2.0.0 consolidou 19 artefatos de uma entrega Level 5 em 9. A promessa foi "entrega
+# antiga não quebra e não passa calada", e esta família é o que a torna verificável em vez
+# de afirmada no CHANGELOG. Ela prova as DUAS metades, porque uma sem a outra é defeito:
+#
+#   1. o arquivo legado continua sendo VERIFICADO pelas mesmas regras de conteúdo. Sem esta
+#      metade, "compatível" significaria "invisível ao lint" — artefato presente com
+#      governança ausente, que é a pior combinação possível;
+#   2. o arquivo legado recebe AVISO que NOMEIA o destino e o comando de migração. Sem esta
+#      metade, o repositório ficaria para sempre com dois formatos e nenhuma migração, e
+#      formato que muda sem ninguém dizer é como um framework passa a ter dois contratos.
+#
+# O aviso é aviso, e não erro, pela regra de isenção do registry: entrega concluída não é
+# reaberta para satisfazer uma regra que não existia quando ela foi fechada.
+
+# ---- metade 1: as regras de conteúdo alcançam o nome antigo
+falsificante("legado/risk-review-md-ainda-e-verificado", "risk-review-verdict",
+             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
+                             "manda ver"), rel=RISCO_EM_DISCO),
+             fragmento="fora do vocabulário do template")
+
+falsificante("legado/rollback-plan-md-ainda-e-verificado", "rollback-validated-evidence",
+             com_rollback(seccao_fora(ROLLBACK_PLAN_OK, "Validação do rollback"),
+                          rel=ROLLBACK),
+             fragmento="NÃO tem a seção 'Validação do rollback'")
+
+falsificante("legado/contract-check-md-ainda-e-verificado", "contract-consumers-evidence",
+             com_contrato(seccao_fora(CONTRATO_OK_L45, "Consumers encontrados"),
+                          rel=CONTRATO_EM_DISCO),
+             fragmento="seção obrigatória ausente: 'Consumers encontrados'")
+
+falsificante("legado/delivery-map-md-ainda-e-verificado",
+             "delivery-map-parallel-disjoint",
+             com_mapa(MAPA_OK, card_002=CARD_TASK_002_SOBREPOSTO, rel=MAPA_EM_DISCO),
+             fragmento="o mapa diz paralelo e a fronteira diz sequencial",
+             severidade="erro", exit_esperado=None,
+             severidade_esperada={"delivery-map-parallel-disjoint": "erro"})
+
+falsificante("legado/ai-review-md-ainda-e-verificado", "enum-ai-review",
+             arvore_com(base(), AI_REVIEW,
+                        troca(AI_REVIEW_OK, "ok_for_human_review",
+                              "ok_for_human_review / request_changes")),
+             fragmento="valores do enum na mesma linha",
+             severidade="aviso", exit_esperado=None)
+
+falsificante("legado/pr-review-md-ainda-e-verificado", "enum-pr-review",
+             arvore_com(base(), PR_REVIEW,
+                        troca(PR_REVIEW_OK, "approve_with_notes", "manda ver")),
+             fragmento="fora do enum", severidade="aviso", exit_esperado=None)
+
+falsificante("legado/pr-description-md-ainda-e-verificado", "pr-not-guarantees-filled",
+             arvore_com(base(), PR_DESCRIPTION,
+                        seccao_fora(PR_DESCRIPTION_OK, "O que este PR NÃO garante")),
+             fragmento="seção obrigatória ausente")
+
+falsificante("legado/learning-update-md-ainda-e-verificado", "learning-debt-proposal",
+             com_closeout(learning=learning_com_debito("`src/nao_existe.py`")),
+             fragmento="não é caminho existente em disco")
+
+# ---- metade 2: o aviso NOMEIA o destino, e nunca bloqueia
+# Um por família de destino, para que a tabela LEGADO_PARA_CONSOLIDADO não tenha linha sem
+# caso: linha de tabela que nenhuma entrada alcança é mutante vivo por construção.
+for _nome_legado, _destino_esperado in (
+        ("spec.md", "planning.md"),
+        ("contract-check.md", "planning.md"),
+        ("design-doc.md", "planning.md"),
+        ("delivery-map.md", "planning.md"),
+        ("pr-strategy.md", "planning.md"),
+        ("context-discovery.md", "intake.md"),
+        ("classification.md", "intake.md"),
+        ("risk-review.md", "safety.md"),
+        ("rollback-plan.md", "safety.md"),
+        ("learning-update.md", "closeout.md"),
+        ("human-checkpoint-CHK-001.md", "approvals.md"),
+        ("pr-description-PR-001.md", "review-record-<PR-NNN>.md"),
+        ("ai-review-PR-001.md", "review-record-<PR-NNN>.md"),
+        ("pr-review-PR-001.md", "review-record-<PR-NNN>.md")):
+    falsificante(
+        "artifacts-legacy-layout/%s" % _nome_legado,
+        "artifacts-legacy-layout",
+        # O conteúdo é irrelevante para ESTA regra: ela afere o NOME. O arquivo traz uma
+        # seção só para não disparar nada mais do que o necessário no assert.
+        arvore_com(base(), ENTREGA + "/" + _nome_legado,
+                   "# legado\n\n## Nada\n\nconteudo\n"),
+        espera=[("artifacts-legacy-layout", "consolidado em %r" % _destino_esperado)],
+        severidade="aviso",
+        severidade_esperada={"artifacts-legacy-layout": "aviso"},
+        exit_esperado=None)
+
+# O CASO QUE DEFINE A CONSEQUÊNCIA: o aviso sozinho NÃO bloqueia. Um artefato legado
+# CONFORME, com o conteúdo inteiro no lugar e nenhum outro achado, sai com exit 0 — é a
+# metade da promessa que diz "entrega antiga não quebra", e sem este caso a suíte provaria
+# só a metade que avisa.
+falsificante("artifacts-legacy-layout/conforme-no-formato-antigo-nao-bloqueia",
+             "artifacts-legacy-layout",
+             arvore_com(base(), ROLLBACK, ROLLBACK_PLAN_OK),
+             espera=[("artifacts-legacy-layout", "consolidado em 'safety.md'")],
+             severidade="aviso",
+             severidade_esperada={"artifacts-legacy-layout": "aviso"},
+             exit_esperado=0)
+
+# O CASO QUE DEFINE A REGRA: nome do formato NOVO não gera aviso nenhum. Sem este par, a
+# regra poderia avisar sobre tudo e passaria igual.
+legitimo("artifacts-legacy-layout/formato-novo-nao-avisa", "artifacts-legacy-layout",
+         arvore_com(base(), PLANNING, planning()))
+
+legitimo("artifacts-legacy-layout/task-card-e-report-nao-mudaram",
+         "artifacts-legacy-layout", base())
+
+
+# ---- o par de controle dos DOIS BLOCOS de safety.md, que é o que a consolidação criou
+# `safety.md` consolida revisão de risco e plano de rollback, e os dois são INDEPENDENTES:
+# uma entrega Level 4 operacional sem risco de segurança tem o arquivo com o bloco de
+# rollback e SEM o de risco. Exigir `Veredito` ali acusaria a deleção que o próprio template
+# manda fazer — e é por isso que risk-review-verdict é gateada pela PRESENÇA do bloco.
+legitimo("risk-review-verdict/safety-so-com-o-bloco-de-rollback",
+         "risk-review-verdict",
+         com_rollback(ROLLBACK_PLAN_OK))
+
+# E a direção inversa: bloco de risco PRESENTE e veredito ausente continua sendo achado. Sem
+# este caso, o gate acima viraria a via de escapar do veredito apagando uma seção.
+falsificante("risk-review-verdict/bloco-de-risco-presente-sem-veredito",
+             "risk-review-verdict",
+             com_risco(seccao_fora(RISK_REVIEW_OK, "Veredito")),
+             fragmento="seção obrigatória ausente da revisão de risco: 'Veredito'")
+
+# ---- o mesmo par para o BLOCO DE CONTRATO de planning.md, que é (OPCIONAL)
+legitimo("contract-consumers-evidence/planning-sem-bloco-de-contrato",
+         "contract-consumers-evidence",
+         arvore_com(base(), PLANNING, planning()),
+         proibidas=["contract-consumers-evidence", "contract-breaking-versioning"])
+
+falsificante("contract-breaking-versioning/bloco-presente-sem-compatibilidade",
+             "contract-breaking-versioning",
+             com_contrato(seccao_fora(CONTRATO_OK_L45, "Compatibilidade")),
+             fragmento="seção obrigatória ausente: 'Compatibilidade'")
 
 
 # ------------------------------------------------------------- casos de estado em disco

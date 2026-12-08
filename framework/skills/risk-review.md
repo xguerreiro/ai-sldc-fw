@@ -1,7 +1,7 @@
 ---
 skill: "risk-review"
 use_when: "Level 5 SEMPRE; e em qualquer nível com segurança, auth, dado sensível, pagamento, compliance, migração produtiva ou concorrência crítica. Roda ANTES da aprovação humana e ANTES de qualquer implementação."
-loads: [".ai/templates/risk-review.md", ".ai/deliveries/<delivery-id>/design-doc.md", ".ai/deliveries/<delivery-id>/spec.md", ".ai/agent/human-gates.md"]
+loads: [".ai/templates/safety.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md"]
 avoid_loading: ["o diff", "relatórios de implementação", "a opinião de outra revisão", ".ai/examples/"]
 ---
 
@@ -17,7 +17,7 @@ O veredito não é recomendação. `não pode seguir` **bloqueia**: a regra
 artefato.
 
 A instância se chama **`risk-review.md`** e vive em
-`.ai/deliveries/<delivery-id>/risk-review.md`.
+`.ai/deliveries/<delivery-id>/safety.md`.
 
 ## Entrada mínima
 
@@ -66,14 +66,18 @@ Percorra o template **na ordem**, que é a ordem do risco — do que entra ao qu
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/risk-review.md`, no formato de
-  `.ai/templates/risk-review.md`, com todas as seções obrigatórias preenchidas e o veredito
+- `.ai/deliveries/<delivery-id>/safety.md`, no formato de
+  `.ai/templates/safety.md`, com todas as seções obrigatórias preenchidas e o veredito
   num único valor;
 - `planning.risk_review_done = true`;
 - `risks[]` no estado, com um `RISK-NNN` por achado que sobrevive à entrega.
 
 ## Limites
 
+- **Escreve UM dos dois blocos de um arquivo COMPARTILHADO.** `safety.md` traz a revisão de
+  risco e o plano de rollback, e os dois são independentes: leia o arquivo inteiro, insira
+  ou substitua as seções deste bloco e **preserve o resto byte a byte**. A regra inteira,
+  com o limite declarado, está no cabeçalho de `.ai/templates/safety.md`.
 - **O veredito `não pode seguir` BLOQUEIA; não é recomendação.** A entrega não sai de
   `PLANNING` com ele, e seguir é achado de `risk-review-verdict`. Mudar o veredito para
   destravar é o avaliado editando o critério de avaliação.

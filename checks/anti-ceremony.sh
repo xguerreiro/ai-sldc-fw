@@ -90,29 +90,21 @@ ASSERT_KEYS = {
     "artifact", "section_must_exist", "section_must_be_nonempty",
     "section_must_not_contain", "must_not_contain", "min_checklist_items",
 }
-# Tipos de artefato que um caso pode EXIGIR ou PROIBIR pelo nome. A tabela cresceu junto
-# com os artefatos do payload: até a v0.7.0 ela tinha cinco tipos, e `spec`,
-# `contract-check`, `human-checkpoint`, `pr-description`, `pr-review` e `ai-review` NÃO eram
-# nomeáveis — o S-01 seguia coberto porque proíbe `delivery-dir` e todos eles vivem dentro
-# de .ai/deliveries/, mas um caso que PERMITISSE o diretório e quisesse proibir um artefato
-# específico não conseguia nomeá-lo. O S-03 desta versão é esse caso.
+# Tipos de artefato que um caso pode EXIGIR ou PROIBIR pelo nome. A tabela ENCOLHEU na
+# v2.0.0, junto com os artefatos do payload: 19 artefatos de uma entrega Level 5 viraram 9,
+# e os tipos nomeáveis seguiram o mesmo caminho. O que NÃO encolheu é o que um caso pode
+# afirmar: cada tipo abaixo reconhece também os nomes do formato antigo (ver `classifica`),
+# então um caso que PROÍBE `planning` continua pegando um agente que escreve `spec.md`.
 ARTIFACT_KINDS = {
-    "classification": "classification",
-    "context-discovery": "context-discovery",
+    "intake": "intake",
+    "planning": "planning",
+    "safety": "safety",
+    "approvals": "approvals",
+    "review-record": "review-record",
+    "closeout": "closeout",
     "task-card": "task-card",
     "implementation-report": "implementation-report",
     "delivery-dir": "delivery-dir",
-    "spec": "spec",
-    "contract-check": "contract-check",
-    "human-checkpoint": "human-checkpoint",
-    "pr-description": "pr-description",
-    "pr-review": "pr-review",
-    "ai-review": "ai-review",
-    "design-doc": "design-doc",
-    "delivery-map": "delivery-map",
-    "pr-strategy": "pr-strategy",
-    "risk-review": "risk-review",
-    "rollback-plan": "rollback-plan",
 }
 SOURCE_CHANGES_VALUES = {"allowed", "forbidden"}
 
@@ -214,20 +206,38 @@ def classifica(nome):
         return "implementation-report"
     if "task-card" in base or re.match(r"^task-\d+", base):
         return "task-card"
-    if "context-discovery" in base:
-        return "context-discovery"
-    if "classification" in base:
-        return "classification"
-    # Os artefatos de planejamento e de revisão, por nome EXATO ou por substring única.
-    # A ordem importa onde um nome é prefixo do outro: `pr-description`, `pr-review` e
-    # `pr-strategy` compartilham `pr-`, e um teste por `pr-` solto misturaria os três.
-    for marca in ("contract-check", "human-checkpoint", "pr-description", "pr-review",
-                  "pr-strategy", "ai-review", "design-doc", "delivery-map",
-                  "risk-review", "rollback-plan"):
+    # Os artefatos consolidados e os nomes do formato anterior à v2.0.0, cada nome antigo
+    # classificado como o artefato que o SUBSTITUIU. É o que mantém a força da proibição:
+    # um caso que proíbe `planning` pega um agente que escreve `spec.md`, e um que proíbe
+    # `intake` pega um que escreve `classification.md`.
+    #
+    # A ORDEM IMPORTA onde um nome é prefixo ou substring do outro: `review-record`,
+    # `pr-description`, `pr-review` e `pr-strategy` compartilham pedaços, e um teste por
+    # `pr-` solto misturaria os três. A lista é percorrida na ordem escrita.
+    for marca, kind in (
+            ("review-record", "review-record"),
+            ("pr-description", "review-record"),
+            ("pr-review", "review-record"),
+            ("ai-review", "review-record"),
+            ("approvals", "approvals"),
+            ("human-checkpoint", "approvals"),
+            ("safety", "safety"),
+            ("risk-review", "safety"),
+            ("rollback-plan", "safety"),
+            ("planning", "planning"),
+            ("contract-check", "planning"),
+            ("design-doc", "planning"),
+            ("delivery-map", "planning"),
+            ("pr-strategy", "planning"),
+            ("intake", "intake"),
+            ("context-discovery", "intake"),
+            ("classification", "intake"),
+            ("closeout", "closeout"),
+            ("learning-update", "closeout")):
         if marca in base:
-            return marca
+            return kind
     if base == "spec":
-        return "spec"
+        return "planning"
     return None
 
 

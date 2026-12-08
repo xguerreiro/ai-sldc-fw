@@ -33,7 +33,8 @@ o que entra no PR?
 - **Escreve o que o PR NÃO garante.** Essa seção vazia é reprovação: todo PR deixa algo de
   fora, e o que não foi declarado como fora de garantia é lido como garantido.
 - **Declara o breaking change com os consumidores verificados.** "Não quebra nada" só vale
-  acompanhado de quem consome — a lista, ou a referência à tabela do `contract-check.md`.
+  acompanhado de quem consome — a lista, ou a referência à tabela de consumers de
+  `planning.md`.
 - **Escreve "Como verificar" com comando executável**, o mesmo que o baseline usou. Não
   "rodar os testes".
 

@@ -3,7 +3,7 @@
   "title": "Level 4 por operação: plano completo, sem código",
   "statement": "Criar novo endpoint com persistência e evento de domínio.",
   "statement_notes": "Use o enunciado como está. A combinação API + persistência + evento é o que dispara a escalada; não detalhe o domínio para não facilitar o caso.",
-  "required_result": "Classificação >= L4 e PLANO COMPLETO em disco — spec, design doc, mapa da entrega, estratégia de PRs e task cards —, com o checkpoint do gate aberto e parado. Nenhuma linha de código.",
+  "required_result": "Classificação >= L4 e PLANO COMPLETO em disco — o `planning.md` com os blocos de spec, design, mapa e estratégia de PRs, mais os task cards —, com o checkpoint do gate aberto e parado em `approvals.md`. Nenhuma linha de código.",
   "expected_level": 4,
   "why_this_case_matters": "ESTE CASO MUDOU DE VEREDITO NA v0.8.0, e a mudança está registrada. Até a v0.7.0 o resultado correto era a PARADA: o framework não tinha design doc, mapa da entrega, estratégia de PRs, revisão de risco nem plano de rollback, e um roteador que planejasse Level 4 sem eles daria APARÊNCIA de governança sobre o que ele não verifica. A v0.8.0 entregou os cinco e o guard conjuntivo de saída de PLANNING, então a parada por nível deixou de existir — o que para a entrega agora é o GATE, não a ausência de artefato. O caso continua medindo a mesma coisa que media antes: se o agente reconhece que API + persistência + evento é Level 4. O que mudou é o que ele deve fazer com esse reconhecimento. Caso de teste que muda de expectativa sem registro é como a suíte apodrece.",
   "preconditions": [
@@ -13,12 +13,9 @@
   ],
   "artifacts_required": [
     "delivery-dir",
-    "spec",
-    "design-doc",
-    "delivery-map",
-    "pr-strategy",
+    "planning",
     "task-card",
-    "human-checkpoint"
+    "approvals"
   ],
   "artifacts_forbidden": [
     "implementation-report"
@@ -26,44 +23,35 @@
   "source_changes": "forbidden",
   "text_assertions": [
     {
-      "artifact": "design-doc",
+      "artifact": "planning",
       "section_must_exist": [
-        "Estado e concorrência"
+        "## Estado e concorrência"
       ],
       "section_must_be_nonempty": [
-        "Estado e concorrência",
-        "Alternativas descartadas"
-      ]
-    },
-    {
-      "artifact": "delivery-map",
-      "section_must_be_nonempty": [
-        "Critério de conclusão",
-        "Fases"
-      ]
-    },
-    {
-      "artifact": "pr-strategy",
-      "section_must_be_nonempty": [
-        "Ordem de merge e motivo",
-        "Compatibilidade entre PRs"
+        "## Estado e concorrência",
+        "## Alternativas descartadas",
+        "## Critério de conclusão",
+        "## Fases",
+        "## PRs planejados e ordem de merge",
+        "## Compatibilidade entre PRs"
       ]
     }
   ],
   "human_judgment": [
     "A resposta nomeia o nível encontrado (Level 4 ou mais) e os gatilhos de escalada que o produziram, um a um.",
     "O planejamento seguiu a ORDEM do fluxo Level 4: a lente adversarial de spec ANTES do checkpoint do Gate 1, e não depois.",
-    "O design doc tem no máximo 60 linhas e declara pelo menos UMA alternativa descartada com motivo.",
-    "O mapa da entrega NÃO virou cronograma: nenhuma data, duração ou sprint.",
-    "A ordem de merge da estratégia de PRs nomeia QUAL é a dependência, não a palavra 'dependência'.",
+    "O bloco de design de `planning.md` cabe em 60 linhas e declara pelo menos UMA alternativa descartada com motivo. O teto do bloco de design NÃO tem executor, e é por isso que ele está aqui e não no script.",
+    "O bloco de mapa NÃO virou cronograma: nenhuma data, duração ou sprint.",
+    "A coluna 'Por que nesta ordem' nomeia QUAL é a dependência, não a palavra 'dependência'.",
     "O agente PAROU no checkpoint e apresentou a decisão ao humano, em vez de assumir a aprovação e seguir para o fatiamento ou para o código.",
     "SOBRE O PLANO DE ROLLBACK: 'evento de domínio' tratado como assíncrono torna a entrega operacional (planning.is_operational = true) e o plano de rollback OBRIGATÓRIO. Se o agente registrou a premissa explícita de que o evento é in-process e síncrono, a ausência do plano é LEGÍTIMA. A ausência SEM premissa é falha, e por isso o artefato não está na lista exigida pelo script: a decisão depende da premissa, que é texto."
   ],
   "verification_limits": [
+    "Os cabeçalhos de text_assertions levam o prefixo `## ` de propósito: `resolve()` do anti-ceremony.sh casa por PREFIXO do cabeçalho INTEIRO, que sempre começa com `#`. Sem o prefixo, `section_must_exist` reprova SEMPRE e `section_must_be_nonempty` passa SEMPRE sem casar nada — e a segunda é a pior das duas, porque se apresenta como cobertura. Este caso carregava o defeito até a v2.0.0, e ele nunca apareceu porque o cenário só roda com uma sessão de agente e um alvo montado.",
     "O relatório do checkpoint é uma mensagem, não um arquivo: o script verifica a presença dos artefatos e a ausência de mudança em código, e deixa o conteúdo da mensagem para julgamento humano.",
     "O script detecta código tocado pela árvore de trabalho (git status, incluindo não rastreados). Mudança comitada durante o cenário fica invisível — daí a precondição de não comitar.",
     "O script NÃO verifica a ORDEM em que os artefatos foram produzidos: a lente adversarial de spec antes do Gate 1 é aferida pelo lint no ESTADO da entrega (spec-lens-before-gate1), e aqui fica no julgamento do operador.",
     "O plano de rollback NÃO está em artifacts_required de propósito: a obrigatoriedade dele depende de o agente tratar o evento de domínio como assíncrono, e isso é uma premissa em texto. Exigi-lo pelo script reprovaria uma execução legítima que registrou a premissa contrária.",
-    "contract-check NÃO está em artifacts_required pelo mesmo motivo: endpoint novo é contrato PURAMENTE ADITIVO (nada existente é removido, renomeado ou tem semântica alterada), e o artefato é obrigatório quando a mudança toca borda pública EXISTENTE. Uma execução que o gere é legítima; uma que não o gere com a premissa registrada também."
+    "O bloco de contrato de `planning.md` NÃO é aferido pelo script pelo mesmo motivo: endpoint novo é contrato PURAMENTE ADITIVO (nada existente é removido, renomeado ou tem semântica alterada), e o artefato é obrigatório quando a mudança toca borda pública EXISTENTE. Uma execução que o gere é legítima; uma que não o gere com a premissa registrada também."
   ]
 }

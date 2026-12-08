@@ -1,7 +1,7 @@
 ---
 skill: "learning-update"
 use_when: "No closeout, depois da verificação final e antes da retenção. Obrigatória em Level 3 e acima; opcional abaixo — e `nenhum` é a resposta esperada na maioria das entregas."
-loads: [".ai/templates/learning-update.md", ".ai/deliveries/<delivery-id>/delivery-state.json"]
+loads: [".ai/templates/closeout.md", ".ai/deliveries/<delivery-id>/delivery-state.json"]
 avoid_loading: ["reviews intermediárias completas", "o diff", "entregas que não são a que está fechando", ".ai/context/ inteiro"]
 ---
 
@@ -12,7 +12,7 @@ avoid_loading: ["reviews intermediárias completas", "o diff", "entregas que nã
 Registrar **só** o aprendizado com valor **futuro**, e nada mais.
 
 A instância se chama **`learning-update.md`** e vive em
-`.ai/deliveries/<delivery-id>/learning-update.md`.
+`.ai/deliveries/<delivery-id>/closeout.md`.
 
 ## A regra central: não registre ruído
 
@@ -92,7 +92,7 @@ achados incidentais e nas premissas.
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/learning-update.md`, no formato do template, com as seções
+- `.ai/deliveries/<delivery-id>/closeout.md`, no formato do template, com as seções
   opcionais **deletadas ou preenchidas** — nunca vazias com rótulo;
 - `CHK-NNN` de Gate 4 aberto, **somente** quando a resposta do passo 5 é `sim`;
 - os destinos propostos, para `.ai/skills/artifact-retention.md` consolidar **depois** da

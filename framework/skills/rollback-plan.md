@@ -1,7 +1,7 @@
 ---
 skill: "rollback-plan"
 use_when: "Level 5 SEMPRE; em Level 4 quando houver scheduler, job, fila, evento, migração de dados, integração externa ou mudança de contrato em produção. Antes da implementação."
-loads: [".ai/templates/rollback-plan.md", ".ai/deliveries/<delivery-id>/design-doc.md", ".ai/deliveries/<delivery-id>/risk-review.md"]
+loads: [".ai/templates/safety.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/safety.md"]
 avoid_loading: ["o diff", "código fonte", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
@@ -17,7 +17,7 @@ Plano que começa pelo `git revert` começa pelo caminho mais lento disponível,
 que alguém vai ter de escolher no pior momento possível.
 
 A instância se chama **`rollback-plan.md`** e vive em
-`.ai/deliveries/<delivery-id>/rollback-plan.md`.
+`.ai/deliveries/<delivery-id>/safety.md`.
 
 ## Entrada mínima
 
@@ -68,8 +68,8 @@ A instância se chama **`rollback-plan.md`** e vive em
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/rollback-plan.md`, no formato de
-  `.ai/templates/rollback-plan.md`, com a seção de dados **preenchida ou deletada** e a de
+- `.ai/deliveries/<delivery-id>/safety.md`, no formato de
+  `.ai/templates/safety.md`, com a seção de dados **preenchida ou deletada** e a de
   validação **em branco até o exercício**;
 - `planning.is_operational` e `planning.rollback_plan_done` no estado;
 - `rollback_required: true` quando a entrega exige rollback planejado;
@@ -77,6 +77,10 @@ A instância se chama **`rollback-plan.md`** e vive em
 
 ## Limites
 
+- **Escreve UM dos dois blocos de um arquivo COMPARTILHADO.** `safety.md` traz a revisão de
+  risco e o plano de rollback, e os dois são independentes: leia o arquivo inteiro, insira
+  ou substitua as seções deste bloco e **preserve o resto byte a byte**. A regra inteira,
+  com o limite declarado, está no cabeçalho de `.ai/templates/safety.md`.
 - **Não executa o rollback e não executa o exercício dele.** Exercitar rollback toca
   ambiente, e ambiente é decisão operacional de quem responde por ele. A skill **define** o
   procedimento e **registra** o resultado quando alguém o executa.

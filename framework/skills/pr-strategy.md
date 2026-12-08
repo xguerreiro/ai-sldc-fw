@@ -1,7 +1,7 @@
 ---
 skill: "pr-strategy"
 use_when: "Level 4 e 5, depois do fatiamento e ANTES da primeira implementação. A entrega tem mais de um PR, ou tem um PR cuja ordem de merge depende de algo."
-loads: [".ai/templates/pr-strategy.md", ".ai/deliveries/<delivery-id>/delivery-map.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
+loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
 avoid_loading: ["o diff", "relatórios de implementação", "código fonte", ".ai/examples/"]
 ---
 
@@ -17,7 +17,7 @@ possível, não para organizar o trabalho do autor.** A unidade de divisão é a
 quem revisa**, não a conveniência de quem escreve.
 
 A instância se chama **`pr-strategy.md`** e vive em
-`.ai/deliveries/<delivery-id>/pr-strategy.md`.
+`.ai/deliveries/<delivery-id>/planning.md`.
 
 ## Entrada mínima
 
@@ -59,14 +59,19 @@ A instância se chama **`pr-strategy.md`** e vive em
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/pr-strategy.md`, no formato de
-  `.ai/templates/pr-strategy.md`, com a seção de dependência externa **preenchida ou
+- `.ai/deliveries/<delivery-id>/planning.md`, no formato de
+  `.ai/templates/planning.md`, com a seção de dependência externa **preenchida ou
   deletada**;
 - `prs{}` no estado com um item por PR planejado, em `status: planned`;
 - `planning.pr_strategy_done = true`.
 
 ## Limites
 
+- **Escreve UMA seção de um arquivo COMPARTILHADO.** `planning.md` é escrito por cinco
+  skills, cada uma no seu bloco: leia o arquivo inteiro, insira ou substitua as seções
+  deste bloco e **preserve o resto byte a byte**. Reescrevê-lo a partir do template apaga o
+  trabalho de quem veio antes, e apaga em silêncio. A regra inteira, com o limite
+  declarado, está no cabeçalho de `.ai/templates/planning.md`.
 - **Não prepara PR e não escreve descrição.** Isso é `.ai/skills/pr-preparation.md`, e
   acontece quando as tasks do PR estão em `done`. A estratégia é **planejamento**; a
   descrição é **relato do que foi feito**.

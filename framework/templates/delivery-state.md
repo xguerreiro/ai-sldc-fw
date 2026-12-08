@@ -277,7 +277,8 @@ e concorda em nenhum.
 | `rollback_plan_done` | `.ai/skills/rollback-plan.md` | `l4-rollback-when-operational` |
 
 **Limite declarado: `design_doc_done` tem regra que o lê e NENHUMA skill que o escreva.**
-O template existe (`.ai/templates/design-doc.md`) e a etapa de design está na ordem do
+O template existe (`.ai/templates/planning.md`, seções `Abordagem escolhida`,
+`Alternativas descartadas`, `Fluxo` e `Observabilidade`) e a etapa de design está na ordem do
 fluxo Level 4 (`.ai/agent/level-policy.md`), mas esta versão do framework **não** traz uma
 skill de design doc: quem aplica o template é o modo Planner, na etapa de design, e o campo
 é gravado na mesma escrita de estado. A consequência é que o campo é o único dos onze cujo
@@ -481,7 +482,8 @@ registrada em `assumptions`.
 **`rollback_validated: true` é o campo mais perigoso dos três**, e é o único com regra.
 Rollback não exercitado é **intenção**, e marcar o campo sem ter exercitado é fabricação do
 tipo que este framework existe para não aceitar. A regra `rollback-validated-evidence`
-exige, no `rollback-plan.md` em disco, a seção "Validação do rollback" com os **quatro**
+exige, no `safety.md` em disco (ou no legado `rollback-plan.md`), a seção
+"Validação do rollback" com os **quatro**
 campos preenchidos — como foi exercitado, quando, resultado e quem executou — e **sem** os
 `<…>` do template. Seção presente com placeholder é achado: é a forma de preenchimento que
 tem a aparência do campo cheio.

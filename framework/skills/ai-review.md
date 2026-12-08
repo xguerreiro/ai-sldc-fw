@@ -1,7 +1,7 @@
 ---
 skill: "ai-review"
 use_when: "Quando um PR está aberto para revisão e a entrega entra em REVIEWING_PR: triagem ampla e automática do diff, da task e do contrato, feita por quem NÃO escreveu o código."
-loads: [".ai/templates/ai-review.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/contract-check.md — só se a entrega tiver um", ".ai/context/ dos temas que o diff toca"]
+loads: [".ai/templates/review-record.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um", ".ai/context/ dos temas que o diff toca"]
 avoid_loading: ["o implementation-report do autor, ANTES de formar julgamento próprio", "docs/", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
@@ -14,7 +14,7 @@ divergente, arquitetura violada, edge case, estouro de orçamento, risco operaci
 rollback ausente, inconsistência entre descrição e diff — e registrar **em que modo** a
 triagem foi feita.
 
-A instância se chama **`ai-review-PR-NNN.md`** e vive em
+A instância se chama **`review-record-PR-NNN.md`** e vive em
 `.ai/deliveries/<delivery-id>/ai-review-PR-NNN.md`. O modo e a âncora moram em
 `prs.<PR>.ai_review_mode` e `prs.<PR>.independence_evidence`, no `delivery-state.json`.
 
@@ -88,7 +88,8 @@ A correção não é "avisar menos no degradado": é **cobrar a âncora no indep
   que a triagem terminou, não que a mudança é aceitável
   (`.ai/agent/quality-model.md`).
 - **Não substitui o PR Review.** A análise do diff contra a task é
-  `.ai/skills/pr-review.md`, e é outro artefato, de propósito.
+  `.ai/skills/pr-review.md`, e é outra SEÇÃO do mesmo arquivo, de propósito: o
+  `review-record-PR-NNN.md` traz as duas, em blocos separados, cada um com o seu enum.
 - **Não inventa âncora.** Âncora fabricada é **pior** que âncora ausente, porque a ausência
   é visível. Sem mecanismo de sub-agente, o modo é `self_reviewed` e isso fica escrito.
 - **A âncora é aferida por FORMA, não por conferibilidade.** O verificador recusa campo

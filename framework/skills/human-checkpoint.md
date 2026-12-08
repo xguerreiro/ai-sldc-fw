@@ -1,7 +1,7 @@
 ---
 skill: "human-checkpoint"
 use_when: "Quando um dos gates de .ai/agent/human-gates.md é obrigatório e a decisão é do humano: abrir o checkpoint, apresentá-lo, e registrar a resposta com as palavras literais de quem decidiu."
-loads: [".ai/templates/human-checkpoint.md", ".ai/agent/human-gates.md", ".ai/agent/state-machine.md", ".ai/templates/delivery-state.md"]
+loads: [".ai/templates/approvals.md", ".ai/agent/human-gates.md", ".ai/agent/state-machine.md", ".ai/templates/delivery-state.md"]
 avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "templates de implementação"]
 ---
 
@@ -12,7 +12,7 @@ avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não 
 Transformar uma decisão humana em **artefato verificável por terceiro** — e fazer isso de
 um jeito que o próprio agente não possa fabricar.
 
-A instância se chama **`human-checkpoint-CHK-NNN.md`** e vive em
+A instância se chama **`approvals.md`** e vive em
 `.ai/deliveries/<delivery-id>/human-checkpoint-CHK-NNN.md`. O estado da aprovação mora em
 `human_checkpoints{}`, no `delivery-state.json`.
 

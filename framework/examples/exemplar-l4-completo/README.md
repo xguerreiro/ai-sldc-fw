@@ -7,7 +7,14 @@
 Este diretório é um fragmento de repositório filho com **uma entrega fictícia completa e
 conforme**: `FEATURE-001`, Level 4, risco alto, operacional. Ela atravessa a cadeia inteira
 — `NEW → DONE` — e produz **todos** os artefatos que os guards ativos exigem, incluindo o
-fechamento: closeout, learning update e registro de auditoria no arquivo morto.
+fechamento: closeout, com o bloco de aprendizado dentro, e registro de auditoria no arquivo
+morto.
+
+São **9 arquivos** no diretório da entrega e **2** no arquivo morto. Até a `v1.1.0` eram 19 e
+2, e a `v2.0.0` consolidou os 19 em 9 **sem remover nenhuma seção** — o que mudou é o arquivo
+em que cada seção mora. Este exemplar é a medição disso, e não a estimativa: a tabela mais
+abaixo diz quais blocos vivem em qual arquivo. Ver
+`docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
 
 ## Por que ele existe, e por que ele é verificado
 
@@ -61,24 +68,14 @@ exatamente o tipo de escolha que não aparece no diff e aparece em produção.
 | Arquivo | O que é |
 |---|---|
 | `.ai/deliveries/FEATURE-001/delivery-state.json` | o estado, com a cadeia `NEW → DONE` e os blocos de fechamento |
-| `.ai/deliveries/FEATURE-001/context-discovery.md` | os arquivos realmente afetados e os padrões aplicáveis |
-| `.ai/deliveries/FEATURE-001/spec.md` | quatro requisitos, três funcionais e um não funcional (`REQ-101`) |
-| `.ai/deliveries/FEATURE-001/contract-check.md` | a busca de consumidores **executada**, com o comando declarado |
-| `.ai/deliveries/FEATURE-001/design-doc.md` | o fluxo, o caminho de falha e a troca aceita |
-| `.ai/deliveries/FEATURE-001/delivery-map.md` | fases, checkpoints e critério de conclusão |
-| `.ai/deliveries/FEATURE-001/pr-strategy.md` | um PR, com o que o torna revisável sozinho |
-| `.ai/deliveries/FEATURE-001/risk-review.md` | superfície, autorização, abuso e o veredito |
-| `.ai/deliveries/FEATURE-001/rollback-plan.md` | desligar antes de reverter, e a validação **exercitada** |
+| `.ai/deliveries/FEATURE-001/intake.md` | os arquivos realmente afetados e os padrões aplicáveis |
+| `.ai/deliveries/FEATURE-001/planning.md` | **cinco blocos num arquivo:** spec (quatro requisitos, três funcionais e um não funcional, `REQ-101`), contrato (a busca de consumidores **executada**, com o comando declarado), design (o fluxo, o caminho de falha e a troca aceita), mapa (fases, checkpoints e critério de conclusão) e PRs (um PR, com o que o torna revisável sozinho) |
+| `.ai/deliveries/FEATURE-001/safety.md` | **dois blocos num arquivo:** revisão de risco (superfície, autorização, abuso e o **veredito**) e rollback (desligar antes de reverter, e a validação **exercitada**) |
 | `.ai/deliveries/FEATURE-001/task-card-TASK-001.md` | a fronteira da task, com o checklist de DoR coerente com o estado |
 | `.ai/deliveries/FEATURE-001/implementation-report-TASK-001.md` | planejado × real, e o baseline |
-| `.ai/deliveries/FEATURE-001/human-checkpoint-CHK-001.md` | Gate 1 — escopo e contrato |
-| `.ai/deliveries/FEATURE-001/human-checkpoint-CHK-002.md` | Gate 2 — decisão técnica |
-| `.ai/deliveries/FEATURE-001/human-checkpoint-CHK-003.md` | Gate 3 — merge |
-| `.ai/deliveries/FEATURE-001/pr-description-PR-001.md` | o que o PR garante e o que ele **NÃO** garante |
-| `.ai/deliveries/FEATURE-001/ai-review-PR-001.md` | triagem `independent`, com a âncora do run |
-| `.ai/deliveries/FEATURE-001/pr-review-PR-001.md` | o diff conferido contra o combinado |
-| `.ai/deliveries/FEATURE-001/closeout.md` | o fechamento, com o conhecimento durável respondido |
-| `.ai/deliveries/FEATURE-001/learning-update.md` | um padrão com evidência e destino, e o débito como **proposta** |
+| `.ai/deliveries/FEATURE-001/approvals.md` | **uma seção por gate:** Gate 1 (escopo e contrato), Gate 2 (decisão técnica) e Gate 3 (merge), cada um com citação literal **e** âncora externa |
+| `.ai/deliveries/FEATURE-001/review-record-PR-001.md` | **três partes num arquivo:** o que o PR garante e o que ele **NÃO** garante, a triagem `independent` com a âncora do run, e o diff conferido contra o combinado |
+| `.ai/deliveries/FEATURE-001/closeout.md` | o fechamento, com o conhecimento durável respondido — e o bloco de aprendizado dentro: um padrão com evidência e destino, e o débito como **proposta** |
 | `.ai/deliveries/_archive/FEATURE-001-audit.json` | o arquivo morto: transições, métricas com `sources`, follow-ups |
 | `.ai/deliveries/_archive/FEATURE-001-closeout.md` | a cópia do closeout que sobrevive à retenção |
 | `.ai/context/arquitetura.md` | dois padrões estabelecidos e um débito reconhecido com alternativa |
@@ -88,9 +85,9 @@ exatamente o tipo de escolha que não aparece no diff e aparece em produção.
 ## Três coisas que este exemplar ensina, e que um template vazio não ensina
 
 **1. `nenhum` é resposta.** A seção de conhecimento durável do closeout responde os três
-itens, e duas das três respostas poderiam ser `nenhuma` sem nenhuma perda. O
-`learning-update.md` tem um padrão porque a entrega produziu um de verdade; a maioria das
-entregas não produz, e `nenhum` ali é a resposta **esperada**.
+itens, e duas das três respostas poderiam ser `nenhuma` sem nenhuma perda. O bloco de
+aprendizado tem um padrão porque a entrega produziu um de verdade; a maioria das entregas
+não produz, e `nenhum` ali é a resposta **esperada**.
 
 **2. Dívida obrigatória fecha a entrega de um jeito só.** O `FU-002` é
 `required_before_closeout: true`, e por isso `final_status` é
@@ -98,9 +95,10 @@ entregas não produz, e `nenhum` ali é a resposta **esperada**.
 `backlog_ref: "#119"`, uma âncora **externa**. Sem ela a entrega iria para
 `blocked_by_required_follow_up`, e parar seria o resultado correto.
 
-**3. O que NÃO é garantido está escrito.** O `pr-description` declara que uma janela pode
-ser perdida, e o `ai-review` repete isso na seção de risco operacional em vez de
-registrá-lo como achado — porque é a escolha declarada no design, não um defeito do diff.
+**3. O que NÃO é garantido está escrito.** A parte de descrição do `review-record` declara
+que uma janela pode ser perdida, e a parte de triagem repete isso na seção de risco
+operacional em vez de registrá-lo como achado — porque é a escolha declarada no bloco de
+design, não um defeito do diff.
 Todo PR deixa algo de fora; o que não foi declarado como fora de garantia é lido como
 **garantido**.
 

@@ -19,7 +19,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-nenhum-sem-comando.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-nenhum-sem-comando.md"
       },
       "espera": [
         [
@@ -33,7 +33,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-bloco-vazio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "comando-bloco-vazio.md"
       },
       "espera": [
         [
@@ -47,7 +47,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-placeholder.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "comando-placeholder.md"
       },
       "espera": [
         [
@@ -61,7 +61,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-tabela-vazia.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-tabela-vazia.md"
       },
       "espera": [
         [
@@ -75,7 +75,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-linha-placeholder.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-linha-placeholder.md"
       },
       "espera": [
         [
@@ -89,7 +89,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-secao-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-secao-ausente.md"
       },
       "espera": [
         [
@@ -103,7 +103,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -111,7 +111,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-nenhum-com-comando.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-nenhum-com-comando.md"
       }
     },
     {
@@ -119,7 +119,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-sem-versionamento.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "breaking-sem-versionamento.md"
       },
       "espera": [
         [
@@ -133,7 +133,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-versionamento-placeholder.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "breaking-versionamento-placeholder.md"
       },
       "espera": [
         [
@@ -147,7 +147,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-sem-prazo.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "breaking-sem-prazo.md"
       },
       "espera": [
         [
@@ -161,7 +161,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "classificacao-ausente.md"
       },
       "espera": [
         [
@@ -175,7 +175,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-fora-do-enum.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "classificacao-fora-do-enum.md"
       },
       "espera": [
         [
@@ -189,7 +189,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "classificacao-placeholder.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "classificacao-placeholder.md"
       },
       "espera": [
         [
@@ -203,7 +203,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "compatibilidade-secao-ausente.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "compatibilidade-secao-ausente.md"
       },
       "espera": [
         [
@@ -217,7 +217,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "conforme.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "conforme.md"
       }
     },
     {
@@ -225,7 +225,7 @@
       "regra": "contract-breaking-versioning",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "breaking-com-versionamento.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "breaking-com-versionamento.md"
       }
     },
     {
@@ -233,7 +233,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "consumers-coluna-renomeada.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "consumers-coluna-renomeada.md"
       }
     },
     {
@@ -241,7 +241,7 @@
       "regra": "contract-consumers-evidence",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/contract-check.md": "comando-cerca-aberta.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "comando-cerca-aberta.md"
       },
       "espera": [
         [

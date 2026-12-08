@@ -7,11 +7,37 @@ existe **e é executável**, antes de sincronizar os caminhos FRAMEWORK. A vers�
 Arquivo presente e **não** executável é erro, não "pular a migração": uma migração que o
 instalador ignora em silêncio é pior que nenhuma.
 
-## Nenhuma migração concreta existe nesta versão
+## Nenhuma migração de INSTALADOR existe nesta versão, e a da `v2.0.0` é deliberadamente de operador
 
-A `v1.0.0` é o **piso**: não há versão anterior a migrar. Este diretório é o mecanismo, e o
-mecanismo precisa de contrato escrito antes de a primeira migração existir — depois dela, o
-contrato já estará sendo lido do exemplo errado.
+A `v1.0.0` é o **piso**: não há versão anterior a migrar por este mecanismo. Este diretório
+é o gancho do **instalador**, e o contrato abaixo precisa estar escrito antes de a primeira
+migração existir — depois dela, o contrato já estará sendo lido do exemplo errado.
+
+**A `v2.0.0` consolidou 19 artefatos de uma entrega Level 5 em 9, e NÃO trouxe
+`v1.1.0_to_v2.0.0.sh`.** A ausência é decisão, não esquecimento, e tem dois motivos:
+
+1. **O upgrade não quebra nada sem ela.** O lint lê os dois formatos, com as mesmas regras
+   sobre as mesmas seções, e um artefato em nome antigo recebe o aviso
+   `artifacts-legacy-layout` nomeando o destino. Migração de instalador existe para o caso
+   em que **não migrar quebra**, e esse caso não é este.
+2. **A migração remove arquivo, e remoção é irreversível.** O contrato abaixo exige
+   `<nome>.bak` justamente por isso, e uma consolidação de 15 arquivos em 6 deixaria 15
+   `.bak` num diretório de classe REPOSITÓRIO que o instalador promete nunca tocar. Quem
+   decide quando pagar esse custo é quem opera o repositório, não o instalador.
+
+A migração existe, é **payload**, e quem a roda é o operador:
+
+```bash
+python3 .ai/lint/migrate-artifacts.py          # relatório, NADA é escrito
+python3 .ai/lint/migrate-artifacts.py --apply  # escreve e remove o legado
+python3 .ai/lint/migrate-artifacts.py --apply --keep   # escreve e PRESERVA o legado
+```
+
+Ela é fail-closed nas duas pontas que importam: destino que já existe e não é origem de si
+mesmo **não é sobrescrito** (e nenhum legado é removido naquela entrega), e sem
+`check-artifacts.py` ao lado — onde mora a tabela do par legado → consolidado — ela **para
+em vez de adivinhar**. Os dois comportamentos têm caso falsificante em
+`checks/migration.sh`, passos 4 e 5.
 
 ## Contrato de uma migração
 

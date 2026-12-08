@@ -42,7 +42,7 @@ Na **ordem**, que é parte do contrato:
   entrega. Ela **não recebe código** e **não recebe a opinião de outra revisão** — o
   isolamento é o que a torna útil. Grava `planning.spec_review_done`.
 - **Spec**, **contract check** (se tocar contrato) e **clarificação**, como em Level 3.
-- **Design curto** (`.ai/templates/design-doc.md`), com teto de **60 linhas**: problema,
+- **Design curto** (`.ai/templates/planning.md`), com teto de **60 linhas**: problema,
   abordagem, **alternativas descartadas com motivo**, componentes, fluxo com caminho de
   falha, estado e concorrência quando houver, observabilidade e riscos. Design que não cabe
   em 60 linhas indica entrega que deveria ser fatiada. Grava `planning.design_doc_done`.

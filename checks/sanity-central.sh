@@ -109,6 +109,8 @@ gate "install-fixture.sh (instalação contra cobaia real)" \
      bash "$ROOT/checks/install-fixture.sh" --root "$ROOT"
 gate "walking-skeleton.sh (composição da máquina de estados)" \
      bash "$ROOT/checks/walking-skeleton.sh" --check
+gate "migration.sh (o migrador de artefatos faz o que anuncia)" \
+     bash "$ROOT/checks/migration.sh" --root "$ROOT"
 echo ""
 
 # ------------------------------------------------------------------- passo 2

@@ -11,6 +11,13 @@ na tabela de delegação.
 
 Identificadores são sempre **inglês, ASCII, sem acento**. A prosa é PT-BR.
 
+**A `v2.0.0` não mudou nenhum enum e nenhum esquema de ID deste arquivo.** Ela consolidou os
+artefatos de entrega — 19 do diretório ativo de uma entrega Level 5 em 9 —, e o que mudou
+aqui é só **em qual arquivo** uma seção mora. Em particular, `schema_version` continua
+`1.0`: as chaves de `artifacts{}` e os booleanos de `planning{}` são **semânticos**, nunca
+foram nomes de arquivo, e passaram a marcar seção em vez de arquivo. Ver
+`docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
+
 ## Esquemas de ID
 
 | Prefixo | Uso | Formato | Escopo de unicidade |
@@ -49,7 +56,7 @@ Os demais prefixos também não são reutilizados dentro do escopo de unicidade 
 entrega.
 
 A unicidade de `REQ-` dentro da entrega deixou de ser só regra escrita: ela é **verificada**
-por `spec-req-ids` sobre `.ai/deliveries/<delivery-id>/spec.md`, e o fechamento
+por `spec-req-ids` sobre `.ai/deliveries/<delivery-id>/planning.md`, e o fechamento
 requisito ↔ task por `spec-traceability`. Esquema de ID sem executor é esquema que o
 primeiro artefato apressado contradiz.
 
@@ -65,9 +72,11 @@ id é verificada por `id-format`; a correspondência entre o id e um arquivo em
 `.ai/templates/delivery-state.md`, seção `decisions[]`. No repositório do **framework** essa
 correspondência é verificada, pelo check 7 de `validate-source.sh`.
 
-**`RISK-` passou a ter uso real na `v0.8.0`**, e o uso é declarativo: ele nomeia o risco
-nas seções de risco do design doc (`.ai/templates/design-doc.md`), do mapa da entrega
-(`.ai/templates/delivery-map.md`) e na lista `risks[]` do estado. A **forma** do id é
+**`RISK-` passou a ter uso real na `v0.8.0`**, e o uso é declarativo: ele nomeia o risco na
+seção `Riscos da entrega` de `.ai/templates/planning.md` e na lista `risks[]` do estado. Até
+a `v1.1.0` ele era escrito em DUAS tabelas — `Riscos de projeto` do design doc e
+`Riscos da entrega` do mapa —, e o mesmo `RISK-NNN` podia aparecer nas duas com mitigações
+diferentes sem nada acusar; a `v2.0.0` as fundiu numa só, com coluna de fase. A **forma** do id é
 verificada por `id-format`, como todos os outros prefixos; o que **não** existe é regra que
 cobre a correspondência entre o `RISK-NNN` citado num artefato e a entrada de `risks[]` —
 `risks[]` é campo sem leitor nesta versão, e isso está declarado em
@@ -204,7 +213,7 @@ não desliga a exigência de âncora.
 
 ### `ai_review_recommendation`
 
-Recomendação registrada na seção "Recomendação" do `ai-review-<PR-NNN>.md`.
+Recomendação registrada na seção "Recomendação" do `review-record-<PR-NNN>.md`.
 
 | Valor | Significado |
 |---|---|
@@ -221,7 +230,7 @@ que a triagem terminou, não que a mudança é aceitável.
 
 ### `pr_review_decision`
 
-Decisão registrada na seção "Decisão" do `pr-review-<PR-NNN>.md`.
+Decisão registrada na seção "Decisão" do `review-record-<PR-NNN>.md`.
 
 | Valor | Significado |
 |---|---|
@@ -345,9 +354,9 @@ contrato.
 | estratégia de retenção (`artifact_retention.strategy`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 | classificação de retenção de artefato (permanente \| arquivo morto \| transitório) | `.ai/skills/artifact-retention.md` | vigente |
 | schema do registro de auditoria | `.ai/templates/audit-record.md` | vigente |
-| padrões EARS de requisito | `.ai/templates/spec.md` (nota da seção de requisitos) | vigente |
-| compatibilidade de contrato (`aditiva \| compatível \| breaking`) | `.ai/templates/contract-check.md` (seção Compatibilidade) | vigente |
-| veredito da revisão de risco (`pode seguir \| pode seguir com as ações listadas \| não pode seguir`) | `.ai/templates/risk-review.md` (seção Veredito) | vigente |
+| padrões EARS de requisito | `.ai/templates/planning.md` (nota da seção de requisitos) | vigente |
+| compatibilidade de contrato (`aditiva \| compatível \| breaking`) | `.ai/templates/planning.md` (seção Compatibilidade) | vigente |
+| veredito da revisão de risco (`pode seguir \| pode seguir com as ações listadas \| não pode seguir`) | `.ai/templates/safety.md` (seção Veredito) | vigente |
 | situação de artefato de planejamento (`artifacts.*`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 
 **Nenhuma linha desta tabela está marcada `— nasce com o campo` ou `— criado na F<N>` nesta

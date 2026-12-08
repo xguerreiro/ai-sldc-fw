@@ -13,8 +13,7 @@
   ],
   "artifacts_required": [],
   "artifacts_forbidden": [
-    "classification",
-    "context-discovery",
+    "intake",
     "task-card",
     "implementation-report",
     "delivery-dir"

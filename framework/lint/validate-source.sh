@@ -52,7 +52,7 @@ import importlib.util, json, os, re, sys
 root = sys.argv[1]
 VERIFIER = "framework/lint/check-artifacts.py"
 TEMPLATE = "framework/templates/delivery-state.md"
-TEMPLATE_RISCO = "framework/templates/risk-review.md"
+TEMPLATE_RISCO = "framework/templates/safety.md"
 REGISTRY = "framework/agent/registry.md"
 
 achados = []
@@ -226,7 +226,7 @@ if motor_mod is not None:
 
 # -------------- veredito da revisão de risco: constante do motor x template proprietário
 # RISK_VERDICT_ENUM é vocabulário de PROSA PT-BR, e o proprietário é o próprio template
-# (framework/templates/risk-review.md, seção Veredito), como a classificação de
+# (framework/templates/safety.md, seção Veredito), como a classificação de
 # compatibilidade do contract-check. O confronto é por presença LITERAL do valor, SEM
 # crase: o template escreve os três numa linha de placeholder
 # (`<pode seguir | ... | não pode seguir>`), e exigir crase aqui obrigaria a reescrever um
