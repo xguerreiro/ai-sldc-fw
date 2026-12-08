@@ -1,0 +1,178 @@
+# Planejamento — scheduler de disparo de campanhas com retentativa
+
+## Objetivo e problema
+
+Disparar as campanhas agendadas sem intervenção manual, com retentativa segura.
+
+O disparo depende de alguém rodar um script à mão uma vez por dia. A janela entre o horário
+agendado e o disparo real chega a 20 horas, e ninguém sabe quando passou.
+
+## Requisitos funcionais
+
+- REQ-001: O sistema DEVE disparar cada campanha vencida exatamente uma vez por janela de agendamento
+- REQ-002: QUANDO o ciclo do scheduler falhar no meio, o sistema DEVE retomar sem disparar de novo o que já disparou
+- REQ-003: SE o disparo for pedido manualmente, ENTÃO o sistema DEVE recusar quem não é operador
+
+## Requisitos não funcionais
+
+- REQ-101: O sistema DEVE concluir um ciclo de 500 campanhas em menos de 60 segundos
+
+## Critérios de aceite
+
+### REQ-001
+- Dado uma campanha vencida e ativa
+- Quando o ciclo roda duas vezes na mesma janela
+- Então o disparo acontece uma vez só
+
+### REQ-002
+- Dado um ciclo interrompido depois de registrar o claim e antes de disparar
+- Quando o ciclo roda de novo
+- Então a campanha com claim registrado não é disparada outra vez
+
+### REQ-003
+- Dado um pedido de disparo manual feito por quem não é operador
+- Quando o pedido chega ao service
+- Então ele é recusado e nenhum disparo acontece
+
+### REQ-101
+- Dado um lote de 500 campanhas vencidas
+- Quando o ciclo roda
+- Então ele termina em menos de 60 segundos, medido pelo tempo de parede do ciclo
+
+## Fora de escopo
+
+- reagendamento automático de campanha que falhou no disparo
+- painel de observabilidade da fila de disparo
+
+## Rastreabilidade
+
+| REQ | Task | Critério |
+|---|---|---|
+| REQ-001 | TASK-001 | disparo acontece uma vez por janela |
+| REQ-002 | TASK-001 | claim registrado impede o segundo disparo |
+| REQ-003 | TASK-001 | pedido manual de não-operador é recusado |
+| REQ-101 | TASK-001 | ciclo de 500 campanhas abaixo de 60 segundos |
+
+## Superfície afetada
+
+| Tipo | Identificação | Arquivo |
+|---|---|---|
+| scheduler | ciclo de disparo de campanhas | `src/campanhas/scheduler.py` |
+| schema de banco | tabela `disparo_claim` | `src/campanhas/repository.py` |
+
+## Antes × Depois
+
+| Campo / elemento | Antes | Depois | Natureza |
+|---|---|---|---|
+| tabela `disparo_claim` | inexistente | tabela com chave única `chave` | adicionado |
+| disparo de campanha | script manual, uma vez ao dia | ciclo automático a cada 60s | alterado |
+
+## Consumers encontrados
+
+Comando de busca executado:
+
+```bash
+rg -n "disparar|disparo_claim" --type py
+```
+
+| Consumer | Onde | Como usa | Impacto |
+|---|---|---|---|
+| nenhum consumidor externo | — | a busca não encontrou chamador fora de `src/campanhas` | nenhum |
+
+## Compatibilidade
+
+- Classificação: aditiva
+
+## Abordagem escolhida
+
+Um ciclo de 60 segundos que lê as campanhas vencidas e dispara cada uma, com claim de
+idempotência gravado antes do efeito. O claim mora em `src/campanhas/repository.py` e a
+decisão de autorização do caminho manual continua em `src/campanhas/service.py`.
+
+## Alternativas descartadas
+
+| Alternativa | Descartada porque |
+|---|---|
+| lock distribuído por campanha | precisa de um componente novo em produção, e a janela de minuto já dá a exclusão que o caso pede |
+| deduplicação no consumidor | o efeito já saiu quando o consumidor decide, e o efeito aqui é mensagem enviada |
+| disparo sem claim, só com retentativa idempotente no provedor | o provedor não garante idempotência por chave de cliente |
+
+## Fluxo
+
+```text
+1. o ciclo lê as campanhas vencidas até `agora`
+2. para cada uma, deriva a chave (campanha, janela de minuto)
+3. consulta o claim; havendo claim, desiste daquela campanha
+4. grava o claim e só então chama `service.disparar`
+
+caminho de falha — ciclo interrompido entre o claim e o disparo:
+   a campanha não é disparada naquela janela, e o ciclo seguinte também desiste dela pelo
+   claim já gravado. Perder um disparo é preferível a duplicar um, e a escolha está
+   declarada aqui, não implícita no código.
+caminho de falha — escrita concorrente do mesmo claim:
+   a restrição de unicidade recusa a segunda, e o worker que perdeu a corrida desiste.
+```
+
+## Estado e concorrência
+
+- Quem escreve o quê: o ciclo grava o claim; o service grava o resultado do disparo
+- Garantia de idempotência: chave `(campanha, janela de minuto)` com unicidade no banco
+- Comportamento sob execução concorrente: a segunda escrita do mesmo claim é recusada pela
+  restrição de unicidade, e o worker que perdeu a corrida desiste daquela campanha
+- Entidade pode ficar presa em estado intermediário: sim, mitigado por aceitar a perda do
+  disparo naquela janela — está declarada no caminho de falha acima e aceita como RISK-002
+
+## Observabilidade
+
+- Como se percebe que funcionou: o contador de disparo por campanha fica em 1 por janela
+- Como se percebe que falhou: a idade da campanha vencida mais antiga cresce sem parar
+
+## Fases
+
+| Fase | Entrega observável | Tasks | Depende de |
+|---|---|---|---|
+| scheduler | o disparo acontece no horário agendado, sem duplicidade | TASK-001 | nenhuma |
+
+## Tasks paralelas
+
+| Grupo | Tasks | Arquivos disjuntos conferidos |
+|---|---|---|
+| nenhum | TASK-001 | sim |
+
+## Checkpoints
+
+| Checkpoint | Gate | Antes de qual fase | Obrigatório |
+|---|---|---|---|
+| CHK-001 | 1 | scheduler | true |
+| CHK-002 | 2 | scheduler | true |
+| CHK-003 | 3 | merge do PR-001 | true |
+
+## Estratégia de verificação
+
+- Por task: `python3 -m pytest tests -q`
+- Da entrega inteira: `python3 -m pytest tests -q`
+- Baseline capturado em: ver verification_baseline no estado
+
+## Critério de conclusão
+
+- o ciclo roda por sete dias sem duplicidade, medido pelo contador de disparo por campanha
+
+## PRs planejados e ordem de merge
+
+| PR | Tasks | O que torna revisável sozinho | Ordem | Por que nesta ordem |
+|---|---|---|---|---|
+| PR-001 | TASK-001 | quem revisa julga uma pergunta só: o claim é gravado antes do efeito? O diff tem o ciclo, o claim e os testes de deduplicação no mesmo lugar | 1 | a entrega tem um PR só, então não há ordem a justificar entre PRs — a ordem que importa é externa: a migração que cria `disparo_claim` roda antes do deploy |
+
+## Compatibilidade entre PRs
+
+- O repositório fica funcional entre os merges: sim, porque o PR único entra atrás da
+  feature flag `scheduler_campanhas`, desligada no merge — entre o merge e o ligamento da
+  flag o repositório não dispara nada
+- Feature flag ou caminho desligado: `scheduler_campanhas`, desligada no merge
+
+## Riscos da entrega
+
+| Risco | Fase afetada | Probabilidade | Impacto | Mitigação |
+|---|---|---|---|---|
+| RISK-001 | scheduler | média | alto | claim de idempotência gravado antes do efeito, com unicidade no banco |
+| RISK-002 | scheduler | baixa | médio | perda de disparo numa janela, declarada e aceita no caminho de falha do fluxo |

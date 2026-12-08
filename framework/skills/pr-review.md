@@ -1,7 +1,7 @@
 ---
 skill: "pr-review"
 use_when: "Quando existe PR preparado e é preciso comparar o DIFF CONCRETO com a task, o contrato, os critérios de aceite e o escopo declarado."
-loads: [".ai/templates/pr-review.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/contract-check.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["docs/", ".ai/examples/", "entregas que não são a ativa", "relatórios de tasks que não entram neste PR"]
 ---
 
@@ -13,7 +13,7 @@ Comparar o **diff real** com o que foi combinado: a **task** (o diff faz o que a
 pediu, e só isso?), o **contrato** (a borda pública mudou? quem consome foi considerado?) e
 a **estratégia de teste** (o teste está no nível certo e falha quando deveria falhar?).
 
-A instância se chama **`pr-review-PR-NNN.md`** e vive em
+A instância se chama **`review-record-PR-NNN.md`** e vive em
 `.ai/deliveries/<delivery-id>/pr-review-PR-NNN.md`. O nome é contrato, como os demais.
 
 ## Entrada mínima — e é mínima mesmo

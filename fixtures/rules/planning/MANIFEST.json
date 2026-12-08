@@ -9,7 +9,7 @@
     "motivo, e foi assim que sete resultados falsos entraram na suíte original.",
     "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
     "Estes casos cruzam o ESTADO com artefatos em disco, e é por isso que quase todos",
-    "mapeiam spec.md junto: as três regras de progressão desta família afirmam coisas",
+    "mapeiam planning.md junto: as três regras de progressão desta família afirmam coisas",
     "sobre a RELAÇÃO entre o estado e o que existe no diretório da entrega.",
     "O caso task-requirements-link/sem-spec-em-disco é o único que OMITE a spec de",
     "propósito: requisito apontado sem spec em disco é id sem dono, e tem de reprovar.",
@@ -34,7 +34,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-false.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -49,7 +49,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-ausente.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -64,7 +64,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-inteiro.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -83,7 +83,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-string-true.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -102,7 +102,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-coercao-string-no.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -117,7 +117,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-contract-check-false.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -132,7 +132,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       }
     },
     {
@@ -141,7 +141,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-na-sala-de-espera.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       }
     },
     {
@@ -150,7 +150,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "gate-sem-mudanca-de-contrato.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       }
     },
     {
@@ -159,7 +159,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "proibidas": [
         "planning-contract-gate",
@@ -172,7 +172,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-vazio.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -187,7 +187,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-ausente.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -202,7 +202,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-fora-da-spec.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -231,7 +231,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       }
     },
     {
@@ -248,7 +248,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-card.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -263,7 +263,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       }
     },
     {
@@ -280,7 +280,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
         ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
       },
       "espera": [
@@ -296,7 +296,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
         ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-arquivo-proprio.md"
       }
     },
@@ -306,7 +306,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-dependentes.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
         ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
       }
     },
@@ -316,7 +316,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
         ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo-com-dependencia.md"
       }
     },
@@ -326,7 +326,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio-req-duplicado.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio-req-duplicado.md"
       },
       "espera": [
         [
@@ -341,7 +341,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-como-string.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
@@ -356,7 +356,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "frozen-gate-aberto.json",
-        ".ai/deliveries/FEATURE-001/spec.md": "spec-de-apoio.md",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
         ".ai/deliveries/FEATURE-002/delivery-state.json": "segunda-entrega-aberta-gate-aberto.json",
         ".ai/deliveries/FEATURE-002/spec.md": "spec-de-apoio.md"
       },

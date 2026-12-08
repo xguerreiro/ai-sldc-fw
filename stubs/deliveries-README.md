@@ -3,6 +3,18 @@
 Aqui vivem os artefatos de entrega deste repositório: um diretório por entrega, nomeado
 pelo seu id (`FEATURE-NNN`), contendo o estado da entrega e os artefatos que ela produziu.
 
+Uma entrega Level 5 completa, com uma task e um PR, tem **nove** arquivos aqui:
+`delivery-state.json`, `intake.md`, `planning.md`, `safety.md`, `approvals.md`,
+`task-card-<TASK-NNN>.md`, `implementation-report-<TASK-NNN>.md`,
+`review-record-<PR-NNN>.md` e `closeout.md`. Uma Level 2 tem três. **O nível decide quais
+seções de cada arquivo existem**, e seção que não se aplica é deletada — ver
+`.ai/agent/level-policy.md` e `.ai/skills/artifact-selection.md`.
+
+Entrega criada antes da `v2.0.0` tem os nomes antigos (`spec.md`, `risk-review.md`,
+`human-checkpoint-CHK-001.md`, …) e **continua funcionando**: o lint a verifica com as
+mesmas regras e avisa nomeando o arquivo de destino. Para converter, rode
+`python3 .ai/lint/migrate-artifacts.py` (sem `--apply`, ele só relata).
+
 Este diretório é de classe **REPOSITÓRIO**: o instalador do framework o cria uma vez e
 nunca mais o toca.
 

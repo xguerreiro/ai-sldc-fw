@@ -6,7 +6,7 @@
 
 ## Quando usar
 
-Quando existe PR descrito e você quer os dois artefatos que preparam a **sua** decisão de
+Quando existe PR descrito e você quer as duas partes do registro que preparam a **sua** decisão de
 merge: a triagem ampla e a análise do diff contra a task.
 
 ## Exemplo de uso em linguagem natural
@@ -25,9 +25,13 @@ passa a AI review antes de eu olhar
 
 ## Comportamento esperado
 
-- **Produz DOIS artefatos, de propósito.** `ai-review-PR-NNN.md` é **triagem** ampla;
-  `pr-review-PR-NNN.md` é **análise do diff** contra a task, o contrato e os testes. São
-  perguntas diferentes, e juntá-las num artefato só apaga a diferença.
+- **Produz DUAS PARTES do mesmo arquivo, de propósito.** Em
+  `review-record-PR-NNN.md`, a parte de **triagem** vai de `Modo de revisão` a
+  `Recomendação`, e a de **análise do diff** contra a task, o contrato e os testes vai de
+  `Escopo revisado` a `Decisão`. São perguntas diferentes, e fundi-las numa resposta só
+  apaga a diferença — o arquivo é um, as seções são separadas, e cada uma tem o seu enum.
+  Até a `v1.1.0` eram dois arquivos; o que a consolidação juntou foi o **arquivo**, nunca as
+  perguntas.
 - **Declara em que modo a triagem foi feita.** `independent` (sessão ou sub-agente novo) ou
   `self_reviewed` (mesma sessão que implementou, modo degradado). Em Level 4 e 5 declarar é
   **obrigatório**.

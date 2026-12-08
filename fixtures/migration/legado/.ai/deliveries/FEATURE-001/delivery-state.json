@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-04-01T14:00:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "scheduler de disparo de campanhas com retentativa idempotente",
+  "status": "DONE",
+  "level": 4,
+  "risk": "high",
+  "current_stage": "fechamento",
+  "transitions": [
+    { "from": "NEW", "to": "DISCOVERY", "at": "2026-04-01T08:00:00Z" },
+    { "from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-04-01T08:10:00Z" },
+    { "from": "CLASSIFIED", "to": "PLANNING", "at": "2026-04-01T08:20:00Z" },
+    { "from": "PLANNING", "to": "WAITING_HUMAN_CHECKPOINT", "at": "2026-04-01T09:00:00Z" },
+    { "from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING", "at": "2026-04-01T09:20:00Z" },
+    { "from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-04-01T09:30:00Z" },
+    { "from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK", "at": "2026-04-01T09:40:00Z" },
+    { "from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-04-01T10:00:00Z" },
+    { "from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-04-01T10:20:00Z" },
+    { "from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-04-01T10:30:00Z" },
+    { "from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-04-01T11:00:00Z" },
+    { "from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED", "at": "2026-04-01T12:00:00Z" },
+    { "from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-04-01T13:00:00Z" },
+    { "from": "CLOSEOUT", "to": "DONE", "at": "2026-04-01T14:00:00Z" }
+  ],
+  "usage_log": [],
+  "assumptions": [
+    "a tabela de claim aceita escrita concorrente com restricao de unicidade na chave"
+  ],
+  "open_questions": [],
+  "diff_budget": {
+    "expected_files_per_task": 3,
+    "exceeded": false,
+    "justification": null
+  },
+  "planning": {
+    "clarification_done": true,
+    "has_contract_change": true,
+    "contract_check_done": true,
+    "gate1_approved": true,
+    "spec_review_done": true,
+    "design_doc_done": true,
+    "delivery_map_done": true,
+    "pr_strategy_done": true,
+    "risk_review_done": true,
+    "is_operational": true,
+    "rollback_plan_done": true
+  },
+  "human_checkpoints": {
+    "CHK-001": {
+      "title": "escopo e contrato do disparo automatico",
+      "gate": "1",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": null,
+      "decision_quote": "escopo ok, sem reagendamento nessa primeira",
+      "decision_ref": "https://github.com/org/repo/issues/118#issuecomment-900110"
+    },
+    "CHK-002": {
+      "title": "estrategia de exclusao do disparo",
+      "gate": "2",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": "A — claim por janela no banco",
+      "decision_quote": "vai na A, mas a restrição de unicidade entra na mesma migração",
+      "decision_ref": "https://github.com/org/repo/issues/118#issuecomment-900118"
+    },
+    "CHK-003": {
+      "title": "merge do PR-001",
+      "gate": "3",
+      "obrigatorio": true,
+      "status": "approved",
+      "decision": null,
+      "decision_quote": "pode mergear",
+      "decision_ref": "https://github.com/org/repo/pull/118#pullrequestreview-900118"
+    }
+  },
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done",
+    "clarification": "done",
+    "contract_check": "done",
+    "spec": "done",
+    "task_slicing": "done",
+    "spec_review": "done",
+    "design_doc": "done",
+    "delivery_map": "done",
+    "pr_strategy": "done",
+    "risk_review": "done",
+    "rollback_plan": "done",
+    "cross_delivery_dependencies": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "title": "ciclo de disparo com claim de idempotencia",
+      "status": "done",
+      "blocked_by": [],
+      "definition_of_ready": "done",
+      "requirements": ["REQ-001", "REQ-002", "REQ-003", "REQ-101"],
+      "diff_budget_expected_files": 3,
+      "diff_budget_exceeded": false,
+      "incidental_findings": [
+        "repository_legado replica o padrao marcado como debito; registrado, nao corrigido nesta task"
+      ],
+      "pr": "PR-001",
+      "contains_breaking_change": false,
+      "task_issue": null
+    }
+  },
+  "prs": {
+    "PR-001": {
+      "title": "ciclo de disparo de campanhas com claim de idempotencia",
+      "tasks": ["TASK-001"],
+      "status": "merged",
+      "human_review_required": true,
+      "merge_order_position": 1,
+      "ai_review_mode": "independent",
+      "independence_evidence": "https://github.com/org/repo/actions/runs/900118"
+    }
+  },
+  "verification_baseline": {
+    "command": "python3 -m pytest tests -q",
+    "captured_at": "2026-04-01T09:35:00Z",
+    "failing_tests": []
+  },
+  "regressions_detected": [],
+  "cross_delivery_dependencies": { "depends_on": [], "conflicts_with": [] },
+  "risks": [
+    "RISK-001 — duplicidade de disparo sob retentativa",
+    "RISK-002 — perda de disparo numa janela, declarada e aceita"
+  ],
+  "rollback_required": true,
+  "rollback_validated": true,
+  "follow_ups": {
+    "FU-001": {
+      "title": "nomear a janela da chave de idempotencia na assinatura da funcao",
+      "priority": "low",
+      "status": "open",
+      "required_before_closeout": false,
+      "backlog_ref": null,
+      "source": "pr-review-PR-001.md"
+    },
+    "FU-002": {
+      "title": "observabilidade da idade da campanha vencida mais antiga",
+      "priority": "high",
+      "status": "tracked",
+      "required_before_closeout": true,
+      "backlog_ref": "#119",
+      "source": "rollback-plan.md — cenario de ciclo travado"
+    }
+  },
+  "artifact_retention": {
+    "strategy": "archive_closeout_only",
+    "closeout_summary_path": ".ai/deliveries/_archive/FEATURE-001-closeout.md",
+    "audit_record_path": ".ai/deliveries/_archive/FEATURE-001-audit.json",
+    "transient_artifacts_removed": false,
+    "durable_knowledge_updated": [
+      ".ai/context/arquitetura.md"
+    ]
+  },
+  "decisions": [],
+  "final_status": "closed_with_required_follow_up_tracked",
+  "next_action": "nenhuma: a entrega esta fechada com o FU-002 rastreado em #119"
+}

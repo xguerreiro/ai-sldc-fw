@@ -115,8 +115,14 @@ aparência.
 
 As três passaram a existir, e continuam sendo **três coisas diferentes**. A ordem é:
 `ai-review` faz a triagem e declara em que modo a fez; `pr-review` compara o diff com a
-task; e o **humano** decide o merge, no Gate 3, com os dois artefatos como material de
-apoio.
+task; e o **humano** decide o merge, no Gate 3, com as duas como material de apoio.
+
+**Desde a `v2.0.0` as três moram em dois arquivos, e continuam sendo três.** A triagem e a
+análise do diff são **blocos distintos** de `review-record-<PR-NNN>.md`, cada um com o seu
+enum — `ai_review_recommendation` e `pr_review_decision` —, e a decisão de merge mora em
+`approvals.md`, no Gate 3, lida de `human_checkpoints{}`. Juntar o **arquivo** não junta as
+perguntas: nenhum valor de `Recomendação` e nenhum valor de `Decisão` aprova merge, e é o
+guard de `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` que cobra o `CHK-NNN` de gate 3.
 
 **O que mudou de fase para mecanismo foi a revisão, não a decisão.** O Gate 3 ganhou
 mecanismo — e o mecanismo é o **registro** da decisão humana, com citação literal e âncora,

@@ -77,6 +77,18 @@ jobs:
       - name: walking-skeleton (composição da máquina de estados, 7 passos)
         run: bash checks/walking-skeleton.sh --check
 
+      # Entra na v2.0.0, junto com a consolidação dos artefatos de entrega. Roda no job
+      # `gates` e NÃO só dentro do sanity-central, pelo mesmo motivo do selftest-source:
+      # o sanity-central depende de `mutation-aggregate`, que é o caminho crítico de
+      # 17 min, e uma migração que perde seção deve reprovar em 2 min, não em 20.
+      #
+      # O que ele mede e por que é gate: a v2.0.0 prometeu que entrega no formato anterior
+      # não quebra E que existe caminho de migração. A primeira metade é verificada pela
+      # família `legado/*` da suíte adversarial; a segunda é este script, e sem ele o
+      # migrador seria aparato anunciado e verificado por ninguém.
+      - name: migration (o migrador de artefatos faz o que anuncia, 5 passos)
+        run: bash checks/migration.sh
+
       # Entra na v0.9.0. Motivo: EXEMPLAR NÃO-CONFORME ENSINA O ERRO POR FEW-SHOT. Ele é a
       # terceira peça da regra de ouro — executor real, caso falsificante, exemplar
       # conforme — e é a única das três que apodrece em silêncio, porque ninguém a executa.

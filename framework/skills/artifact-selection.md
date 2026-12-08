@@ -38,19 +38,34 @@ processo e depois justificar o tamanho.
 1. **Leia o nível** da classificação. A fonte única dos níveis é
    `.ai/agent/level-policy.md`; esta skill não redeclara nem a tabela nem o orçamento de
    diff.
-2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
-   - **Level 1** — nenhum artefato durável. Nem classificação escrita, nem task card, nem
-     relatório, nem diretório de entrega. A saída é um resumo na conversa.
-   - **Level 2** — classificação registrada, task card com arquivos permitidos em lista
-     fechada, relatório de implementação. Estado da entrega é **opcional**.
-   - **Level 3** — o de Level 2 mais: **spec** (`.ai/templates/spec.md`), **estado da
-     entrega** (obrigatório a partir deste nível) e, **somente se a mudança tocar
-     contrato**, o **contract check** (`.ai/templates/contract-check.md`). A spec é o
-     **único** artefato de planejamento do nível.
+### A unidade de seleção é a SEÇÃO, não o arquivo
 
-     E o **checkpoint humano** (`.ai/templates/human-checkpoint.md`), **somente quando um
+Desde a `v2.0.0` os artefatos de uma entrega moram em **nove** arquivos, e os de
+planejamento num só — `planning.md`. A lista (a) desta skill passou a nomear **blocos**, e
+isso muda uma coisa só: o que você decide. O arquivo vem junto com o primeiro bloco que a
+entrega merece, e **não** arrasta os outros.
+
+A tentação que a consolidação cria é nova e precisa ser dita: **preencher a seção porque ela
+está no template.** Ela é a mesma cerimônia de antes com um custo aparente menor, e a regra
+absoluta não mudou — seção que não reduz risco nem responde decisão é **deletada**, nunca
+preenchida com `N/A`.
+
+2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
+   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem task card, nem relatório,
+     nem diretório de entrega. A saída é um resumo na conversa.
+   - **Level 2** — **intake** (`.ai/templates/intake.md`) com nível, risco, critérios
+     decisivos, premissas e a lista (b); task card com arquivos permitidos em lista fechada;
+     relatório de implementação. Estado da entrega é **opcional**. As seções de evidência de
+     discovery do intake são **deletadas**: em Level 2 o discovery é leve e vive na conversa.
+   - **Level 3** — o de Level 2 mais: o **bloco de spec** de `.ai/templates/planning.md`,
+     **estado da entrega** (obrigatório a partir deste nível) e, **somente se a mudança
+     tocar contrato**, o **bloco de contrato** do mesmo arquivo. O bloco de spec é o
+     **único** bloco de planejamento do nível — as seções de design, mapa e estratégia de
+     PRs são **deletadas**.
+
+     E o **registro de aprovação** (`.ai/templates/approvals.md`), **somente quando um
      gate de `.ai/agent/human-gates.md` é obrigatório** — Gate 1 por mudança de contrato,
-     Gate 2 por decisão técnica crítica. **Checkpoint não é artefato de nível: é artefato de
+     Gate 2 por decisão técnica crítica. **Aprovação não é artefato de nível: é artefato de
      gate.** Uma entrega Level 3 sem contrato e sem decisão crítica não abre nenhum, e
      abrir "por segurança" é a cerimônia que a regra de altitude proíbe — gate em excesso
      vira borracha de carimbo.
@@ -59,11 +74,9 @@ processo e depois justificar o tamanho.
      (`.ai/templates/decision-log.md`), que vive em `docs/decisions/` do repositório e
      **não** no diretório da entrega.
    - **Level 4** — o de Level 3 **mais cinco**, e a lista (a) é **conjuntiva**: a lente
-     adversarial de spec (antes do Gate 1), o **design doc**
-     (`.ai/templates/design-doc.md`), o **mapa da entrega**
-     (`.ai/templates/delivery-map.md`), a **estratégia de PRs**
-     (`.ai/templates/pr-strategy.md`) e, quando a entrega é **operacional**, o **plano de
-     rollback** (`.ai/templates/rollback-plan.md`).
+     adversarial de spec (antes do Gate 1), e os blocos de **design**, **mapa da entrega** e
+     **estratégia de PRs** de `.ai/templates/planning.md`; mais, quando a entrega é
+     **operacional**, o **bloco de rollback** de `.ai/templates/safety.md`.
 
      **Aqui a regra absoluta não autoriza omissão.** Nos níveis 1 a 3 um artefato sai da
      lista (a) quando não reduz risco; no Level 4 os quatro primeiros são exigidos pelo
@@ -71,13 +84,20 @@ processo e depois justificar o tamanho.
      `l4-planning-artifacts` — um por campo. A saída legítima para "este artefato não
      reduz risco nesta entrega" é **reclassificar para Level 3 com a premissa registrada**,
      nunca entregar o Level 4 sem ele.
-   - **Level 5** — o de Level 4 mais a **revisão de risco**
-     (`.ai/templates/risk-review.md`), mais o plano de rollback **sempre**, mais
-     **aprovação humana ancorada** (citação literal **e** âncora externa no checkpoint).
+   - **Level 5** — o de Level 4 mais o **bloco de revisão de risco** de
+     `.ai/templates/safety.md`, mais o bloco de rollback **sempre**, mais **aprovação
+     humana ancorada** (citação literal **e** âncora externa no registro de aprovação).
 3. **Monte a lista (b) — o que NÃO SERÁ gerado, com o motivo em uma linha cada.** Esta
-   lista é obrigatória e é o que torna a skill auditável. Exemplo de linha legítima:
-   *"não geramos contract check porque nenhuma borda pública muda: o campo é interno ao
-   service e não aparece em resposta, evento nem schema."*
+   lista é obrigatória, é o que torna a skill auditável e, desde a `v2.0.0`, ela tem
+   **lugar em disco**: a seção `Artefatos não gerados` de `.ai/templates/intake.md`.
+   Exemplo de linha legítima: *"não geramos o bloco de contrato porque nenhuma borda
+   pública muda: o campo é interno ao service e não aparece em resposta, evento nem
+   schema."*
+
+   **A lista (b) nomeia seção com a mesma precisão com que nomeava arquivo.** "não geramos
+   `planning.md`" é resposta de Level 1 e 2; em Level 3 a resposta é "não geramos os blocos
+   de design, mapa e estratégia de PRs, porque são Level 4". Omissão declarada por atacado é
+   omissão não decidida.
 4. **Confronte cada item da lista (a) com a regra absoluta.** Para cada artefato que você
    pretende gerar, responda em uma frase: **qual risco ele reduz** ou **qual decisão ele
    responde**. Artefato sem resposta sai da lista (a) e entra na lista (b) com o motivo
@@ -94,9 +114,10 @@ processo e depois justificar o tamanho.
 
 Três coisas, sempre:
 
-1. **lista (a)**, com o caminho do template de cada artefato e o risco/decisão que ele
+1. **lista (a)**, com o arquivo e a **seção** de cada bloco e o risco/decisão que ele
    cobre;
-2. **lista (b)**, com uma linha de motivo por artefato não gerado;
+2. **lista (b)**, com uma linha de motivo por bloco não gerado, escrita na seção
+   `Artefatos não gerados` de `intake.md` quando a entrega tem intake;
 3. **os valores escritos em `artifacts`** do estado da entrega, quando há estado — ou a
    declaração explícita de que o nível não exige estado.
 
@@ -107,15 +128,18 @@ Em Level 1 a saída correta tem a lista (a) **vazia**. Isso não é omissão: é
 - **Não redeclara níveis nem orçamento de diff**: referencia `.ai/agent/level-policy.md`.
 - **Não classifica.** Receber o nível é entrada desta skill, não trabalho dela.
 - **Não escreve conteúdo de artefato.** Seleciona; quem preenche é a skill do artefato.
-- **Não gera artefato de nível acima do classificado.** Os artefatos de Level 4 e 5 —
-  design doc, mapa da entrega, estratégia de PRs, revisão de risco e plano de rollback —
-  **passaram a existir instalados** nesta versão, e existir **não** é autorização para
-  gerar: quem decide é o nível, e artefato que não reduz risco nem responde decisão é
-  proibido. Um Level 2 que produz os cinco não é um Level 2 cuidadoso: é cerimônia, que é o
-  modo mais comum de um framework de governança ser abandonado pelo time.
-- **Não gera substituto improvisado de artefato que o framework não tem.** Nesta versão
-  faltam o **closeout** (follow-ups, retenção, métricas) e o **Gate 4**. Pedir à skill que
-  "faça o equivalente" é pedir substituto improvisado, que é pior que artefato ausente:
-  ocupa o lugar do gate e some com o sinal de que o gate não existe.
+- **Não gera bloco de nível acima do classificado.** As seções de Level 4 e 5 — design,
+  mapa da entrega, estratégia de PRs, revisão de risco e rollback — **estão no template**, e
+  estar no template **não** é autorização para preencher: quem decide é o nível, e seção que
+  não reduz risco nem responde decisão é proibida. Um Level 2 que preenche as cinco não é um
+  Level 2 cuidadoso: é cerimônia, que é o modo mais comum de um framework de governança ser
+  abandonado pelo time.
+- **Não deixa seção não aplicável no arquivo.** Seção `(OPCIONAL)` que não se aplica é
+  **deletada**, nunca preenchida com `N/A` e nunca mantida vazia com o rótulo: seção vazia
+  com rótulo ensina que o artefato tem conteúdo onde não tem, e passa a ser preenchida por
+  reflexo nas próximas vezes. Quem a cobra é `template-no-na`.
+- **Não gera substituto improvisado de artefato que o framework não tem.** Pedir à skill que
+  "faça o equivalente" de algo ausente é pedir substituto improvisado, que é pior que
+  artefato ausente: ocupa o lugar do gate e some com o sinal de que o gate não existe.
 - **Não transforma ausência silenciosa em decisão.** Artefato que simplesmente não apareceu
   não está na lista (b) — e o que não está na lista (b) não foi decidido.

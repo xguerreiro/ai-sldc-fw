@@ -1,7 +1,7 @@
 ---
 skill: "context-discovery"
 use_when: "Antes de classificar e antes de planejar qualquer mudança. Em Level 1 e 2 roda em versão leve, sem produzir artefato durável."
-loads: ["AGENTS.md", ".ai/agent/level-policy.md", ".ai/context/<arquivo do tema>", ".ai/templates/context-discovery.md"]
+loads: ["AGENTS.md", ".ai/agent/level-policy.md", ".ai/context/<arquivo do tema>", ".ai/templates/intake.md"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "arquivos *.summary.md", "entregas que não a ativa", "o repositório inteiro por varredura cega"]
 ---
 
@@ -51,7 +51,7 @@ Em Level 1 e 2, no corpo da mensagem (sem arquivo):
 - comandos de verificação, com o resultado real da execução;
 - riscos e desconhecidos nomeados.
 
-Em nível acima disso, o formato é `.ai/templates/context-discovery.md` — mas o roteador
+Em nível acima disso, o formato é `.ai/templates/intake.md` — mas o roteador
 desta versão **para** antes de chegar lá.
 
 ## Limites

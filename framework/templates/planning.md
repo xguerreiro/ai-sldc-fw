@@ -1,0 +1,238 @@
+# Planejamento — <título da entrega>
+
+> **Nome do arquivo da instância: `planning.md`**, dentro de
+> `.ai/deliveries/<delivery-id>/`.
+> O nome é contrato, não preferência: o verificador encontra este artefato por nome, e
+> encontra cada parte dele **por seção**. Instância fora do padrão existe em disco e é
+> **invisível ao lint** — artefato presente e governança ausente.
+>
+> **Como usar este template.** Toda seção está marcada `(OBRIGATÓRIA)` ou
+> `(OPCIONAL — <condição que a torna obrigatória>)`. **Seção opcional não aplicável é
+> deletada**, nunca preenchida com `N/A`.
+>
+> **Esta nota de uso, e toda nota em citação (`>`) deste arquivo, é deletada no artefato
+> preenchido.**
+>
+> **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
+> seções de spec são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
+> as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
+> preenche as 26 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
+> única dos níveis: `.ai/agent/level-policy.md`.
+>
+> **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
+> `Requisitos funcionais`, `Requisitos não funcionais`, `Critérios de aceite`,
+> `Fora de escopo` e `Rastreabilidade`, somadas. Spec que não cabe em 40 linhas é sinal de
+> Level 4. O teto é do bloco e não do arquivo: num arquivo consolidado, teto de arquivo
+> mediria o design e o mapa junto com a spec, e o aviso passaria a morder toda entrega
+> Level 4 legítima. A regra que o lê é `spec-line-budget`.
+>
+> **Teto de 60 linhas para o BLOCO DE DESIGN** — as seções `Abordagem escolhida`,
+> `Alternativas descartadas`, `Fluxo`, `Estado e concorrência` e `Observabilidade`. Design
+> que não cabe em 60 linhas indica entrega que deveria ser fatiada. **Limite declarado:
+> este teto não tem executor** — nenhuma regra o verifica, e ele não é citável como gate.
+>
+> **CINCO SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
+> escreve o bloco de spec, `.ai/skills/contract-check.md` o de contrato,
+> `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
+> Planner o de design. A regra de escrita é **uma**, e vale para todas:
+>
+> **Escreva a SUA seção e nunca reescreva as das outras.** Quem chega depois **lê o arquivo
+> inteiro**, insere ou substitui as seções do seu bloco e preserva o resto, byte a byte.
+> Reescrever o arquivo a partir do template apaga o trabalho de quem veio antes — e apaga em
+> silêncio, porque o arquivo volta bem formado e plausível, que é a pior forma de perda de
+> dado. É a mesma regra da escrita do estado (`.ai/agent/state-machine.md`), e pela mesma
+> razão.
+>
+> **Limite declarado: nenhuma regra verifica isso.** Não existe trava que distinga "a seção
+> nunca foi escrita" de "a seção foi escrita e depois apagada" — as duas se apresentam como
+> seção ausente. O que acusa a ausência é a regra que lê aquela seção, e o que acusa o bloco
+> incompleto em Level 4 é `l4-planning-artifacts`, pelos booleanos do estado.
+>
+> **Este arquivo consolida o que até a `v1.1.0` eram cinco:** `spec.md`,
+> `contract-check.md`, `design-doc.md`, `delivery-map.md` e `pr-strategy.md`. A
+> substituição e o motivo estão em
+> `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md` no repositório do
+> framework.
+
+## Objetivo e problema (OBRIGATÓRIA)
+
+<o quê e por quê, em até 3 frases. Nunca o como.>
+
+<o que não funciona hoje, em até 3 frases. Sem solução.>
+
+## Requisitos funcionais (OBRIGATÓRIA)
+
+> Formato EARS. Um requisito por linha. ID único por entrega, nunca reutilizado.
+> Ubíquo:    O sistema DEVE <comportamento>
+> Evento:    QUANDO <gatilho>, o sistema DEVE <comportamento>
+> Estado:    ENQUANTO <estado>, o sistema DEVE <comportamento>
+> Condição:  SE <condição>, ENTÃO o sistema DEVE <comportamento>
+> Indesejado: SE <falha>, ENTÃO o sistema DEVE <mitigação>
+
+- REQ-001: <requisito em EARS>
+- REQ-002: <requisito em EARS>
+
+## Requisitos não funcionais (OPCIONAL — obrigatória se houver requisito de desempenho, volume, prazo, segurança ou disponibilidade)
+
+- REQ-101: <requisito em EARS>
+
+## Critérios de aceite (OBRIGATÓRIA)
+
+> Um bloco por requisito. Testável: quem lê sabe qual teste escrever.
+
+### REQ-001
+- Dado <contexto>
+- Quando <ação>
+- Então <resultado observável>
+
+## Fora de escopo (OBRIGATÓRIA)
+
+> Não vazio. Toda entrega deixa algo de fora. As **premissas** da entrega moram em
+> `intake.md`, seção `Premissas`, e não são repetidas aqui.
+
+- <item>
+
+## Rastreabilidade (OBRIGATÓRIA)
+
+> Sem REQ órfão (requisito sem task) e sem task fantasma (task sem requisito).
+
+| REQ | Task | Critério |
+|---|---|---|
+| REQ-001 | TASK-001 | <referência ao critério> |
+
+## Superfície afetada (OPCIONAL — obrigatória se a mudança toca contrato)
+
+| Tipo | Identificação | Arquivo |
+|---|---|---|
+| <API REST \| evento \| schema de banco \| config \| integração externa> | <rota, nome do evento, tabela> | `<caminho real>` |
+
+## Antes × Depois (OPCIONAL — obrigatória se a mudança toca contrato)
+
+| Campo / elemento | Antes | Depois | Natureza |
+|---|---|---|---|
+| <nome> | <forma atual> | <forma proposta> | <adicionado \| removido \| renomeado \| tipo alterado \| semântica alterada> |
+
+## Consumers encontrados (OPCIONAL — obrigatória se a mudança toca contrato)
+
+> Preenchida a partir de BUSCA EXECUTADA, não de memória.
+> O comando usado é obrigatório. "nenhum" só vale acompanhado do comando que não encontrou nada.
+
+Comando de busca executado:
+
+```bash
+<comando real, ex: rg -n "campaign.updated" --type ts>
+```
+
+| Consumer | Onde | Como usa | Impacto |
+|---|---|---|---|
+| <módulo/serviço/cliente> | `<caminho:linha>` | <1 frase> | <nenhum \| requer ajuste \| quebra> |
+
+## Compatibilidade (OPCIONAL — obrigatória se a mudança toca contrato)
+
+- Classificação: <aditiva | compatível | breaking>
+- Se breaking: o que quebra e para quem — <1 frase por consumer afetado>
+
+## Versionamento e convivência (OPCIONAL — obrigatória se a classificação for breaking)
+
+- Estratégia: <campo opcional com default | nova versão do evento | nova rota | janela de convivência>
+- Prazo de remoção do antigo: <data ou condição>
+
+## Decisão necessária (OPCIONAL — obrigatória se houver contrato público)
+
+- Pergunta para o Gate 1: <uma frase>
+- Checkpoint: CHK-<NNN> — registrado em `approvals.md`
+
+## Abordagem escolhida (OPCIONAL — obrigatória em Level 4 e 5)
+
+<como, em até 5 frases. Nomeia os componentes tocados. Os caminhos reais e a natureza da
+mudança de cada um estão em `intake.md`, seção `Estrutura e áreas afetadas`.>
+
+## Alternativas descartadas (OPCIONAL — obrigatória em Level 4 e 5)
+
+> Mínimo 1. Descarte sem motivo é escolha não analisada.
+
+| Alternativa | Descartada porque |
+|---|---|
+| <nome> | <motivo em 1 linha> |
+
+## Fluxo (OPCIONAL — obrigatória em Level 4 e 5)
+
+```text
+<sequência em texto: gatilho → passos → resultado. Inclui o caminho de falha.>
+```
+
+## Estado e concorrência (OPCIONAL — obrigatória se há scheduler, fila, lock, claim ou idempotência)
+
+- Quem escreve o quê: <1 linha por escritor>
+- Garantia de idempotência: <mecanismo>
+- Comportamento sob execução concorrente: <descrição>
+- Entidade pode ficar presa em estado intermediário: <não, porque … | sim, mitigado por …>
+
+## Observabilidade (OPCIONAL — obrigatória em Level 4 e 5)
+
+- Como se percebe que funcionou: <sinal>
+- Como se percebe que falhou: <sinal>
+
+## Fases (OPCIONAL — obrigatória em Level 4 e 5)
+
+| Fase | Entrega observável | Tasks | Depende de |
+|---|---|---|---|
+| <nome> | <o que passa a funcionar> | TASK-<NNN> | <fase ou "nenhuma"> |
+
+## Tasks paralelas (OPCIONAL — obrigatória se alguma fase tem mais de uma task simultânea)
+
+> Tasks paralelas têm arquivos permitidos DISJUNTOS e nenhuma dependência entre si.
+
+| Grupo | Tasks | Arquivos disjuntos conferidos |
+|---|---|---|
+| <nome> | TASK-<NNN>, TASK-<NNN> | <sim \| não> |
+
+## Checkpoints (OPCIONAL — obrigatória em Level 4 e 5)
+
+> O registro da decisão de cada checkpoint mora em `approvals.md`; esta tabela diz **onde
+> no plano** cada um entra.
+
+| Checkpoint | Gate | Antes de qual fase | Obrigatório |
+|---|---|---|---|
+| CHK-<NNN> | <1\|2\|3\|4> | <fase> | <true \| false> |
+
+## Estratégia de verificação (OPCIONAL — obrigatória em Level 4 e 5)
+
+- Por task: <comando>
+- Da entrega inteira: <comando>
+- Baseline capturado em: <caminho ou "ver verification_baseline no estado">
+
+## Critério de conclusão (OPCIONAL — obrigatória em Level 4 e 5)
+
+> O que precisa ser verdade para a entrega ser fechável. Verificável, não subjetivo.
+
+- <critério>
+
+## PRs planejados e ordem de merge (OPCIONAL — obrigatória em Level 4 e 5)
+
+> A estratégia de PRs existe para que a revisão seja possível, não para organizar o
+> trabalho do autor. "Dependência" exige dizer qual.
+
+| PR | Tasks | O que torna revisável sozinho | Ordem | Por que nesta ordem |
+|---|---|---|---|---|
+| PR-<NNN> | TASK-<NNN> | <1 frase> | <n> | <motivo> |
+
+## Compatibilidade entre PRs (OPCIONAL — obrigatória em Level 4 e 5)
+
+- O repositório fica funcional entre os merges: <sim, porque … | não, e a janela é …>
+- Feature flag ou caminho desligado: <mecanismo ou "não aplicável">
+
+## Dependência externa (OPCIONAL — obrigatória se algum PR depende de outra entrega, deploy ou migração)
+
+| PR | Depende de | Tipo |
+|---|---|---|
+| PR-<NNN> | <entrega, deploy, migração> | <bloqueante \| preferencial> |
+
+## Riscos da entrega (OPCIONAL — obrigatória em Level 4 e 5)
+
+> Uma tabela só: risco de projeto e risco de fase são o mesmo risco visto de dois ângulos,
+> e duas tabelas produziam o mesmo `RISK-NNN` escrito duas vezes com mitigações diferentes.
+
+| Risco | Fase afetada | Probabilidade | Impacto | Mitigação |
+|---|---|---|---|---|
+| RISK-<NNN> | <fase> | <baixa \| média \| alta> | <baixo \| médio \| alto> | <ação> |

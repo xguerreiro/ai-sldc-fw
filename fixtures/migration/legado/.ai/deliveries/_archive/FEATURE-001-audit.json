@@ -1,0 +1,64 @@
+{
+  "audit_schema_version": "1.0",
+  "delivery_id": "FEATURE-001",
+  "title": "scheduler de disparo de campanhas com retentativa idempotente",
+  "level": 4,
+  "risk": "high",
+  "opened_at": "2026-04-01T08:00:00Z",
+  "closed_at": "2026-04-01T14:00:00Z",
+  "final_status": "closed_with_required_follow_up_tracked",
+  "transitions": [
+    { "from": "NEW", "to": "DISCOVERY", "at": "2026-04-01T08:00:00Z" },
+    { "from": "DISCOVERY", "to": "CLASSIFIED", "at": "2026-04-01T08:10:00Z" },
+    { "from": "CLASSIFIED", "to": "PLANNING", "at": "2026-04-01T08:20:00Z" },
+    { "from": "PLANNING", "to": "WAITING_HUMAN_CHECKPOINT", "at": "2026-04-01T09:00:00Z" },
+    { "from": "WAITING_HUMAN_CHECKPOINT", "to": "TASKING", "at": "2026-04-01T09:20:00Z" },
+    { "from": "TASKING", "to": "READY_FOR_IMPLEMENTATION", "at": "2026-04-01T09:30:00Z" },
+    { "from": "READY_FOR_IMPLEMENTATION", "to": "IMPLEMENTING_TASK", "at": "2026-04-01T09:40:00Z" },
+    { "from": "IMPLEMENTING_TASK", "to": "VERIFYING_TASK", "at": "2026-04-01T10:00:00Z" },
+    { "from": "VERIFYING_TASK", "to": "PREPARING_PR", "at": "2026-04-01T10:20:00Z" },
+    { "from": "PREPARING_PR", "to": "REVIEWING_PR", "at": "2026-04-01T10:30:00Z" },
+    { "from": "REVIEWING_PR", "to": "WAITING_HUMAN_REVIEW", "at": "2026-04-01T11:00:00Z" },
+    { "from": "WAITING_HUMAN_REVIEW", "to": "MERGED_OR_ACCEPTED", "at": "2026-04-01T12:00:00Z" },
+    { "from": "MERGED_OR_ACCEPTED", "to": "CLOSEOUT", "at": "2026-04-01T13:00:00Z" },
+    { "from": "CLOSEOUT", "to": "DONE", "at": "2026-04-01T14:00:00Z" }
+  ],
+  "metrics": {
+    "lead_time_total_hours": 6.0,
+    "lead_time_by_phase_hours": {
+      "PLANNING": 0.67,
+      "WAITING_HUMAN_CHECKPOINT": 0.33,
+      "IMPLEMENTING_TASK": 0.33,
+      "REVIEWING_PR": 0.5,
+      "WAITING_HUMAN_REVIEW": 1.0,
+      "CLOSEOUT": 1.0
+    },
+    "human_wait_hours": 1.33,
+    "prs_total": 1,
+    "request_changes_total": 0,
+    "ci_green_first_try": null,
+    "regressions_detected": 0,
+    "followups_required_created": 1,
+    "followups_required_closed": 0,
+    "tokens_by_model": {},
+    "sources": {
+      "lead_time": "transitions do delivery-state.json",
+      "human_wait": "transitions do delivery-state.json",
+      "prs": "collect.sh",
+      "request_changes": "collect.sh",
+      "regressions": "delivery-state.json",
+      "followups": "delivery-state.json"
+    }
+  },
+  "decisions": [],
+  "follow_ups": [
+    { "id": "FU-001", "status": "open", "required_before_closeout": false },
+    { "id": "FU-002", "status": "tracked", "required_before_closeout": true,
+      "backlog_ref": "#119" }
+  ],
+  "durable_knowledge": [
+    ".ai/context/arquitetura.md — padrao do claim antes do efeito",
+    "AGENTS.md — regra FACA do claim antes do efeito"
+  ],
+  "closeout_summary_path": ".ai/deliveries/_archive/FEATURE-001-closeout.md"
+}

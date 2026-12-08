@@ -1,7 +1,7 @@
 ---
 skill: "contract-check"
 use_when: "Antes da implementação, sempre que a mudança toca borda pública: rota, payload de resposta, contrato de evento, schema de banco, config consumida por outro sistema ou integração externa."
-loads: [".ai/templates/contract-check.md", ".ai/agent/delivery-router.md", ".ai/agent/registry.md"]
+loads: [".ai/templates/planning.md", ".ai/agent/delivery-router.md", ".ai/agent/registry.md"]
 avoid_loading: ["templates de implementação", ".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 
@@ -19,7 +19,7 @@ porque não afirma nada verificável. Por isso o artefato exige o **comando de b
 comando é parte do contrato — não decoração.
 
 A instância se chama **`contract-check.md`** e vive em
-`.ai/deliveries/<delivery-id>/contract-check.md`.
+`.ai/deliveries/<delivery-id>/planning.md`.
 
 ## Entrada mínima
 
@@ -77,8 +77,8 @@ A instância se chama **`contract-check.md`** e vive em
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/contract-check.md`, no formato de
-  `.ai/templates/contract-check.md`, com o comando de busca **executado** registrado e a
+- `.ai/deliveries/<delivery-id>/planning.md`, no formato de
+  `.ai/templates/planning.md`, com o comando de busca **executado** registrado e a
   seção de versionamento preenchida **ou deletada**, conforme a classificação;
 - `planning.contract_check_done = true` e, havendo contrato público,
   `planning.has_contract_change = true`;
@@ -86,6 +86,11 @@ A instância se chama **`contract-check.md`** e vive em
 
 ## Limites
 
+- **Escreve UMA seção de um arquivo COMPARTILHADO.** `planning.md` é escrito por cinco
+  skills, cada uma no seu bloco: leia o arquivo inteiro, insira ou substitua as seções
+  deste bloco e **preserve o resto byte a byte**. Reescrevê-lo a partir do template apaga o
+  trabalho de quem veio antes, e apaga em silêncio. A regra inteira, com o limite
+  declarado, está no cabeçalho de `.ai/templates/planning.md`.
 - **Esta skill PREPARA a decisão de contrato; ela não a toma.** Classificar `breaking` não
   autoriza quebrar: autoriza pedir a decisão a quem responde pelo risco.
 - **Não escreve `planning.gate1_approved`.** Quem aprova é humano, e o campo só é escrito

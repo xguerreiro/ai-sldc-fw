@@ -1,7 +1,7 @@
 ---
 skill: "delivery-map"
 use_when: "Level 4 e 5, depois da spec e do design e ANTES do fatiamento. A entrega tem mais de uma fase observável, ou tasks que podem rodar em paralelo."
-loads: [".ai/templates/delivery-map.md", ".ai/deliveries/<delivery-id>/spec.md", ".ai/agent/human-gates.md"]
+loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md"]
 avoid_loading: ["código fonte", "relatórios de implementação", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
@@ -14,7 +14,7 @@ fechável. O artefato responde quatro perguntas: quais são as fases, o que **ca
 observável, onde ficam os checkpoints, e qual é o **critério de conclusão verificável**.
 
 A instância se chama **`delivery-map.md`** e vive em
-`.ai/deliveries/<delivery-id>/delivery-map.md`.
+`.ai/deliveries/<delivery-id>/planning.md`.
 
 ## Entrada mínima
 
@@ -60,13 +60,18 @@ A instância se chama **`delivery-map.md`** e vive em
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/delivery-map.md`, no formato de
-  `.ai/templates/delivery-map.md`, com a seção de tasks paralelas **preenchida ou deletada**;
+- `.ai/deliveries/<delivery-id>/planning.md`, no formato de
+  `.ai/templates/planning.md`, com a seção de tasks paralelas **preenchida ou deletada**;
 - `planning.delivery_map_done = true`;
 - `risks[]` no estado, quando houver risco de entrega a registrar.
 
 ## Limites
 
+- **Escreve UMA seção de um arquivo COMPARTILHADO.** `planning.md` é escrito por cinco
+  skills, cada uma no seu bloco: leia o arquivo inteiro, insira ou substitua as seções
+  deste bloco e **preserve o resto byte a byte**. Reescrevê-lo a partir do template apaga o
+  trabalho de quem veio antes, e apaga em silêncio. A regra inteira, com o limite
+  declarado, está no cabeçalho de `.ai/templates/planning.md`.
 - **Não é cronograma, e não estima prazo.** Nenhuma data, nenhuma duração, nenhum "sprint".
   Prazo é decisão de quem conduz a entrega, e um mapa com datas passa a ser cobrado como
   compromisso de calendário — o que troca a pergunta "o que falta ser verdade?" pela pergunta

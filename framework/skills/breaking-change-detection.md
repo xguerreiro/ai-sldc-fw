@@ -1,7 +1,7 @@
 ---
 skill: "breaking-change-detection"
 use_when: "Durante a implementação, no momento em que o diff toca método ou classe público, muda assinatura, retorno, semântica, valor de enum, código de status ou contrato de evento."
-loads: [".ai/deliveries/<delivery-id>/contract-check.md", ".ai/templates/contract-check.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
+loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
 avoid_loading: [".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 

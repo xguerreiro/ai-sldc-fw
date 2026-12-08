@@ -8,6 +8,18 @@ Nível não é burocracia: é o que decide quanto processo a mudança merece. N�
 produz cerimônia que o time abandona; nível baixo demais produz mudança grande sem
 contrato, sem checkpoint e sem rollback.
 
+**Desde a `v2.0.0` o nível decide SEÇÃO, e não mais arquivo.** Os artefatos de planejamento
+vivem num arquivo só — `planning.md` —, e o que o nível governa é **quais blocos dele
+existem**: Level 3 tem o bloco de spec (mais o de contrato, se a mudança tocar contrato) e
+**deleta** os de design, mapa e estratégia de PRs, que são Level 4 e acima. Seção
+`(OPCIONAL)` não aplicável é **deletada**, nunca preenchida com `N/A`.
+
+Isso não afrouxa nada e não é detalhe de forma: a regra absoluta continua sendo a mesma —
+**artefato que não reduz risco nem responde decisão é proibido** — e um Level 3 que preenche
+as 26 seções de `planning.md` não é um Level 3 cuidadoso, é um Level 4 não classificado. O
+que a consolidação removeu foi o **custo de abrir cinco arquivos**, nunca o custo de
+decidir quais blocos a mudança merece.
+
 ## Orçamento de diff por task
 
 | Level | Quando | Orçamento de diff por task |
@@ -84,14 +96,19 @@ já era devolvido **não** é aditivo e para a rota, ainda que o diff seja de um
 em lista fechada → implementação escopada → verificação com baseline capturado antes →
 relatório curto de implementação.
 
-**O que NÃO gerar.** Spec, mapa de entrega, estratégia de PR, análise de risco, plano de
-rollback. Nada disso reduz risco numa mudança de uma camada com teste claro.
+**O que NÃO gerar.** `planning.md` e `safety.md` — nenhum deles, inteiros. Spec, mapa de
+entrega, estratégia de PR, análise de risco e plano de rollback: nada disso reduz risco numa
+mudança de uma camada com teste claro.
 
-Os cinco **passaram a existir como template** nesta versão, e isso não muda nada aqui: o
-template existir não é motivo para preenchê-lo. Artefato que não reduz risco nem responde
-decisão é **proibido**, e a disponibilidade dele é precisamente o que torna a proibição
-necessária — cerimônia sobre mudança pequena é o modo mais comum de um framework de
-governança ser abandonado pelo time.
+O template existir não é motivo para preenchê-lo, e a consolidação **não** muda isso: um
+`planning.md` com uma seção dentro é o mesmo artefato proibido que cinco arquivos eram, com
+uma aparência mais barata. Artefato que não reduz risco nem responde decisão é **proibido**,
+e a disponibilidade dele é precisamente o que torna a proibição necessária — cerimônia sobre
+mudança pequena é o modo mais comum de um framework de governança ser abandonado pelo time.
+
+O que o Level 2 gera em disco é `intake.md` (com nível, risco, critérios decisivos,
+premissas e a lista de artefatos **não** gerados), o task card e o relatório de
+implementação. Três arquivos.
 
 ## Level 3
 
@@ -109,11 +126,11 @@ governança ser abandonado pelo time.
    muda contrato, regra de negócio, risco, rollout/rollback ou divisão — cada pergunta com
    o default que será assumido sem resposta. O resto vira premissa explícita. Grava
    `planning.clarification_done`.
-5. **Spec** (`.ai/skills/spec-planning.md` + `.ai/templates/spec.md`): requisitos com
+5. **Spec** (`.ai/skills/spec-planning.md` + `.ai/templates/planning.md`): requisitos com
    `REQ-NNN` em EARS, critérios `Dado`/`Quando`/`Então`, rastreabilidade sem REQ órfão nem
    task fantasma, teto de **40 linhas**. Grava `artifacts.spec`.
 6. **Contract check, somente se a mudança tocar contrato**
-   (`.ai/skills/contract-check.md` + `.ai/templates/contract-check.md`): consumidores
+   (`.ai/skills/contract-check.md` + `.ai/templates/planning.md`): consumidores
    encontrados por **busca executada e registrada**, antes × depois, e a classificação
    `aditiva | compatível | breaking`. Grava `planning.has_contract_change` e
    `planning.contract_check_done`.
@@ -122,12 +139,18 @@ governança ser abandonado pelo time.
    entre tasks paralelas**. Grava `artifacts.task_slicing`.
 8. **Implementação, verificação e relatório por task**, como em Level 2.
 
-**O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para produzir todo
-o conjunto de artefatos "por segurança". **A spec é o único artefato de planejamento deste
-nível.** Design doc, delivery map, estratégia de PR, análise de risco e plano de rollback
-são Level 4 e acima — e, a partir desta versão, eles **existem instalados**. Existir não é
-autorização para gerar: o nível é que decide, e um Level 3 que produz os cinco não é um
-Level 3 cuidadoso, é um Level 4 não classificado.
+**O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para preencher o
+`planning.md` inteiro "por segurança". **O bloco de spec é o único bloco de planejamento
+deste nível** — mais o bloco de contrato, e somente se a mudança tocar contrato. As seções
+de design (`Abordagem escolhida`, `Alternativas descartadas`, `Fluxo`, `Observabilidade`),
+de mapa (`Fases`, `Checkpoints`, `Estratégia de verificação`, `Critério de conclusão`) e de
+estratégia de PRs são **Level 4 e acima**, e em Level 3 elas são **deletadas** do arquivo.
+`safety.md` não existe neste nível.
+
+Existir no template não é autorização para preencher: o nível é que decide, e um Level 3 que
+preenche os quatro blocos não é um Level 3 cuidadoso, é um Level 4 não classificado. A
+consolidação torna essa confusão **mais barata de cometer**, e é por isso que esta regra
+ficou mais explícita em vez de menos.
 
 **Onde o Level 3 para, e como ele passa.** Entrega Level 3 **com mudança de contrato** não
 sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`. A entrega entra na
@@ -154,26 +177,36 @@ cinco etapas**, e a ordem não é sugestão:
    Ataca o requisito em seis vias — ambíguo, não testável, ausente, critério que passa com
    implementação errada, premissa que muda a entrega se for falsa, e **consequência de
    segunda ordem**. Grava `planning.spec_review_done`.
-2. **Design curto** (`.ai/templates/design-doc.md`), com teto de **60 linhas**: problema,
-   abordagem, **alternativas descartadas com motivo**, componentes, fluxo com caminho de
-   falha, estado e concorrência quando houver, observabilidade e riscos de projeto. Grava
-   `planning.design_doc_done`.
-3. **Mapa da entrega** (`.ai/skills/delivery-map.md`): fases, tasks por fase, dependências,
-   checkpoints, estratégia de verificação e **critério de conclusão verificável**. Grava
-   `planning.delivery_map_done`.
-4. **Estratégia de PRs** (`.ai/skills/pr-strategy.md`): quais PRs, o que torna cada um
-   revisável sozinho, e a ordem de merge **com motivo**. Grava
+2. **Bloco de design** em `.ai/templates/planning.md`, com teto de **60 linhas**:
+   `Abordagem escolhida`, `Alternativas descartadas` **com motivo**, `Fluxo` com caminho de
+   falha, `Estado e concorrência` quando houver e `Observabilidade`. Grava
+   `planning.design_doc_done`. **Limite declarado: o teto de 60 linhas não tem executor** —
+   nenhuma regra o verifica, e ele não é citável como gate.
+3. **Bloco de mapa** (`.ai/skills/delivery-map.md`): `Fases`, tasks por fase, dependências,
+   `Checkpoints`, `Estratégia de verificação` e **`Critério de conclusão` verificável**.
+   Grava `planning.delivery_map_done`.
+4. **Bloco de estratégia de PRs** (`.ai/skills/pr-strategy.md`): quais PRs, o que torna cada
+   um revisável sozinho, e a ordem de merge **com motivo**. Grava
    `planning.pr_strategy_done`.
-5. **Plano de rollback** (`.ai/skills/rollback-plan.md`), **obrigatório quando a entrega é
-   operacional** — scheduler, job, fila, evento, migração de dados, integração externa ou
-   mudança de contrato em produção. Grava `planning.is_operational` e
-   `planning.rollback_plan_done`.
+5. **Bloco de rollback** em `.ai/templates/safety.md` (`.ai/skills/rollback-plan.md`),
+   **obrigatório quando a entrega é operacional** — scheduler, job, fila, evento, migração
+   de dados, integração externa ou mudança de contrato em produção. Grava
+   `planning.is_operational` e `planning.rollback_plan_done`.
+
+Os quatro primeiros são **blocos do mesmo arquivo**, e isso é o oposto de um desconto: o
+guard de saída de `PLANNING` lê **quatro booleanos distintos** do estado, e cada campo
+faltante produz **um achado próprio**. Escrever o arquivo não marca nenhum deles.
 
 Mais o contrato explicitado e verificado antes da implementação, como no Level 3.
 
 **O que NÃO gerar.** Implementação. Enquanto os cinco acima não estiverem feitos, não
 existe mudança de Level 4 segura para codar — e o guard de saída de `PLANNING` é
 **bloqueante e conjuntivo**: não há caminho parcial.
+
+**E `planning.md` existir em disco não satisfaz nenhuma das cinco etapas.** O guard lê o
+estado, campo por campo; o arquivo é onde o conteúdo mora, não a declaração de que ele
+existe. Um `planning.md` com os quatro blocos vazios e os quatro booleanos em `true` é a
+fabricação que esta seção existe para nomear.
 
 **Onde o Level 4 para, e como ele passa.** O guard `PLANNING -> TASKING` em L4+ exige os
 quatro booleanos de planejamento **e** todo checkpoint obrigatório aprovado com citação
@@ -192,7 +225,7 @@ concorrência crítica.
 
 **Fluxo esperado.** O de Level 4 mais **duas** exigências, e as duas são bloqueantes:
 
-1. **Revisão de risco** (`.ai/skills/risk-review.md` + `.ai/templates/risk-review.md`):
+1. **Revisão de risco** (`.ai/skills/risk-review.md` + `.ai/templates/safety.md`):
    superfície de ataque, autorização, dado sensível, falha e abuso, reversibilidade,
    achados e **veredito**. Roda **antes** da aprovação humana e **antes** de qualquer
    código. Grava `planning.risk_review_done`.
@@ -200,9 +233,23 @@ concorrência crítica.
    `decision_quote` **e** `decision_ref` preenchidos. A citação reduz a autoatestação; a
    **âncora** é o que um terceiro confere.
 
-Mais o plano de rollback, que em Level 5 é obrigatório **sempre** — não só quando a entrega
-é operacional —, e a justificativa obrigatória quando o orçamento de diff passar de 6
-arquivos numa task.
+Mais o **bloco de rollback** de `safety.md`, que em Level 5 é obrigatório **sempre** — não
+só quando a entrega é operacional —, e a justificativa obrigatória quando o orçamento de
+diff passar de 6 arquivos numa task.
+
+**O "sempre" passou a ser verificado na `v2.0.0`.** Até a `v1.1.0` esta frase estava escrita
+aqui e o executor cobrava só a perna de `planning.is_operational`: bastava declarar `false`
+numa entrega Level 5 para o plano de rollback deixar de ser exigido — e quem escreve
+`is_operational` é a classificação, que é o avaliado falando sobre a própria mudança.
+`l4-rollback-when-operational` passou a ter **duas pernas**, e basta uma: `is_operational`
+em Level 4/5, **ou** Level 5, independente do campo. Em Level 5 a condição depende do
+**nível**, não de um booleano que o avaliado escolhe.
+
+**Em Level 5 `safety.md` tem os DOIS blocos**, e eles são independentes: o de revisão de
+risco e o de rollback. Apagar as seções do bloco de risco não é via de escapar do veredito —
+`risk-review-verdict` cobra o veredito sempre que **qualquer** seção do bloco de risco está
+presente, e a ausência do bloco inteiro é achado de `l5-risk-review`, que lê
+`planning.risk_review_done` do estado. Cada uma das duas cobra o que pode ver.
 
 **O que NÃO gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
 não é lacuna de documentação: é impedimento (`l5-approval-anchored`).

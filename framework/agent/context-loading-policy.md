@@ -31,8 +31,8 @@ Apenas arquivos que existem nesta versão do framework.
 - `.ai/skills/change-classification.md`
 - `.ai/skills/artifact-selection.md`
 - `.ai/agent/quality-model.md`
-- `.ai/templates/classification.md` — só se a classificação for registrada (Level 2+)
-- `.ai/templates/context-discovery.md` — só se o discovery virar artefato durável
+- `.ai/templates/intake.md` — só se a classificação for registrada (Level 2+). Desde a
+  `v2.0.0` ele traz também as seções de evidência do discovery, que em Level 2 são deletadas
 - `.ai/templates/task-card.md` — só quando um task card for realmente aberto
 
 Level 3 **não** carrega os artefatos de planejamento aqui: a classificação é que diz se a
@@ -51,10 +51,10 @@ acima em toda entrega de Level 3.
 |---|---|
 | seleção de artefatos | `.ai/skills/artifact-selection.md` |
 | clarificação | `.ai/skills/delivery-clarification.md` |
-| spec | `.ai/skills/spec-planning.md` + `.ai/templates/spec.md` |
-| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/contract-check.md` |
+| spec | `.ai/skills/spec-planning.md` + `.ai/templates/planning.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
 | fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
-| checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/human-checkpoint.md` + `.ai/agent/human-gates.md` |
+| checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
 | guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
 
@@ -73,17 +73,17 @@ não pela spec. A etapa que ainda não começou não tem o seu template carregad
 | Etapa | Carregar |
 |---|---|
 | lente adversarial de spec | `.ai/skills/spec-review-lens.md` + a spec da entrega |
-| spec | `.ai/skills/spec-planning.md` + `.ai/templates/spec.md` |
-| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/contract-check.md` |
-| design | `.ai/templates/design-doc.md` |
-| mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/delivery-map.md` |
+| spec | `.ai/skills/spec-planning.md` + `.ai/templates/planning.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
+| design | `.ai/templates/planning.md` |
+| mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/planning.md` |
 | fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
-| estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/pr-strategy.md` |
-| checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/human-checkpoint.md` + `.ai/agent/human-gates.md` |
-| plano de rollback | `.ai/skills/rollback-plan.md` + `.ai/templates/rollback-plan.md` |
-| revisão de risco (Level 5, e L4 com segurança/dado sensível) | `.ai/skills/risk-review.md` + `.ai/templates/risk-review.md` |
+| estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/planning.md` |
+| checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
+| plano de rollback | `.ai/skills/rollback-plan.md` + `.ai/templates/safety.md` |
+| revisão de risco (Level 5, e L4 com segurança/dado sensível) | `.ai/skills/risk-review.md` + `.ai/templates/safety.md` |
 | dependência entre entregas | `.ai/skills/cross-delivery-dependency.md` + o estado das **outras** entregas ativas |
-| detecção de breaking change | `.ai/skills/breaking-change-detection.md` + o `contract-check.md` da entrega |
+| detecção de breaking change | `.ai/skills/breaking-change-detection.md` + o bloco de contrato de `planning.md` da entrega |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
 | guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
 
@@ -110,12 +110,37 @@ esquema `RISK-NNN` dos riscos que o design e o mapa declaram.
 contract-check; a estratégia de PRs não precisa da revisão de risco. Carregar os sete
 artefatos de uma vez é pagar o Level 5 completo em cada etapa dele.
 
+## O custo que a consolidação da `v2.0.0` criou nesta política, e a regra que o contém
+
+Até a `v1.1.0` o template de cada etapa era um arquivo próprio, e carregar a etapa de spec
+custava 54 linhas. Desde a `v2.0.0` os cinco templates de planejamento são **um**, com 26
+seções — e carregar `.ai/templates/planning.md` para escrever a spec traz, no mesmo buffer,
+as seções de design, de mapa e de estratégia de PRs.
+
+**Isso é custo real, e vai na direção oposta desta política.** Está declarado aqui em vez de
+ignorado, com a regra que o contém:
+
+1. **Carregue o arquivo, leia as seções da SUA etapa.** A tabela de cada nível diz
+   `.ai/templates/planning.md` para quatro etapas diferentes: é o **mesmo** arquivo, carregado
+   **uma** vez na fase de planejamento, não quatro.
+2. **Não use a presença da seção como convite.** Ter o bloco de design no buffer enquanto se
+   escreve a spec de um Level 3 é precisamente a tentação que
+   `.ai/skills/artifact-selection.md` existe para recusar — e o nível é que decide, não o
+   que está carregado.
+3. **Na ARTEFATO da entrega, o custo caiu.** Revisar uma entrega Level 4 era abrir cinco
+   arquivos de planejamento e cruzá-los de cabeça; agora é um. O custo subiu no **template**
+   e caiu no **artefato**, e a troca foi aceita com esse nome em
+   `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
+
+**Limite declarado:** nenhum executor mede quantas linhas de template uma etapa carregou.
+Esta política é lida por um agente, não verificada por script, e isso não mudou na `v2.0.0`.
+
 ### Revisar spec
 
-- `.ai/deliveries/<delivery-id>/spec.md` — a spec, e é o artefato central;
+- `.ai/deliveries/<delivery-id>/planning.md` — a spec, e é o artefato central;
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para o nível e as tasks declaradas,
   que é o que a rastreabilidade afirma;
-- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a spec tocar contrato;
+- `.ai/deliveries/<delivery-id>/planning.md` — **só** se a spec tocar contrato;
 - os arquivos de `.ai/context/` cujos temas a spec toca, pela tabela por tema mais abaixo,
   e pela **regra de leitura em dois tempos**.
 
@@ -129,7 +154,7 @@ E requisito ruim que passa custa a entrega inteira; código ruim que passa custa
 ### Atualizar checkpoint
 
 - `.ai/skills/human-checkpoint.md` — o protocolo de registro;
-- `.ai/templates/human-checkpoint.md` — **só** o artefato do checkpoint que está sendo
+- `.ai/templates/approvals.md` — **só** o artefato do checkpoint que está sendo
   respondido;
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para o nível, que decide quais
   camadas de evidência são exigidas, e para o bloco `human_checkpoints{}`;
@@ -148,11 +173,11 @@ ainda.
 ### Preparar PR
 
 - `.ai/skills/pr-preparation.md`
-- `.ai/templates/pr-description.md`
+- `.ai/templates/review-record.md`
 - os **task cards** das tasks que entram neste PR, e **só** elas;
 - os **`implementation-report-<TASK>.md`** dessas tasks — é de lá que vêm as contagens e as
   evidências, **medidas**;
-- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a entrega tiver um;
+- `.ai/deliveries/<delivery-id>/planning.md` — **só** se a entrega tiver um;
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para `prs{}` e para o
   `verification_baseline`.
 
@@ -162,11 +187,11 @@ para descrever uma parte dela.
 
 ### Revisar PR
 
-- `.ai/skills/ai-review.md` + `.ai/templates/ai-review.md`
-- `.ai/skills/pr-review.md` + `.ai/templates/pr-review.md`
+- `.ai/skills/ai-review.md` + `.ai/templates/review-record.md`
+- `.ai/skills/pr-review.md` + `.ai/templates/review-record.md`
 - **o diff do PR** — é o artefato central, e sem ele a revisão não acontece;
 - o **task card** de cada task incluída, pela lista de arquivos permitidos e pelos critérios;
-- `.ai/deliveries/<delivery-id>/contract-check.md` — **só** se a entrega tiver um;
+- `.ai/deliveries/<delivery-id>/planning.md` — **só** se a entrega tiver um;
 - os arquivos de `.ai/context/` cujos temas o **diff** toca, pela tabela por tema mais
   abaixo, e pela regra de leitura em dois tempos.
 
@@ -215,7 +240,7 @@ carregado é **um arquivo só**.
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — o estado, pelos `follow_ups{}`,
   `decisions[]`, `risks[]` e pela cadeia de `transitions` de onde sai o lead time;
 - `.ai/skills/artifact-retention.md` + `.ai/templates/closeout.md`;
-- `.ai/skills/learning-update.md` + `.ai/templates/learning-update.md`;
+- `.ai/skills/learning-update.md` + `.ai/templates/closeout.md`;
 - `.ai/skills/delivery-metrics.md` + `.ai/templates/audit-record.md` — **só** na etapa que
   grava o registro de auditoria;
 - os **`ai-review-<PR>.md`** da entrega, quando houver AI Review final a rodar;

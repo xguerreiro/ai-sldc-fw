@@ -27,7 +27,7 @@ que se mostra a um agente antes de ele preencher o seu. Template vazio ensina a 
 exemplar conforme ensina o preenchimento.
 
 A partir da `v1.0.0` ele traz também a **classificação escrita**
-(`.ai/deliveries/FEATURE-001/classification.md`). Ela entrou porque o estado do fragmento
+(`.ai/deliveries/FEATURE-001/intake.md`). Ela entrou porque o estado do fragmento
 já dizia `artifacts.classification: "done"` e o artefato não existia em disco — o exemplar
 afirmava ter produzido algo que não estava lá. Em Level 2 a classificação é escrita, e agora
 o exemplar mostra **como**.
@@ -45,9 +45,14 @@ Serve a dois propósitos:
 
 ## `exemplar-l4-completo/`
 
-Uma entrega Level 4 **inteira**, de `NEW` a `DONE`, com os 21 artefatos que os guards ativos
-exigem — incluindo o fechamento: `closeout.md`, `learning-update.md` e o registro de
-auditoria em `.ai/deliveries/_archive/`. A narrativa está no `README.md` dele.
+Uma entrega Level 4 **inteira**, de `NEW` a `DONE`, com os **9** artefatos que os guards
+ativos exigem no diretório da entrega, mais os **2** do arquivo morto — incluindo o
+fechamento: `closeout.md`, com o bloco de aprendizado dentro, e o registro de auditoria em
+`.ai/deliveries/_archive/`. A narrativa está no `README.md` dele.
+
+Até a `v1.1.0` eram **21**, e a `v2.0.0` consolidou 19 do diretório ativo em 9 sem remover
+nenhuma seção. O exemplar é a medição disso: o que mudou é o arquivo em que cada seção mora.
+Ver `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
 
 Ele nasceu na `v0.9.0` e **substituiu o esqueleto ambulante**, `fixtures/walking-skeleton/`,
 que foi deletado. O esqueleto existia porque a decomposição do roteiro era horizontal no
