@@ -388,8 +388,8 @@ quais blocos de cada arquivo existem, e seção que não se aplica é **deletada
 
 | Artefato | Para que serve | Quando aparece |
 |---|---|---|
-| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas, a lista do que **não** foi gerado e, no Level 2, a tabela de fatias e a verificação de cada task | Level 2 e acima |
-| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão), estratégia de PRs, a tabela de fatias (uma linha por task com os arquivos permitidos) e a verificação de cada task | Level 3 e acima, com os blocos que o nível exige |
+| `intake.md` | Nível, risco, gatilhos avaliados, premissas, a tabela de fatias e a verificação de cada task | só no Level 2 |
+| `planning.md` | Classificação (nível, gatilhos, evidências do discovery, premissas), spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão), estratégia de PRs, a tabela de fatias (uma linha por task com os arquivos permitidos) e a verificação de cada task | Level 3 e acima, com os blocos que o nível exige |
 | `safety.md` | Revisão de risco com **veredito** e plano de rollback com a validação dele | Level 5 sempre; Level 4 quando a entrega é operacional |
 | `approvals.md` | O registro de cada checkpoint humano, **uma seção por gate** | quando um gate de `.ai/agent/human-gates.md` é obrigatório |
 | `review-record-*.md` | Descrição do PR, triagem da AI Review e análise humana do diff | um por PR |

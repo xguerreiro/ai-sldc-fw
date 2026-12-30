@@ -22,14 +22,10 @@
 > Fonte única dos níveis e do orçamento de diff: `.ai/agent/level-policy.md`. Este artefato
 > **não** repete os números da tabela — aponta o nível e o orçamento aplicável.
 >
-> Em Level 1 o intake **não** é criado: a saída correta é um resumo na conversa. Em Level 2
-> ele é criado com as seções de nível, critérios, fatias, verificação, premissas e artefatos
-> não gerados; o discovery de Level 2 é leve e vive na conversa.
->
-> **Este arquivo consolida o que até a `v1.1.0` eram dois:** `context-discovery.md` e
-> `classification.md`. A substituição e o motivo estão em
-> `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md` no repositório do
-> framework.
+> **O intake é o artefato do Level 2, e só dele.** Em Level 1 nada é criado: a saída correta
+> é um resumo na conversa. Do Level 3 em diante o intake **não** existe: as mesmas seções, com
+> as de evidência do discovery, abrem o `planning.md`. No Level 2 o discovery é leve e vive na
+> conversa.
 
 ## Nível e risco (OBRIGATÓRIA)
 
@@ -71,43 +67,7 @@ Lista concreta de condições que, se verdadeiras, elevariam a classificação.
 - <condição>
 - <condição>
 
-## Estrutura e áreas afetadas (OBRIGATÓRIA)
-
-Só o que a mudança toca. Uma linha por caminho real.
-
-| Caminho | Responsabilidade | O que muda |
-|---|---|---|
-| `<caminho/do/arquivo.ext>` | <uma frase> | <uma frase> |
-
-## Padrões aplicáveis com evidência (OBRIGATÓRIA)
-
-Cada padrão com `caminho:linha`. Padrão marcado `acknowledged_debt` em `.ai/context/`
-**nunca** é replicado em código novo: registre a alternativa a seguir.
-
-| Padrão | Evidência | Status | Alternativa (se débito) |
-|---|---|---|---|
-| <nome> | `<caminho:linha>` | `<established \| acknowledged_debt>` | `<caminho ou —>` |
-
-## Comandos de build, teste e lint — executados (OBRIGATÓRIA)
-
-Comando que não rodou neste repositório **não** entra aqui. Citação não é execução.
-
-| Comando | Exit code | Observação |
-|---|---|---|
-| `<comando>` | `<0 \| n>` | <uma frase: o que a execução mostrou> |
-
-## Riscos (OBRIGATÓRIA)
-
-- <risco> — evidência: `<caminho ou execução>`
-
-## Desconhecidos (OBRIGATÓRIA)
-
-O desconhecido é entregável. `nenhum` é resposta válida — e é uma afirmação forte, que só
-cabe depois de procurar.
-
-- <o que não foi possível determinar> — <o que foi procurado, e onde>
-
-## Fatias (OPCIONAL — obrigatória em Level 2; em Level 3 e acima ela mora no `planning.md`)
+## Fatias (OBRIGATÓRIA)
 
 > Uma linha por task, e a linha é a fronteira da task.
 > **A linha completa é a Definition of Ready** — task sem linha, ou com célula vazia, não
@@ -128,7 +88,7 @@ cabe depois de procurar.
 |---|---|---|---|---|---|---|
 | TASK-001 | <uma frase> | — | `<caminho/do/arquivo.ext>` | <o que fica de fora> | `<comando>` | — |
 
-## Verificação — TASK-<NNN> (OPCIONAL — obrigatória em Level 2, uma por task; em Level 3 e acima ela mora no `planning.md`)
+## Verificação — TASK-<NNN> (OBRIGATÓRIA — uma por task)
 
 > Uma seção por task, escrita ao fim da task. O resto do que seria relatório vai na mensagem
 > do commit da fatia. As subseções são as que o lint lê (`report-baseline` e
@@ -180,44 +140,3 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 é resposta válida.
 
 - <premissa> — se falsa, impacto: <1 linha>
-
-## Artefatos não gerados (OBRIGATÓRIA)
-
-A lista **(b)** de `.ai/skills/artifact-selection.md`: o que esta entrega deliberadamente
-**não** produz, com o motivo de cada omissão em uma linha. Esta seção é o que torna a
-seleção auditável — artefato que simplesmente não apareceu **não** foi decidido.
-
-Em Level 4 e 5 a omissão de artefato de planejamento **não é legítima aqui**: a saída
-correta é reclassificar para Level 3 com a premissa registrada. Ver
-`.ai/agent/level-policy.md`.
-
-| Seção ou artefato | Motivo da omissão (uma linha) |
-|---|---|
-| <nome> | <motivo> |
-
-## Consumidores externos (OPCIONAL — obrigatória quando alguma borda pública aparece entre as áreas afetadas)
-
-- `<caminho ou sistema consumidor>` — <como consome> — evidência: `<caminho:linha>`
-- se nenhum chamador foi encontrado no repositório, **diga isso** e diga onde procurou:
-  ausência de chamador local **não** é prova de ausência de consumidor.
-
-## Decisões arquiteturais relacionadas (OPCIONAL — obrigatória quando a mudança depende de, ou contradiz, uma decisão registrada)
-
-- `<DEC-NNN>` — <relação em uma frase> — `<caminho/do/arquivo.md>`
-
-## Exceção de escalada (OPCIONAL — obrigatória quando um L3 permaneceu L3 por ser filtro simples sobre comportamento já coberto e testado)
-
-- comportamento já coberto: <qual>
-- teste que o cobre: `<caminho/do/teste.ext>`
-- premissa registrada: <por que o filtro não introduz gatilho de escalada>
-
-## Resíduos encontrados (OPCIONAL — obrigatória quando algo proibido foi encontrado, por exemplo um arquivo *.summary.md em .ai/context/)
-
-- `<caminho>` — <por que é resíduo> — <reportado a quem>
-
-## Parada por nível acima do instalado (OPCIONAL — obrigatória quando o nível é 3 ou mais, ou quando há contrato, schema, segurança, dado sensível ou operação crítica)
-
-- nível encontrado: `<3 | 4 | 5>`
-- o que falta nesta versão do framework instalada: <nomes reais dos artefatos e gates ausentes>
-- caminho que seria seguido se existissem: <uma frase>
-- o que fica descoberto se a mudança for feita assim mesmo: <uma frase>

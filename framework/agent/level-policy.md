@@ -118,10 +118,11 @@ artefatos **não** gerados.
 
 1. **Discovery** com evidência citada (`.ai/skills/context-discovery.md`).
 2. **Classificação** com os gatilhos de escalada avaliados um a um
-   (`.ai/skills/change-classification.md`).
+   (`.ai/skills/change-classification.md`). Discovery e classificação abrem o
+   `planning.md`, no bloco de classificação: do Level 3 em diante não há `intake.md`.
 3. **Seleção de artefatos** (`.ai/skills/artifact-selection.md`): a lista do que será
    gerado **e** a lista do que foi deliberadamente **não** gerado, com o motivo de cada
-   omissão em uma linha.
+   omissão em uma linha, no relato ao humano.
 4. **Clarificação** (`.ai/skills/delivery-clarification.md`): em **uma** mensagem, só o que
    muda contrato, regra de negócio, risco, rollout/rollback ou divisão — cada pergunta com
    o default que será assumido sem resposta. O resto vira premissa explícita. Grava
@@ -137,7 +138,8 @@ artefatos **não** gerados.
 7. **Fatiamento** (`.ai/skills/task-slicing.md`): tasks pequenas, com arquivos permitidos
    em lista fechada, `requirements` apontando os `REQ` da spec, e **arquivos disjuntos
    entre tasks paralelas**. Grava `artifacts.task_slicing`.
-8. **Implementação, verificação e relatório por task**, como em Level 2.
+8. **Implementação e verificação por task**, como em Level 2, com a seção `Verificação`
+   no `planning.md`.
 
 **O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para preencher o
 `planning.md` inteiro "por segurança". **O bloco de spec é o único bloco de planejamento

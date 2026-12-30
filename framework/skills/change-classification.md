@@ -1,7 +1,7 @@
 ---
 skill: "change-classification"
 use_when: "Depois do discovery e antes de qualquer planejamento ou implementação. Toda mudança passa por aqui, inclusive a que parece obviamente trivial."
-loads: [".ai/agent/level-policy.md", ".ai/templates/intake.md", ".ai/agent/delivery-router.md"]
+loads: [".ai/agent/level-policy.md", ".ai/templates/intake.md — só Level 2", ".ai/templates/planning.md — o bloco de classificação, só Level 3+", ".ai/agent/delivery-router.md"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "templates de implementação", "skills de implementação"]
 ---
 
@@ -75,7 +75,8 @@ Quatro coisas, sempre:
 4. **premissas** registradas, inclusive a da exceção de escalada, quando usada.
 
 Em Level 1, a saída vive na conversa. Em Level 2, no formato de
-`.ai/templates/intake.md`.
+`.ai/templates/intake.md`. Do Level 3 em diante, no bloco de classificação que abre o
+`.ai/templates/planning.md`.
 
 ## Limites
 

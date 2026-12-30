@@ -199,6 +199,8 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S3b | artefatos fixos em Level 2 (task, um PR) | 3 (`intake`, card, relatório) | 2 (`intake` com `## Fatias`, relatório) |
 | S3c | artefatos fixos em Level 2 (task, um PR) | 2 | 1 (`intake` com `## Fatias` e `## Verificação`) |
 | S3c | templates | 10 | 9 |
+| S3d | arquivos de uma entrega Level 5 completa (uma task, um PR) | 9 | 6 (`delivery-state`, `planning`, `safety`, `approvals`, `review-record`, `closeout`) |
+| S3d | seções do template `intake.md` | 18 | 7 |
 
 ## Opções consideradas
 

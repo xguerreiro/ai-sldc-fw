@@ -3,9 +3,9 @@
 Aqui vivem os artefatos de entrega deste repositório: um diretório por entrega, nomeado
 pelo seu id (`FEATURE-NNN`), contendo o estado da entrega e os artefatos que ela produziu.
 
-Uma entrega Level 5 completa, com uma task e um PR, tem **sete** arquivos aqui:
-`delivery-state.json`, `intake.md`, `planning.md`, `safety.md`, `approvals.md`,
-`review-record-<PR-NNN>.md` e `closeout.md`. Uma Level 2 tem um, o `intake.md`. A fronteira
+Uma entrega Level 5 completa, com uma task e um PR, tem **seis** arquivos aqui:
+`delivery-state.json`, `planning.md`, `safety.md`, `approvals.md`, `review-record-<PR-NNN>.md`
+e `closeout.md`. Uma Level 2 tem um, o `intake.md`. A fronteira
 de cada task é uma linha da tabela `## Fatias`, e a verificação dela uma seção do mesmo
 arquivo. **O nível decide quais
 seções de cada arquivo existem**, e seção que não se aplica é deletada — ver

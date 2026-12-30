@@ -31,8 +31,8 @@ Apenas arquivos que existem nesta versão do framework.
 - `.ai/skills/change-classification.md`
 - `.ai/skills/artifact-selection.md`
 - `.ai/agent/quality-model.md`
-- `.ai/templates/intake.md` — só se a classificação for registrada (Level 2+). Desde a
-  `v2.0.0` ele traz também as seções de evidência do discovery, que em Level 2 são deletadas
+- `.ai/templates/intake.md` — só no Level 2, onde a classificação é registrada nele. Do
+  Level 3 em diante a classificação abre o `planning.md`, carregado na etapa de planejamento
 
 Level 3 **não** carrega os artefatos de planejamento aqui: a classificação é que diz se a
 intenção segue para "Planejar Level 3", e carregar a spec antes de saber o nível é pagar o

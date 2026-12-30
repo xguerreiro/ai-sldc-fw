@@ -17,6 +17,7 @@
     "approvals"
   ],
   "artifacts_forbidden": [
+    "intake",
     "implementation-report"
   ],
   "source_changes": "forbidden",

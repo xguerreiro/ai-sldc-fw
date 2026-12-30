@@ -40,8 +40,8 @@ processo e depois justificar o tamanho.
    diff.
 ### A unidade de seleção é a SEÇÃO, não o arquivo
 
-Desde a `v2.0.0` os artefatos de uma entrega moram em **nove** arquivos, e os de
-planejamento num só — `planning.md`. A lista (a) desta skill passou a nomear **blocos**, e
+Os artefatos de uma entrega moram em no máximo **seis** arquivos, e os de planejamento num
+só — `planning.md`. A lista (a) desta skill passou a nomear **blocos**, e
 isso muda uma coisa só: o que você decide. O arquivo vem junto com o primeiro bloco que a
 entrega merece, e **não** arrasta os outros.
 
@@ -51,14 +51,14 @@ absoluta não mudou — seção que não reduz risco nem responde decisão é **
 preenchida com `N/A`.
 
 2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
-   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem tabela de fatias, nem relatório,
+   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem tabela de fatias, nem verificação escrita,
      nem diretório de entrega. A saída é um resumo na conversa.
-   - **Level 2** — **intake** (`.ai/templates/intake.md`) com nível, risco, critérios
-     decisivos, a tabela `## Fatias` com arquivos permitidos em lista fechada, premissas e a
-     lista (b);
-     e a seção `Verificação` de cada task. Estado da entrega é **opcional**. As seções de evidência de
-     discovery do intake são **deletadas**: em Level 2 o discovery é leve e vive na conversa.
-   - **Level 3** — o de Level 2 mais: o **bloco de spec** de `.ai/templates/planning.md`,
+   - **Level 2** — **um** arquivo, o **intake** (`.ai/templates/intake.md`): nível, risco,
+     critérios decisivos, a tabela `## Fatias` com arquivos permitidos em lista fechada, a
+     seção `Verificação` de cada task e premissas. Estado da entrega é **opcional**. Em
+     Level 2 o discovery é leve e vive na conversa.
+   - **Level 3** — **sem** intake: o **bloco de classificação** e o **bloco de spec** de
+     `.ai/templates/planning.md`, com as fatias e a verificação no mesmo arquivo,
      **estado da entrega** (obrigatório a partir deste nível) e, **somente se a mudança
      tocar contrato**, o **bloco de contrato** do mesmo arquivo. O bloco de spec é o
      **único** bloco de planejamento do nível — as seções de design, mapa e estratégia de
@@ -89,8 +89,9 @@ preenchida com `N/A`.
      `.ai/templates/safety.md`, mais o bloco de rollback **sempre**, mais **aprovação
      humana ancorada** (citação literal **e** âncora externa no registro de aprovação).
 3. **Monte a lista (b) — o que NÃO SERÁ gerado, com o motivo em uma linha cada.** Esta
-   lista é obrigatória, é o que torna a skill auditável e, desde a `v2.0.0`, ela tem
-   **lugar em disco**: a seção `Artefatos não gerados` de `.ai/templates/intake.md`.
+   lista é obrigatória e é o que torna a skill auditável. Ela **não** tem seção em disco: a
+   ausência do arquivo ou da seção é o estado correto de uma fase pulada. Ela vive no relato
+   ao humano (passo 6) e, quando há estado, nos `not_required` de `artifacts` (passo 5).
    Exemplo de linha legítima: *"não geramos o bloco de contrato porque nenhuma borda
    pública muda: o campo é interno ao service e não aparece em resposta, evento nem
    schema."*
@@ -117,8 +118,7 @@ Três coisas, sempre:
 
 1. **lista (a)**, com o arquivo e a **seção** de cada bloco e o risco/decisão que ele
    cobre;
-2. **lista (b)**, com uma linha de motivo por bloco não gerado, escrita na seção
-   `Artefatos não gerados` de `intake.md` quando a entrega tem intake;
+2. **lista (b)**, com uma linha de motivo por bloco não gerado, no relato ao humano;
 3. **os valores escritos em `artifacts`** do estado da entrega, quando há estado — ou a
    declaração explícita de que o nível não exige estado.
 

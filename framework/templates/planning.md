@@ -13,10 +13,16 @@
 > **Esta nota de uso, e toda nota em citação (`>`) deste arquivo, é deletada no artefato
 > preenchido.**
 >
+> **O arquivo abre com o BLOCO DE CLASSIFICAÇÃO** — de `Nível e risco` a `Parada por nível
+> acima do instalado`. Do Level 3 em diante é ali que moram a classificação e a evidência do
+> discovery; no Level 2 as mesmas quatro primeiras seções vivem no `intake.md`, que é o único
+> artefato daquele nível. **Regra absoluta do bloco:** toda afirmação sobre o repositório cita
+> caminho de arquivo real.
+>
 > **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
-> seções de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
+> seções de classificação, de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
 > as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
-> preenche as 28 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
+> preenche as 43 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
 > única dos níveis: `.ai/agent/level-policy.md`.
 >
 > **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
@@ -31,8 +37,9 @@
 > que não cabe em 60 linhas indica entrega que deveria ser fatiada. **Limite declarado:
 > este teto não tem executor** — nenhuma regra o verifica, e ele não é citável como gate.
 >
-> **SETE SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
-> escreve o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias,
+> **OITO SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/change-classification.md`
+> e `.ai/skills/context-discovery.md` escrevem o bloco de classificação,
+> `.ai/skills/spec-planning.md` o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias,
 > `.ai/skills/verification.md` as seções de verificação, `.ai/skills/contract-check.md` o
 > de contrato, `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
 > Planner o de design. A regra de escrita é **uma**, e vale para todas:
@@ -54,6 +61,116 @@
 > substituição e o motivo estão em
 > `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md` no repositório do
 > framework.
+
+## Nível e risco (OBRIGATÓRIA)
+
+- nível: `<1 | 2 | 3 | 4 | 5>`
+- risco: `<low | medium | high | critical>`
+- orçamento de diff aplicável: <conforme `.ai/agent/level-policy.md` para o nível acima>
+
+## Critérios decisivos (OBRIGATÓRIA)
+
+Uma frase por critério que **de fato** decidiu o nível. Critério que não pesou não entra.
+
+- escopo: <uma frase>
+- camadas atravessadas: <uma frase>
+- contrato: <uma frase — alguma borda pública muda? quem consome?>
+- schema: <uma frase>
+- segurança / dado sensível: <uma frase>
+- migração: <uma frase>
+- assincronia: <uma frase>
+- incerteza: <uma frase — o que ficou desconhecido depois do discovery>
+
+## Gatilhos de escalada avaliados (OBRIGATÓRIA)
+
+Cada gatilho recebe `presente` ou `ausente`. Gatilho não avaliado é escalada não avaliada.
+
+| Gatilho | Avaliação |
+|---|---|
+| scheduler novo | `<presente \| ausente>` |
+| claim / lock / idempotência | `<presente \| ausente>` |
+| evento assíncrono | `<presente \| ausente>` |
+| risco de duplicidade | `<presente \| ausente>` |
+| entidade presa em estado intermediário | `<presente \| ausente>` |
+| migração sensível | `<presente \| ausente>` |
+| necessidade de rollback operacional | `<presente \| ausente>` |
+
+## O que faria o nível subir (OBRIGATÓRIA)
+
+Lista concreta de condições que, se verdadeiras, elevariam a classificação.
+
+- <condição>
+- <condição>
+
+## Estrutura e áreas afetadas (OBRIGATÓRIA)
+
+Só o que a mudança toca. Uma linha por caminho real.
+
+| Caminho | Responsabilidade | O que muda |
+|---|---|---|
+| `<caminho/do/arquivo.ext>` | <uma frase> | <uma frase> |
+
+## Padrões aplicáveis com evidência (OBRIGATÓRIA)
+
+Cada padrão com `caminho:linha`. Padrão marcado `acknowledged_debt` em `.ai/context/`
+**nunca** é replicado em código novo: registre a alternativa a seguir.
+
+| Padrão | Evidência | Status | Alternativa (se débito) |
+|---|---|---|---|
+| <nome> | `<caminho:linha>` | `<established \| acknowledged_debt>` | `<caminho ou —>` |
+
+## Comandos de build, teste e lint — executados (OBRIGATÓRIA)
+
+Comando que não rodou neste repositório **não** entra aqui. Citação não é execução.
+
+| Comando | Exit code | Observação |
+|---|---|---|
+| `<comando>` | `<0 \| n>` | <uma frase: o que a execução mostrou> |
+
+## Riscos (OBRIGATÓRIA)
+
+- <risco> — evidência: `<caminho ou execução>`
+
+## Desconhecidos (OBRIGATÓRIA)
+
+O desconhecido é entregável. `nenhum` é resposta válida — e é uma afirmação forte, que só
+cabe depois de procurar.
+
+- <o que não foi possível determinar> — <o que foi procurado, e onde>
+
+## Premissas (OBRIGATÓRIA)
+
+Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestável. `nenhuma`
+é resposta válida.
+
+- <premissa> — se falsa, impacto: <1 linha>
+
+## Consumidores externos (OPCIONAL — obrigatória quando alguma borda pública aparece entre as áreas afetadas)
+
+- `<caminho ou sistema consumidor>` — <como consome> — evidência: `<caminho:linha>`
+- se nenhum chamador foi encontrado no repositório, **diga isso** e diga onde procurou:
+  ausência de chamador local **não** é prova de ausência de consumidor.
+
+## Decisões arquiteturais relacionadas (OPCIONAL — obrigatória quando a mudança depende de, ou contradiz, uma decisão registrada)
+
+- `<DEC-NNN>` — <relação em uma frase> — `<caminho/do/arquivo.md>`
+
+## Exceção de escalada (OPCIONAL — obrigatória quando um L3 permaneceu L3 por ser filtro simples sobre comportamento já coberto e testado)
+
+- comportamento já coberto: <qual>
+- teste que o cobre: `<caminho/do/teste.ext>`
+- premissa registrada: <por que o filtro não introduz gatilho de escalada>
+
+## Resíduos encontrados (OPCIONAL — obrigatória quando algo proibido foi encontrado, por exemplo um arquivo *.summary.md em .ai/context/)
+
+- `<caminho>` — <por que é resíduo> — <reportado a quem>
+
+## Parada por nível acima do instalado (OPCIONAL — obrigatória quando o nível é 3 ou mais, ou quando há contrato, schema, segurança, dado sensível ou operação crítica)
+
+- nível encontrado: `<3 | 4 | 5>`
+- o que falta nesta versão do framework instalada: <nomes reais dos artefatos e gates ausentes>
+- caminho que seria seguido se existissem: <uma frase>
+- o que fica descoberto se a mudança for feita assim mesmo: <uma frase>
 
 ## Objetivo e problema (OBRIGATÓRIA)
 

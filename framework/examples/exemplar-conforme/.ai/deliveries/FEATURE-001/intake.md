@@ -85,15 +85,3 @@
 ## Premissas
 
 - o campo `tags` já existe na persistência e não exige migração.
-
-## Artefatos não gerados
-
-> Em Level 2 o discovery é leve e vive na conversa: as seções de evidência deste template
-> são deletadas. A lista abaixo é a lista (b) de `.ai/skills/artifact-selection.md`.
-
-| Seção ou artefato | Motivo da omissão (uma linha) |
-|---|---|
-| `planning.md` | Level 2 não tem artefato de planejamento: a mudança é de uma camada e o teste que cobre o endpoint já existe |
-| `safety.md` | nenhuma superfície de risco muda e a entrega não é operacional: `tags` é rótulo de campanha, sem dado de pessoa |
-| `approvals.md` | o contrato é puramente aditivo, então nenhum gate de `.ai/agent/human-gates.md` é obrigatório antes do merge |
-| seções de evidência do discovery | em Level 2 o discovery é leve e vive na conversa, conforme `.ai/agent/level-policy.md` |
