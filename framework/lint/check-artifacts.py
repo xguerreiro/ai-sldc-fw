@@ -1264,7 +1264,7 @@ def linhas_de_fatias(corpo):
             dentro = False
             continue
         celulas = celulas_com_escape(t)
-        if celulas and all(re.match(r"^:?-{2,}:?$", c or "-") for c in celulas):
+        if all(re.match(r"^:?-{2,}:?$", c) for c in celulas):
             continue
         if not dentro:
             dentro = True
@@ -1274,10 +1274,13 @@ def linhas_de_fatias(corpo):
 
 
 def fatias_em_disco(rel_dir):
-    """(rel do arquivo, {TASK-NNN: (linha, células)}) da tabela de fatias, ou (None, {}).
+    """(rel do arquivo, {TASK-NNN: (linha, células)}, [(linha, TASK-NNN) duplicadas]) da
+    tabela de fatias, ou (None, {}, []).
 
     O `planning.md` vem primeiro: quando a entrega tem os dois, a tabela do Level 3 é a que
-    vale."""
+    vale. Linha cuja primeira célula não traz id de task não é fatia e fica de fora. A
+    SEGUNDA linha da mesma task não é lida como fronteira: é devolvida como duplicada, e a
+    duplicata é achado — duas fronteiras para uma task é fronteira nenhuma."""
     for nome in (PLANNING_NOME, INTAKE_NOME):
         rel = artefato_em_disco(rel_dir, nome)
         if rel is None:
@@ -1288,13 +1291,17 @@ def fatias_em_disco(rel_dir):
         s = secao_por_titulo(secs, "fatias")
         if s is None:
             continue
-        linhas = {}
+        linhas, duplicadas = {}, []
         for n, celulas in linhas_de_fatias(s["corpo"]):
-            m = RE_TASK_ID.search(desmarcar(celulas[0])) if celulas else None
-            if m is not None and m.group(0) not in linhas:
-                linhas[m.group(0)] = (n, celulas)
-        return rel, linhas
-    return None, {}
+            m = RE_TASK_ID.search(desmarcar(celulas[0]))
+            if m is None:
+                continue
+            if m.group(0) in linhas:
+                duplicadas.append((n, m.group(0)))
+                continue
+            linhas[m.group(0)] = (n, celulas)
+        return rel, linhas, duplicadas
+    return None, {}, []
 
 
 def _celula(celulas, i):
@@ -1353,7 +1360,7 @@ def regra_slice_verification(rel, tid, n, celulas):
                "executável e copiável" % (n, tid, valor))
         return
     for t in comandos:
-        if eh_placeholder(t) or eh_placeholder("`%s`" % t):
+        if eh_placeholder(t):
             achado("slice-verification", rel,
                    "linha %d: comando de verificação de %s é placeholder: %s" % (n, tid, t))
             continue
@@ -4660,7 +4667,7 @@ def arquivos_permitidos_por_task(rel_dir):
     há estado) e a coluna 'Depende de' da fatia. Ler só um dos dois faria duas tasks
     sequenciais passarem por paralelas sempre que o estado fosse opcional."""
     arquivos, deps = {}, {}
-    _rel, linhas = fatias_em_disco(rel_dir)
+    _rel, linhas, _dup = fatias_em_disco(rel_dir)
     for tid in sorted(linhas):
         _n, celulas = linhas[tid]
         conjunto = set()
@@ -4678,7 +4685,12 @@ def arquivos_permitidos_por_task(rel_dir):
 
 def avaliar_fatias(rel_dir, ctx):
     """As três regras de forma da linha de fatia, uma vez por task na tabela."""
-    rel, linhas = fatias_em_disco(rel_dir)
+    rel, linhas, duplicadas = fatias_em_disco(rel_dir)
+    for n, tid in duplicadas:
+        achado("slice-allowed-files", rel,
+               "linha %d: segunda linha de %s na tabela de fatias (a primeira está na linha "
+               "%d): duas fronteiras para uma task é fronteira nenhuma, e a segunda não é "
+               "lida" % (n, tid, linhas[tid][0]))
     for tid in sorted(linhas):
         n, celulas = linhas[tid]
         regra_slice_allowed_files(rel, tid, n, celulas)
@@ -4690,7 +4702,7 @@ def contexto_de_entrega(rel_dir):
     """Os fatos que as regras de planejamento cruzam. Montado UMA vez por entrega."""
     ctx = CONTEXTO_ENTREGA.setdefault(rel_dir, {})
     estado = ctx.get("estado")
-    rel_fatias, linhas = fatias_em_disco(rel_dir)
+    rel_fatias, linhas, _dup = fatias_em_disco(rel_dir)
     fatias = frozenset(linhas)
     nivel = None
     status = None

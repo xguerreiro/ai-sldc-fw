@@ -499,6 +499,25 @@ falsificante("slice-out-of-scope/contrato-novo-ignora-severidade-portadas",
 
 legitimo("slice-out-of-scope/fronteira-escrita", "slice-out-of-scope", base())
 
+# A segunda linha da mesma task é achado, e não fronteira silenciosamente ignorada.
+falsificante("slice-allowed-files/linha-duplicada-da-mesma-task", "slice-allowed-files",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    INTAKE_OK + troca(LINHA_TASK_001, "`src/a.py`, `src/b.py`", "`src/c.py`")}),
+             fragmento="segunda linha de TASK-001 na tabela de fatias")
+
+# Linha cuja primeira célula não é id de task não é fatia: nem achado, nem queda do motor.
+legitimo("slice-allowed-files/linha-sem-id-de-task-nao-e-fatia", "slice-allowed-files",
+         com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                INTAKE_OK + "| — | nota | — | — | — | — | — |\n"}),
+         exit_esperado=0)
+
+# A linha sem o pipe final é tabela markdown válida, e a última célula não perde o fim.
+legitimo("slice-verification/linha-sem-pipe-final", "slice-verification",
+         com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                troca(INTAKE_OK, "`python3 -m pytest tests -q` | — |\n",
+                      "`python3 -m pytest tests -q`\n")}),
+         proibidas=["slice-verification", "slice-out-of-scope", "slice-allowed-files"])
+
 legitimo("slice-allowed-files/fatias-no-planning-vencem-o-intake", "slice-allowed-files",
          com(**{ENTREGA.replace("/", "__") + "__planning.md":
                 "# Planejamento\n\n## Fatias\n\n" + FATIAS_CABECALHO + LINHA_TASK_001,

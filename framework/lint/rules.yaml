@@ -603,7 +603,7 @@
     {
       "id": "slice-allowed-files",
       "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
-      "check": "Cada linha da tabela '## Fatias' tem a coluna 'Arquivos permitidos' com ao menos um caminho entre crases, sem placeholder e sem curinga ('*', '?', 'etc', '...', 'e correlatos'). Linha com menos colunas que a tabela é achado: sem a coluna não existe fronteira de task.",
+      "check": "Cada linha da tabela '## Fatias' tem a coluna 'Arquivos permitidos' com ao menos um caminho entre crases, sem placeholder e sem curinga ('*', '?', 'etc', '...', 'e correlatos'). Linha com menos colunas que a tabela é achado: sem a coluna não existe fronteira de task. Segunda linha da mesma task é achado: duas fronteiras para uma task é fronteira nenhuma.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
