@@ -124,9 +124,19 @@ menor é achado de erro, nunca candidato a migração. A subida acontece na **S3
 porque é a S3 que muda a forma do estado: subir antes obrigaria a subir de novo, e a reescrever
 duas vezes os 88 arquivos de fixture que declaram a versão.
 
-O modo de instalação **por repositório** (`install.sh` com `.ai/framework.lock`) é removido. Fica
-só o modo global (`install-global.sh` + `init-project.sh`). Ele não é legado, mas duplica
-caminhos de instalação e os checks que os cobrem, e não existe repositório instalado nele.
+Os **dois** modos de instalação ficam: por repositório (`install.sh` com `.ai/framework.lock`) e
+global (`install-global.sh` + `init-project.sh`). A proposta inicial removia o modo por
+repositório, e foi revertida antes de qualquer código por dois fatos levantados ao mapear a
+fatia:
+
+- o modo global é necessário ao fluxo do mantenedor;
+- o modo por repositório é a base de tudo o que verifica o framework: o payload cita
+  `.ai/<destino>/` 595 vezes em 71 arquivos, `checks/scenario-target.sh` e
+  `checks/install-fixture.sh` montam o filho com `install.sh`, os checks 2 e 10 de
+  `validate-source.sh` leem a lista de caminhos dele, e só nele a CI de um filho roda o lint
+  sem instalar nada antes.
+
+Remover qualquer um dos dois deixou de ser poda e passou a ser reescrita. A duplicação é aceita.
 
 ### Parte 7 — custo dos gates
 
@@ -149,7 +159,6 @@ consome nos 49 s; esse número ainda não existe. `mutation.sh` completo continu
 | # | Fatia | Partes | Por que nesta posição |
 |---|---|---|---|
 | S1 | Remover o legado | 6 | encolhe tudo o que as outras fatias editam |
-| S1b | Remover o modo de instalação por repositório | 6 | separado da S1 porque mexe no instalador e nos checks de adoção |
 | S2 | Medir e cortar o custo dos gates | 7 | toda fatia seguinte roda os gates várias vezes |
 | S3 | Artefatos fixos, estado derivado e `schema_version` `"2.0"` | 3, 4, 6 | muda schema, motor, templates e exemplares juntos |
 | S4 | Revisor isolado e gatilho por risco | 5 | depende do `review-record` da S3 |
@@ -207,6 +216,11 @@ completos. As outras partes continuam.
 - Quando: 2026-12-30T19:48:12Z
 - Citação literal: `Aprovo, siga`
 
-Aprovadas junto as três recomendações apresentadas com a proposta: manter só o modo de
-instalação global, `schema_version` `"2.0"` como piso sem tolerância para versões anteriores, e
-revisor isolado a partir do Level 2 com o Level 1 de fora.
+Aprovadas junto as três recomendações apresentadas com a proposta: manter só um modo de
+instalação, `schema_version` `"2.0"` como piso sem tolerância para versões anteriores, e revisor
+isolado a partir do Level 2 com o Level 1 de fora.
+
+A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
+
+- Quando: 2026-12-30
+- Citação literal: `Nao posso deixar de ter a global, será necessário para meu fluxo.`
