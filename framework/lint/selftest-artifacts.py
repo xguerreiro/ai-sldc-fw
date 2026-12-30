@@ -2226,20 +2226,12 @@ PR_REVIEW_OK = """# PR Review — PR-001
 approve_with_notes
 """
 
-# ------------------------------- o artefato CONSOLIDADO, e os três legados ao lado dele
-# Desde a v2.0.0 as três partes vivem num arquivo só, `review-record-<PR-NNN>.md`, e as
-# regras das três correm sobre ELE. Os nomes antigos continuam sendo lidos pelo motor, e os
-# casos `legado/*` mais abaixo são o que prova isso — a compatibilidade não é afirmação do
-# CHANGELOG, é caso na suíte.
+# ------------------------------- o registro de revisão: três partes num arquivo só
 REVIEW_RECORD = ENTREGA + "/review-record-PR-001.md"
-AI_REVIEW = ENTREGA + "/ai-review-PR-001.md"
-PR_DESCRIPTION = ENTREGA + "/pr-description-PR-001.md"
-PR_REVIEW = ENTREGA + "/pr-review-PR-001.md"
 
-# A reescrita de título que o migrador faz, e por que ela existe: `ai-review` e `pr-review`
-# tinham os DOIS uma seção `## Orçamento de diff`, e `secao_por_titulo` devolve a PRIMEIRA
-# que casa — no arquivo consolidado a regra da triagem leria a seção da revisão humana, em
-# silêncio. O lado da revisão humana passa a ter título próprio, como no template.
+# A parte da revisão humana tem título próprio para o orçamento de diff, como no template:
+# `secao_por_titulo` devolve a PRIMEIRA seção que casa, e dois `## Orçamento de diff` fariam
+# a regra da triagem ler a seção da revisão humana em silêncio.
 def _parte_de_revisao_humana(conteudo):
     return (conteudo.replace("## Orçamento de diff\n",
                              "## Aderência ao orçamento de diff\n")
@@ -2853,7 +2845,6 @@ ROLLBACK_PLAN_OK = """# Plano de rollback — FEATURE-001
 # recorte que uma entrega real tem — Level 4 operacional sem risco de segurança tem o
 # arquivo com o bloco de rollback e sem o de risco, e o inverso também existe.
 SAFETY = ENTREGA + "/safety.md"
-ROLLBACK = ENTREGA + "/rollback-plan.md"
 
 
 def com_rollback(conteudo, estado_texto=None, rel=None):
@@ -2942,7 +2933,6 @@ rg -n "campaign.updated" --type py
 """
 
 PLANNING = ENTREGA + "/planning.md"
-CONTRATO_EM_DISCO = ENTREGA + "/contract-check.md"
 TAREFA_QUEBRA = {"contains_breaking_change": True}
 
 # O BLOCO DE SPEC conforme, que acompanha todo caso de `planning.md` cujo alvo é outro
@@ -3000,7 +2990,7 @@ def com_contrato(conteudo, rel=None):
 
 falsificante("breaking-consumers-evidence/breaking-sem-planning-em-disco",
              "breaking-consumers-evidence", com_contrato(None),
-             fragmento="NÃO tem planning.md (nem o legado contract-check.md) em disco")
+             fragmento="NÃO tem planning.md em disco")
 
 falsificante("breaking-consumers-evidence/secao-de-consumers-ausente",
              "breaking-consumers-evidence",
@@ -3079,7 +3069,6 @@ RISK_REVIEW_OK = """# Revisão de risco — FEATURE-001
 pode seguir com as ações listadas
 """
 
-RISCO_EM_DISCO = ENTREGA + "/risk-review.md"
 
 
 def com_risco(conteudo, estado_texto=None, rel=None):
@@ -3184,7 +3173,6 @@ MAPA_OK = """# Mapa da entrega — FEATURE-001
 | RISK-001 | scheduler | chave de idempotencia por campanha |
 """
 
-MAPA_EM_DISCO = ENTREGA + "/delivery-map.md"
 CARD_TASK_002_DISJUNTO = """# TASK-002 — expor a metrica de fila
 
 ## Objetivo
@@ -3380,7 +3368,6 @@ CADEIA_CLOSEOUT = CADEIA_PR + [
 
 AUDIT_REL = ".ai/deliveries/_archive/FEATURE-001-audit.json"
 CLOSEOUT_REL = ENTREGA + "/closeout.md"
-LEARNING_REL = ENTREGA + "/learning-update.md"
 
 FU_OK = {
     "title": "cobrir o filtro por tags no repository",
@@ -3600,12 +3587,18 @@ def audit(metrics=None, sem_metrics=False, metrics_bruto=KeyError, **campos):
 
 def com_closeout(estado_texto=None, closeout=CLOSEOUT_OK, learning=LEARNING_OK,
                  auditoria=None):
-    """Árvore com o estado de fechamento, os dois artefatos e o registro de auditoria."""
+    """Árvore com o estado de fechamento, o closeout e o registro de auditoria.
+
+    O bloco de aprendizado mora no closeout, antes de `Conhecimento duravel produzido`, como
+    no template: `learning` é esse bloco com o título de arquivo, que é descartado."""
     arvore = com_estado(estado_texto if estado_texto is not None else estado_closeout())
     if closeout is not None:
+        if learning is not None:
+            bloco = learning.split("\n", 1)[1].strip("\n") + "\n\n"
+            marca = "## Conhecimento duravel produzido"
+            closeout = closeout.replace(marca, bloco + marca, 1) \
+                if marca in closeout else closeout + "\n" + bloco
         arvore = arvore_com(arvore, CLOSEOUT_REL, closeout)
-    if learning is not None:
-        arvore = arvore_com(arvore, LEARNING_REL, learning)
     arvore = arvore_com(arvore, AUDIT_REL,
                         auditoria if auditoria is not None else audit())
     return arvore
@@ -3974,119 +3967,6 @@ legitimo("learning-debt-proposal/alternativa-para-arquivo-existente",
 # forma do artefato conforme na maioria das entregas.
 legitimo("learning-debt-proposal/secao-deletada", "learning-debt-proposal",
          com_closeout())
-
-
-# ===========================================================================================
-# COMPATIBILIDADE — o formato ANTERIOR à v2.0.0 continua lido, e continua NOMEADO
-# ===========================================================================================
-#
-# A v2.0.0 consolidou 19 artefatos de uma entrega Level 5 em 9. A promessa foi "entrega
-# antiga não quebra e não passa calada", e esta família é o que a torna verificável em vez
-# de afirmada no CHANGELOG. Ela prova as DUAS metades, porque uma sem a outra é defeito:
-#
-#   1. o arquivo legado continua sendo VERIFICADO pelas mesmas regras de conteúdo. Sem esta
-#      metade, "compatível" significaria "invisível ao lint" — artefato presente com
-#      governança ausente, que é a pior combinação possível;
-#   2. o arquivo legado recebe AVISO que NOMEIA o destino e o comando de migração. Sem esta
-#      metade, o repositório ficaria para sempre com dois formatos e nenhuma migração, e
-#      formato que muda sem ninguém dizer é como um framework passa a ter dois contratos.
-#
-# O aviso é aviso, e não erro, pela regra de isenção do registry: entrega concluída não é
-# reaberta para satisfazer uma regra que não existia quando ela foi fechada.
-
-# ---- metade 1: as regras de conteúdo alcançam o nome antigo
-falsificante("legado/risk-review-md-ainda-e-verificado", "risk-review-verdict",
-             com_risco(troca(RISK_REVIEW_OK, "pode seguir com as ações listadas",
-                             "manda ver"), rel=RISCO_EM_DISCO),
-             fragmento="fora do vocabulário do template")
-
-falsificante("legado/rollback-plan-md-ainda-e-verificado", "rollback-validated-evidence",
-             com_rollback(seccao_fora(ROLLBACK_PLAN_OK, "Validação do rollback"),
-                          rel=ROLLBACK),
-             fragmento="NÃO tem a seção 'Validação do rollback'")
-
-falsificante("legado/contract-check-md-ainda-e-verificado", "contract-consumers-evidence",
-             com_contrato(seccao_fora(CONTRATO_OK_L45, "Consumers encontrados"),
-                          rel=CONTRATO_EM_DISCO),
-             fragmento="seção obrigatória ausente: 'Consumers encontrados'")
-
-falsificante("legado/delivery-map-md-ainda-e-verificado",
-             "delivery-map-parallel-disjoint",
-             com_mapa(MAPA_OK, card_002=CARD_TASK_002_SOBREPOSTO, rel=MAPA_EM_DISCO),
-             fragmento="o mapa diz paralelo e a fronteira diz sequencial",
-             severidade="erro", exit_esperado=None,
-             severidade_esperada={"delivery-map-parallel-disjoint": "erro"})
-
-falsificante("legado/ai-review-md-ainda-e-verificado", "enum-ai-review",
-             arvore_com(base(), AI_REVIEW,
-                        troca(AI_REVIEW_OK, "ok_for_human_review",
-                              "ok_for_human_review / request_changes")),
-             fragmento="valores do enum na mesma linha",
-             severidade="aviso", exit_esperado=None)
-
-falsificante("legado/pr-review-md-ainda-e-verificado", "enum-pr-review",
-             arvore_com(base(), PR_REVIEW,
-                        troca(PR_REVIEW_OK, "approve_with_notes", "manda ver")),
-             fragmento="fora do enum", severidade="aviso", exit_esperado=None)
-
-falsificante("legado/pr-description-md-ainda-e-verificado", "pr-not-guarantees-filled",
-             arvore_com(base(), PR_DESCRIPTION,
-                        seccao_fora(PR_DESCRIPTION_OK, "O que este PR NÃO garante")),
-             fragmento="seção obrigatória ausente")
-
-falsificante("legado/learning-update-md-ainda-e-verificado", "learning-debt-proposal",
-             com_closeout(learning=learning_com_debito("`src/nao_existe.py`")),
-             fragmento="não é caminho existente em disco")
-
-# ---- metade 2: o aviso NOMEIA o destino, e nunca bloqueia
-# Um por família de destino, para que a tabela LEGADO_PARA_CONSOLIDADO não tenha linha sem
-# caso: linha de tabela que nenhuma entrada alcança é mutante vivo por construção.
-for _nome_legado, _destino_esperado in (
-        ("spec.md", "planning.md"),
-        ("contract-check.md", "planning.md"),
-        ("design-doc.md", "planning.md"),
-        ("delivery-map.md", "planning.md"),
-        ("pr-strategy.md", "planning.md"),
-        ("context-discovery.md", "intake.md"),
-        ("classification.md", "intake.md"),
-        ("risk-review.md", "safety.md"),
-        ("rollback-plan.md", "safety.md"),
-        ("learning-update.md", "closeout.md"),
-        ("human-checkpoint-CHK-001.md", "approvals.md"),
-        ("pr-description-PR-001.md", "review-record-<PR-NNN>.md"),
-        ("ai-review-PR-001.md", "review-record-<PR-NNN>.md"),
-        ("pr-review-PR-001.md", "review-record-<PR-NNN>.md")):
-    falsificante(
-        "artifacts-legacy-layout/%s" % _nome_legado,
-        "artifacts-legacy-layout",
-        # O conteúdo é irrelevante para ESTA regra: ela afere o NOME. O arquivo traz uma
-        # seção só para não disparar nada mais do que o necessário no assert.
-        arvore_com(base(), ENTREGA + "/" + _nome_legado,
-                   "# legado\n\n## Nada\n\nconteudo\n"),
-        espera=[("artifacts-legacy-layout", "consolidado em %r" % _destino_esperado)],
-        severidade="aviso",
-        severidade_esperada={"artifacts-legacy-layout": "aviso"},
-        exit_esperado=None)
-
-# O CASO QUE DEFINE A CONSEQUÊNCIA: o aviso sozinho NÃO bloqueia. Um artefato legado
-# CONFORME, com o conteúdo inteiro no lugar e nenhum outro achado, sai com exit 0 — é a
-# metade da promessa que diz "entrega antiga não quebra", e sem este caso a suíte provaria
-# só a metade que avisa.
-falsificante("artifacts-legacy-layout/conforme-no-formato-antigo-nao-bloqueia",
-             "artifacts-legacy-layout",
-             arvore_com(base(), ROLLBACK, ROLLBACK_PLAN_OK),
-             espera=[("artifacts-legacy-layout", "consolidado em 'safety.md'")],
-             severidade="aviso",
-             severidade_esperada={"artifacts-legacy-layout": "aviso"},
-             exit_esperado=0)
-
-# O CASO QUE DEFINE A REGRA: nome do formato NOVO não gera aviso nenhum. Sem este par, a
-# regra poderia avisar sobre tudo e passaria igual.
-legitimo("artifacts-legacy-layout/formato-novo-nao-avisa", "artifacts-legacy-layout",
-         arvore_com(base(), PLANNING, planning()))
-
-legitimo("artifacts-legacy-layout/task-card-e-report-nao-mudaram",
-         "artifacts-legacy-layout", base())
 
 
 # ---- o par de controle dos DOIS BLOCOS de safety.md, que é o que a consolidação criou

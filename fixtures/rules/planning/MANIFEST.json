@@ -207,7 +207,7 @@
       "espera": [
         [
           "task-requirements-link",
-          "que NÃO está declarado em spec.md"
+          "que NÃO está declarado em planning.md"
         ]
       ]
     },
@@ -221,7 +221,7 @@
       "espera": [
         [
           "task-requirements-link",
-          "e a entrega NÃO tem spec.md em disco"
+          "e a entrega NÃO tem planning.md em disco"
         ]
       ]
     },

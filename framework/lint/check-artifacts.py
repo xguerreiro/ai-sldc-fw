@@ -123,7 +123,6 @@ RULES = {
     "metrics-source-required": "contrato_novo",
     "closeout-durable-knowledge": "contrato_novo",
     "learning-debt-proposal": "contrato_novo",
-    "artifacts-legacy-layout": "portada_aviso",
 }
 
 # As DUAS regras do closeout que NÃO estão na tabela acima, e por quê.
@@ -237,13 +236,6 @@ RULES_ISENCAO = {
     "metrics-source-required": "integridade",
     "closeout-durable-knowledge": "integridade",
     "learning-debt-proposal": "integridade",
-    # `artifacts-legacy-layout` é `integridade` pelo default, e o default é o certo aqui
-    # por um motivo que não é óbvio: a regra não impede avanço nenhum — ela NOMEIA o
-    # arquivo consolidado de destino de um artefato em formato anterior à v2.0.0. Entrega
-    # congelada em formato antigo continua em formato antigo, e quem for auditá-la daqui a
-    # um ano precisa do mesmo aviso que quem a abre hoje. Conceder `progressao` faria o
-    # aviso desaparecer exatamente nas entregas que mais tempo passam fechadas.
-    "artifacts-legacy-layout": "integridade",
 }
 
 # --------------------------------------------------------------------------- constantes
@@ -316,9 +308,6 @@ STATUS_TERMINAIS = ("DONE", "CLOSEOUT", "MERGED_OR_ACCEPTED")
 STATUS_TERMINAL_PREFIXO = "BLOCKED"
 
 # ------------------------------------------- planejamento Level 3: spec e contract check
-# Nomes de instância dos blocos de planejamento no formato LEGADO. O nome é CONTRATO: o verificador
-# encontra o artefato por nome, e instância fora do padrão existe em disco e é invisível ao
-# lint — artefato presente com governança ausente, que é a pior combinação possível.
 # ------------------------------------------------------- forma e teto de .ai/context/
 # Teto de linhas de um arquivo de contexto. O teto é do stub (stubs/context-stub.md: "Teto
 # de 80 linhas"), e a regra que o lê é ERRO, diferente do teto da spec: arquivo de contexto
@@ -339,31 +328,16 @@ CONTEXT_TETO_LINHAS = 80
 CONTEXT_SECAO_RESUMO = "resumo"
 CONTEXT_PREFIXOS_PADRAO = ("padrão:", "padrao:")
 
-# ------------------------------------- os SEIS artefatos consolidados, e os legados
+# ---------------------------------------------------- os artefatos da entrega, por nome
 # O nome é CONTRATO: o verificador encontra o artefato por nome e cada parte dele por
 # SEÇÃO. Instância fora do padrão existe em disco e é invisível ao lint — artefato presente
 # com governança ausente, que é a pior combinação possível.
-#
-# A v2.0.0 consolidou 19 artefatos de uma entrega Level 5 em 9. O que mudou é ONDE a seção
-# mora; o que NÃO mudou é QUAIS seções as regras leem, nem quantas regras as leem. Ver
-# docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md no repositório do
-# framework.
+
 PLANNING_NOME = "planning.md"
 SAFETY_NOME = "safety.md"
 INTAKE_NOME = "intake.md"
 APPROVALS_NOME = "approvals.md"
 PREFIXO_REVIEW_RECORD = "review-record-"
-
-# Nomes do formato ANTERIOR à v2.0.0, mantidos porque o motor lê OS DOIS FORMATOS. Entrega
-# aberta antes da consolidação continua sendo verificada pelas MESMAS regras, sobre o mesmo
-# conteúdo, no arquivo em que ele está — e ganha um AVISO de `artifacts-legacy-layout`
-# nomeando o arquivo de destino.
-#
-# A alternativa — reprovar o formato antigo — foi rejeitada por contradizer a regra de
-# isenção de entrega fechada do registry: entrega concluída não é reaberta para satisfazer
-# uma regra que não existia quando ela foi fechada.
-SPEC_NOME = "spec.md"
-CONTRATO_NOME = "contract-check.md"
 
 # As SEIS seções que denunciam a presença do BLOCO DE CONTRATO em `planning.md`.
 # LISTA FECHADA e declarada, como SAFETY_SECOES_RISCO, e pela MESMA razão: no formato
@@ -374,8 +348,7 @@ CONTRATO_NOME = "contract-check.md"
 # A trava não se move de lugar, e é importante dizer ONDE ela está: o que obriga o bloco a
 # existir é `planning.has_contract_change` + `planning.contract_check_done` no estado,
 # cobrados por `planning-contract-gate`, e `tasks.*.contains_breaking_change`, cobrado por
-# `breaking-consumers-evidence` — que EXIGE o bloco em disco. Nenhuma regra exigia a
-# EXISTÊNCIA de contract-check.md antes da v2.0.0 tampouco: o gatilho sempre foi o estado.
+# `breaking-consumers-evidence` — que EXIGE o bloco em disco.
 PLANNING_SECOES_CONTRATO = (
     ("superfície afetada", "superficie afetada"),
     ("antes × depois", "antes x depois"),
@@ -391,30 +364,16 @@ SPEC_TETO_LINHAS = 40
 SPEC_NIVEL_DO_TETO = 3
 
 # As SEIS seções que compõem o BLOCO DE SPEC, e o teto acima é do bloco — não do arquivo.
-# LISTA FECHADA e declarada, como toda lista de seção deste motor.
-#
-# POR QUE O TETO DEIXOU DE SER DO ARQUIVO NA v2.0.0, e por que isso não é afrouxamento:
-# `planning.md` consolida spec, contrato, design, mapa e estratégia de PRs. Um teto de
-# arquivo mediria o design e o mapa junto com a spec e passaria a morder TODA entrega Level
-# 4 legítima — aviso com maioria de falso-positivo não é gate, é ruído que ensina a
-# desligar o lint. O teto do BLOCO mede o que o teto sempre quis medir: spec longa demais
-# para ser lida é sinal de Level 4.
+# LISTA FECHADA e declarada, como toda lista de seção deste motor. O teto é do bloco, e não do
+# arquivo, porque `planning.md` também carrega design, mapa e estratégia de PRs.
 #
 # A contagem inclui o TÍTULO de cada seção e o corpo dela, e exclui linha de citação (`>`),
-# que é instrução de template. É a mesma contagem de antes aplicada a um recorte do
-# arquivo, e num arquivo que só tem spec — o formato legado `spec.md` — ela dá
-# praticamente o número de antes.
+# que é instrução de template.
 SPEC_SECOES = (
     ("objetivo e problema", "objetivo"),
     ("requisitos funcionais",),
     ("requisitos não funcionais", "requisitos nao funcionais"),
     ("critérios de aceite", "criterios de aceite"),
-    # `premissas` entra na lista pelo FORMATO LEGADO, e não pelo consolidado: a `spec.md`
-    # da v1.1.0 tinha a seção, e `planning.md` não tem — as premissas da entrega moram em
-    # `intake.md`. Mantê-la aqui faz uma spec legada medir o mesmo número que media antes;
-    # tirá-la faria o teto afrouxar retroativamente em todo arquivo antigo, que é
-    # exatamente o afrouxamento silencioso que a compatibilidade existe para não produzir.
-    ("premissas",),
     ("fora de escopo",),
     ("rastreabilidade",),
 )
@@ -520,13 +479,6 @@ PR_CAMPOS_TEXTO = ("title", "status", "ai_review_mode", "independence_evidence")
 PR_FORMAS_LISTA = ("tasks",)
 BASELINE_CAMPOS_TEXTO = ("command", "captured_at")
 
-# Nome de instância dos artefatos do estágio de PR. O nome é CONTRATO: o verificador
-# encontra o artefato por prefixo, e instância fora do padrão existe em disco e é
-# invisível ao lint.
-PREFIXO_PR_DESCRIPTION = "pr-description-"
-PREFIXO_PR_REVIEW = "pr-review-"
-PREFIXO_AI_REVIEW = "ai-review-"
-
 # Seções (OBRIGATÓRIA) do ai-review que têm de vir preenchidas ou com a palavra `nenhum`.
 # A seção "Modo de revisão" NÃO está aqui de propósito: ela é (OPCIONAL — obrigatória se
 # Level 4 ou 5) e, fora disso, é DELETADA. Ver limite_declarado_ai_review_modo_no_artefato
@@ -563,17 +515,6 @@ NIVEL_L5 = 5               # l5-risk-review, l5-approval-anchored
 # consertado.
 PLANNING_CAMPOS_L4 = ("spec_review_done", "design_doc_done", "delivery_map_done",
                       "pr_strategy_done")
-
-# Nome de instância dos artefatos de Level 4/5 QUE ESTE MOTOR LÊ. O nome é CONTRATO, como
-# spec.md e contract-check.md: artefato fora do padrão existe em disco e é invisível ao lint.
-#
-# `design-doc.md` e `pr-strategy.md` NÃO estão aqui de propósito: nenhuma regra desta versão
-# os avalia, e constante que nenhuma linha de código lê é a mesma classe de defeito que
-# campo de schema sem regra que o leia — ela se apresenta como cobertura e não cobre nada.
-# O nome dos dois é contrato dos templates e das skills, e mora lá.
-MAPA_NOME = "delivery-map.md"
-RISCO_NOME = "risk-review.md"
-ROLLBACK_NOME = "rollback-plan.md"
 
 # As SEIS seções que denunciam a presença do BLOCO DE REVISÃO DE RISCO em `safety.md`.
 # LISTA FECHADA e declarada.
@@ -687,40 +628,6 @@ FONTE_PREFIXO_MINIMO = 3
 
 # Artefatos do closeout, encontrados por NOME exato no diretório da entrega.
 CLOSEOUT_NOME = "closeout.md"
-LEARNING_NOME = "learning-update.md"
-
-# ------------------------------------------- o mapa da migração, numa tabela e numa só
-# nome (ou prefixo) do formato anterior à v2.0.0 -> arquivo consolidado que o substitui.
-#
-# ESTE É O ÚNICO LUGAR QUE DECLARA A SUBSTITUIÇÃO. A regra `artifacts-legacy-layout` o lê,
-# o script de migração (migrations/v2.0.0-consolidate-artifacts.sh) o lê, e nenhum dos dois
-# redeclara o par — duas declarações da mesma substituição em dois executores é a trava que
-# existe em dois lugares e concorda em nenhum.
-#
-# A chave terminada em `-` é PREFIXO de instância (um arquivo por PR, por task ou por
-# checkpoint); a sem barra é nome exato.
-LEGADO_PARA_CONSOLIDADO = (
-    ("context-discovery.md", INTAKE_NOME),
-    ("classification.md", INTAKE_NOME),
-    (SPEC_NOME, PLANNING_NOME),
-    (CONTRATO_NOME, PLANNING_NOME),
-    ("design-doc.md", PLANNING_NOME),
-    (MAPA_NOME, PLANNING_NOME),
-    ("pr-strategy.md", PLANNING_NOME),
-    (RISCO_NOME, SAFETY_NOME),
-    (ROLLBACK_NOME, SAFETY_NOME),
-    ("human-checkpoint-", APPROVALS_NOME),
-    ("pr-description-", PREFIXO_REVIEW_RECORD + "<PR-NNN>.md"),
-    ("ai-review-", PREFIXO_REVIEW_RECORD + "<PR-NNN>.md"),
-    ("pr-review-", PREFIXO_REVIEW_RECORD + "<PR-NNN>.md"),
-    (LEARNING_NOME, CLOSEOUT_NOME),
-)
-
-# O comando que o aviso NOMEIA. Aviso que diz "migre" e não diz como é aviso que ninguém
-# atende — e o caminho é o de RUNTIME, porque quem lê a mensagem é um agente rodando no
-# repositório filho. O migrador é PAYLOAD de propósito: deixá-lo no repositório central
-# daria um aviso cujo comando não existe na máquina de quem o recebe.
-COMANDO_MIGRACAO = "python3 .ai/lint/migrate-artifacts.py"
 
 # Prefixos normalizados (sem acento, minúsculas) dos três itens da seção de conhecimento
 # durável do closeout. O casamento é por PREFIXO da chave do item de lista, porque a chave
@@ -4085,16 +3992,13 @@ def regra_rollback_validated_evidence(rel, dados, rel_dir):
     do template é a forma de preenchimento que tem a aparência do campo cheio."""
     if not _verdadeiro_estrito(dados.get("rollback_validated")):
         return
-    caminho = artefato_em_disco(rel_dir, SAFETY_NOME, ROLLBACK_NOME)
+    caminho = artefato_em_disco(rel_dir, SAFETY_NOME)
     if caminho is None:
         achado("rollback-validated-evidence", rel,
-               "estado declara rollback_validated = true e a entrega NÃO tem %s (nem o "
-               "legado %s) em disco: rollback validado sem plano de rollback é validação "
-               "de nada" % (SAFETY_NOME, ROLLBACK_NOME))
+               "estado declara rollback_validated = true e a entrega NÃO tem %s em disco: "
+               "rollback validado sem plano de rollback é validação de nada" % SAFETY_NOME)
         return
-    # A mensagem nomeia o arquivo REAL, não a constante: numa entrega legada o plano está
-    # em rollback-plan.md, e apontar para safety.md mandaria consertar o arquivo errado.
-    nome_em_disco = os.path.basename(caminho)
+    nome_em_disco = SAFETY_NOME
     secs = _secoes_de(caminho)
     if secs is None:
         return  # ilegível já é achado de file-encoding-utf8
@@ -4143,17 +4047,15 @@ def regra_breaking_consumers_evidence(rel, dados, rel_dir):
                and _verdadeiro_estrito(tasks[tid].get("contains_breaking_change"))]
     if not quebram:
         return
-    caminho = artefato_em_disco(rel_dir, PLANNING_NOME, CONTRATO_NOME)
+    caminho = artefato_em_disco(rel_dir, PLANNING_NOME)
     if caminho is None:
         achado("breaking-consumers-evidence", rel,
                "task(s) %s declaram contains_breaking_change = true e a entrega NÃO tem "
-               "%s (nem o legado %s) em disco: breaking change sem a lista de quem "
-               "consome é a afirmação mais forte do artefato sustentada por nada"
-               % (", ".join(quebram), PLANNING_NOME, CONTRATO_NOME))
+               "%s em disco: breaking change sem a lista de quem consome é a afirmação "
+               "mais forte do artefato sustentada por nada"
+               % (", ".join(quebram), PLANNING_NOME))
         return
-    # A mensagem nomeia o arquivo REAL, não a constante: numa entrega legada a tabela está
-    # em contract-check.md, e apontar para planning.md mandaria consertar o arquivo errado.
-    nome_em_disco = os.path.basename(caminho)
+    nome_em_disco = PLANNING_NOME
     secs = _secoes_de(caminho)
     if secs is None:
         return  # ilegível já é achado de file-encoding-utf8
@@ -4436,14 +4338,14 @@ def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
             achado("task-requirements-link", rel,
                    "task %s aponta requisito (%s) e a entrega NÃO tem %s em disco: "
                    "requisito sem spec é id sem dono"
-                   % (tid, ", ".join(str(r) for r in reqs), SPEC_NOME))
+                   % (tid, ", ".join(str(r) for r in reqs), PLANNING_NOME))
             continue
         for req in reqs:
             if isinstance(req, str) and req in spec_reqs:
                 continue
             achado("task-requirements-link", rel,
                    "task %s aponta o requisito %r, que NÃO está declarado em %s"
-                   % (tid, req, SPEC_NOME))
+                   % (tid, req, PLANNING_NOME))
 
 
 def regra_task_card_exists(rel, dados, cards):
@@ -4633,40 +4535,6 @@ def avaliar_estado(rel, ext):
             ENTREGAS_ISENTAS.add("/".join(partes[:3]))
 
 
-# ----------------------------------- o formato anterior à v2.0.0, lido e NOMEADO
-def consolidado_de(nome):
-    """Arquivo consolidado que substitui um nome do formato legado, ou None.
-
-    A tabela é LEGADO_PARA_CONSOLIDADO, e ela é o único lugar que declara o par."""
-    for legado, destino in LEGADO_PARA_CONSOLIDADO:
-        if legado.endswith("-"):
-            if nome.startswith(legado):
-                return destino
-        elif nome == legado:
-            return destino
-    return None
-
-
-def regra_artifacts_legacy_layout(rel, nome):
-    """Artefato em formato anterior à v2.0.0 é AVISO que NOMEIA o destino.
-
-    Aviso, e não erro, por uma razão que vem do registry: entrega concluída não é reaberta
-    para satisfazer uma regra que não existia quando ela foi fechada. E aviso, e não
-    silêncio, pela razão simétrica: formato que muda sem ninguém dizer é o começo de um
-    repositório com dois contratos e nenhuma migração.
-
-    O que esta regra NÃO faz é dispensar verificação. O arquivo legado é avaliado pelas
-    MESMAS regras, sobre as mesmas seções, no arquivo em que o conteúdo está."""
-    destino = consolidado_de(nome)
-    if destino is None:
-        return
-    achado("artifacts-legacy-layout", rel,
-           "%s é artefato no formato anterior à v2.0.0, consolidado em %r: o conteúdo "
-           "continua sendo verificado pelas mesmas regras, aqui mesmo, e a entrega não "
-           "quebra — o que falta é a migração, que é `%s`"
-           % (nome, destino, COMANDO_MIGRACAO))
-
-
 # ------------------------------------------------------------------------- orquestração
 def avaliar_markdown_de_entrega(rel, ctx):
     texto = ler_texto(rel)
@@ -4676,7 +4544,6 @@ def avaliar_markdown_de_entrega(rel, ctx):
     nome = os.path.basename(rel)
     regra_template_no_na(rel, texto)
     regra_id_format(rel, texto)
-    regra_artifacts_legacy_layout(rel, nome)
     if nome.startswith("task-card-"):
         regra_task_card_allowed_files(rel, secs)
         regra_task_card_out_of_scope(rel, secs)
@@ -4684,30 +4551,19 @@ def avaliar_markdown_de_entrega(rel, ctx):
     if nome.startswith("implementation-report-"):
         regra_report_baseline(rel, secs)
         regra_report_diff(rel, secs)
-    # O BLOCO DE SPEC e o BLOCO DE CONTRATO vivem em `planning.md` desde a v2.0.0, e viviam
-    # em `spec.md` e `contract-check.md` antes dela. As regras são as MESMAS e as seções que
-    # elas leem são as mesmas: o que mudou é o arquivo em que a seção mora.
-    #
-    # A conjunção dos dois `or` é o que torna o formato antigo verificado em vez de
-    # tolerado. Trocar por um `elif` faria uma entrega legada passar por não ser encontrada,
-    # que é o oposto de compatibilidade: é cegueira com aparência de aprovação.
-    if nome in (PLANNING_NOME, SPEC_NOME):
+    if nome == PLANNING_NOME:
         regra_spec_req_ids(rel, secs)
         regra_spec_ears_format(rel, secs)
         regra_spec_acceptance_testable(rel, secs)
         regra_spec_line_budget(rel, secs, ctx.get("level"))
         regra_spec_traceability(rel, secs, ctx.get("tasks_conhecidas", frozenset()))
-    if nome in (PLANNING_NOME, CONTRATO_NOME):
         regra_contract_consumers_evidence(rel, secs)
         regra_contract_breaking_versioning(rel, secs)
-    if nome in (SAFETY_NOME, RISCO_NOME):
+    if nome == SAFETY_NOME:
         regra_risk_review_verdict(rel, secs, ctx.get("status"))
-    # As TRÊS PARTES do registro de revisão. Até a v1.1.0 eram três arquivos, encontrados
-    # por prefixo, e a ordem dos testes importava porque `pr-description-` e `pr-review-`
-    # começam com os mesmos dois caracteres — um `startswith("pr-")` solto misturaria os
-    # conjuntos de regras. No formato consolidado as três correm sobre o MESMO arquivo, e a
-    # separação passou a ser por SEÇÃO: é por isso que `Aderência ao orçamento de diff` tem
-    # título diferente de `Orçamento de diff` no template. Seção encontrada por título
+    # As TRÊS PARTES do registro de revisão correm sobre o MESMO arquivo, e a separação é
+    # por SEÇÃO: é por isso que `Aderência ao orçamento de diff` tem título diferente de
+    # `Orçamento de diff` no template. Seção encontrada por título
     # devolve a PRIMEIRA que casa, e dois títulos iguais fariam a regra da triagem ler a
     # seção da revisão humana em silêncio.
     if nome.startswith(PREFIXO_REVIEW_RECORD):
@@ -4716,21 +4572,10 @@ def avaliar_markdown_de_entrega(rel, ctx):
         regra_ai_review_sections_filled(rel, secs)
         regra_enum_ai_review(rel, secs)
         regra_enum_pr_review(rel, secs)
-    elif nome.startswith(PREFIXO_PR_DESCRIPTION):
-        regra_pr_not_guarantees_filled(rel, secs)
-        regra_pr_breaking_declared(rel, secs)
-    elif nome.startswith(PREFIXO_PR_REVIEW):
-        regra_enum_pr_review(rel, secs)
-    elif nome.startswith(PREFIXO_AI_REVIEW):
-        regra_ai_review_sections_filled(rel, secs)
-        regra_enum_ai_review(rel, secs)
     if nome == CLOSEOUT_NOME:
         regra_closeout_durable_knowledge(rel, secs)
-        # O bloco de aprendizado foi absorvido pelo closeout na v2.0.0. A regra é a mesma e
-        # continua sendo (OPCIONAL) do lado da seção: ausência é a deleção que o template
-        # manda fazer, e não dispensa nada.
-        regra_learning_debt_proposal(rel, secs)
-    if nome == LEARNING_NOME:
+        # A regra é (OPCIONAL) do lado da seção: ausência é a deleção que o template manda
+        # fazer, e não dispensa nada.
         regra_learning_debt_proposal(rel, secs)
 
 
@@ -4755,24 +4600,18 @@ def _secoes_de(rel):
     return secoes(texto)
 
 
-def artefato_em_disco(rel_dir, *nomes):
-    """Primeiro dos nomes que existe em disco no diretório da entrega, ou None.
-
-    A ORDEM É O CONTRATO: o nome consolidado vem primeiro, o legado depois. Uma entrega que
-    já migrou tem só o consolidado; uma que não migrou tem só o legado; uma no meio da
-    migração tem os dois, e aí vale o consolidado — que é o arquivo que o migrador acabou de
-    escrever, e o único dos dois que está completo."""
-    for nome in nomes:
-        rel = rel_dir + "/" + nome
-        if os.path.isfile(abs_de(rel)):
-            return rel
+def artefato_em_disco(rel_dir, nome):
+    """O caminho relativo do artefato `nome` no diretório da entrega, ou None."""
+    rel = rel_dir + "/" + nome
+    if os.path.isfile(abs_de(rel)):
+        return rel
     return None
 
 
 def reqs_da_spec_em_disco(rel_dir):
     """(existe, conjunto de REQ declarados). A leitura é de FATO, não de declaração do
     estado: artifacts.spec = done sem o bloco de spec em disco não cria requisito nenhum."""
-    rel = artefato_em_disco(rel_dir, PLANNING_NOME, SPEC_NOME)
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
     if rel is None:
         return False, frozenset()
     secs = _secoes_de(rel)
@@ -4881,7 +4720,7 @@ def avaliar_mapa_da_entrega(rel_dir, ctx):
 
     Roda sob `protegido` próprio, e não dentro de avaliar_tasks_paralelas, para que uma
     exceção numa das duas não apague o diagnóstico da outra."""
-    rel = artefato_em_disco(rel_dir, PLANNING_NOME, MAPA_NOME)
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
     if rel is None:
         return
     secs = _secoes_de(rel)

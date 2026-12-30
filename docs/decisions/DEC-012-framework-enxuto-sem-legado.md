@@ -1,0 +1,212 @@
+# DEC-012 — framework enxuto: núcleo autossuficiente, artefatos fixos por nível e nenhum legado
+
+- **Status:** `aceita`
+- **Data:** 2026-12-30
+- **Versão que a implementaria:** `v3.0.0`
+- **Nível de mudança:** `fundacional` (bump **MAIOR**): remove leitura de formato antigo,
+  remove regra do catálogo e muda quais arquivos uma entrega tem.
+
+## Contexto
+
+O framework nunca foi pilotado em produção. Não existe repositório filho com entrega real a
+preservar, e mesmo assim o payload paga o custo de três coisas que só se justificariam com
+adoção: **contexto carregado por reflexo**, **artefatos que crescem com o número de tasks** e
+**compatibilidade com formatos anteriores**.
+
+A comparação com `tlc-spec-lean` 3.4.0 e `tlc-spec-driven` 5.1.0 (tech-leads-club/agent-skills)
+mostrou a direção oposta: o lean foi de 4 fases para 3, removeu `checks.md`, os scripts de prova
+e o `lessons.py`, e cabe num `SKILL.md` de 1.340 palavras cujas regras "valem mesmo que nenhuma
+referência seja lida". Uma feature lá tem 3 arquivos (`request`, `plan`, `review`), qualquer que
+seja o número de fatias.
+
+### Medições (2026-12-30, nesta máquina, `wc -w` e `date +%s`, gates em sequência)
+
+| O quê | Medido |
+|---|---|
+| Carregamento obrigatório em **qualquer** intenção (`CLAUDE.md` 629 + `delivery-router` 4.575 + `context-loading-policy` 3.420 + `level-policy` 2.660) | **11.284 palavras** |
+| Somado por "iniciar mudança" (`context-discovery`, `change-classification`, `artifact-selection`, `quality-model`) | **+3.784 palavras** |
+| Payload `.md`: `agent/` · `skills/` · `templates/` | 24.262 · 21.550 · 12.815 palavras |
+| Citações de versão (`vX.Y.Z`) dentro de `agent/` e `skills/` | 35 linhas |
+| Ênfase em caixa alta (`NÃO`, `NUNCA`, `SEMPRE`, `OBRIGATÓRIO`) em `agent/` e `skills/` | 45 ocorrências |
+| `validate-source.sh` | 49 s |
+| `selftest-artifacts.py` | 46 s |
+| `checks/selftest-source.sh` | **241 s** — cada caso roda o `validate-source.sh` **inteiro** num clone |
+| `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `migration.sh` · `mutation.sh --selftest` | 1 · 6 · 1 · 1 · 1 s |
+| `checks/mutation.sh` completo | ~17 min — **declarado** no cabeçalho de `checks/sanity-central.sh`, **não** medido aqui |
+
+### Pegada do legado (medida por `grep`/`wc -l`)
+
+| Peça | Tamanho |
+|---|---|
+| `framework/lint/migrate-artifacts.py` | 355 linhas |
+| `checks/migration.sh` | 280 linhas |
+| `fixtures/migration/` | 32 arquivos |
+| `framework/lint/check-artifacts.py` — `LEGADO_PARA_CONSOLIDADO`, regra `artifacts-legacy-layout`, fallbacks "consolidado **ou** legado" | 28 linhas marcadas |
+| `framework/lint/selftest-artifacts.py` — casos `legado/*` | 35 linhas, 8 casos |
+| Prosa de payload sobre formato antigo / `v1.1.0` | 14 linhas em 12 arquivos |
+| Gancho de migração do `install.sh` (`migrations/<de>_to_<para>.sh`) e `migrations/README.md` | sem nenhuma migração existente |
+
+### Artefatos por entrega (derivado das regras, **não** medido em entrega real)
+
+| Nível | Hoje (`artifact-selection.md`, `level-policy.md`) |
+|---|---|
+| 1 | 0 |
+| 2 | 3 — `intake`, task card, relatório de implementação |
+| 3 | ~`5 + 2×tasks + PRs + gates` — com 3 tasks e 1 PR, ~11 |
+| 4/5 | o de 3 + `safety` + `approvals` |
+
+A única entrega completa em disco é a fixture legada, com 19 arquivos (`DEC-010`).
+
+## Decisão proposta
+
+Sete partes. As partes 1 a 5 mudam como o agente trabalha; as partes 6 e 7 mudam o custo de
+manter o framework.
+
+### Parte 1 — núcleo autossuficiente
+
+O bloco gerido de `AGENTS.md` vira o **núcleo**: as regras invariantes, a tabela de níveis com o
+orçamento de diff e uma tabela "intenção → arquivo a carregar". Teto de **1.500 palavras**,
+verificado por check. O núcleo é a única coisa carregada sempre. `delivery-router`,
+`context-loading-policy` e `level-policy` completos passam a ser carregados **só** a partir do
+Level 3 ou ao abrir gate.
+
+### Parte 2 — o runtime não conta a própria história
+
+Justificativa, histórico de versão e "o que a `vX` mudou" saem do payload e vão para `DEC-*`,
+`CHANGELOG.md` e `EVOLUTION.md`. A instrução fica no imperativo. A ênfase em caixa alta cai para
+o mínimo: negrito em uma regra por seção, só onde há risco real. Um check passa a reprovar
+citação de versão dentro de `framework/agent/` e `framework/skills/`.
+
+### Parte 3 — artefatos fixos por nível, não por task
+
+| Nível | Proposto |
+|---|---|
+| 1 | 0 |
+| 2 | **1** — relatório curto, ou só a descrição do PR; a revisão continua |
+| 3 | **3 fixos** — `planning` (fatias, respostas do usuário e aprovações como **linhas**), `delivery-state`, `review-record` |
+| 4/5 | **4–5 fixos** — os de 3 + `safety` + `approvals` quando o gate exigir âncora externa |
+
+O task card vira uma linha do bloco de fatias do `planning.md`, com os `REQ` que a fatia fecha e
+os arquivos permitidos. O relatório de implementação vira a mensagem do commit da fatia mais uma
+seção do `review-record`. A seção `Artefatos não gerados` do `intake` deixa de existir: a
+ausência do arquivo é o estado correto de uma fase pulada.
+
+### Parte 4 — estado derivado da evidência
+
+Cada fatia termina num commit que nomeia a fatia e os `REQ` que fecha. O `delivery-state.json`
+guarda só o que o git não sabe: nível, gates, aprovações e follow-ups. O `closeout` vira a seção
+final do `delivery-state`. Retomar uma entrega passa a ser ler o estado mais o `git log`, e a
+regra de conflito é "commit é fato, nota é intenção".
+
+### Parte 5 — revisor isolado com prompt fixo, e ataque ao plano por risco
+
+A partir do Level 2, a revisão roda **sempre** (o Level 1 fica de fora) num sub-agente novo, com um prompt fixo copiado
+palavra por palavra: o pedido literal e o plano, sem resumo do autor. Só é achado o que foi
+confirmado por uma sonda descartável; o resto é nota. Há uma única passada de correção e nenhuma
+segunda revisão. A lente adversarial antes do Gate 1 passa a disparar por **porta de mão única**
+(contrato, schema, dependência nova) ou por **escrita em terceiro**, e não mais pelo nível.
+
+Duas seções entram no bloco de spec do `planning.md`: `Nunca pode acontecer`, em que cada item
+tem um mecanismo e um critério cujo teste falha sem ele, e `Comportamento externo`, em que cada
+linha diz como foi verificada e uma linha `assumido` bloqueia a aprovação.
+
+### Parte 6 — nenhuma compatibilidade retroativa
+
+A `v3.0.0` passa a ser o **piso**. Removidos: `migrate-artifacts.py`, `checks/migration.sh`,
+`fixtures/migration/`, a tabela `LEGADO_PARA_CONSOLIDADO`, a regra `artifacts-legacy-layout`, os
+fallbacks de formato antigo do motor, os casos `legado/*` da suíte, o passo de migração do
+`sanity-central.sh`, o gancho de migração do `install.sh`, `migrations/` e a prosa de formato
+antigo no payload. Os exemplares e as fixtures que sobram são reescritos no formato novo, não
+convertidos.
+
+O `schema_version` vigente sobe para `"2.0"`, que passa a ser também o piso: estado com versão
+menor é achado de erro, nunca candidato a migração. A subida acontece na **S3**, e não na S1,
+porque é a S3 que muda a forma do estado: subir antes obrigaria a subir de novo, e a reescrever
+duas vezes os 88 arquivos de fixture que declaram a versão.
+
+O modo de instalação **por repositório** (`install.sh` com `.ai/framework.lock`) é removido. Fica
+só o modo global (`install-global.sh` + `init-project.sh`). Ele não é legado, mas duplica
+caminhos de instalação e os checks que os cobrem, e não existe repositório instalado nele.
+
+### Parte 7 — custo dos gates
+
+`validate-source.sh` ganha `--only <check>`, e cada caso de `selftest-source.sh` roda **só** o
+check que tem como alvo. Antes de mexer, a parte mede quanto cada check do `validate-source.sh`
+consome nos 49 s; esse número ainda não existe. `mutation.sh` completo continua fatiado na CI.
+
+### O que esta decisão NÃO propõe
+
+- Remover contrato, breaking change, rollback, revisão de risco, mapa de entrega, estratégia de
+  vários PRs, dependência entre entregas ou métricas. Esses são o diferencial do framework.
+  Continuam existindo como **blocos condicionais**, carregados sob demanda.
+- Remover gates humanos ou a aprovação com citação literal.
+- Tocar na proposta de governança de contrato entre repositórios, que segue aberta e independente.
+- Mudar a tolerância por estado de `DEC-003` (entrega fechada fica na MINOR em que fechou). Ela
+  protege entregas **futuras** e não versões passadas.
+
+## Fatias, uma por PR, nesta ordem
+
+| # | Fatia | Partes | Por que nesta posição |
+|---|---|---|---|
+| S1 | Remover o legado | 6 | encolhe tudo o que as outras fatias editam |
+| S1b | Remover o modo de instalação por repositório | 6 | separado da S1 porque mexe no instalador e nos checks de adoção |
+| S2 | Medir e cortar o custo dos gates | 7 | toda fatia seguinte roda os gates várias vezes |
+| S3 | Artefatos fixos, estado derivado e `schema_version` `"2.0"` | 3, 4, 6 | muda schema, motor, templates e exemplares juntos |
+| S4 | Revisor isolado e gatilho por risco | 5 | depende do `review-record` da S3 |
+| S5 | Núcleo e carregamento sob demanda | 1 | depende de saber quais arquivos sobraram |
+| S6 | Poda de prosa e check anti-versão | 2 | por último, sobre o texto final |
+
+Cada fatia fecha com `checks/sanity-central.sh` verde e registra antes/depois nas medições
+acima: palavras do carregamento obrigatório, tempo de cada gate e arquivos por exemplar.
+
+## Opções consideradas
+
+| Opção | Rejeitada porque |
+|---|---|
+| Manter o payload e só podar prosa | ataca palavras, mas mantém o crescimento por task e o legado, que são os custos que se multiplicam |
+| Adotar o `tlc-spec-lean` no lugar do framework | ele não cobre contrato, breaking cruzado, rollback, vários PRs nem métricas |
+| Manter a leitura de formato antigo "por precaução" | não existe adoção a proteger; é motor, suíte, fixture e prosa mantidos para ninguém |
+| Fazer tudo num PR só | diff grande demais para revisar e impossível de reverter por parte |
+
+## Consequências
+
+Positivas:
+- O Level 1 deixa de pagar ~15 mil palavras de contexto.
+- O número de arquivos de uma entrega deixa de depender do número de tasks.
+- Some uma classe inteira de manutenção: migrador, fixture de migração, casos legados e
+  fallbacks no motor.
+- A suíte de fonte deixa de rodar 11 checks para testar 1.
+
+Negativas aceitas:
+- `v3.0.0` não lê entregas da `v2.x`. Aceito porque não há nenhuma em uso.
+- Menos arquivos significa um `planning.md` maior por entrega, o mesmo custo que `DEC-010`
+  declarou e conteve com carregamento por etapa.
+- O revisor isolado a partir do Level 2 gasta um sub-agente por entrega pequena.
+- O núcleo de 1.500 palavras pode deixar de fora alguma regra que hoje o agente lê sempre. Isso
+  só aparece nos cenários de harness, e por isso o critério de matar abaixo existe.
+
+## Como a decisão seria verificada
+
+- Teto de palavras do núcleo: check novo em `validate-source.sh`.
+- Nenhuma citação de versão em `framework/agent/` e `framework/skills/`: check novo.
+- Nenhum resíduo do legado: `grep` de `legado`, `LEGADO_PARA_CONSOLIDADO` e
+  `artifacts-legacy-layout` vazio no payload e no motor.
+- Arquivos por nível: os exemplares de L2, L3 e L4 têm exatamente os arquivos da tabela da
+  parte 3, conferidos por `check-examples.sh`.
+- Comportamento: os cenários de `harness/` e `checks/anti-ceremony.sh` verdes depois da S5.
+
+## Critério de matar
+
+Se, depois da S5, algum cenário de `harness/` que hoje passa passar a falhar por regra que o
+núcleo deixou de carregar, a parte 1 é revertida e o núcleo volta a incluir os arquivos
+completos. As outras partes continuam.
+
+## Aprovação
+
+- Quem: xguerreiro
+- Quando: 2026-12-30T19:48:12Z
+- Citação literal: `Aprovo, siga`
+
+Aprovadas junto as três recomendações apresentadas com a proposta: manter só o modo de
+instalação global, `schema_version` `"2.0"` como piso sem tolerância para versões anteriores, e
+revisor isolado a partir do Level 2 com o Level 1 de fora.

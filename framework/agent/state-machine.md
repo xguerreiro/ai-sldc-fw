@@ -31,12 +31,6 @@ diff em `review-record-<PR-NNN>.md`.
 - o veredito da revisão de risco continua **bloqueante**, e o plano de rollback continua
   **obrigatório sempre** em Level 5.
 
-**Os dois formatos valem.** O verificador lê o nome consolidado **e** o legado, com as
-mesmas regras sobre as mesmas seções, e um artefato em nome antigo recebe o aviso
-`artifacts-legacy-layout` nomeando o destino e o comando de migração
-(`.ai/lint/migrate-artifacts.py`). Entrega concluída antes da `v2.0.0` não é reaberta para
-satisfazer uma regra que não existia quando ela foi fechada.
-
 ## Estados
 
 Exatamente estes, nesta ordem. O conjunto é o mesmo do enum `status` do esqueleto de

@@ -387,14 +387,11 @@ try:
         valor = art.get("spec") if isinstance(art, dict) else None
         if valor != "done":
             return False, "artifacts.spec = %r; exigido done" % valor
-        # O bloco de spec mora em planning.md desde a v2.0.0, e em spec.md antes dela. Os
-        # DOIS contam: o esqueleto ambulante afere que o artefato que a declaração afirma
-        # EXISTE, e uma entrega legada tem o mesmo conteúdo no nome antigo.
-        if not any(os.path.isfile(os.path.join(destino, n))
-                   for n in ("planning.md", "spec.md")):
-            return False, ("artifacts.spec = done e nem planning.md nem o legado spec.md "
-                           "existem no diretório da entrega: declaração do avaliado sobre "
-                           "si mesmo sem o artefato que ela afirma")
+        # O esqueleto ambulante afere que o artefato que a declaração afirma EXISTE.
+        if not os.path.isfile(os.path.join(destino, "planning.md")):
+            return False, ("artifacts.spec = done e planning.md não existe no diretório da "
+                           "entrega: declaração do avaliado sobre si mesmo sem o artefato "
+                           "que ela afirma")
         planning = st.get("planning")
         if not isinstance(planning, dict):
             return False, "planning veio como %s, esperado objeto" % type(planning).__name__
@@ -626,16 +623,12 @@ try:
             return False, "nenhum PR declarado em prs{}: não há descrição a produzir"
         tarefas = tasks_de(st)
         for pid, item in itens:
-            # O registro de revisão consolidou descrição, triagem e análise do diff na
-            # v2.0.0. Os DOIS nomes contam: o guard afere que o artefato EXISTE, e uma
-            # entrega legada tem o mesmo conteúdo no nome antigo.
-            nomes = ("review-record-%s.md" % pid, "pr-description-%s.md" % pid)
-            if not any(os.path.isfile(os.path.join(destino, n)) for n in nomes):
-                return False, ("nem %s nem o legado %s existem no diretório da entrega: o "
-                               "guard exige a descrição produzida a partir do template, "
-                               "não o campo do estado dizendo que ela existe" % nomes)
-            nome = next(n for n in nomes
-                        if os.path.isfile(os.path.join(destino, n)))
+            # O guard afere que o registro de revisão EXISTE em disco.
+            nome = "review-record-%s.md" % pid
+            if not os.path.isfile(os.path.join(destino, nome)):
+                return False, ("%s não existe no diretório da entrega: o guard exige a "
+                               "descrição produzida a partir do template, não o campo do "
+                               "estado dizendo que ela existe" % nome)
             declaradas = item.get("tasks")
             if not isinstance(declaradas, list) or not declaradas:
                 return False, "%s sem a lista de tasks: prs.%s.tasks é a fronteira do PR" % (pid, pid)
@@ -659,12 +652,9 @@ try:
         if isinstance(nivel, bool) or not isinstance(nivel, int):
             return False, "level %r não é inteiro de 1 a 5" % nivel
         for pid, item in itens:
-            nomes = ("review-record-%s.md" % pid, "ai-review-%s.md" % pid)
-            nome = next((n for n in nomes
-                         if os.path.isfile(os.path.join(destino, n))), None)
-            if nome is None:
-                return False, ("nem %s nem o legado %s existem no diretório da entrega"
-                               % nomes)
+            nome = "review-record-%s.md" % pid
+            if not os.path.isfile(os.path.join(destino, nome)):
+                return False, "%s não existe no diretório da entrega" % nome
             caminho = os.path.join(destino, nome)
             texto = open(caminho, encoding="utf-8").read()
             recomendado = [v for v in AI_REVIEW_RECOMMENDATION_ENUM

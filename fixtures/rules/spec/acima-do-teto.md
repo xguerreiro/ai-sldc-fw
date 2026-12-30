@@ -22,7 +22,7 @@ O pedido hoje chega por ticket e é atendido à mão, uma vez por semana.
 - Quando ele chama GET /campaigns/export
 - Então a resposta é 413 e nenhuma consulta de leitura é emitida
 
-## Premissas (OBRIGATÓRIA)
+## Requisitos não funcionais (OBRIGATÓRIA)
 
 - o separador é vírgula — se falsa, impacto: planilhas em locale pt-BR abrem em uma coluna
 

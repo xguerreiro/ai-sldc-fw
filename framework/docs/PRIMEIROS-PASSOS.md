@@ -399,15 +399,6 @@ quais blocos de cada arquivo existem, e seção que não se aplica é **deletada
 | `delivery-state.json` | Mantém a memória e a cadeia de estados da entrega | Level 3 e acima (obrigatório); opcional em Level 1 e 2 |
 | `<delivery-id>-audit.json` | Preserva evidências essenciais após o fechamento, em `.ai/deliveries/_archive/` | no fechamento |
 
-**Entrega criada antes da `v2.0.0` continua funcionando.** O lint lê os nomes antigos
-(`spec.md`, `risk-review.md`, `human-checkpoint-CHK-001.md`, …) com as **mesmas** regras, e
-avisa nomeando o arquivo consolidado de destino. Para converter:
-
-```bash
-python3 .ai/lint/migrate-artifacts.py          # relatório, nada é escrito
-python3 .ai/lint/migrate-artifacts.py --apply  # escreve e remove o legado
-```
-
 A regra é gerar somente o que reduz risco ou responde uma decisão. Template disponível não
 é sinônimo de artefato obrigatório.
 
