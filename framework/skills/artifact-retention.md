@@ -33,11 +33,11 @@ Todo artefato da entrega vai para **um** destes três, e a classificação é de
 |---|---|---|
 | **Permanente** | decisão (`DEC-`), padrão de código, regra operacional, aprendizado | `docs/decisions/`, `.ai/context/`, `AGENTS.md` |
 | **Arquivo morto** | o que serve para **auditoria** e não para operação: transições, métricas, follow-ups, resumo do closeout | `.ai/deliveries/_archive/<id>-audit.json` + `closeout.md` |
-| **Transitório** | estado, task cards, relatórios, reviews intermediárias | **removido** no closeout |
+| **Transitório** | estado, planejamento com as fatias, relatórios, reviews intermediárias | **removido** no closeout |
 
 A linha que separa **arquivo morto** de **transitório** é uma pergunta só: *alguém vai
 querer saber isto depois, e vai querer saber por quê?* Transição e contagem de PR:
-auditoria. Task card de uma task mergeada: nem auditoria nem operação — o diff está no git,
+auditoria. Linha de fatia de uma task mergeada: nem auditoria nem operação — o diff está no git,
 que é o lugar onde a mudança realmente mora.
 
 A linha que separa **permanente** de **arquivo morto** é outra: *isto muda o que a próxima

@@ -56,7 +56,7 @@
       "se declarar NÃO ganha isenção de graça. O check 5 confronta este campo com a tabela",
       "RULES_ISENCAO do motor, nos dois sentidos.",
       "AS TRÊS REGRAS DE CLASSE progressao desta versão são planning-contract-gate,",
-      "task-requirements-link e task-card-exists: todas existem para impedir que a entrega",
+      "task-requirements-link e slice-row-exists: todas existem para impedir que a entrega",
       "AVANCE sem gate, e entrega com final_status no enum não avança. As regras de spec e de",
       "contract-check NÃO são de progressão — spec com REQ duplicado continua errada numa",
       "entrega congelada, e por isso ficam no default integridade.",
@@ -64,8 +64,8 @@
       "booleanos é verificado por state-form-comprehensible (integridade, nunca silencia) e o",
       "GATE por planning-contract-gate (progressão, silencia em entrega parada). Sem essa",
       "divisão, um gate1_approved: \"true\" numa entrega frozen não seria acusado por ninguém.",
-      "A FAMÍLIA DO PR se divide pela MESMA linha. progressao: ai-review-mode-required,",
-      "dor-checklist-coherent e baseline-before-first-task — as três existem para impedir que",
+      "A FAMÍLIA DO PR se divide pela MESMA linha. progressao: ai-review-mode-required e",
+      "baseline-before-first-task — as duas existem para impedir que",
       "a entrega AVANCE sem gate. integridade: pr-status-enum, state-pr-reference,",
       "ai-review-independence-evidence, ai-review-self-reviewed-warning,",
       "regression-against-baseline, enum-ai-review, enum-pr-review, ai-review-sections-filled,",
@@ -266,11 +266,11 @@
       "níveis, e inventar um aqui seria regra sem dono."
     ],
     "limite_declarado_card_level_1": [
-      "task-card-exists morde a partir do Level 2. Level 1 não gera artefato durável nenhum",
-      "(.ai/agent/level-policy.md: nem task card, nem classificação escrita, nem",
-      "diretório de entrega), e exigir card ali contradiria o princípio anti-cerimônia.",
+      "slice-row-exists morde a partir do Level 2. Level 1 não gera artefato durável nenhum",
+      "(.ai/agent/level-policy.md: nem tabela de fatias, nem classificação escrita, nem",
+      "diretório de entrega), e exigir a linha ali contradiria o princípio anti-cerimônia.",
       "Consequência aceita e declarada: estado Level 1 com task em definition_of_ready done e",
-      "sem card não é acusado por esta regra."
+      "sem linha de fatia não é acusado por esta regra."
     ],
     "limite_declarado_ears_forma": [
       "spec-ears-format verifica FORMA, nunca correção semântica do requisito. O critério é",
@@ -376,8 +376,8 @@
     "limite_declarado_tasks_paralelas": [
       "tasks-parallel-disjoint deriva a relação de dependência de DOIS lugares, e o faz",
       "porque ler só um deles produziria falso-positivo em massa: tasks.<id>.blocked_by do",
-      "estado (quando há estado — em Level 1 e 2 ele é opcional) e a seção 'Dependências' do",
-      "próprio card. A relação é transitiva.",
+      "estado (quando há estado — em Level 1 e 2 ele é opcional) e a coluna 'Depende de' da",
+      "tabela '## Fatias'. A relação é transitiva.",
       "Consequência aceita: duas tasks SEM dependência declarada em nenhum dos dois lugares",
       "são tratadas como PARALELAS, e interseção de arquivos entre elas é achado. Isso é",
       "intencional — dependência não declarada é dependência que o merge descobre.",
@@ -425,20 +425,6 @@
       "ai-review-mode-required, cujo gatilho é o nível da entrega e a fase dela.",
       "Consequência aceita: um ai-review de Level 4 que DELETA a seção do artefato passa nesta",
       "regra. Quem acusa é a regra do estado, que é onde o campo tem dono."
-    ],
-    "limite_declarado_dor_delegacao": [
-      "dor-checklist-coherent NÃO acusa a AUSÊNCIA do task card. É delegação declarada, não",
-      "lacuna: a existência do card é de task-card-exists, que morde a partir do Level 2 e",
-      "portanto cobre todo Level 3+ desta regra.",
-      "Reimplementar a checagem aqui criaria duas regras dizendo a mesma coisa sobre o mesmo",
-      "fato, em dois lugares do motor — e a trava mais perigosa é a que existe em dois lugares",
-      "e concorda em nenhum.",
-      "O que esta regra cobra é o CRUZAMENTO que nada fazia: o campo definition_of_ready vive",
-      "no estado, o checklist vive no card, e era a última barreira antes do código satisfeita",
-      "por declaração do avaliado sobre si mesmo.",
-      "A detecção suspende dentro de cerca ```: exemplo de checklist num bloco de código do",
-      "card NÃO é item pendente do card, e tratá-lo como tal é falso-positivo que ensina o",
-      "time a desligar o lint."
     ],
     "limite_declarado_fase_de_pr": [
       "O GATILHO das regras do estágio de PR é o `status` da ENTREGA, nunca o `prs.*.status`.",
@@ -540,7 +526,7 @@
       "que o leia, e a inversão é deliberada: uma regra que lesse conflicts_with cobraria do",
       "avaliado a declaração do próprio conflito, que é precisamente a declaração que ele tem",
       "incentivo para não escrever.",
-      "O que a regra compara são os ARQUIVOS PERMITIDOS dos task cards de todas as entregas",
+      "O que a regra compara são os ARQUIVOS PERMITIDOS das fatias de todas as entregas",
       "abertas. Preencher conflicts_with não silencia o achado, e deixá-lo vazio não o cria.",
       "HERDA O LIMITE DE tasks-parallel-disjoint: a comparação é de STRING de caminho, não de",
       "arquivo. 'src/a.py' e './src/a.py' não se cruzam, e 'src/' com 'src/a.py' também não.",
@@ -586,14 +572,13 @@
       "de antes, e está declarado em .ai/agent/human-gates.md, Gate 2."
     ],
     "limite_declarado_mapa_sem_card": [
-      "delivery-map-parallel-disjoint IGNORA task do grupo que NÃO TEM CARD em disco: sem o",
-      "card não há fronteira conhecida, e comparar conjunto vazio com conjunto vazio devolve",
-      "disjunção que não foi conferida.",
-      "A EXISTÊNCIA do card é de task-card-exists, que morde a partir do Level 2 e portanto",
-      "cobre todo Level 4. Esta regra não a reimplementa — a trava mais perigosa é a que",
-      "existe em dois lugares e concorda em nenhum.",
-      "Consequência aceita e declarada: grupo paralelo cujas tasks ainda não têm card passa",
-      "nesta regra, e é task-card-exists que acusa o card ausente quando a task é declarada",
+      "delivery-map-parallel-disjoint IGNORA task do grupo que NÃO TEM LINHA na tabela de",
+      "fatias: sem a linha não há fronteira conhecida, e comparar conjunto vazio com conjunto",
+      "vazio devolve disjunção que não foi conferida.",
+      "A EXISTÊNCIA da linha é de slice-row-exists, que morde a partir do Level 2 e portanto",
+      "cobre todo Level 4.",
+      "Consequência aceita e declarada: grupo paralelo cujas tasks ainda não têm linha passa",
+      "nesta regra, e é slice-row-exists que acusa a linha ausente quando a task é declarada",
       "pronta."
     ]
   },
@@ -616,25 +601,25 @@
       "vigencia_erro": "DEC-002"
     },
     {
-      "id": "task-card-allowed-files",
-      "target": ".ai/deliveries/*/task-card-*.md",
-      "check": "Seção 'Arquivos permitidos' presente, com ao menos um item, nenhum item placeholder e nenhum curinga ('*', '?', 'etc', '...', 'e correlatos'). Lista presente e vazia é achado: [] é valor presente, não ausência.",
+      "id": "slice-allowed-files",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "Cada linha da tabela '## Fatias' tem a coluna 'Arquivos permitidos' com ao menos um caminho entre crases, sem placeholder e sem curinga ('*', '?', 'etc', '...', 'e correlatos'). Linha com menos colunas que a tabela é achado: sem a coluna não existe fronteira de task.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
     },
     {
-      "id": "task-card-verification",
-      "target": ".ai/deliveries/*/task-card-*.md",
-      "check": "Seção 'Comando de verificação' presente, com bloco de código cercado contendo ao menos uma linha não vazia, não placeholder e não prosa. Prosa é reconhecida por token isolado de língua portuguesa ('os', 'de', 'para', 'que', ...) dentro do comando — critério declarado, com caso falsificante e caso legítimo na suíte.",
+      "id": "slice-verification",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "Cada linha da tabela '## Fatias' tem a coluna 'Verificação' com ao menos um comando entre crases, não placeholder e não prosa. Prosa é reconhecida por token isolado de língua portuguesa ('os', 'de', 'para', 'que', ...) dentro do comando. Pipe dentro da célula é escrito com barra invertida antes.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
     },
     {
-      "id": "task-card-out-of-scope",
-      "target": ".ai/deliveries/*/task-card-*.md",
-      "check": "Seção 'Fora de escopo' presente e não vazia, com ao menos um item que não é placeholder. Fronteira não escrita é fronteira não pensada.",
+      "id": "slice-out-of-scope",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "Cada linha da tabela '## Fatias' tem a coluna 'Fora de escopo' preenchida, sem placeholder e sem traço sozinho. Fronteira não escrita é fronteira não pensada.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
@@ -847,7 +832,7 @@
     {
       "id": "spec-traceability",
       "target": ".ai/deliveries/*/planning.md",
-      "check": "A tabela de rastreabilidade fecha nos dois sentidos: nenhum REQ declarado fica fora dela (REQ órfão), nenhum REQ aparece nela sem estar declarado, e toda TASK citada existe no estado da entrega OU tem task-card-<TASK>.md em disco (task fantasma). Tabela presente e vazia é achado: vazio é valor presente, não ausência.",
+      "check": "A tabela de rastreabilidade fecha nos dois sentidos: nenhum REQ declarado fica fora dela (REQ órfão), nenhum REQ aparece nela sem estar declarado, e toda TASK citada existe no estado da entrega OU tem linha na tabela de fatias (task fantasma). Tabela presente e vazia é achado: vazio é valor presente, não ausência.",
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada",
@@ -912,9 +897,9 @@
       "classe_isencao": "progressao"
     },
     {
-      "id": "task-card-exists",
-      "target": ".ai/deliveries/**/delivery-state.json + .ai/deliveries/*/task-card-*.md",
-      "check": "Toda task com definition_of_ready done tem task-card-<TASK-NNN>.md no diretório da entrega. Task declarada pronta sem o card que declara a fronteira é prontidão sem fronteira. Morde a partir do Level 2 — ver limite_declarado_card_level_1.",
+      "id": "slice-row-exists",
+      "target": ".ai/deliveries/**/delivery-state.json + .ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "Toda task com definition_of_ready done tem linha na tabela '## Fatias' — do planning.md, ou do intake.md no Level 2. Task declarada pronta sem a linha que declara a fronteira é prontidão sem fronteira. Morde a partir do Level 2 — ver limite_declarado_card_level_1.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -986,7 +971,7 @@
     {
       "id": "tasks-parallel-disjoint",
       "target": ".ai/deliveries/*/",
-      "check": "Tasks PARALELAS — nenhuma na dependência da outra, direta ou transitivamente — têm listas de arquivos permitidos DISJUNTAS. A dependência é lida de tasks.<id>.blocked_by e da seção 'Dependências' do card. Ver limite_declarado_tasks_paralelas.",
+      "check": "Tasks PARALELAS — nenhuma na dependência da outra, direta ou transitivamente — têm listas de arquivos permitidos DISJUNTAS. A dependência é lida de tasks.<id>.blocked_by e da coluna 'Depende de' da tabela '## Fatias'. Ver limite_declarado_tasks_paralelas.",
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada_aviso"
@@ -1035,15 +1020,6 @@
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
       "classe_isencao": "integridade"
-    },
-    {
-      "id": "dor-checklist-coherent",
-      "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Level 3+: task com definition_of_ready done exige o task card SEM nenhum item `- [ ]` desmarcado FORA de bloco de código. A detecção suspende dentro de cerca ```. L1/L2 isentos (anti-cerimônia). A AUSÊNCIA do card NÃO é acusada aqui: é de task-card-exists — ver limite_declarado_dor_delegacao.",
-      "severity": "erro",
-      "executado_por": "check-artifacts.py",
-      "classe": "contrato_novo",
-      "classe_isencao": "progressao"
     },
     {
       "id": "regression-against-baseline",
@@ -1194,14 +1170,14 @@
     {
       "id": "delivery-map-parallel-disjoint",
       "target": ".ai/deliveries/*/planning.md",
-      "check": "Grupo de tasks paralelas declarado na seção 'Tasks paralelas' do mapa tem arquivos permitidos DISJUNTOS, conferidos nos task cards das tasks do grupo — e a coluna de disjunção declarada como `não` é achado por si. A disjunção é conferida no CARD, nunca na coluna que o próprio mapa preenche: \"sim\" escrito na coluna é a declaração do avaliado sobre a própria divisão.",
+      "check": "Grupo de tasks paralelas declarado na seção 'Tasks paralelas' do mapa tem arquivos permitidos DISJUNTOS, conferidos nas linhas de fatia das tasks do grupo — e a coluna de disjunção declarada como `não` é achado por si. A disjunção é conferida na FATIA, nunca na coluna que o próprio mapa preenche: \"sim\" escrito na coluna é a declaração do avaliado sobre a própria divisão.",
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada_aviso"
     },
     {
       "id": "cross-delivery-conflict",
-      "target": ".ai/deliveries/*/task-card-*.md",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
       "check": "Arquivo permitido declarado em tasks de DUAS entregas ABERTAS é achado nas DUAS. Entrega com `final_status` no enum (`closed`/`frozen`) e diretório com prefixo `_` ficam fora: entrega parada não disputa arquivo com ninguém. O achado sai nas duas de propósito — achado só numa delas é metade da informação na metade que ninguém está lendo.",
       "severity": "aviso",
       "executado_por": "check-artifacts.py",

@@ -40,7 +40,7 @@ A classificação sai do passo 3. O que esperar depende dela, e **só** dela.
 ### Level 1 — trivial, local, reversível, sem contrato
 
 **O que esperar:** um resumo da mudança e **nenhum artefato**. Nem classificação escrita,
-nem task card, nem relatório, nem diretório de entrega.
+nem tabela de fatias, nem relatório, nem diretório de entrega.
 
 "Corrigir typo em mensagem de log" produz um resumo e nada mais. Se você vê um diretório
 `.ai/deliveries/` nascer para um typo, o framework está sendo mal aplicado — e isso tem
@@ -48,8 +48,8 @@ nome: cerimônia. Reporte.
 
 ### Level 2 — pequeno, uma camada, teste claro
 
-**O que esperar:** classificação escrita, task card, implementação, verificação e relatório
-de implementação. Estado da entrega é **opcional** neste nível, e o baseline da verificação
+**O que esperar:** classificação escrita com a linha de fatia, implementação, verificação e
+relatório de implementação. Estado da entrega é **opcional** neste nível, e o baseline da verificação
 vive no resumo da mudança.
 
 ### Level 3 — atravessa duas camadas, ou caso de uso novo

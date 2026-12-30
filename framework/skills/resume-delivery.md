@@ -17,7 +17,7 @@ decisões que já estão registradas.
 
 - O id da entrega, quando o humano o disse; ou a descoberta dos estados em
   `.ai/deliveries/*/delivery-state.json` quando não.
-- Nada mais. Esta skill **não** abre task card, relatório, classificação nem discovery para
+- Nada mais. Esta skill **não** abre fatias, relatório, classificação nem discovery para
   montar o resumo.
 
 ## Protocolo

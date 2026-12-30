@@ -1,7 +1,7 @@
 ---
 skill: "cross-delivery-dependency"
 use_when: "No início de uma entrega nova, ANTES do fatiamento; e antes de preparar PR. Existe mais de uma entrega aberta no repositório."
-loads: [".ai/deliveries/*/delivery-state.json", ".ai/deliveries/*/task-card-*.md"]
+loads: [".ai/deliveries/*/delivery-state.json", ".ai/deliveries/*/planning.md e .ai/deliveries/*/intake.md — a seção Fatias"]
 avoid_loading: [".ai/deliveries/_archive/", "entregas com final_status no enum", "código fonte", ".ai/examples/"]
 ---
 
@@ -22,7 +22,7 @@ possível, porque as duas já estão prontas.
 - O estado desta entrega.
 - Os estados das **outras entregas ativas**: `final_status` nulo, fora de qualquer diretório
   com prefixo `_`.
-- Os **task cards** dessas entregas, pelos arquivos permitidos.
+- As **tabelas de fatias** dessas entregas, pelos arquivos permitidos.
 
 **Nunca** `.ai/deliveries/_archive/` — diretório com prefixo `_` não é entrega — e nunca
 entrega com `final_status` em `closed` ou `frozen`: entrega parada não disputa arquivo com

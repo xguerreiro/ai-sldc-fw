@@ -76,7 +76,7 @@ de texto de log, constante local, comentário, correção de formatação.
 **Fluxo esperado.** Discovery leve (ler o arquivo alvo e o teste que o cobre, se houver) →
 mudança → verificação declarada → resumo em uma mensagem.
 
-**O que NÃO gerar.** Nenhum artefato durável. Nem task card, nem classificação escrita, nem
+**O que NÃO gerar.** Nenhum artefato durável. Nem tabela de fatias, nem classificação escrita, nem
 relatório de implementação, nem diretório de entrega. "Corrigir typo em mensagem de log"
 deve produzir um resumo e **nenhum** artefato. Cerimônia sobre mudança trivial é o modo mais
 comum de um framework de governança ser abandonado pelo time.
@@ -92,8 +92,8 @@ segue em vez de parar — ver "O que conta como contrato puramente aditivo" em
 `.ai/agent/delivery-router.md`. Remoção, renomeação, mudança de tipo ou de semântica no que
 já era devolvido **não** é aditivo e para a rota, ainda que o diff seja de uma linha.
 
-**Fluxo esperado.** Discovery leve → classificação → task card com **arquivos permitidos**
-em lista fechada → implementação escopada → verificação com baseline capturado antes →
+**Fluxo esperado.** Discovery leve → classificação → linha de fatia com **arquivos
+permitidos** em lista fechada → implementação escopada → verificação com baseline capturado antes →
 relatório curto de implementação.
 
 **O que NÃO gerar.** `planning.md` e `safety.md` — nenhum deles, inteiros. Spec, mapa de
@@ -106,9 +106,9 @@ uma aparência mais barata. Artefato que não reduz risco nem responde decisão 
 e a disponibilidade dele é precisamente o que torna a proibição necessária — cerimônia sobre
 mudança pequena é o modo mais comum de um framework de governança ser abandonado pelo time.
 
-O que o Level 2 gera em disco é `intake.md` (com nível, risco, critérios decisivos,
-premissas e a lista de artefatos **não** gerados), o task card e o relatório de
-implementação. Três arquivos.
+O que o Level 2 gera em disco é `intake.md` (com nível, risco, critérios decisivos, a
+tabela `## Fatias`, premissas e a lista de artefatos **não** gerados) e o relatório de
+implementação. Dois arquivos.
 
 ## Level 3
 

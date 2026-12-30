@@ -23,13 +23,11 @@ O atalho `fatiar tasks` existe e é equivalente.
 
 ## Comportamento esperado
 
-- Aplica `.ai/skills/task-slicing.md` e escreve um `task-card-TASK-NNN.md` por task em
-  `.ai/deliveries/<delivery-id>/`.
-- Cada card traz: objetivo em **uma** frase, **arquivos permitidos** em lista fechada (sem
-  curinga e sem "etc."), os `REQ-NNN` atendidos, critérios de aceite com forma observável,
-  **comando de verificação executável**, orçamento de diff pela tabela única de
-  `.ai/agent/level-policy.md`, `blocked_by` e o checklist de Definition of Ready em
-  `- [ ]`.
+- Aplica `.ai/skills/task-slicing.md` e escreve uma linha por task na tabela `## Fatias` —
+  do `planning.md` a partir do Level 3, do `intake.md` no Level 2.
+- Cada linha traz: objetivo em **uma** frase, os `REQ-NNN` atendidos, **arquivos
+  permitidos** em lista fechada (sem curinga e sem "etc."), fora de escopo, **comando de
+  verificação executável** e as dependências. A linha completa é a Definition of Ready.
 - **Tasks paralelas têm arquivos permitidos disjuntos.** Interseção entre tasks sem
   dependência declarada é conflito de merge agendado, e é reportada.
 - Registra cada task no estado da entrega, com `requirements` apontando `REQ` que **existem
@@ -37,16 +35,7 @@ O atalho `fatiar tasks` existe e é equivalente.
 - **Não implementa.** A primeira task pronta é nomeada no fim; executá-la é outra passada
   pela rota.
 
-## O item que só o checkpoint marca
+## Checkpoints
 
-O checklist de Definition of Ready de toda task inclui
-`- [ ] checkpoints obrigatórios aprovados`.
-
-**Quem marca esse item é o mecanismo de checkpoint** (`.ai/skills/human-checkpoint.md`),
-depois de todo checkpoint obrigatório da entrega estar `approved` — nunca o fatiamento, e
-nunca "porque o resto está pronto". Enquanto houver obrigatório não aprovado, o item fica
-**desmarcado**, e é por isso que uma entrega com gate aberto não tem task com
-`definition_of_ready = done`.
-
-**Não remova o item.** Item removido é gate que desaparece do artefato — e o que desaparece
-do artefato não volta sozinho.
+O fatiamento não marca nem declara checkpoint: a entrada em `TASKING` já exige todo
+checkpoint obrigatório `approved` (`.ai/agent/state-machine.md`).

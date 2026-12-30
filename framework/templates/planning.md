@@ -14,9 +14,9 @@
 > preenchido.**
 >
 > **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
-> seções de spec são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
+> seções de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
 > as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
-> preenche as 26 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
+> preenche as 27 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
 > única dos níveis: `.ai/agent/level-policy.md`.
 >
 > **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
@@ -31,8 +31,8 @@
 > que não cabe em 60 linhas indica entrega que deveria ser fatiada. **Limite declarado:
 > este teto não tem executor** — nenhuma regra o verifica, e ele não é citável como gate.
 >
-> **CINCO SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
-> escreve o bloco de spec, `.ai/skills/contract-check.md` o de contrato,
+> **SEIS SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
+> escreve o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias, `.ai/skills/contract-check.md` o de contrato,
 > `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
 > Planner o de design. A regra de escrita é **uma**, e vale para todas:
 >
@@ -99,6 +99,27 @@
 | REQ | Task | Critério |
 |---|---|---|
 | REQ-001 | TASK-001 | <referência ao critério> |
+
+## Fatias (OBRIGATÓRIA)
+
+> Uma linha por task, e a linha é a fronteira da task.
+> **A linha completa é a Definition of Ready** — task sem linha, ou com célula vazia, não
+> está pronta, e o lint acusa (`slice-row-exists` e as três `slice-*` de forma).
+>
+> - **Arquivos permitidos:** caminhos entre crases, separados por vírgula. Lista fechada:
+>   sem `*`, sem `etc.`, sem "e correlatos".
+> - **Fora de escopo:** o que fica de fora, em prosa curta. Nunca vazio, nunca `—`.
+> - **Verificação:** o comando entre crases, executável e copiável. Pipe dentro da célula
+>   é escrito `\|`.
+> - **Depende de:** ids de task entre crases, ou `—`. Task sem dependência declarada aqui
+>   nem em `blocked_by` é paralela, e paralelas precisam de arquivos disjuntos.
+>
+> Objetivo e critérios de aceite **não** se repetem aqui: o título está no estado e os
+> critérios estão na spec. O baseline da verificação vai para o estado.
+
+| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
+|---|---|---|---|---|---|---|
+| TASK-001 | <uma frase> | REQ-001 | `<caminho/do/arquivo.ext>` | <o que fica de fora> | `<comando>` | — |
 
 ## Superfície afetada (OPCIONAL — obrigatória se a mudança toca contrato)
 

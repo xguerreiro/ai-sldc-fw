@@ -133,6 +133,12 @@ caminho de falha — escrita concorrente do mesmo claim:
 |---|---|---|---|
 | scheduler | o disparo acontece no horário agendado, sem duplicidade | TASK-001 | nenhuma |
 
+## Fatias
+
+| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
+|---|---|---|---|---|---|---|
+| TASK-001 | ciclo de disparo com claim de idempotência | REQ-001, REQ-002, REQ-003, REQ-101 | `src/campanhas/scheduler.py`, `src/campanhas/repository.py`, `tests/test_scheduler.py` | reagendar campanha que falhou no disparo; observabilidade da fila de disparo | `python3 -m pytest tests -q` | — |
+
 ## Tasks paralelas
 
 | Grupo | Tasks | Arquivos disjuntos conferidos |

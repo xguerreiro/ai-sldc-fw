@@ -348,17 +348,25 @@ try:
                    if isinstance(d, dict) and d.get("definition_of_ready") == "done"]
         if not prontas:
             return False, "nenhuma task com definition_of_ready=done"
-        com_card, sem_card = [], []
+        # A fronteira da task é a linha dela na tabela `## Fatias` (planning.md, ou
+        # intake.md no Level 2). O guard lê a LINHA, não só o campo do estado.
+        texto = ""
+        for nome in ("planning.md", "intake.md"):
+            caminho = os.path.join(destino, nome)
+            if os.path.isfile(caminho):
+                with open(caminho, encoding="utf-8") as fh:
+                    texto += fh.read()
+        com_linha, sem_linha = [], []
         for tid in sorted(prontas):
-            if os.path.isfile(os.path.join(destino, "task-card-%s.md" % tid)):
-                com_card.append(tid)
+            if re.search(r"^\|\s*`?%s`?\s*\|" % re.escape(tid), texto, re.M):
+                com_linha.append(tid)
             else:
-                sem_card.append(tid)
-        if not com_card:
-            return False, ("task(s) com DoR=done e SEM task card em disco: %s — o guard "
-                           "exige o card da task, não só o campo do estado"
-                           % ", ".join(sem_card))
-        return True, "tasks com DoR=done e card em disco: %s" % ", ".join(com_card)
+                sem_linha.append(tid)
+        if not com_linha:
+            return False, ("task(s) com DoR=done e SEM linha na tabela de fatias: %s — o "
+                           "guard exige a fronteira da task, não só o campo do estado"
+                           % ", ".join(sem_linha))
+        return True, "tasks com DoR=done e linha de fatia em disco: %s" % ", ".join(com_linha)
 
 
     def checkpoints_de(st):

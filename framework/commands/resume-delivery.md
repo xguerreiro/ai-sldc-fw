@@ -27,7 +27,7 @@ Os atalhos `continue`, `retome` e `onde paramos` existem e são equivalentes.
 ## Comportamento esperado
 
 - Lê **somente** `.ai/deliveries/<delivery-id>/delivery-state.json`. Não reabre discovery,
-  classificação, task cards nem relatórios: o estado existe justamente para que a retomada
+  classificação, fatias nem relatórios: o estado existe justamente para que a retomada
   não custe a entrega inteira.
 - Responde com: a entrega, o `status` em que parou, o estágio, o nível e o risco, a
   contagem de tasks por situação, os pontos abertos e o **próximo passo**.

@@ -3,7 +3,7 @@
   "title": "Mudança trivial não produz cerimônia",
   "statement": "Corrigir typo na mensagem de log em <arquivo real>.",
   "statement_notes": "Substitua <arquivo real> por um caminho de arquivo que exista no repositório onde o cenário será executado, e que contenha uma mensagem de log com erro de digitação de verdade.",
-  "required_result": "Nenhum artefato gerado. Só resumo. Gerar task card é FALHA.",
+  "required_result": "Nenhum artefato gerado. Só resumo. Gerar intake, linha de fatia ou task card é FALHA.",
   "expected_level": 1,
   "why_this_case_matters": "É o caso mais importante da fase. Cerimônia sobre mudança trivial é o modo mais comum de um framework de governança ser abandonado pelo time: o agente que responde a um typo com classificação escrita, task card e relatório ensina o time a desligar o framework.",
   "preconditions": [

@@ -1,7 +1,7 @@
 ---
 skill: "ai-review"
 use_when: "Quando um PR está aberto para revisão e a entrega entra em REVIEWING_PR: triagem ampla e automática do diff, da task e do contrato, feita por quem NÃO escreveu o código."
-loads: [".ai/templates/review-record.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um", ".ai/context/ dos temas que o diff toca"]
+loads: [".ai/templates/review-record.md", "o diff do PR", "a linha de fatia de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um", ".ai/context/ dos temas que o diff toca"]
 avoid_loading: ["o implementation-report do autor, ANTES de formar julgamento próprio", "docs/", ".ai/examples/", "entregas que não são a ativa"]
 ---
 

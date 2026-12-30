@@ -75,8 +75,8 @@ um falso-positivo.
 2. **Checkpoint obrigatório em `pending`.** A tranca mora na aresta que **sai** da sala de
    espera (`WAITING_HUMAN_CHECKPOINT`); quem nunca entra nunca a encontra, e por isso a
    visita à sala de espera é ela mesma verificada (`waiting-room-transition`).
-3. **Task sem card, ou Definition of Ready incoerente.** O checklist do card e o campo
-   `definition_of_ready` são cruzados (`dor-checklist-coherent`).
+3. **Task pronta sem linha de fatia.** Task com `definition_of_ready` `done` precisa da
+   linha completa na tabela `## Fatias` (`slice-row-exists`).
 4. **Follow-up obrigatório sem âncora externa, no closeout.** Aí **parar é o resultado
    correto**: ver a próxima seção.
 

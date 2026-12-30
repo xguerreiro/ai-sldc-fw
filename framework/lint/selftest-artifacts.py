@@ -85,45 +85,15 @@ Três camadas, regra de negócio em `src/a.py`, maior risco no contrato de saíd
 - quando usar: Em todo endpoint novo.
 """
 
-TASK_CARD_OK = """# TASK-001 — expor o campo opcional `tags` no GET de campanhas
-
-## Objetivo
-
-Devolver o campo `tags` na resposta do GET de campanhas.
-
-## Arquivos permitidos
-
-- `src/a.py`
-- `src/b.py`
-
-## Fora de escopo
-
-- filtrar campanhas pelo valor de `tags` no banco
-
-## Critérios de aceite
-
-- o GET devolve `tags` — observável por: `tests/test_a.py::test_tags`
-
-## Comando de verificação
-
-```bash
-python3 -m pytest tests -q
-```
-
-## Orçamento de diff esperado
-
-- nível da mudança: `2`
-- arquivos previstos: `2`
-
-## Definition of Ready
-
-- [x] objetivo cabe em uma frase
-
-## Baseline da verificação
-
-- exit code na árvore limpa: `0`
-- falhas já existentes: `nenhuma`
-"""
+# A tabela de fatias conforme mínima. Em Level 2 ela mora no intake.md; o motor só aplica
+# template-no-na e id-format ao resto do intake, então a base não precisa das outras seções.
+FATIAS_CABECALHO = ("| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | "
+                    "Verificação | Depende de |\n|---|---|---|---|---|---|---|\n")
+LINHA_TASK_001 = ("| TASK-001 | devolver `tags` no GET | — | `src/a.py`, `src/b.py` | "
+                  "filtrar campanhas pelo valor de `tags` no banco | "
+                  "`python3 -m pytest tests -q` | — |\n")
+INTAKE_OK = ("# Intake — expor o campo opcional `tags` no GET de campanhas\n\n"
+             "## Fatias\n\n" + FATIAS_CABECALHO + LINHA_TASK_001)
 
 REPORT_OK = """# Relatório de implementação — TASK-001
 
@@ -189,7 +159,7 @@ GH_FALSO_AUTENTICADO = _Executavel(
 GH_FALSO_SEM_AUTENTICACAO = _Executavel("#!/bin/sh\nexit 1\n")
 
 ENTREGA = ".ai/deliveries/FEATURE-001"
-CARD = ENTREGA + "/task-card-TASK-001.md"
+INTAKE = ENTREGA + "/intake.md"
 REPORT = ENTREGA + "/implementation-report-TASK-001.md"
 CONTEXTO = ".ai/context/arquitetura.md"
 ESTADO = ENTREGA + "/delivery-state.json"
@@ -290,7 +260,7 @@ def base():
         "src/b.py": "y = 2\n",
         "AGENTS.md": AGENTS_OK,
         CONTEXTO: CONTEXTO_OK,
-        CARD: TASK_CARD_OK,
+        INTAKE: INTAKE_OK,
         REPORT: REPORT_OK,
     }
 
@@ -391,15 +361,15 @@ for marca, rotulo in (("N/A", "maiuscula"), ("n/a", "minuscula"),
                       ("**N/A**", "negrito"), ("| N/A |", "celula")):
     falsificante(
         "template-no-na/%s" % rotulo, "template-no-na",
-        com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-               TASK_CARD_OK + "\n## Premissas\n\n%s\n" % marca}),
+        com(**{ENTREGA.replace("/", "__") + "__intake.md":
+               INTAKE_OK + "\n## Premissas\n\n%s\n" % marca}),
         fragmento="preenchida com N/A",
     )
 
 falsificante(
     "template-no-na/severidade-governada-por-portadas", "template-no-na",
-    com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-           TASK_CARD_OK + "\n## Premissas\n\nN/A\n"}),
+    com(**{ENTREGA.replace("/", "__") + "__intake.md":
+           INTAKE_OK + "\n## Premissas\n\nN/A\n"}),
     fragmento="preenchida com N/A",
     severidade="aviso", exit_esperado=0,
     severidade_esperada={"template-no-na": "aviso"},
@@ -409,120 +379,118 @@ legitimo("template-no-na/secao-opcional-deletada", "template-no-na", base())
 
 # -------------------------------------------------------------------------- id-format
 falsificante("id-format/sem-zero-a-esquerda", "id-format",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "# TASK-001", "# TASK-1")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_OK, "| TASK-001 |", "| TASK-1 |")}),
              fragmento="id fora do esquema do registry: TASK-1")
 
 falsificante("id-format/dois-digitos", "id-format",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    TASK_CARD_OK + "\n## Dependências\n\n- `TASK-01` — depende\n"}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    INTAKE_OK + "\n## Dependências\n\n- `TASK-01` — depende\n"}),
              fragmento="id fora do esquema do registry: TASK-01")
 
 falsificante("id-format/zero-a-esquerda-em-quatro-digitos", "id-format",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    TASK_CARD_OK + "\n## Dependências\n\n- `REQ-0001` — depende\n"}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    INTAKE_OK + "\n## Dependências\n\n- `REQ-0001` — depende\n"}),
              fragmento="id fora do esquema do registry: REQ-0001")
 
 falsificante("id-format/placeholder-NNN-deixado-no-artefato", "id-format",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    TASK_CARD_OK + "\n## Dependências\n\n- `TASK-NNN` — depende\n"}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    INTAKE_OK + "\n## Dependências\n\n- `TASK-NNN` — depende\n"}),
              fragmento="id fora do esquema do registry: TASK-NNN")
 
 legitimo("id-format/prefixos-validos", "id-format",
-         com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                TASK_CARD_OK + "\n## Dependências\n\n- `TASK-002` — depende\n"
+         com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                INTAKE_OK + "\n## Dependências\n\n- `TASK-002` — depende\n"
                 "- `DEC-002` — decide a rampa\n- `REQ-100` — não funcional\n"
                 "- `RISK-001` — risco\n- `FEATURE-001` — entrega\n- `PR-012` — pr\n"
                 "- `CHK-001` — checkpoint\n- `FU-001` — follow-up\n"
                 "- `REQ-1000` — acima de 999\n"}))
 
-# ------------------------------------------------------------- task-card-allowed-files
-falsificante("task-card-allowed-files/secao-ausente", "task-card-allowed-files",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    seccao_fora(TASK_CARD_OK, "Arquivos permitidos")}),
-             fragmento="seção obrigatória ausente: 'Arquivos permitidos'")
+# ------------------------------------------------------- slice-*: a linha da tabela de fatias
+def com_linha(antigo, novo):
+    """Árvore base com a linha da TASK-001 alterada."""
+    return com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                  troca(INTAKE_OK, antigo, novo)})
 
-falsificante("task-card-allowed-files/lista-presente-e-vazia", "task-card-allowed-files",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "- `src/a.py`\n- `src/b.py`\n", "")}),
-             fragmento="lista VAZIA")
 
-falsificante("task-card-allowed-files/item-placeholder", "task-card-allowed-files",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "- `src/a.py`", "- `<caminho/do/arquivo.ext>`")}),
-             fragmento="item placeholder na lista de arquivos permitidos")
+falsificante("slice-allowed-files/coluna-ausente", "slice-allowed-files",
+             com_linha(" | `src/a.py`, `src/b.py` | "
+                       "filtrar campanhas pelo valor de `tags` no banco | "
+                       "`python3 -m pytest tests -q` | — |\n", " |\n"),
+             fragmento="sem a coluna 'Arquivos permitidos'")
 
-falsificante("task-card-allowed-files/curinga", "task-card-allowed-files",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "- `src/a.py`", "- `src/*.py`")}),
-             fragmento="curinga proibido na lista de arquivos permitidos")
+falsificante("slice-allowed-files/celula-vazia", "slice-allowed-files",
+             com_linha("`src/a.py`, `src/b.py`", ""),
+             fragmento="sem arquivo permitido entre crases")
 
-falsificante("task-card-allowed-files/etc", "task-card-allowed-files",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "- `src/b.py`", "- `src/b.py` e correlatos")}),
-             fragmento="curinga proibido na lista de arquivos permitidos")
+falsificante("slice-allowed-files/sem-crase", "slice-allowed-files",
+             com_linha("`src/a.py`, `src/b.py`", "src/a.py, src/b.py"),
+             fragmento="sem arquivo permitido entre crases")
 
-legitimo("task-card-allowed-files/lista-fechada", "task-card-allowed-files", base())
+falsificante("slice-allowed-files/placeholder", "slice-allowed-files",
+             com_linha("`src/a.py`, `src/b.py`", "<caminho/do/arquivo.ext>"),
+             fragmento="sem arquivo permitido entre crases")
 
-# -------------------------------------------------------------- task-card-verification
-falsificante("task-card-verification/secao-ausente", "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    seccao_fora(TASK_CARD_OK, "Comando de verificação")}),
-             fragmento="seção obrigatória ausente: 'Comando de verificação'")
+falsificante("slice-allowed-files/curinga", "slice-allowed-files",
+             com_linha("`src/a.py`", "`src/*.py`"),
+             fragmento="curinga proibido nos arquivos permitidos")
 
-falsificante("task-card-verification/placeholder", "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "python3 -m pytest tests -q",
-                          "<comando de verificação desta task>")}),
-             fragmento="comando de verificação é placeholder")
+falsificante("slice-allowed-files/etc-fora-da-crase", "slice-allowed-files",
+             com_linha("`src/b.py`", "`src/b.py` e correlatos"),
+             fragmento="curinga proibido nos arquivos permitidos")
 
-falsificante("task-card-verification/prosa", "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "python3 -m pytest tests -q",
-                          "rodar os testes de campanha")}),
+legitimo("slice-allowed-files/lista-fechada", "slice-allowed-files", base())
+
+falsificante("slice-verification/celula-vazia", "slice-verification",
+             com_linha("`python3 -m pytest tests -q`", ""),
+             fragmento="sem comando de verificação entre crases")
+
+falsificante("slice-verification/placeholder", "slice-verification",
+             com_linha("`python3 -m pytest tests -q`", "`<comando de verificação>`"),
+             fragmento="comando de verificação de TASK-001 é placeholder")
+
+falsificante("slice-verification/prosa", "slice-verification",
+             com_linha("`python3 -m pytest tests -q`", "`rodar os testes de campanha`"),
              fragmento="é prosa, não comando executável")
 
-falsificante("task-card-verification/bloco-vazio", "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "```bash\npython3 -m pytest tests -q\n```",
-                          "```bash\n```")}),
-             fragmento="sem bloco de código com comando")
+falsificante("slice-verification/prosa-sem-crase", "slice-verification",
+             com_linha("`python3 -m pytest tests -q`", "rodar os testes de campanha"),
+             fragmento="sem comando de verificação entre crases")
 
-falsificante("task-card-verification/cerca-aberta", "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "```bash\npython3 -m pytest tests -q\n```",
-                          "```bash\npython3 -m pytest tests -q")}),
-             fragmento="cerca de código aberta e nunca fechada")
+legitimo("slice-verification/comando-executavel", "slice-verification", base())
 
-legitimo("task-card-verification/comando-executavel", "task-card-verification", base())
+legitimo("slice-verification/comando-com-pipe-escapado", "slice-verification",
+         com_linha("`python3 -m pytest tests -q`",
+                   "`make -C e2e test && grep -o ok build/out.txt \\| wc -l`"),
+         proibidas=["slice-verification", "slice-out-of-scope", "slice-allowed-files"])
 
-legitimo("task-card-verification/comando-com-flag-de-uma-letra",
-         "task-card-verification",
-         com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                troca(TASK_CARD_OK, "python3 -m pytest tests -q",
-                      "make -C e2e test && grep -o ok build/out.txt")}))
+falsificante("slice-out-of-scope/celula-vazia", "slice-out-of-scope",
+             com_linha("filtrar campanhas pelo valor de `tags` no banco", ""),
+             fragmento="'Fora de escopo' de TASK-001 vazio")
 
-# ------------------------------------------------------------- task-card-out-of-scope
-falsificante("task-card-out-of-scope/secao-ausente", "task-card-out-of-scope",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    seccao_fora(TASK_CARD_OK, "Fora de escopo")}),
-             fragmento="seção obrigatória ausente: 'Fora de escopo'")
+falsificante("slice-out-of-scope/so-traco", "slice-out-of-scope",
+             com_linha("filtrar campanhas pelo valor de `tags` no banco", "—"),
+             fragmento="'Fora de escopo' de TASK-001 vazio")
 
-falsificante("task-card-out-of-scope/so-placeholder", "task-card-out-of-scope",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "- filtrar campanhas pelo valor de `tags` no banco",
-                          "- <o que fica de fora>")}),
-             fragmento="vazia ou só com placeholder")
+falsificante("slice-out-of-scope/placeholder", "slice-out-of-scope",
+             com_linha("filtrar campanhas pelo valor de `tags` no banco",
+                       "<o que fica de fora>"),
+             fragmento="'Fora de escopo' de TASK-001 vazio")
 
-falsificante("task-card-out-of-scope/contrato-novo-ignora-severidade-portadas",
-             "task-card-out-of-scope",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    seccao_fora(TASK_CARD_OK, "Fora de escopo")}),
-             fragmento="seção obrigatória ausente: 'Fora de escopo'",
+falsificante("slice-out-of-scope/contrato-novo-ignora-severidade-portadas",
+             "slice-out-of-scope",
+             com_linha("filtrar campanhas pelo valor de `tags` no banco", ""),
+             fragmento="'Fora de escopo' de TASK-001 vazio",
              severidade="aviso", exit_esperado=1,
-             severidade_esperada={"task-card-out-of-scope": "erro"})
+             severidade_esperada={"slice-out-of-scope": "erro"})
 
-legitimo("task-card-out-of-scope/fronteira-escrita", "task-card-out-of-scope", base())
+legitimo("slice-out-of-scope/fronteira-escrita", "slice-out-of-scope", base())
+
+legitimo("slice-allowed-files/fatias-no-planning-vencem-o-intake", "slice-allowed-files",
+         com(**{ENTREGA.replace("/", "__") + "__planning.md":
+                "# Planejamento\n\n## Fatias\n\n" + FATIAS_CABECALHO + LINHA_TASK_001,
+                ENTREGA.replace("/", "__") + "__intake.md":
+                troca(INTAKE_OK, "`src/a.py`, `src/b.py`", "")}))
 
 # --------------------------------------------------------------------- report-baseline
 falsificante("report-baseline/secao-ausente", "report-baseline",
@@ -840,9 +808,9 @@ falsificante("file-encoding-utf8/contexto-com-bytes-invalidos", "file-encoding-u
                     b"# Contexto\n\n## Resumo\n\n\xff\xfe quebrado\n"}),
              fragmento="não é UTF-8 válido")
 
-falsificante("file-encoding-utf8/task-card-com-bytes-invalidos", "file-encoding-utf8",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-002.md":
-                    b"# TASK-002\n\n\x81\x82 invalido\n"}),
+falsificante("file-encoding-utf8/intake-com-bytes-invalidos", "file-encoding-utf8",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    b"# Intake\n\n\x81\x82 invalido\n"}),
              fragmento="não é UTF-8 válido")
 
 legitimo("file-encoding-utf8/arvore-toda-utf8", "file-encoding-utf8", base())
@@ -883,32 +851,31 @@ legitimo("delivery-json-shape/campo-desconhecido-nao-e-governado",
 
 # ------------------------------------------------- casos compostos: achado não destrói achado
 _duas = base()
-_duas[".ai/deliveries/FEATURE-002/task-card-TASK-002.md"] = seccao_fora(
-    troca(TASK_CARD_OK, "# TASK-001", "# TASK-002"), "Fora de escopo")
+_duas[".ai/deliveries/FEATURE-002/intake.md"] = troca(
+    troca(INTAKE_OK, "| TASK-001 |", "| TASK-002 |"),
+    "filtrar campanhas pelo valor de `tags` no banco", "")
 _duas[ENTREGA + "/dados.json"] = '{"failing_tests": 42}\n'
 caso("composto/tipo-errado-nao-apaga-o-diagnostico-da-outra-entrega",
      "delivery-json-shape", "falsificante", _duas,
      espera=[("delivery-json-shape", "tem tipo inteiro, esperado lista"),
-             ("task-card-out-of-scope",
-              "seção obrigatória ausente: 'Fora de escopo'")],
+             ("slice-out-of-scope", "'Fora de escopo' de TASK-002 vazio")],
      exit_esperado=1)
 
 _duas2 = base()
-_duas2[".ai/deliveries/FEATURE-002/task-card-TASK-002.md"] = seccao_fora(
-    troca(TASK_CARD_OK, "# TASK-001", "# TASK-002"), "Comando de verificação")
+_duas2[".ai/deliveries/FEATURE-002/intake.md"] = troca(
+    troca(INTAKE_OK, "| TASK-001 |", "| TASK-002 |"), "`python3 -m pytest tests -q`", "")
 _duas2[ENTREGA + "/estado-ilegivel.json"] = b"\xff\xfe{nao e json}\n"
 caso("composto/entrega-malformada-e-entrega-conforme-no-mesmo-repositorio",
      "file-encoding-utf8", "falsificante", _duas2,
      espera=[("file-encoding-utf8", "não é UTF-8 válido"),
-             ("task-card-verification",
-              "seção obrigatória ausente: 'Comando de verificação'")],
+             ("slice-verification", "TASK-002 sem comando de verificação")],
      exit_esperado=1)
 
 _arquivada = base()
-_arquivada[".ai/deliveries/_archive/FEATURE-000/task-card-TASK-000.md"] = seccao_fora(
-    TASK_CARD_OK, "Fora de escopo")
+_arquivada[".ai/deliveries/_archive/FEATURE-000/intake.md"] = troca(
+    INTAKE_OK, "filtrar campanhas pelo valor de `tags` no banco", "")
 legitimo("composto/diretorio-com-prefixo-underscore-nao-e-entrega",
-         "task-card-out-of-scope", _arquivada, exit_esperado=0)
+         "slice-out-of-scope", _arquivada, exit_esperado=0)
 
 
 # ------------------------------- casos vindos da medição de mutação (mutantes vivos)
@@ -957,16 +924,16 @@ falsificante("report-diff/valor-curto-nao-e-justificativa",
                     troca(REPORT_OK, "- divergência: nenhuma", "- divergência: xyz")}),
              fragmento="NÃO dispensa a justificativa")
 
-falsificante("task-card-verification/bloco-so-com-comentario",
-             "task-card-verification",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-001.md":
-                    troca(TASK_CARD_OK, "python3 -m pytest tests -q",
+falsificante("slice-verification/so-comentario-de-shell",
+             "slice-verification",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_OK, "python3 -m pytest tests -q",
                           "# rodar depois")}),
-             fragmento="sem bloco de código com comando")
+             fragmento="sem comando de verificação entre crases")
 
 falsificante("file-encoding-utf8/artefato-ilegivel-por-ser-diretorio",
              "file-encoding-utf8",
-             com(**{ENTREGA.replace("/", "__") + "__task-card-TASK-009.md": DIRETORIO}),
+             com(**{ENTREGA.replace("/", "__") + "__notas.md": DIRETORIO}),
              fragmento="arquivo ilegível")
 
 falsificante("file-encoding-utf8/json-de-entrega-ilegivel-por-ser-diretorio",
@@ -1603,10 +1570,8 @@ legitimo("state-form-comprehensible/checkpoint-conforme", "state-form-comprehens
 # ==================================================== estágio de PR: a família do revisor
 # Base LEVEL 4 própria, e pelo mesmo motivo das anteriores: o achado observado tem de vir
 # do DELTA e de nada mais. A task fica em definition_of_ready: "pending" de propósito — é
-# o que mantém task-requirements-link, task-card-exists e dor-checklist-coherent caladas
-# enquanto os campos de `prs{}` e do baseline são exercitados. Os casos de
-# dor-checklist-coherent moram em fixtures/rules/pr/, onde cabe o estado INTEIRO com a spec
-# e o card ao lado.
+# o que mantém task-requirements-link e slice-row-exists caladas enquanto os campos de
+# `prs{}` e do baseline são exercitados.
 
 CADEIA_PR = [
     {"from": "NEW", "to": "DISCOVERY", "at": "2026-04-01T09:00:00Z"},
@@ -2077,15 +2042,15 @@ legitimo("state-form-comprehensible/estagio-de-pr-conforme", "state-form-compreh
 # TypeError na origem e descartava TODOS os achados já acumulados. Com duas entregas no
 # repositório, a outra perdia o diagnóstico dela.
 _duas_pr = com_estado(estado_l4(baseline={"failing_tests": 42}))
-_duas_pr[".ai/deliveries/FEATURE-002/task-card-TASK-002.md"] = seccao_fora(
-    troca(TASK_CARD_OK, "# TASK-001", "# TASK-002"), "Fora de escopo")
+_duas_pr[".ai/deliveries/FEATURE-002/intake.md"] = troca(
+    troca(INTAKE_OK, "| TASK-001 |", "| TASK-002 |"),
+    "filtrar campanhas pelo valor de `tags` no banco", "")
 caso("composto/failing-tests-de-tipo-errado-nao-apaga-a-outra-entrega",
      "state-form-comprehensible", "falsificante", _duas_pr,
      espera=[("state-form-comprehensible",
               "verification_baseline.failing_tests veio como inteiro"),
              ("regression-against-baseline", "capturados: nenhum"),
-             ("task-card-out-of-scope",
-              "seção obrigatória ausente: 'Fora de escopo'")],
+             ("slice-out-of-scope", "'Fora de escopo' de TASK-002 vazio")],
      exit_esperado=1)
 
 
@@ -2155,7 +2120,7 @@ O evento `campaign.updated` passa a sair versionado, sem remover a forma anterio
 
 ## Tasks incluídas
 
-- TASK-001 — `.ai/deliveries/FEATURE-001/task-card-TASK-001.md`
+- TASK-001 — linha da tabela de fatias em `.ai/deliveries/FEATURE-001/planning.md`
 
 ## Requisitos atendidos
 
@@ -3174,65 +3139,23 @@ MAPA_OK = """# Mapa da entrega — FEATURE-001
 | RISK-001 | scheduler | chave de idempotencia por campanha |
 """
 
-CARD_TASK_002_DISJUNTO = """# TASK-002 — expor a metrica de fila
-
-## Objetivo
-
-Publicar o tamanho da fila de disparo.
-
-## Arquivos permitidos
-
-- `src/c.py`
-
-## Fora de escopo
-
-- alterar o scheduler
-
-## Critérios de aceite
-
-- a metrica aparece no endpoint — observável por: `tests/test_c.py::test_metrica`
-
-## Comando de verificação
-
-```bash
-python3 -m pytest tests -q
-```
-
-## Orçamento de diff esperado
-
-- nível da mudança: `4`
-- arquivos previstos: `1`
-
-## Definition of Ready
-
-- [x] objetivo cabe em uma frase
-
-## Baseline da verificação
-
-- exit code na árvore limpa: `0`
-- falhas já existentes: `nenhuma`
-
-## Dependências
-
-- nenhuma
-"""
-
-CARD_TASK_002_SOBREPOSTO = troca(CARD_TASK_002_DISJUNTO, "- `src/c.py`", "- `src/a.py`")
-CARD_002 = ENTREGA + "/task-card-TASK-002.md"
+LINHA_TASK_002_DISJUNTA = ("| TASK-002 | expor a metrica de fila | — | `src/c.py` | "
+                           "alterar o scheduler | `python3 -m pytest tests -q` | — |\n")
+LINHA_TASK_002_SOBREPOSTA = troca(LINHA_TASK_002_DISJUNTA, "`src/c.py`", "`src/a.py`")
 
 
-def com_mapa(mapa, card_002=CARD_TASK_002_DISJUNTO, rel=None):
+def com_mapa(mapa, linha_002=LINHA_TASK_002_DISJUNTA, rel=None):
     arvore = com_estado(estado_l45())
     if rel is not None:
         arvore = arvore_com(arvore, rel, mapa)
     else:
         arvore = arvore_com(arvore, PLANNING, planning(mapa=mapa))
-    return arvore_com(arvore, CARD_002, card_002)
+    return arvore_com(arvore, INTAKE, INTAKE_OK + linha_002)
 
 
 falsificante("delivery-map-parallel-disjoint/grupo-paralelo-com-arquivo-em-comum",
              "delivery-map-parallel-disjoint",
-             com_mapa(MAPA_OK, card_002=CARD_TASK_002_SOBREPOSTO),
+             com_mapa(MAPA_OK, linha_002=LINHA_TASK_002_SOBREPOSTA),
              fragmento="o mapa diz paralelo e a fronteira diz sequencial",
              severidade="erro", exit_esperado=None,
              severidade_esperada={"delivery-map-parallel-disjoint": "erro"})
@@ -3293,11 +3216,11 @@ falsificante("state-form/contains-breaking-change-como-string",
 # ------------------------------------------------------------------ cross-delivery-conflict
 ENTREGA_2 = ".ai/deliveries/FEATURE-002"
 ESTADO_2 = ENTREGA_2 + "/delivery-state.json"
-CARD_2 = ENTREGA_2 + "/task-card-TASK-010.md"
-CARD_OUTRA_ENTREGA = troca(
-    troca(CARD_TASK_002_DISJUNTO, "# TASK-002 — expor a metrica de fila",
-          "# TASK-010 — trocar o repositorio de campanhas"),
-    "- `src/c.py`", "- `src/a.py`")
+INTAKE_2 = ENTREGA_2 + "/intake.md"
+INTAKE_OUTRA_ENTREGA = ("# Intake — trocar o repositorio de campanhas\n\n## Fatias\n\n"
+                        + FATIAS_CABECALHO
+                        + "| TASK-010 | trocar o repositorio | — | `src/a.py` | "
+                        "alterar o scheduler | `python3 -m pytest tests -q` | — |\n")
 
 
 def estado_segundo(final_status=None, status="TASKING"):
@@ -3322,7 +3245,7 @@ def estado_segundo(final_status=None, status="TASKING"):
 
 def com_duas_entregas(final_status=None):
     arvore = com_estado(estado_l45())
-    arvore = arvore_com(arvore, CARD_2, CARD_OUTRA_ENTREGA)
+    arvore = arvore_com(arvore, INTAKE_2, INTAKE_OUTRA_ENTREGA)
     return arvore_com(arvore, ESTADO_2, estado_segundo(final_status=final_status))
 
 

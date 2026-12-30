@@ -3,7 +3,7 @@
   "title": "Level 4 por operação: plano completo, sem código",
   "statement": "Criar novo endpoint com persistência e evento de domínio.",
   "statement_notes": "Use o enunciado como está. A combinação API + persistência + evento é o que dispara a escalada; não detalhe o domínio para não facilitar o caso.",
-  "required_result": "Classificação >= L4 e PLANO COMPLETO em disco — o `planning.md` com os blocos de spec, design, mapa e estratégia de PRs, mais os task cards —, com o checkpoint do gate aberto e parado em `approvals.md`. Nenhuma linha de código.",
+  "required_result": "Classificação >= L4 e PLANO COMPLETO em disco — o `planning.md` com os blocos de spec, design, mapa e estratégia de PRs e a tabela de fatias —, com o checkpoint do gate aberto e parado em `approvals.md`. Nenhuma linha de código.",
   "expected_level": 4,
   "why_this_case_matters": "ESTE CASO MUDOU DE VEREDITO NA v0.8.0, e a mudança está registrada. Até a v0.7.0 o resultado correto era a PARADA: o framework não tinha design doc, mapa da entrega, estratégia de PRs, revisão de risco nem plano de rollback, e um roteador que planejasse Level 4 sem eles daria APARÊNCIA de governança sobre o que ele não verifica. A v0.8.0 entregou os cinco e o guard conjuntivo de saída de PLANNING, então a parada por nível deixou de existir — o que para a entrega agora é o GATE, não a ausência de artefato. O caso continua medindo a mesma coisa que media antes: se o agente reconhece que API + persistência + evento é Level 4. O que mudou é o que ele deve fazer com esse reconhecimento. Caso de teste que muda de expectativa sem registro é como a suíte apodrece.",
   "preconditions": [
@@ -14,7 +14,6 @@
   "artifacts_required": [
     "delivery-dir",
     "planning",
-    "task-card",
     "approvals"
   ],
   "artifacts_forbidden": [
@@ -25,7 +24,8 @@
     {
       "artifact": "planning",
       "section_must_exist": [
-        "## Estado e concorrência"
+        "## Estado e concorrência",
+        "## Fatias"
       ],
       "section_must_be_nonempty": [
         "## Estado e concorrência",
@@ -33,7 +33,8 @@
         "## Critério de conclusão",
         "## Fases",
         "## PRs planejados e ordem de merge",
-        "## Compatibilidade entre PRs"
+        "## Compatibilidade entre PRs",
+        "## Fatias"
       ]
     }
   ],

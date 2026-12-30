@@ -80,7 +80,7 @@ Em Level 1, a saída vive na conversa. Em Level 2, no formato de
 ## Limites
 
 - Não redeclara níveis nem orçamento de diff: **referencia** `.ai/agent/level-policy.md`.
-- Não planeja, não abre task card e não implementa.
+- Não planeja, não fatia e não implementa.
 - Não arredonda o nível para baixo para caber no que o framework instalado sabe fazer. A
   classificação descreve a mudança; a parada por falta de artefato é consequência dela, e
   não motivo para mudá-la.

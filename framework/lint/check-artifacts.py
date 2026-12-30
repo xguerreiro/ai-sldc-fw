@@ -46,9 +46,9 @@ import sys
 RULES = {
     "template-no-na": "portada_aviso",
     "id-format": "portada",
-    "task-card-allowed-files": "contrato_novo",
-    "task-card-verification": "contrato_novo",
-    "task-card-out-of-scope": "contrato_novo",
+    "slice-allowed-files": "contrato_novo",
+    "slice-verification": "contrato_novo",
+    "slice-out-of-scope": "contrato_novo",
     "report-baseline": "contrato_novo",
     "report-diff-planned-vs-real": "contrato_novo",
     "context-summary-section": "contrato_novo",
@@ -81,7 +81,7 @@ RULES = {
     "contract-breaking-versioning": "contrato_novo",
     "task-requirements-link": "contrato_novo",
     "planning-contract-gate": "contrato_novo",
-    "task-card-exists": "contrato_novo",
+    "slice-row-exists": "contrato_novo",
     "tasks-parallel-disjoint": "portada_aviso",
     "checkpoint-status-enum": "contrato_novo",
     "checkpoint-required-approved": "contrato_novo",
@@ -95,7 +95,6 @@ RULES = {
     "ai-review-mode-required": "contrato_novo",
     "ai-review-independence-evidence": "contrato_novo",
     "ai-review-self-reviewed-warning": "contrato_novo",
-    "dor-checklist-coherent": "contrato_novo",
     "regression-against-baseline": "contrato_novo",
     "baseline-before-first-task": "contrato_novo",
     "enum-ai-review": "portada",
@@ -170,7 +169,7 @@ RULES_ISENCAO = {
     # ficam no default `integridade`.
     "planning-contract-gate": "progressao",
     "task-requirements-link": "progressao",
-    "task-card-exists": "progressao",
+    "slice-row-exists": "progressao",
     # A família do checkpoint se divide pela MESMA linha. Congelar uma entrega com gate
     # aberto é legítimo — a entrega parou de avançar, e era disso que o gate tratava. Já
     # congelar uma entrega com CITAÇÃO FABRICADA não é legítimo nenhum: a fabricação não
@@ -188,7 +187,6 @@ RULES_ISENCAO = {
     # pré-existente sem o teste no baseline NÃO deixam de ser defeito porque a entrega
     # fechou: congelar com evidência fabricada não é legítimo nenhum.
     "ai-review-mode-required": "progressao",
-    "dor-checklist-coherent": "progressao",
     "baseline-before-first-task": "progressao",
     "pr-status-enum": "integridade",
     "state-pr-reference": "integridade",
@@ -415,7 +413,7 @@ PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "contract_check_
 
 # Nível mínimo em que cada trava de planejamento morde.
 NIVEL_PLANEJAMENTO = 3   # task-requirements-link
-NIVEL_CARD = 2           # task-card-exists — ver limite_declarado_card_level_1
+NIVEL_CARD = 2           # slice-row-exists — ver limite_declarado_card_level_1
 
 # ----------------------------------- checkpoint humano: a família anti-autoaprovação
 # Enum extraído do ESQUELETO do template, como os demais. Confrontado pelo check 1.
@@ -470,7 +468,6 @@ REGRESSION_RESOLUTION_ENUM = ("fixed", "accepted_as_breaking", "reverted")
 
 # Níveis em que cada trava do estágio de PR passa a morder.
 NIVEL_AI_REVIEW = 4        # ai-review-mode-required: o modo é obrigatório em L4/5
-NIVEL_DOR_CHECKLIST = 3    # dor-checklist-coherent: L1/L2 isentos (anti-cerimônia)
 NIVEL_BASELINE = 3         # baseline-before-first-task
 
 # Campos do item de prs{} que são STRING ou null, e o container de lista. Mesma divisão
@@ -1148,7 +1145,7 @@ def arquivos_em(rel_dir, sufixo):
     """Entradas que CASAM COM O NOME de artefato, sejam elas arquivo legível ou não.
 
     Filtrar por os.path.isfile aqui seria fail-OPEN: um diretório chamado
-    task-card-TASK-009.md some do alvo e o motor devolve "ausência de achado" sobre um
+    planning.md some do alvo e o motor devolve "ausência de achado" sobre um
     caminho que se apresenta como artefato. Quem decide se a entrada é legível é o leitor,
     e entrada ilegível é achado com id próprio (file-encoding-utf8)."""
     base = abs_de(rel_dir)
@@ -1220,84 +1217,154 @@ def regra_id_format(rel, texto):
                    % (n, token, prefixo, prefixo))
 
 
-def regra_task_card_allowed_files(rel, secs):
-    s = secao_por_titulo(secs, "arquivos permitidos")
-    if s is None:
-        achado("task-card-allowed-files", rel,
-               "seção obrigatória ausente: 'Arquivos permitidos' — sem lista fechada não "
-               "existe fronteira de task")
-        return
-    itens = itens_lista(s["corpo"])
-    if not itens:
-        achado("task-card-allowed-files", rel,
-               "seção 'Arquivos permitidos' presente e lista VAZIA (linha %d): lista vazia "
-               "é valor presente, não ausência, e não declara fronteira" % s["linha"])
-        return
-    for n, valor in itens:
-        if eh_placeholder(valor):
-            achado("task-card-allowed-files", rel,
-                   "linha %d: item placeholder na lista de arquivos permitidos: %s"
-                   % (n, valor.strip() or "(vazio)"))
+# ------------------------------------------------- a tabela de fatias: uma linha por task
+# A tabela `## Fatias` mora no `planning.md` a partir do Level 3 e no `intake.md` no Level 2.
+# As colunas são POSICIONAIS, como em toda tabela deste motor: o cabeçalho é descartado pela
+# posição, nunca pelo rótulo.
+FATIAS_COLUNAS = ("task", "objetivo", "req", "arquivos permitidos", "fora de escopo",
+                  "verificação", "depende de")
+COL_TASK, COL_ARQUIVOS, COL_FORA, COL_VERIFICACAO, COL_DEPENDE = 0, 3, 4, 5, 6
+CURINGAS = ("*", "?", "...", "etc", "e correlatos", "e afins")
+RE_CODIGO_INLINE = re.compile(r"`([^`]+)`")
+
+
+def celulas_com_escape(linha):
+    """Células de uma linha de tabela, respeitando a barra invertida antes do pipe como
+    pipe literal.
+
+    Comando de verificação com pipe é comum, e sem o escape a célula se partiria em duas e
+    a coluna seguinte passaria a ser lida no lugar errado."""
+    t = linha.strip()
+    if t.startswith("|"):
+        t = t[1:]
+    if t.endswith("|") and not t.endswith("\\|"):
+        t = t[:-1]
+    partes, atual, i = [], "", 0
+    while i < len(t):
+        if t[i] == "\\" and i + 1 < len(t) and t[i + 1] == "|":
+            atual += "|"
+            i += 2
             continue
-        bruto = desmarcar(valor)
-        for curinga in ("*", "?", "...", "etc", "e correlatos", "e afins"):
-            if curinga in bruto.lower():
-                achado("task-card-allowed-files", rel,
-                       "linha %d: curinga proibido na lista de arquivos permitidos: %r "
+        if t[i] == "|":
+            partes.append(atual.strip())
+            atual = ""
+        else:
+            atual += t[i]
+        i += 1
+    partes.append(atual.strip())
+    return partes
+
+
+def linhas_de_fatias(corpo):
+    """[(linha, células)] das linhas de DADO da tabela de fatias, cabeçalho descartado."""
+    out, dentro = [], False
+    for n, linha in corpo:
+        t = linha.strip()
+        if not t.startswith("|"):
+            dentro = False
+            continue
+        celulas = celulas_com_escape(t)
+        if celulas and all(re.match(r"^:?-{2,}:?$", c or "-") for c in celulas):
+            continue
+        if not dentro:
+            dentro = True
+            continue
+        out.append((n, celulas))
+    return out
+
+
+def fatias_em_disco(rel_dir):
+    """(rel do arquivo, {TASK-NNN: (linha, células)}) da tabela de fatias, ou (None, {}).
+
+    O `planning.md` vem primeiro: quando a entrega tem os dois, a tabela do Level 3 é a que
+    vale."""
+    for nome in (PLANNING_NOME, INTAKE_NOME):
+        rel = artefato_em_disco(rel_dir, nome)
+        if rel is None:
+            continue
+        secs = _secoes_de(rel)
+        if secs is None:
+            continue
+        s = secao_por_titulo(secs, "fatias")
+        if s is None:
+            continue
+        linhas = {}
+        for n, celulas in linhas_de_fatias(s["corpo"]):
+            m = RE_TASK_ID.search(desmarcar(celulas[0])) if celulas else None
+            if m is not None and m.group(0) not in linhas:
+                linhas[m.group(0)] = (n, celulas)
+        return rel, linhas
+    return None, {}
+
+
+def _celula(celulas, i):
+    return celulas[i] if len(celulas) > i else None
+
+
+def regra_slice_allowed_files(rel, tid, n, celulas):
+    valor = _celula(celulas, COL_ARQUIVOS)
+    if valor is None:
+        achado("slice-allowed-files", rel,
+               "linha %d: a linha de %s tem %d colunas e a tabela de fatias tem %d — sem a "
+               "coluna 'Arquivos permitidos' não existe fronteira de task"
+               % (n, tid, len(celulas), len(FATIAS_COLUNAS)))
+        return
+    caminhos = RE_CODIGO_INLINE.findall(valor)
+    if not caminhos or eh_placeholder(valor):
+        achado("slice-allowed-files", rel,
+               "linha %d: %s sem arquivo permitido entre crases (%r): lista vazia é valor "
+               "presente, não ausência, e não declara fronteira" % (n, tid, valor))
+        return
+    for caminho in caminhos:
+        for curinga in CURINGAS:
+            if curinga in caminho.lower():
+                achado("slice-allowed-files", rel,
+                       "linha %d: curinga proibido nos arquivos permitidos de %s: %r "
                        "contém %r — a lista é fechada, sem curinga e sem 'etc.'"
-                       % (n, bruto, curinga))
+                       % (n, tid, caminho, curinga))
                 break
+    fora = RE_CODIGO_INLINE.sub("", valor).strip(" ,;").lower()
+    for curinga in CURINGAS:
+        if curinga in fora:
+            achado("slice-allowed-files", rel,
+                   "linha %d: curinga proibido nos arquivos permitidos de %s: %r contém "
+                   "%r — a lista é fechada, sem curinga e sem 'etc.'"
+                   % (n, tid, valor, curinga))
+            break
 
 
-def regra_task_card_out_of_scope(rel, secs):
-    s = secao_por_titulo(secs, "fora de escopo")
-    if s is None:
-        achado("task-card-out-of-scope", rel,
-               "seção obrigatória ausente: 'Fora de escopo' — fronteira não escrita é "
-               "fronteira não pensada")
+def regra_slice_out_of_scope(rel, tid, n, celulas):
+    valor = _celula(celulas, COL_FORA)
+    if valor is None or not sem_enfase(valor).strip(" -—") or eh_placeholder(valor):
+        achado("slice-out-of-scope", rel,
+               "linha %d: 'Fora de escopo' de %s vazio ou placeholder (%r): fronteira não "
+               "escrita é fronteira não pensada" % (n, tid, valor))
+
+
+def regra_slice_verification(rel, tid, n, celulas):
+    valor = _celula(celulas, COL_VERIFICACAO)
+    # Comentário de shell não é comando: `# rodar depois` entre crases é intenção, não
+    # verificação executável.
+    comandos = [c for c in RE_CODIGO_INLINE.findall(valor or "")
+                if c.strip() and not c.strip().startswith("#")]
+    if not comandos:
+        achado("slice-verification", rel,
+               "linha %d: %s sem comando de verificação entre crases (%r): o comando é "
+               "executável e copiável" % (n, tid, valor))
         return
-    itens = [(n, v) for n, v in itens_lista(s["corpo"]) if not eh_placeholder(v)]
-    if not itens:
-        achado("task-card-out-of-scope", rel,
-               "seção 'Fora de escopo' vazia ou só com placeholder (linha %d): não pode "
-               "ficar vazia" % s["linha"])
-
-
-def regra_task_card_verification(rel, secs):
-    s = secao_por_titulo(secs, "comando de verificação", "comando de verificacao")
-    if s is None:
-        achado("task-card-verification", rel,
-               "seção obrigatória ausente: 'Comando de verificação'")
-        return
-    blocos = blocos_de_codigo(s["corpo"])
-    if blocos and blocos[-1] is None:
-        achado("task-card-verification", rel,
-               "seção 'Comando de verificação' (linha %d) tem cerca de código aberta e "
-               "nunca fechada: forma não compreendida" % s["linha"])
-        blocos = [b for b in blocos if b is not None]
-    uteis = []
-    for bloco in blocos:
-        for n, linha in bloco:
-            t = linha.strip()
-            if not t or t.startswith("#"):
-                continue
-            uteis.append((n, t))
-    if not blocos or not uteis:
-        achado("task-card-verification", rel,
-               "seção 'Comando de verificação' (linha %d) sem bloco de código com comando: "
-               "comando de verificação é executável e copiável" % s["linha"])
-        return
-    for n, t in uteis:
-        if eh_placeholder(t):
-            achado("task-card-verification", rel,
-                   "linha %d: comando de verificação é placeholder: %s" % (n, t))
+    for t in comandos:
+        if eh_placeholder(t) or eh_placeholder("`%s`" % t):
+            achado("slice-verification", rel,
+                   "linha %d: comando de verificação de %s é placeholder: %s" % (n, tid, t))
             continue
         tokens = set(re.split(r"[\s|;&()]+", t.lower()))
         achados_prosa = sorted(tokens & PROSA_TOKENS)
         if achados_prosa:
-            achado("task-card-verification", rel,
-                   "linha %d: comando de verificação é prosa, não comando executável: %r "
-                   "contém o token de língua portuguesa %r" % (n, t, achados_prosa[0]))
+            achado("slice-verification", rel,
+                   "linha %d: comando de verificação de %s é prosa, não comando executável: "
+                   "%r contém o token de língua portuguesa %r"
+                   % (n, tid, t, achados_prosa[0]))
+
 
 
 def regra_report_baseline(rel, secs):
@@ -2390,7 +2457,7 @@ def regra_spec_traceability(rel, secs, tasks_conhecidas):
             continue
         achado("spec-traceability", rel,
                "linha %d: task fantasma na rastreabilidade: %s não existe no estado da "
-               "entrega nem tem task-card-%s.md em disco" % (n, tid, tid))
+               "entrega nem tem linha na tabela de fatias" % (n, tid))
 
 
 # --------------------------------------------------------------- regras de contract check
@@ -4173,15 +4240,14 @@ def regra_risk_review_verdict(rel, secs, status_entrega):
 
 
 def regra_delivery_map_parallel_disjoint(rel, secs, arquivos_por_task):
-    """Grupo de tasks paralelas do mapa tem arquivos permitidos DISJUNTOS nos cards.
+    """Grupo de tasks paralelas do mapa tem arquivos permitidos DISJUNTOS nas fatias.
 
-    O mapa declara o grupo; os cards declaram a fronteira. A disjunção é conferida no
-    CARD, nunca na coluna que o próprio mapa preenche — "sim" escrito na coluna é a
+    O mapa declara o grupo; a tabela de fatias declara a fronteira. A disjunção é conferida
+    na FATIA, nunca na coluna que o próprio mapa preenche — "sim" escrito na coluna é a
     declaração do avaliado sobre a própria divisão.
 
-    LIMITE DECLARADO: task do grupo SEM card em disco não tem fronteira conhecida e sai da
-    comparação. A existência do card é de task-card-exists, e a trava mais perigosa é a
-    que existe em dois lugares e concorda em nenhum."""
+    LIMITE DECLARADO: task do grupo SEM linha de fatia não tem fronteira conhecida e sai da
+    comparação. A existência da linha é de slice-row-exists."""
     s = secao_por_titulo(secs, "tasks paralelas")
     if s is None:
         return  # a seção é (OPCIONAL) e, não aplicável, é DELETADA
@@ -4207,8 +4273,8 @@ def regra_delivery_map_parallel_disjoint(rel, secs, arquivos_por_task):
                 if not comuns:
                     continue
                 achado("delivery-map-parallel-disjoint", rel,
-                       "linha %d: o grupo paralelo %r declara %s e %s juntas, e os task "
-                       "cards delas declaram o MESMO arquivo permitido: %s — o mapa diz "
+                       "linha %d: o grupo paralelo %r declara %s e %s juntas, e as "
+                       "fatias delas declaram o MESMO arquivo permitido: %s — o mapa diz "
                        "paralelo e a fronteira diz sequencial"
                        % (n, grupo, a, b, ", ".join(comuns)))
 
@@ -4221,7 +4287,7 @@ def regra_cross_delivery_conflict(arquivos_por_entrega):
     metade que ninguém está lendo.
 
     Entrega `closed`/`frozen` e diretório com prefixo `_` ficam FORA: entrega parada não
-    disputa arquivo com ninguém. O que tem regra é o FATO (o arquivo em dois cards), nunca
+    disputa arquivo com ninguém. O que tem regra é o FATO (o arquivo em duas fatias), nunca
     a declaração — uma regra que lesse `cross_delivery_dependencies.conflicts_with`
     cobraria do avaliado a declaração do próprio conflito."""
     donos = {}
@@ -4244,66 +4310,6 @@ def regra_cross_delivery_conflict(arquivos_por_entrega):
                    "em %s: duas entregas ABERTAS disputando o mesmo arquivo é conflito de "
                    "merge agendado entre entregas, e nenhuma das duas o vê olhando só o "
                    "próprio estado" % (caminho, ", ".join(minhas), outras))
-
-
-RE_CHECKLIST_DESMARCADO = re.compile(r"^\s*[-*+]\s*\[ \]")
-
-
-def _itens_desmarcados_do_card(texto):
-    """Linhas de checklist desmarcadas FORA de bloco de código.
-
-    Parse por estado: ao entrar em cerca ```, a detecção é suspensa. Um exemplo de
-    checklist dentro de bloco de código no card não é checklist do card — tratá-lo como
-    item pendente é falso-positivo que ensina o time a desligar o lint."""
-    out = []
-    dentro = False
-    for n, linha in linhas_numeradas(texto):
-        if linha.strip().startswith("```"):
-            dentro = not dentro
-            continue
-        if dentro:
-            continue
-        if RE_CHECKLIST_DESMARCADO.match(linha):
-            out.append((n, linha.strip()))
-    return out
-
-
-def regra_dor_checklist_coherent(rel, dados, rel_dir, cards):
-    """Level 3+: task com definition_of_ready done exige o card SEM item desmarcado.
-
-    Era a última barreira antes do código satisfeita por declaração do avaliado sobre si
-    mesmo: o campo vive no estado, o checklist vive no card, e NADA lia o card.
-
-    LIMITE DECLARADO, e é delegação, não lacuna: a EXISTÊNCIA do card é de
-    task-card-exists, que já morde em Level 2 e portanto cobre todo Level 3+. Esta regra
-    não reimplementa aquela — a trava mais perigosa é a que existe em dois lugares e
-    concorda em nenhum. L1/L2 ficam isentos: Level 1 não gera artefato durável nenhum, e
-    exigir checklist coerente ali contradiria o princípio anti-cerimônia."""
-    nivel = _nivel_inteiro(dados)
-    if nivel is None or nivel < NIVEL_DOR_CHECKLIST:
-        return
-    tasks = dados.get("tasks")
-    if not isinstance(tasks, dict):
-        return  # forma já é achado
-    for tid in sorted(tasks):
-        task = tasks[tid]
-        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
-            continue
-        if tid not in cards:
-            continue  # ausência do card é de task-card-exists
-        card = rel_dir + "/task-card-%s.md" % tid
-        texto = ler_texto(card)
-        if texto is None:
-            continue  # ilegível já é achado de file-encoding-utf8
-        pendentes = _itens_desmarcados_do_card(texto)
-        if not pendentes:
-            continue
-        achado("dor-checklist-coherent", rel,
-               "task %s com definition_of_ready done em Level %d e o card %s tem %d item "
-               "de checklist DESMARCADO (linha %d: %r): o campo do estado diz pronto e o "
-               "card diz que falta, e o campo é escrito pelo mesmo agente que o avalia"
-               % (tid, nivel, os.path.basename(card), len(pendentes),
-                  pendentes[0][0], pendentes[0][1]))
 
 
 def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
@@ -4348,11 +4354,11 @@ def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
                    % (tid, req, PLANNING_NOME))
 
 
-def regra_task_card_exists(rel, dados, cards):
-    """Task com DoR done tem task-card-<TASK>.md em disco.
+def regra_slice_row_exists(rel, dados, fatias, rel_fatias):
+    """Task com DoR done tem linha na tabela de fatias.
 
     LIMITE DECLARADO: só morde em Level >= 2. Level 1 não gera artefato durável nenhum
-    (.ai/agent/level-policy.md), e exigir card ali contradiria o princípio
+    (.ai/agent/level-policy.md), e exigir a linha ali contradiria o princípio
     anti-cerimônia que o framework inteiro existe para preservar."""
     nivel = dados.get("level")
     if isinstance(nivel, bool) or not isinstance(nivel, int) or nivel < NIVEL_CARD:
@@ -4360,16 +4366,18 @@ def regra_task_card_exists(rel, dados, cards):
     tasks = dados.get("tasks")
     if not isinstance(tasks, dict):
         return
+    onde = os.path.basename(rel_fatias) if rel_fatias else "%s (ou %s, no Level 2)" % (
+        PLANNING_NOME, INTAKE_NOME)
     for tid in sorted(tasks):
         task = tasks[tid]
         if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
             continue
-        if tid in cards:
+        if tid in fatias:
             continue
-        achado("task-card-exists", rel,
-               "task %s com definition_of_ready done e SEM task-card-%s.md no diretório "
-               "da entrega: task declarada pronta sem o card que declara a fronteira é "
-               "prontidão sem fronteira" % (tid, tid))
+        achado("slice-row-exists", rel,
+               "task %s com definition_of_ready done e SEM linha na tabela '## Fatias' de "
+               "%s: task declarada pronta sem a linha que declara a fronteira é prontidão "
+               "sem fronteira" % (tid, onde))
 
 
 def regra_tasks_parallel_disjoint(rel_dir, cards_arquivos, dependencias):
@@ -4473,7 +4481,7 @@ def avaliar_estado(rel, ext):
         return
     if canonico:
         # O estado canônico da entrega fica disponível para as regras de PLANEJAMENTO, que
-        # cruzam o estado com artefatos em disco (spec.md, task-card-*.md). A leitura
+        # cruzam o estado com artefatos em disco (planning.md, intake.md). A leitura
         # continua ÚNICA: nenhuma regra reabre o arquivo por conta própria.
         CONTEXTO_ENTREGA.setdefault("/".join(rel.split("/")[:3]), {})["estado"] = dados
     # ORDEM NÃO NEGOCIÁVEL: forma, depois status e level, e só então o campo que concede
@@ -4544,10 +4552,6 @@ def avaliar_markdown_de_entrega(rel, ctx):
     nome = os.path.basename(rel)
     regra_template_no_na(rel, texto)
     regra_id_format(rel, texto)
-    if nome.startswith("task-card-"):
-        regra_task_card_allowed_files(rel, secs)
-        regra_task_card_out_of_scope(rel, secs)
-        regra_task_card_verification(rel, secs)
     if nome.startswith("implementation-report-"):
         regra_report_baseline(rel, secs)
         regra_report_diff(rel, secs)
@@ -4580,19 +4584,6 @@ def avaliar_markdown_de_entrega(rel, ctx):
 
 
 # -------------------------------------------- contexto por entrega: o cruzamento de fatos
-def ids_de_card(rel_dir):
-    """Ids de task que têm card em disco, lidos do NOME do arquivo."""
-    out = set()
-    for rel in arquivos_em(rel_dir, ".md"):
-        nome = os.path.basename(rel)
-        if not nome.startswith("task-card-"):
-            continue
-        base = nome[len("task-card-"):-len(".md")]
-        if RE_TASK_ID.match(base):
-            out.add(base)
-    return out
-
-
 def _secoes_de(rel):
     texto = ler_texto(rel)
     if texto is None:
@@ -4625,46 +4616,41 @@ def arquivos_permitidos_por_task(rel_dir):
     """{TASK-NNN: {arquivos permitidos}} e {TASK-NNN: {dependências declaradas}}.
 
     A dependência vem de DOIS lugares, e isso é deliberado: blocked_by do estado (quando
-    há estado) e a seção 'Dependências' do card. Ler só um dos dois faria duas tasks
+    há estado) e a coluna 'Depende de' da fatia. Ler só um dos dois faria duas tasks
     sequenciais passarem por paralelas sempre que o estado fosse opcional."""
     arquivos, deps = {}, {}
-    for rel in arquivos_em(rel_dir, ".md"):
-        nome = os.path.basename(rel)
-        if not nome.startswith("task-card-"):
-            continue
-        tid = nome[len("task-card-"):-len(".md")]
-        if not RE_TASK_ID.match(tid):
-            continue
-        secs = _secoes_de(rel)
-        if secs is None:
-            continue
-        s = secao_por_titulo(secs, "arquivos permitidos")
+    _rel, linhas = fatias_em_disco(rel_dir)
+    for tid in sorted(linhas):
+        _n, celulas = linhas[tid]
         conjunto = set()
-        if s is not None:
-            for _n, valor in itens_lista(s["corpo"]):
-                if eh_placeholder(valor):
-                    continue
-                bruto = desmarcar(valor)
-                if not bruto or any(c in bruto.lower()
-                                    for c in ("*", "?", "...", "etc")):
-                    continue
-                conjunto.add(bruto.split()[0].rstrip(",;."))
+        for caminho in RE_CODIGO_INLINE.findall(_celula(celulas, COL_ARQUIVOS) or ""):
+            if any(c in caminho.lower() for c in CURINGAS):
+                continue
+            conjunto.add(caminho.strip())
         arquivos[tid] = conjunto
-        d = secao_por_titulo(secs, "dependências", "dependencias")
         alvo = deps.setdefault(tid, set())
-        if d is not None:
-            for _n, valor in itens_lista(d["corpo"]):
-                for m in RE_TASK_ID.finditer(desmarcar(valor)):
-                    if m.group(0) != tid:
-                        alvo.add(m.group(0))
+        for m in RE_TASK_ID.finditer(desmarcar(_celula(celulas, COL_DEPENDE) or "")):
+            if m.group(0) != tid:
+                alvo.add(m.group(0))
     return arquivos, deps
+
+
+def avaliar_fatias(rel_dir, ctx):
+    """As três regras de forma da linha de fatia, uma vez por task na tabela."""
+    rel, linhas = fatias_em_disco(rel_dir)
+    for tid in sorted(linhas):
+        n, celulas = linhas[tid]
+        regra_slice_allowed_files(rel, tid, n, celulas)
+        regra_slice_out_of_scope(rel, tid, n, celulas)
+        regra_slice_verification(rel, tid, n, celulas)
 
 
 def contexto_de_entrega(rel_dir):
     """Os fatos que as regras de planejamento cruzam. Montado UMA vez por entrega."""
     ctx = CONTEXTO_ENTREGA.setdefault(rel_dir, {})
     estado = ctx.get("estado")
-    cards = ids_de_card(rel_dir)
+    rel_fatias, linhas = fatias_em_disco(rel_dir)
+    fatias = frozenset(linhas)
     nivel = None
     status = None
     tasks_do_estado = set()
@@ -4680,15 +4666,16 @@ def contexto_de_entrega(rel_dir):
     existe, reqs = reqs_da_spec_em_disco(rel_dir)
     ctx["level"] = nivel
     ctx["status"] = status
-    ctx["cards"] = cards
-    ctx["tasks_conhecidas"] = frozenset(cards | tasks_do_estado)
+    ctx["fatias"] = fatias
+    ctx["rel_fatias"] = rel_fatias
+    ctx["tasks_conhecidas"] = frozenset(fatias | tasks_do_estado)
     ctx["spec_existe"] = existe
     ctx["spec_reqs"] = reqs
     return ctx
 
 
 def avaliar_tasks_paralelas(rel_dir, ctx):
-    """Lê os cards, funde as dependências dos DOIS lugares, e aplica a regra.
+    """Lê as fatias, funde as dependências dos DOIS lugares, e aplica a regra.
 
     A leitura mora aqui, e não em `avaliar`, para que ela corra sob o MESMO `protegido`
     da regra. Um try/except próprio ao lado dele produziria um `achado(...)` que nenhuma
@@ -4716,7 +4703,7 @@ def avaliar_tasks_paralelas(rel_dir, ctx):
 
 
 def avaliar_mapa_da_entrega(rel_dir, ctx):
-    """A regra do mapa da entrega, que cruza o GRUPO declarado com a FRONTEIRA do card.
+    """A regra do mapa da entrega, que cruza o GRUPO declarado com a FRONTEIRA da fatia.
 
     Roda sob `protegido` próprio, e não dentro de avaliar_tasks_paralelas, para que uma
     exceção numa das duas não apague o diagnóstico da outra."""
@@ -4733,12 +4720,7 @@ def avaliar_mapa_da_entrega(rel_dir, ctx):
 
 
 def avaliar_planejamento_do_estado(rel_dir, ctx):
-    """As regras que leem o estado e CRUZAM com artefato em disco.
-
-    `dor-checklist-coherent` entrou aqui, e não em avaliar_estado, porque ela precisa do
-    conteúdo do task card: o campo vive no estado e o checklist vive no card, e era
-    justamente por nada ler o card que a última barreira antes do código era satisfeita
-    por declaração do avaliado sobre si mesmo."""
+    """As regras que leem o estado e CRUZAM com artefato em disco."""
     estado = ctx.get("estado")
     if not isinstance(estado, dict):
         return
@@ -4746,8 +4728,8 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
     regra_planning_contract_gate(rel, estado)
     regra_task_requirements_link(rel, estado, ctx.get("spec_reqs", frozenset()),
                                  ctx.get("spec_existe", False))
-    regra_task_card_exists(rel, estado, ctx.get("cards", frozenset()))
-    regra_dor_checklist_coherent(rel, estado, rel_dir, ctx.get("cards", frozenset()))
+    regra_slice_row_exists(rel, estado, ctx.get("fatias", frozenset()),
+                           ctx.get("rel_fatias"))
     # As duas regras de Level 4/5 que cruzam o estado com artefato em disco. O gatilho é o
     # ESTADO (um booleano que o agente escreve sobre si mesmo) e a evidência é o ARQUIVO:
     # é a mesma construção do baseline — comparar com algo que já existia.
@@ -4831,6 +4813,8 @@ def avaliar(root):
         protegido("planejamento da entrega", rel_dir + "/" + ESTADO_NOME,
                   avaliar_planejamento_do_estado, rel_dir, ctx,
                   regra="planning-contract-gate")
+        protegido("fatias da entrega", rel_dir, avaliar_fatias, rel_dir, ctx,
+                  regra="slice-allowed-files")
         protegido("tasks paralelas da entrega", rel_dir, avaliar_tasks_paralelas,
                   rel_dir, ctx, regra="tasks-parallel-disjoint")
         protegido("mapa da entrega", rel_dir, avaliar_mapa_da_entrega, rel_dir, ctx,

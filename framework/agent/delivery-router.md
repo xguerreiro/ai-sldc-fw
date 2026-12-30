@@ -40,8 +40,8 @@ em improviso.
    artefato não é decisão registrada.
 5. **Bifurcação.**
    - **Level 1 ou 2, e sem contrato, schema, segurança, dado sensível ou operação
-     crítica:** siga enxuto — Level 1 vai direto para implementação e resumo; Level 2 abre
-     task card com arquivos permitidos em lista fechada.
+     crítica:** siga enxuto — Level 1 vai direto para implementação e resumo; Level 2 escreve
+     a linha de fatia no `intake.md`, com arquivos permitidos em lista fechada.
    - **Level 3:** siga o caminho de planejamento completo, na ordem de
      `.ai/agent/level-policy.md`, seção "Level 3":
      1. **clarificação** (`.ai/skills/delivery-clarification.md`) — grava

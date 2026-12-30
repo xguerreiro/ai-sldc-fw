@@ -11,7 +11,8 @@
     "O nível da entrega NÃO é declarado nestes casos: a árvore base da suíte não tem",
     "delivery-state.json. É deliberado — spec-line-budget tem de morder com o nível",
     "indeterminado (fail-closed), e é isso que o caso acima-do-teto prova.",
-    "TASK-001 é conhecida porque a árvore base traz task-card-TASK-001.md: é o que faz o",
+    "TASK-001 é conhecida porque a árvore base traz a linha dela na tabela de fatias do",
+    "intake.md: é o que faz o",
     "caso task-fantasma isolar TASK-009 em vez de acusar as duas."
   ],
   "casos": [

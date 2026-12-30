@@ -194,6 +194,8 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S2 | `checks/selftest-source.sh` | 241 s | 7 s |
 | S2 | `checks/sanity-central.sh --delegated mutation` | ~350 s (soma dos gates) | 62 s |
 | S1+S2 | `checks/mutation.sh` completo | ~17 min (declarado) | 1.454 s (24 min, com outra carga na máquina) · 298/305 = 97,7%, 7 vivos |
+| S3b | regras no catálogo · casos na suíte | 81 · 590 | 80 · 589 |
+| S3b | artefatos fixos em Level 2 (task, um PR) | 3 (`intake`, card, relatório) | 2 (`intake` com `## Fatias`, relatório) |
 
 ## Opções consideradas
 

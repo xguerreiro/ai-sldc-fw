@@ -23,7 +23,7 @@
 > **não** repete os números da tabela — aponta o nível e o orçamento aplicável.
 >
 > Em Level 1 o intake **não** é criado: a saída correta é um resumo na conversa. Em Level 2
-> ele é criado com as seções de nível, critérios, premissas e artefatos não gerados; o
+> ele é criado com as seções de nível, critérios, fatias, premissas e artefatos não gerados; o
 > discovery de Level 2 é leve e vive na conversa.
 >
 > **Este arquivo consolida o que até a `v1.1.0` eram dois:** `context-discovery.md` e
@@ -106,6 +106,27 @@ O desconhecido é entregável. `nenhum` é resposta válida — e é uma afirma�
 cabe depois de procurar.
 
 - <o que não foi possível determinar> — <o que foi procurado, e onde>
+
+## Fatias (OPCIONAL — obrigatória em Level 2; em Level 3 e acima ela mora no `planning.md`)
+
+> Uma linha por task, e a linha é a fronteira da task.
+> **A linha completa é a Definition of Ready** — task sem linha, ou com célula vazia, não
+> está pronta, e o lint acusa (`slice-row-exists` e as três `slice-*` de forma).
+>
+> - **Arquivos permitidos:** caminhos entre crases, separados por vírgula. Lista fechada:
+>   sem `*`, sem `etc.`, sem "e correlatos".
+> - **Fora de escopo:** o que fica de fora, em prosa curta. Nunca vazio, nunca `—`.
+> - **Verificação:** o comando entre crases, executável e copiável. Pipe dentro da célula
+>   é escrito `\|`.
+> - **Depende de:** ids de task entre crases, ou `—`. Task sem dependência declarada aqui
+>   nem em `blocked_by` é paralela, e paralelas precisam de arquivos disjuntos.
+>
+> Objetivo e critérios de aceite **não** se repetem aqui: o título está no estado e os
+> critérios estão na spec. O baseline da verificação vai para o estado.
+
+| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
+|---|---|---|---|---|---|---|
+| TASK-001 | <uma frase> | — | `<caminho/do/arquivo.ext>` | <o que fica de fora> | `<comando>` | — |
 
 ## Premissas (OBRIGATÓRIA)
 

@@ -1,7 +1,7 @@
 ---
 skill: "pr-preparation"
 use_when: "Quando todas as tasks de um PR estão em done e a entrega vai de PREPARING_PR para REVIEWING_PR: montar a descrição revisável do PR a partir das tasks, dos relatórios e do contract check."
-loads: [".ai/templates/review-record.md", "os task cards das tasks incluídas", "os implementation-report das tasks incluídas", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", "as linhas de fatia das tasks incluídas", "os implementation-report das tasks incluídas", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "os relatórios de tasks que NÃO entram neste PR"]
 ---
 

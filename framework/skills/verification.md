@@ -1,7 +1,7 @@
 ---
 skill: "verification"
 use_when: "Antes da primeira alteração (passo 0, baseline) e depois de implementar. Também na intenção isolada de verificar: 'rode os testes', 'verifique'."
-loads: ["AGENTS.md", "o task card da mudança corrente", ".ai/templates/delivery-state.md — só em Level 3+, para gravar o baseline"]
+loads: ["AGENTS.md", "a linha de fatia da mudança corrente", ".ai/templates/delivery-state.md — só em Level 3+, para gravar o baseline"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "templates não usados nesta etapa"]
 ---
 

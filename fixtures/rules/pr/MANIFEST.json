@@ -8,9 +8,7 @@
     "regra E por fragmento — assert só pelo id mascara regra que reprova por outro motivo.",
     "legitimo: 'proibidas' lista as regras que NÃO podem reprovar o artefato.",
     "ESTADOS INTEIROS, não deltas de uma linha: os casos desta família afirmam coisas sobre a",
-    "RELAÇÃO entre o bloco prs{}, o campo definition_of_ready do estado e o CHECKLIST que",
-    "vive no task card — e o cruzamento com o card em disco é justamente o que nenhuma",
-    "versão anterior fazia.",
+    "RELAÇÃO entre o bloco prs{} e os campos do estado que o acompanham.",
     "O PAR QUE DEFINE A FASE está aqui, e são DOIS casos sobre o MESMO final_status, o MESMO",
     "status terminal e a MESMA cadeia: frozen-sem-modo.json prova que achado de PROGRESSÃO",
     "silencia em entrega congelada (congelar sem o AI Review é legítimo, porque a entrega",
@@ -22,47 +20,6 @@
     "caso falsificante que a regra não pode satisfazer seria trava anunciada e não cumprida."
   ],
   "casos": [
-    {
-      "nome": "disco/dor-checklist-coherent/card-com-item-desmarcado",
-      "regra": "dor-checklist-coherent",
-      "tipo": "falsificante",
-      "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-desmarcado.json",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-desmarcado.md",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
-      },
-      "espera": [
-        [
-          "dor-checklist-coherent",
-          "item de checklist DESMARCADO"
-        ]
-      ]
-    },
-    {
-      "nome": "disco/dor-checklist-coherent/item-desmarcado-dentro-de-bloco-de-codigo",
-      "regra": "dor-checklist-coherent",
-      "tipo": "legitimo",
-      "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-coerente.json",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-em-bloco-de-codigo.md",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
-      },
-      "proibidas": [
-        "dor-checklist-coherent"
-      ]
-    },
-    {
-      "nome": "disco/dor-checklist-coherent/level-2-isento",
-      "regra": "dor-checklist-coherent",
-      "tipo": "legitimo",
-      "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "dor-em-level-2.json",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-001.md": "card-TASK-001-dor-desmarcado.md"
-      },
-      "proibidas": [
-        "dor-checklist-coherent"
-      ]
-    },
     {
       "nome": "disco/ai-review-mode-required/status-open-do-pr-nao-isenta",
       "regra": "ai-review-mode-required",
@@ -114,8 +71,7 @@
       },
       "proibidas": [
         "ai-review-mode-required",
-        "baseline-before-first-task",
-        "dor-checklist-coherent"
+        "baseline-before-first-task"
       ]
     },
     {
@@ -157,8 +113,7 @@
         "ai-review-independence-evidence",
         "ai-review-self-reviewed-warning",
         "baseline-before-first-task",
-        "regression-against-baseline",
-        "dor-checklist-coherent"
+        "regression-against-baseline"
       ]
     }
   ]

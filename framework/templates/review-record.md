@@ -34,7 +34,7 @@
 
 ## Tasks incluídas (OBRIGATÓRIA)
 
-- TASK-<NNN> — `<caminho do task card>`
+- TASK-<NNN> — `<linha de ## Fatias em planning.md ou intake.md>`
 
 ## Requisitos atendidos (OPCIONAL — obrigatória em Level 3 ou acima)
 

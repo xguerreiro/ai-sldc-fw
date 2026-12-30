@@ -447,7 +447,7 @@ regra que a lê.
 | `conflicts_with` | `.ai/skills/cross-delivery-dependency.md` | **ninguém** — ver abaixo |
 
 **O que tem regra é o FATO, não a declaração.** `cross-delivery-conflict` compara os
-**arquivos permitidos** declarados nos task cards de todas as entregas **abertas** e acusa
+**arquivos permitidos** declarados nas tabelas de fatias de todas as entregas **abertas** e acusa
 o arquivo disputado **nas duas**. As duas listas deste bloco são o registro da análise, e
 preenchê-las não silencia o achado — nem deixar de preenchê-las o cria.
 

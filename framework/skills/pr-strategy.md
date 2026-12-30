@@ -1,7 +1,7 @@
 ---
 skill: "pr-strategy"
 use_when: "Level 4 e 5, depois do fatiamento e ANTES da primeira implementação. A entrega tem mais de um PR, ou tem um PR cuja ordem de merge depende de algo."
-loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
+loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md"]
 avoid_loading: ["o diff", "relatórios de implementação", "código fonte", ".ai/examples/"]
 ---
 
@@ -22,7 +22,7 @@ A instância se chama **`pr-strategy.md`** e vive em
 ## Entrada mínima
 
 - O **mapa da entrega**, com as fases e as tasks de cada uma.
-- Os **task cards** das tasks fatiadas, com os arquivos permitidos.
+- A **tabela de fatias**, com os arquivos permitidos de cada task.
 - O **contract-check**, quando existir — é ele que diz se há borda pública no caminho, e
   borda pública decide ordem de merge.
 

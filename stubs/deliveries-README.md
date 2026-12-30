@@ -3,10 +3,10 @@
 Aqui vivem os artefatos de entrega deste repositório: um diretório por entrega, nomeado
 pelo seu id (`FEATURE-NNN`), contendo o estado da entrega e os artefatos que ela produziu.
 
-Uma entrega Level 5 completa, com uma task e um PR, tem **nove** arquivos aqui:
+Uma entrega Level 5 completa, com uma task e um PR, tem **oito** arquivos aqui:
 `delivery-state.json`, `intake.md`, `planning.md`, `safety.md`, `approvals.md`,
-`task-card-<TASK-NNN>.md`, `implementation-report-<TASK-NNN>.md`,
-`review-record-<PR-NNN>.md` e `closeout.md`. Uma Level 2 tem três. **O nível decide quais
+`implementation-report-<TASK-NNN>.md`, `review-record-<PR-NNN>.md` e `closeout.md`. Uma
+Level 2 tem dois. A fronteira de cada task é uma linha da tabela `## Fatias`. **O nível decide quais
 seções de cada arquivo existem**, e seção que não se aplica é deletada — ver
 `.ai/agent/level-policy.md` e `.ai/skills/artifact-selection.md`.
 
@@ -25,7 +25,7 @@ correção de métrica é **evento novo** no arquivo.
 
 **O que entra aqui no fechamento:** o registro de auditoria (`<id>-audit.json`, dado
 estruturado para quem verifica) e o `closeout.md` (documento para quem lê). O que **sai** do
-diretório da entrega é o transitório — estado, task cards, relatórios, reviews
+diretório da entrega é o transitório — estado, planejamento, relatórios, reviews
 intermediárias —, e **só depois** de o registro existir: a ordem é guard
 (`retention-order`), porque a remoção é irreversível e o registro é a única coisa que
 sobrevive a ela.

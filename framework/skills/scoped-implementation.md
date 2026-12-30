@@ -1,7 +1,7 @@
 ---
 skill: "scoped-implementation"
 use_when: "Rota de implementação, com nível já classificado como 1 ou 2 e fronteira acordada. Nunca sem lista de arquivos permitidos."
-loads: [".ai/agent/level-policy.md", ".ai/skills/verification.md", ".ai/templates/implementation-report.md", "o task card da mudança corrente"]
+loads: [".ai/agent/level-policy.md", ".ai/skills/verification.md", ".ai/templates/implementation-report.md", "a linha de fatia da mudança corrente"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "entregas que não a ativa", "skills de roteamento e classificação já executadas"]
 ---
 

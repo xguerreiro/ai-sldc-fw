@@ -1,7 +1,7 @@
 ---
 skill: "task-slicing"
-use_when: "Depois da spec e, havendo contrato, depois do contract check. É a skill que fecha o planejamento de uma entrega Level 3 e produz os cards que a implementação consome."
-loads: [".ai/templates/task-card.md", ".ai/agent/level-policy.md", ".ai/templates/delivery-state.md"]
+use_when: "Depois da spec e, havendo contrato, depois do contract check. É a skill que fecha o planejamento e escreve a tabela de fatias que a implementação consome."
+loads: [".ai/templates/planning.md — a seção Fatias (Level 3+)", ".ai/templates/intake.md — a seção Fatias (Level 2)", ".ai/agent/level-policy.md", ".ai/templates/delivery-state.md"]
 avoid_loading: ["código fonte além dos arquivos listados pelo discovery", ".ai/examples/", "docs/", "relatórios de tasks já concluídas"]
 ---
 
@@ -35,43 +35,32 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 1. **Agrupe os requisitos por fronteira de arquivo**, não por tema. Duas tasks que tocam o
    mesmo arquivo não são duas tasks: são uma task com duas descrições, e elas vão colidir
    na integração.
-2. **Para cada task, escreva o card** em `.ai/deliveries/<delivery-id>/task-card-TASK-NNN.md`,
-   no formato de `.ai/templates/task-card.md`, com:
+2. **Para cada task, escreva uma linha na tabela `## Fatias`** — no `planning.md` a partir
+   do Level 3, no `intake.md` no Level 2 —, com:
    - **objetivo em uma frase** — precisando de duas, a task está grande;
-   - **arquivos permitidos**: lista **fechada**, derivada do contract check e do discovery.
-     Sem curinga, sem `etc`, sem "e correlatos". Arquivo que não está na lista não é
-     tocado; precisando ser, a task **para** e pede autorização, ou se quebra;
-   - **`requirements`**: os `REQ-NNN` da spec que esta task atende. Em Level 3 e acima,
-     task com Definition of Ready `done` e `requirements` vazio é achado — task sem
-     requisito é task que ninguém pediu;
-   - **critérios de aceite testáveis**, cada um com a forma observável declarada;
-   - **comando de verificação executável e copiável**, em bloco de código. Prosa descrevendo
-     a verificação não é comando;
-   - **orçamento de diff** pela tabela única de `.ai/agent/level-policy.md` — este card
-     **não** repete os números da tabela, referencia;
-   - **`blocked_by`**: as tasks que precisam estar `done` antes desta começar;
-   - **checklist de Definition of Ready** em itens `- [ ]`, e **em nenhum outro marcador**:
-     existe uma regra que cruza o `definition_of_ready` do estado com os itens
-     **desmarcados** do card, e outro marcador de caixa quebra o cruzamento.
-3. **Garanta que tasks paralelas tenham arquivos permitidos DISJUNTOS** e **nenhuma
-   dependência entre si**. Duas tasks são paralelas quando nenhuma aparece no `blocked_by`
-   da outra, direta ou transitivamente. Interseção de arquivos entre tasks paralelas é
-   conflito de merge agendado: ou declare a dependência, ou mova o arquivo para uma das
-   duas.
+   - **REQ**: os `REQ-NNN` da spec que esta task atende (`—` no Level 2, que não tem spec);
+   - **arquivos permitidos**: caminhos entre crases, lista **fechada**, derivada do contract
+     check e do discovery. Sem curinga, sem `etc`, sem "e correlatos". Arquivo que não está
+     na lista não é tocado; precisando ser, a task **para** e pede autorização, ou se quebra;
+   - **fora de escopo**: o que a task não toca, em prosa curta. Nunca vazio;
+   - **verificação**: o comando entre crases, executável e copiável. Prosa descrevendo a
+     verificação não é comando;
+   - **depende de**: as tasks que precisam estar `done` antes desta, ou `—`.
+
+   A linha **completa** é a Definition of Ready. Critérios de aceite ficam na spec e o
+   orçamento de diff fica no estado: a linha não os repete.
+3. **Garanta que tasks paralelas tenham arquivos permitidos DISJUNTOS.** Duas tasks são
+   paralelas quando nenhuma aparece no `blocked_by` nem no "depende de" da outra, direta ou
+   transitivamente. Interseção de arquivos entre tasks paralelas é conflito de merge
+   agendado: ou declare a dependência, ou mova o arquivo para uma das duas.
 4. **Confira o orçamento de diff de cada task** contra a tabela do nível. Estouro previsto
    aqui é sinal de **quebra**, não de justificativa: volte ao passo 1.
-5. **Inclua, obrigatoriamente, o item `- [ ] checkpoints obrigatórios aprovados`** no
-   checklist de Definition of Ready de toda task. Quem o marca é
-   `.ai/skills/human-checkpoint.md`, **depois** de todo checkpoint obrigatório da entrega
-   estar `approved` — e nunca o fatiamento, que é quem escreve o card.
-   **Não remova o item** e não o marque "porque o resto está pronto": item removido é gate
-   que desaparece do artefato, e marcá-lo sem a aprovação é o avaliado assinando pelo
-   avaliador.
+5. **Não reabra os checkpoints.** A entrada em `TASKING` já exige todo checkpoint
+   obrigatório aprovado (`.ai/agent/state-machine.md`); o fatiamento não os marca nem os
+   declara.
 6. **Registre cada task no estado da entrega**: `tasks.<TASK-NNN>` com `title`, `status`,
    `blocked_by`, `definition_of_ready`, `requirements` e o orçamento previsto.
-   `definition_of_ready` só vai para `done` quando **todo** item do checklist do card
-   estiver marcado — e, enquanto houver checkpoint obrigatório não aprovado na entrega, o
-   item correspondente fica desmarcado e ele **não** vai.
+   `definition_of_ready` só vai para `done` quando a linha da task estiver completa.
 7. **Em Level 4 e 5 com mais de um responsável, grave `tasks.<TASK>.task_issue`** com a
    issue que representa a task — e **o claim é o assignee dessa issue**, nunca um nome
    escrito em arquivo. Nome em arquivo é claim que duas sessões gravam ao mesmo tempo sem
@@ -81,12 +70,12 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
    O esquema é **tudo ou nada**: declarar `task_issue` em uma task e deixar as outras sem o
    campo é achado de `task-issue-multidev` — task cujo claim não mora em lugar nenhum.
 
-8. **Grave `artifacts.task_slicing = done`** depois de os cards existirem em disco e
-   passarem o lint.
+8. **Grave `artifacts.task_slicing = done`** depois de a tabela existir em disco e passar o
+   lint.
 
 ## Saída esperada
 
-- um `task-card-TASK-NNN.md` por task, em disco, passando o lint;
+- uma linha por task na tabela `## Fatias`, em disco, passando o lint;
 - `tasks.*` preenchido no estado da entrega, com `requirements` apontando `REQ` que existem
   na spec;
 - `artifacts.task_slicing = done`;
@@ -100,8 +89,7 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 - **Não justifica estouro de orçamento para evitar quebrar a task.** A justificativa é para
   o irredutível, e o irredutível nomeia por que não se divide.
 - **Não redeclara o orçamento de diff**: referencia `.ai/agent/level-policy.md`.
-- **Não marca `definition_of_ready = done` sobre checklist que não preencheu.** Esse é o
-  movimento exato do avaliado editando o critério de avaliação, e é o que a regra de
-  cruzamento com o card existe para pegar.
+- **Não marca `definition_of_ready = done` sobre linha incompleta.** Task pronta sem linha
+  é o que `slice-row-exists` acusa.
 - **Não cria task sem requisito** para "cobrir o resto". Task sem `REQ` em Level 3 é escopo
   entrando pela porta de serviço.

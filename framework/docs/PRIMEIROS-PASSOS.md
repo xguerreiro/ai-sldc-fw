@@ -37,7 +37,7 @@ eventos recebe planejamento, checkpoints e estratégia de rollback.
 
 ## A ideia central: intenção antes de arquivo
 
-Você não precisa pedir “use a skill de classificação” ou “crie um task card”. O pedido é
+Você não precisa pedir “use a skill de classificação” ou “fatie as tasks”. O pedido é
 feito do jeito que você falaria com uma pessoa:
 
 > “Preciso adicionar filtro por status na lista de pedidos.”
@@ -220,7 +220,7 @@ nem uma previsão de quantidade de linhas: é uma avaliação de alcance, risco 
 | Nível | Quando se aplica | O que normalmente acontece |
 |---|---|---|
 | 1 | Mudança trivial, local e reversível, sem contrato | Implementação direta, verificação e resumo |
-| 2 | Mudança pequena em uma camada, com teste claro | Task card, implementação, verificação e relatório curto |
+| 2 | Mudança pequena em uma camada, com teste claro | Intake com a linha de fatia, implementação, verificação e relatório curto |
 | 3 | Duas camadas ou caso de uso novo | Clarificação, spec, contract check quando necessário e tasks fatiadas |
 | 4 | Workflow ou módulo novo; API + persistência + evento/scheduler | Tudo do nível 3, mais design, mapa, estratégia de PR e rollback quando operacional |
 | 5 | Segurança, auth, pagamento, dado sensível, compliance, migração produtiva ou concorrência crítica | Tudo do nível 4, mais revisão de risco e aprovação humana ancorada |
@@ -238,7 +238,7 @@ Exemplos típicos de Level 1:
 - corrigir formatação;
 - melhorar um comentário.
 
-Essas mudanças não devem gerar task card, spec ou diretório de entrega só por hábito.
+Essas mudanças não devem gerar intake, spec ou diretório de entrega só por hábito.
 
 Exemplos típicos de Level 2:
 
@@ -271,7 +271,7 @@ flowchart TD
 
     C --> D{Qual é o nível?}
     D -->|Level 1| E[Implementar mudança local]
-    D -->|Level 2| F[Task card e escopo fechado]
+    D -->|Level 2| F[Linha de fatia e escopo fechado]
     D -->|Level 3| G[Clarificação, spec e fatiamento]
     D -->|Level 4| H[Spec, design, mapa, PRs e rollback]
     D -->|Level 5| I[Level 4 + revisão de risco]
@@ -383,16 +383,15 @@ impede o fechamento; parar com esse bloqueio é o comportamento correto.
 Você não precisa criar esses arquivos manualmente em uma mudança comum. Eles aparecem quando
 o nível e a etapa justificam sua existência.
 
-Desde a `v2.0.0` eles são **nove**, e a unidade de decisão é a **seção**: o nível decide
+Eles são **oito**, e a unidade de decisão é a **seção**: o nível decide
 quais blocos de cada arquivo existem, e seção que não se aplica é **deletada**.
 
 | Artefato | Para que serve | Quando aparece |
 |---|---|---|
-| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas e a lista do que **não** foi gerado | Level 2 e acima |
-| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão) e estratégia de PRs | Level 3 e acima, com os blocos que o nível exige |
+| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas, a lista do que **não** foi gerado e, no Level 2, a tabela de fatias | Level 2 e acima |
+| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão), estratégia de PRs e a tabela de fatias, uma linha por task com os arquivos permitidos | Level 3 e acima, com os blocos que o nível exige |
 | `safety.md` | Revisão de risco com **veredito** e plano de rollback com a validação dele | Level 5 sempre; Level 4 quando a entrega é operacional |
 | `approvals.md` | O registro de cada checkpoint humano, **uma seção por gate** | quando um gate de `.ai/agent/human-gates.md` é obrigatório |
-| `task-card-*.md` | Define uma unidade implementável com arquivos permitidos e critérios | Level 2 e acima, um por task |
 | `implementation-report-*.md` | Registra o que foi implementado e como foi verificado | Level 2 e acima, um por task |
 | `review-record-*.md` | Descrição do PR, triagem da AI Review e análise humana do diff | um por PR |
 | `closeout.md` | Resultado, requisitos atendidos, follow-ups, riscos residuais, aprendizado proposto, conhecimento durável e a retenção aplicada | no fechamento |

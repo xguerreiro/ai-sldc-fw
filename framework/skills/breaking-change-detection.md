@@ -1,7 +1,7 @@
 ---
 skill: "breaking-change-detection"
 use_when: "Durante a implementação, no momento em que o diff toca método ou classe público, muda assinatura, retorno, semântica, valor de enum, código de status ou contrato de evento."
-loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/task-card-*.md"]
+loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md — a seção Fatias"]
 avoid_loading: [".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 
@@ -20,7 +20,7 @@ mencionar no relatório — e é esse caminho que esta skill fecha.
 ## Entrada mínima
 
 - O **diff corrente**, ainda não comitado.
-- O **task card** da task, com os arquivos permitidos.
+- A **linha de fatia** da task, com os arquivos permitidos.
 - O **contract-check** da entrega, quando existir.
 
 ## Protocolo

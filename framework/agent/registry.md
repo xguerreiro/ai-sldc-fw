@@ -273,10 +273,9 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **treze**: `planning-contract-gate`,
-`task-requirements-link`, `task-card-exists`, `checkpoint-required-approved`,
-`waiting-room-transition`, `ai-review-mode-required`, `dor-checklist-coherent`,
-`baseline-before-first-task`, `l4-planning-artifacts`, `l4-rollback-when-operational`,
+Nesta versão as regras de classe `progressao` são **doze**: `planning-contract-gate`,
+`task-requirements-link`, `slice-row-exists`, `checkpoint-required-approved`,
+`waiting-room-transition`, `ai-review-mode-required`, `baseline-before-first-task`, `l4-planning-artifacts`, `l4-rollback-when-operational`,
 `l5-risk-review`, `l5-approval-anchored` e `spec-lens-before-gate1`. Todas existem para
 impedir que a entrega **avance** sem gate — e entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
 spec com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
@@ -293,8 +292,7 @@ A família do **PR** se divide pela mesma linha, e o par que a prova é o mesmo 
 **congelar uma entrega sem o AI Review é legítimo** (a entrega parou de avançar), enquanto
 **congelar uma entrega que declara `independent` sem âncora não é** — a independência
 declarada e não havida não deixa de ser declaração falsa porque a entrega fechou. Por isso
-`ai-review-mode-required`, `dor-checklist-coherent` e `baseline-before-first-task` são
-`progressao`, e `pr-status-enum`, `state-pr-reference`,
+`ai-review-mode-required` e `baseline-before-first-task` são `progressao`, e `pr-status-enum`, `state-pr-reference`,
 `ai-review-independence-evidence`, `ai-review-self-reviewed-warning` e
 `regression-against-baseline` são `integridade`.
 

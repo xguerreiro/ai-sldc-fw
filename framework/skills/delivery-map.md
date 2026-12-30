@@ -33,7 +33,7 @@ A instância se chama **`delivery-map.md`** e vive em
    ou `nenhuma`. Dependência não declarada é dependência que o merge descobre.
 3. **Agrupe as tasks simultâneas, e só então confira a disjunção.** Tasks paralelas têm
    **arquivos permitidos disjuntos** e nenhuma dependência entre si. A disjunção é conferida
-   nos **task cards**, lendo a lista de arquivos permitidos de cada uma — nunca na coluna que
+   nas **linhas de fatia**, lendo os arquivos permitidos de cada uma — nunca na coluna que
    este artefato preenche.
 
    A regra `delivery-map-parallel-disjoint` cobra exatamente isso: ela lê os cards e acusa o

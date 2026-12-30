@@ -51,10 +51,11 @@ absoluta não mudou — seção que não reduz risco nem responde decisão é **
 preenchida com `N/A`.
 
 2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
-   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem task card, nem relatório,
+   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem tabela de fatias, nem relatório,
      nem diretório de entrega. A saída é um resumo na conversa.
    - **Level 2** — **intake** (`.ai/templates/intake.md`) com nível, risco, critérios
-     decisivos, premissas e a lista (b); task card com arquivos permitidos em lista fechada;
+     decisivos, a tabela `## Fatias` com arquivos permitidos em lista fechada, premissas e a
+     lista (b);
      relatório de implementação. Estado da entrega é **opcional**. As seções de evidência de
      discovery do intake são **deletadas**: em Level 2 o discovery é leve e vive na conversa.
    - **Level 3** — o de Level 2 mais: o **bloco de spec** de `.ai/templates/planning.md`,

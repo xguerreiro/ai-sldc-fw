@@ -41,6 +41,12 @@
 - `tags` passar a carregar dado informado pelo usuário final, o que mudaria o eixo de
   segurança.
 
+## Fatias
+
+| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
+|---|---|---|---|---|---|---|
+| TASK-001 | devolver `tags` no GET quando o cliente pedir o filtro | — | `src/campanhas/controller.py`, `src/campanhas/dto.py`, `tests/test_campanhas.py` | filtrar pelo valor de `tags` no banco; expor `tags` em outro endpoint; tocar o repositório legado | `python3 -m pytest tests/test_campanhas.py -q` | — |
+
 ## Premissas
 
 - o campo `tags` já existe na persistência e não exige migração.

@@ -1,7 +1,7 @@
 ---
 skill: "pr-review"
 use_when: "Quando existe PR preparado e é preciso comparar o DIFF CONCRETO com a task, o contrato, os critérios de aceite e o escopo declarado."
-loads: [".ai/templates/review-record.md", "o diff do PR", "o task card de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", "o diff do PR", "a linha de fatia de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["docs/", ".ai/examples/", "entregas que não são a ativa", "relatórios de tasks que não entram neste PR"]
 ---
 

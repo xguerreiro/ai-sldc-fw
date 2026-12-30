@@ -33,7 +33,6 @@ Apenas arquivos que existem nesta versão do framework.
 - `.ai/agent/quality-model.md`
 - `.ai/templates/intake.md` — só se a classificação for registrada (Level 2+). Desde a
   `v2.0.0` ele traz também as seções de evidência do discovery, que em Level 2 são deletadas
-- `.ai/templates/task-card.md` — só quando um task card for realmente aberto
 
 Level 3 **não** carrega os artefatos de planejamento aqui: a classificação é que diz se a
 intenção segue para "Planejar Level 3", e carregar a spec antes de saber o nível é pagar o
@@ -53,7 +52,7 @@ acima em toda entrega de Level 3.
 | clarificação | `.ai/skills/delivery-clarification.md` |
 | spec | `.ai/skills/spec-planning.md` + `.ai/templates/planning.md` |
 | contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
-| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/intake.md` (Level 2) ou `.ai/templates/planning.md` (Level 3+) |
 | checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
 | guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
@@ -77,7 +76,7 @@ não pela spec. A etapa que ainda não começou não tem o seu template carregad
 | contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
 | design | `.ai/templates/planning.md` |
 | mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/planning.md` |
-| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/task-card.md` |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/planning.md` |
 | estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/planning.md` |
 | checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
 | plano de rollback | `.ai/skills/rollback-plan.md` + `.ai/templates/safety.md` |
@@ -174,7 +173,7 @@ ainda.
 
 - `.ai/skills/pr-preparation.md`
 - `.ai/templates/review-record.md`
-- os **task cards** das tasks que entram neste PR, e **só** elas;
+- as **linhas de fatia** das tasks que entram neste PR, e **só** elas;
 - os **`implementation-report-<TASK>.md`** dessas tasks — é de lá que vêm as contagens e as
   evidências, **medidas**;
 - `.ai/deliveries/<delivery-id>/planning.md` — **só** se a entrega tiver um;
@@ -190,7 +189,8 @@ para descrever uma parte dela.
 - `.ai/skills/ai-review.md` + `.ai/templates/review-record.md`
 - `.ai/skills/pr-review.md` + `.ai/templates/review-record.md`
 - **o diff do PR** — é o artefato central, e sem ele a revisão não acontece;
-- o **task card** de cada task incluída, pela lista de arquivos permitidos e pelos critérios;
+- a **linha de fatia** de cada task incluída, pelos arquivos permitidos, e os critérios da
+  spec;
 - `.ai/deliveries/<delivery-id>/planning.md` — **só** se a entrega tiver um;
 - os arquivos de `.ai/context/` cujos temas o **diff** toca, pela tabela por tema mais
   abaixo, e pela regra de leitura em dois tempos.
@@ -210,7 +210,7 @@ que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_re
 - `.ai/skills/scoped-implementation.md`
 - `.ai/skills/verification.md`
 - `.ai/templates/implementation-report.md` — só se houver relatório (Level 2+)
-- o task card da mudança corrente, quando existir
+- a linha de fatia da mudança corrente, quando existir
 
 ### Verificar
 
@@ -226,7 +226,7 @@ que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_re
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — o estado, e **só** o estado
 - **no máximo UM** artefato adicional: o que `next_action` aponta
 
-Nada mais. **Não** recarregue discovery, classificação, task cards antigos nem relatórios
+Nada mais. **Não** recarregue discovery, classificação, fatias antigas nem relatórios
 de tasks já concluídas: o estado existe exatamente para que a retomada não custe a entrega
 inteira. Recarregar tudo "para ter contexto" é o reflexo que esta política existe para
 conter, e numa retomada ele é mais caro do que em qualquer outra intenção — porque a
@@ -268,7 +268,7 @@ ordem da retenção é guard.
 incluí-la produz uma média que cai sozinha no dia seguinte. É a única intenção do framework
 que lê o arquivo morto, e é a única que **não** lê o diretório da entrega ativa.
 
-**Nada mais.** Não o código, não as reviews, não os task cards, não o `.ai/context/`. O
+**Nada mais.** Não o código, não as reviews, não as fatias, não o `.ai/context/`. O
 registro de auditoria existe precisamente para que o relatório não precise da entrega.
 
 ### Atualizar framework
@@ -417,6 +417,6 @@ Quando a conversa ficar longa e for preciso compactar, **preserve**:
 - os **comandos de verificação** e o **baseline** capturado;
 - o **próximo passo**.
 
-**Não repita artefato completo sem necessidade.** Task card, classificação e relatório
+**Não repita artefato completo sem necessidade.** Fatias, classificação e relatório
 estão em disco: referencie o caminho em vez de recolar o conteúdo. Conteúdo recolado
 compete com o arquivo real pela autoridade, e a cópia na conversa é a que fica velha.

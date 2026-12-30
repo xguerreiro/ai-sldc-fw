@@ -6,8 +6,8 @@
 
 ## Quando usar
 
-Quando o escopo já está combinado — uma mudança Level 1 acordada, ou um task card com
-arquivos permitidos — e você quer que a implementação aconteça.
+Quando o escopo já está combinado — uma mudança Level 1 acordada, ou uma linha de fatia
+com arquivos permitidos — e você quer que a implementação aconteça.
 
 ## Exemplo de uso em linguagem natural
 

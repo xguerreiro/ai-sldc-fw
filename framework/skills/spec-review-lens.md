@@ -2,7 +2,7 @@
 skill: "spec-review-lens"
 use_when: "Em Level 4 e 5, ANTES do checkpoint do Gate 1 — e a cada revisão da spec até o Gate 1 aprovar. A spec existe e ainda não foi aprovada."
 loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/registry.md"]
-avoid_loading: ["código fonte", "a opinião de outra revisão", "design doc", "task cards", ".ai/examples/", "docs/"]
+avoid_loading: ["código fonte", "a opinião de outra revisão", "design doc", "a tabela de fatias", ".ai/examples/", "docs/"]
 ---
 
 # Skill: lente adversarial de spec

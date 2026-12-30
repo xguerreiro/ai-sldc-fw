@@ -7,7 +7,7 @@ idempotência gravado antes do efeito. Entra atrás da flag `scheduler_campanhas
 
 ## Tasks incluídas
 
-- TASK-001 — `.ai/deliveries/FEATURE-001/task-card-TASK-001.md`
+- TASK-001 — linha de `## Fatias` em `.ai/deliveries/FEATURE-001/planning.md`
 
 ## Requisitos atendidos
 

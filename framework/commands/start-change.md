@@ -32,8 +32,8 @@ caminho principal.
 - Pergunta **apenas** o que muda contrato, regra de negócio, risco, rollout/rollback ou
   divisão do trabalho — e nada além disso.
 - **Level 1:** segue direto para a mudança e o resumo, **sem gerar artefato**.
-- **Level 2:** abre task card com arquivos permitidos em lista fechada e fora de escopo não
-  vazio.
+- **Level 2:** escreve a linha de fatia no `intake.md`, com arquivos permitidos em lista
+  fechada e fora de escopo não vazio.
 - **Level 3 ou mais, ou presença de contrato, schema, segurança, dado sensível ou operação
   crítica:** **para e reporta** — nomeia o nível, nomeia o que falta nesta versão instalada,
   descreve o caminho que existiria e diz o que ficaria descoberto. Não planeja e não

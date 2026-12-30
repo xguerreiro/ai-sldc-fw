@@ -243,23 +243,23 @@
       }
     },
     {
-      "nome": "disco/task-card-exists/dor-done-sem-card",
-      "regra": "task-card-exists",
+      "nome": "disco/slice-row-exists/dor-done-sem-linha",
+      "regra": "slice-row-exists",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-card.json",
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-linha-de-fatia.json",
         ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
       },
       "espera": [
         [
-          "task-card-exists",
-          "SEM task-card-TASK-002.md no diretório da entrega"
+          "slice-row-exists",
+          "TASK-002 com definition_of_ready done e SEM linha na tabela '## Fatias'"
         ]
       ]
     },
     {
-      "nome": "disco/task-card-exists/legitimo-card-presente",
-      "regra": "task-card-exists",
+      "nome": "disco/slice-row-exists/legitimo-linha-presente",
+      "regra": "slice-row-exists",
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
@@ -267,11 +267,11 @@
       }
     },
     {
-      "nome": "disco/task-card-exists/legitimo-level-1-nao-gera-card",
-      "regra": "task-card-exists",
+      "nome": "disco/slice-row-exists/legitimo-level-1-nao-gera-fatia",
+      "regra": "slice-row-exists",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-card-em-level-1.json"
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-sem-linha-de-fatia-em-level-1.json"
       }
     },
     {
@@ -280,8 +280,7 @@
       "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-mesmo-arquivo.md"
       },
       "espera": [
         [
@@ -296,8 +295,7 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-arquivo-proprio.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-arquivo-proprio.md"
       }
     },
     {
@@ -306,18 +304,16 @@
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-dependentes.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-mesmo-arquivo.md"
       }
     },
     {
-      "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-no-card",
+      "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-na-fatia",
       "regra": "tasks-parallel-disjoint",
       "tipo": "legitimo",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-paralelas.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md",
-        ".ai/deliveries/FEATURE-001/task-card-TASK-002.md": "card-TASK-002-mesmo-arquivo-com-dependencia.md"
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-mesmo-arquivo-com-dependencia.md"
       }
     },
     {

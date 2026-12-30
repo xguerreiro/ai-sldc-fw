@@ -140,13 +140,11 @@ WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED                        [ativo]
                     de convencimento]
 
 TASKING -> READY_FOR_IMPLEMENTATION                                  [ativo]
-    guard: >=1 task com definition_of_ready=done E o task card dessa task existe em
-           disco (task-card-<TASK-NNN>.md no diretório da entrega) E, em L3+, esse card
-           NÃO tem item de checklist `- [ ]` desmarcado fora de bloco de código
-           [a metade que faltava entrou nesta versão. O DoR inclui "checkpoints
-            obrigatórios aprovados", o campo vive no ESTADO e o checklist vive no CARD, e
-            NADA lia o card: era a última barreira antes do código satisfeita por
-            declaração do avaliado sobre si mesmo. Regra: dor-checklist-coherent]
+    guard: >=1 task com definition_of_ready=done E essa task tem linha na tabela
+           `## Fatias` (planning.md, ou intake.md no Level 2)
+           [a linha completa É a Definition of Ready: arquivos permitidos, fora de
+            escopo e verificação preenchidos. Regras: slice-row-exists e as três
+            slice-* de forma]
 
 READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK                        [ativo]
     guard: task tem DoR=done E todas as de blocked_by em done
@@ -414,7 +412,8 @@ entrega**, nos **pontos de integração**.
 **Sub-branch de task não escreve o estado.** O motivo é operacional: o estado é um arquivo
 único que toda task tocaria, e duas tasks em paralelo produzem conflito de merge no
 artefato de **governança** — o lugar onde conflito é mais caro e menos informativo. O
-conteúdo da task vive no card e no relatório da task; o estado consolida na integração.
+conteúdo da task vive na linha de fatia e no relatório da task; o estado consolida na
+integração.
 
 Consequência prática da regra 2 de escrita (concorrência otimista): ao integrar, **re-leia**
 o estado antes de gravar. `updated_at` diferente do que você leu significa que outro agente
