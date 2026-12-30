@@ -59,11 +59,14 @@ em improviso.
      humano e **pare**. A entrega sai de lá quando a aprovação estiver registrada com a
      citação literal e a âncora externa — e **não** escrevendo `true` em
      `planning.gate1_approved`.
+   - **Em qualquer nível, porta de mão única dispara a lente de spec.** Havendo contrato,
+     schema, dependência nova ou escrita em terceiro (`planning.has_contract_change`,
+     `has_schema_change`, `has_new_dependency`, `writes_third_party`), rode a lente
+     adversarial de spec (`.ai/skills/spec-review-lens.md`) **antes** do Gate 1 — grava
+     `planning.spec_review_done`. O gatilho é o risco, não o nível.
    - **Level 4:** siga o caminho de planejamento completo, na ordem de
-     `.ai/agent/level-policy.md`, seção "Level 4" — e ele **começa pela lente
-     adversarial de spec**, não pela spec:
-     1. **lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do
-        Gate 1 — grava `planning.spec_review_done`;
+     `.ai/agent/level-policy.md`, seção "Level 4":
+     1. **lente adversarial de spec**, se houver porta de mão única;
      2. **spec**, **contract check** (se tocar contrato) e **clarificação**, como em
         Level 3;
      3. **design curto** (`.ai/templates/planning.md`, teto de 60 linhas) — grava
@@ -78,7 +81,7 @@ em improviso.
         `planning.rollback_plan_done`.
 
      **O guard de saída de `PLANNING` em L4+ é bloqueante e CONJUNTIVO**
-     (`.ai/agent/state-machine.md`): os quatro booleanos de planejamento **e** todo
+     (`.ai/agent/state-machine.md`): os três booleanos de planejamento **e** todo
      checkpoint obrigatório aprovado com citação literal. Não há caminho parcial, e cada
      campo faltante produz um achado próprio. Abra o checkpoint do **Gate 2**
      (`.ai/agent/human-gates.md`) quando a mudança envolver concorrência, scheduler, fila,
@@ -225,10 +228,12 @@ diff", "o diff está dentro do escopo?", "passa a AI review".
 
 1. **Exija o diff.** Sem o diff não há revisão de PR: há leitura de descrição, que é outra
    coisa. Se o diff não está disponível, **reporte** em vez de substituí-lo pela descrição.
-2. **Triagem primeiro, e declare o modo.** Aplique `.ai/skills/ai-review.md`. Em Level 4 e
-   5, **rode em sessão ou sub-agente novo** e **não leia a seção `Verificação` do autor
-   antes de formar julgamento próprio**. Registre `prs.<PR>.ai_review_mode` e, sendo
-   `independent`, a âncora em `prs.<PR>.independence_evidence`.
+2. **Triagem primeiro, e declare o modo.** Aplique `.ai/skills/ai-review.md`. A partir do
+   Level 2 a revisão roda **sempre**, num **sub-agente novo**, com o **prompt fixo** da
+   skill: o pedido literal, o plano e o diff, sem resumo do autor. Só é achado o que uma
+   sonda descartável confirmou; uma passada de correção e nenhuma segunda revisão.
+   Registre `prs.<PR>.ai_review_mode` e, sendo `independent`, a âncora em
+   `prs.<PR>.independence_evidence`.
 3. **Análise do diff.** Aplique `.ai/skills/pr-review.md`: escopo, critério por critério com
    evidência no diff, contrato, testes, orçamento, riscos e achados. Decida com **um** valor
    do enum.

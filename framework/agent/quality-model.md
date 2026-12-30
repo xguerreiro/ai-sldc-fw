@@ -59,8 +59,13 @@ deliberadamente **assimétrica**:
 
 | Modo | O que é | Consequência no lint |
 |---|---|---|
-| `independent` | sessão ou sub-agente **novo**, sem receber a seção `Verificação` do autor antes de formar julgamento próprio | exige **âncora** em `independence_evidence`; sem ela, **erro** |
+| `independent` | sub-agente **novo**, que recebe só o **prompt fixo** de `.ai/skills/ai-review.md`: o pedido literal, o plano e o diff, sem resumo do autor | exige **âncora** em `independence_evidence`; sem ela, **erro** |
 | `self_reviewed` | modo **degradado**: mesma sessão que implementou. Válido quando não há mecanismo de sub-agente | **aviso**, sempre, e nenhuma flag o promove a erro |
+
+**A partir do Level 2 a revisão roda sempre**, e o Level 1 fica de fora. Só é achado o que
+uma sonda descartável confirmou — um comando, um teste ou um script que o revisor rodou —, e
+o resto é nota. Há uma passada de correção e **nenhuma segunda revisão**: revisar de novo até
+passar faz do revisor alguém que negocia com o autor.
 
 Sem a segunda metade dessa tabela, **declarar independência sai mais barato que declarar a
 verdade** — e foi exatamente o que aconteceu na linhagem de origem, onde `self_reviewed`

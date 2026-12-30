@@ -37,6 +37,9 @@
   "planning": {
     "clarification_done": true,
     "has_contract_change": true,
+    "has_schema_change": true,
+    "has_new_dependency": false,
+    "writes_third_party": false,
     "contract_check_done": true,
     "gate1_approved": true,
     "spec_review_done": true,

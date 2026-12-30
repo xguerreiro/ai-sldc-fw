@@ -201,8 +201,8 @@ escreveu o código**, e lê-lo primeiro substitui a pergunta "o que este diff fa
 pergunta "o diff confirma o que o relatório diz?" — e a segunda é muito mais fácil de
 responder sim. Ele é carregado **depois** de a opinião estar formada, e só se for preciso.
 
-Pelo mesmo motivo, em Level 4 e 5 a AI Review roda em **sessão ou sub-agente novo**: contexto
-que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_review_mode`, e
+Pelo mesmo motivo, a partir do Level 2 a AI Review roda em **sub-agente novo**, com o prompt
+fixo de `.ai/skills/ai-review.md`: contexto que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_review_mode`, e
 `independent` exige a âncora.
 
 ### Implementar

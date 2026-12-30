@@ -52,6 +52,13 @@ chutar o nível e depois justificá-lo.
    Para a exceção — filtro simples sobre comportamento já coberto e testado — registre a
    premissa em `assumptions`, **nomeando a permanência no Level 3**: é ela que a regra
    procura, e premissa não registrada é escalada não avaliada.
+
+   **Grave as portas de mão única**, uma a uma, com o booleano: `planning.has_schema_change`
+   (schema ou migração), `planning.has_new_dependency` (biblioteca, serviço ou ferramenta
+   nova) e `planning.writes_third_party` (escrita em sistema que este repositório não
+   controla). `has_contract_change` é da `.ai/skills/contract-check.md`. Qualquer uma em
+   `true`, ou ausente, dispara a lente de spec antes do Gate 1, em qualquer nível
+   (`spec-lens-before-gate1`).
 4. **Em dúvida entre dois níveis, assuma o maior** e **registre a premissa** que levaria ao
    menor. A dúvida resolvida para baixo em silêncio é o jeito mais barato de transformar
    Level 4 em Level 2.

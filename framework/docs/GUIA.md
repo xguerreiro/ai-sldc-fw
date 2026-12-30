@@ -52,6 +52,12 @@ nome: cerimônia. Reporte.
 a seção de verificação da task. Estado da entrega é **opcional** neste nível, e o baseline da verificação
 vive no resumo da mudança.
 
+**A partir daqui a revisão roda sempre**, num sub-agente novo, com um prompt fixo: o seu
+pedido literal, o plano e o diff, sem resumo de quem implementou. Só é achado o que uma
+sonda confirmou; o resto é nota. Há uma passada de correção e nenhuma segunda revisão.
+`independent` sem âncora verificável é **erro**; `self_reviewed` é **aviso** — declarar a
+verdade nunca custa mais que declarar independência que não houve.
+
 ### Level 3 — atravessa duas camadas, ou caso de uso novo
 
 **O que esperar:** o planejamento aparece, **em etapas** — clarificação, spec, contract
@@ -63,18 +69,16 @@ obrigatório (`.ai/deliveries/<delivery-id>/delivery-state.json`).
 **não** escreve `true` no campo para destravar — se fizesse, o lint acusaria
 (`gate1-written-by-checkpoint`).
 
+**Porta de mão única dispara a lente de spec**, em qualquer nível: contrato, schema,
+dependência nova ou escrita em terceiro. Ela roda **antes** do Gate 1, porque requisito ruim
+que passa custa a **entrega inteira** e código ruim que passa custa **um PR**. A spec traz
+também `Nunca pode acontecer` e `Comportamento externo`; uma linha `assumido` ali bloqueia a
+aprovação.
+
 ### Level 4 — workflow ou módulo novo; API + persistência + evento ou scheduler
 
-**O que esperar:** tudo do Level 3, mais a **lente adversarial de spec** (que roda **antes**
-do Gate 1), design curto, mapa da entrega, estratégia de PRs, e plano de rollback quando a
-entrega é operacional.
-
-A ordem importa e não é negociável: requisito ruim que passa custa a **entrega inteira**;
-código ruim que passa custa **um PR**. Por isso a lente vem primeiro.
-
-**A AI Review roda em sessão ou sub-agente novo**, e o modo fica declarado. `independent`
-sem âncora verificável é **erro**; `self_reviewed` é **aviso** — declarar a verdade nunca
-custa mais que declarar independência que não houve.
+**O que esperar:** tudo do Level 3, mais design curto, mapa da entrega, estratégia de PRs e
+plano de rollback quando a entrega é operacional.
 
 ### Level 5 — segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica
 

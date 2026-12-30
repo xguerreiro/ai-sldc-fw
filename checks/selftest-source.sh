@@ -274,11 +274,32 @@ CLONE_OK="$TMP/controle"
 clonar "$CLONE_OK"
 
 assert_checks_passam "validate-source.sh sobre clone intocado" \
-  "check 5 — PASS,check 11 — PASS" \
-  bash "$CLONE_OK/framework/lint/validate-source.sh" --root "$CLONE_OK" --only 5,11
+  "check 1 — PASS,check 5 — PASS,check 11 — PASS" \
+  bash "$CLONE_OK/framework/lint/validate-source.sh" --root "$CLONE_OK" --only 1,5,11
 
 assert_aprova "check-examples.sh sobre clone intocado" \
   bash "$CLONE_OK/framework/lint/check-examples.sh" --root "$CLONE_OK"
+
+# ------------------------------------------------------------------- passo 4b
+# O PROMPT FIXO DO REVISOR tem dois donos de texto — a constante do motor e o bloco da
+# skill — e o check 1 os confronta. Uma palavra trocada no bloco da skill tem de reprovar:
+# sem isso o lint cobraria um prompt que a skill não manda enviar. O caso legítimo é o
+# clone de controle do passo 4, onde o check 1 passa.
+echo "passo 4b — prompt fixo da skill divergente da constante do motor reprova o check 1"
+CLONE_PROMPT="$TMP/prompt"
+clonar "$CLONE_PROMPT"
+python3 - "$CLONE_PROMPT/framework/skills/ai-review.md" <<'PY' || falha "fixture do prompt falhou"
+import sys
+caminho = sys.argv[1]
+texto = open(caminho, encoding="utf-8").read()
+alvo = "cuja saída mostra o defeito"
+if texto.count(alvo) != 1:
+    sys.exit("fixture: esperado 1 ocorrência de %r na skill" % alvo)
+open(caminho, "w", encoding="utf-8").write(texto.replace(alvo, "cuja saída sugere o defeito"))
+PY
+assert_reprova "check 1 com o prompt da skill divergente" \
+  "PROMPT_FIXO_REVISOR do motor driftou" \
+  bash "$CLONE_PROMPT/framework/lint/validate-source.sh" --root "$CLONE_PROMPT" --only 1
 
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
@@ -292,12 +313,12 @@ fi
 
 echo "    COBERTURA DECLARADA desta suíte:"
 echo "      coberto: checks/catalog-reader.py (6 eixos) · check 5 e 11b de"
-echo "               validate-source.sh · check 3 de check-examples.sh"
+echo "               validate-source.sh · check 3 de check-examples.sh · o confronto do prompt fixo no check 1"
 echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
 echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
 echo "               sanity-central por caso arrastaria os gates inteiros para dentro"
 echo "               desta suíte. Confronto estrutural é piso, não contrato completo."
-echo "      NÃO coberto: os outros 9 checks de validate-source.sh, os passos 1 e 3-6 de"
+echo "      NÃO coberto: o resto do check 1 e os outros 8 checks de validate-source.sh, os passos 1 e 3-6 de"
 echo "               sanity-central.sh, walking-skeleton.sh, install-fixture.sh,"
 echo "               anti-ceremony.sh e mutation.sh."
 

@@ -37,7 +37,8 @@ caminho principal.
 
 Na **ordem**, que é parte do contrato:
 
-- **Lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do Gate 1.
+- **Lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do Gate 1,
+  quando há porta de mão única (contrato, schema, dependência nova, escrita em terceiro).
   Ataca o requisito em seis vias e devolve achados com a seção atacada e o que mudaria na
   entrega. Ela **não recebe código** e **não recebe a opinião de outra revisão** — o
   isolamento é o que a torna útil. Grava `planning.spec_review_done`.
@@ -67,7 +68,7 @@ Na **ordem**, que é parte do contrato:
 ## Onde isto para, e como sai de lá
 
 O guard `PLANNING -> TASKING` em **Level 4 e acima** é **bloqueante e conjuntivo**: os
-quatro booleanos de planejamento (lente de spec, design, mapa, estratégia de PRs), o plano de
+três booleanos de planejamento (design, mapa, estratégia de PRs), o plano de
 rollback quando a entrega é operacional, **e** todo checkpoint obrigatório em `approved` com
 a **citação literal** de quem aprovou. É o **Gate 2** (`.ai/agent/human-gates.md`) com
 mecanismo.

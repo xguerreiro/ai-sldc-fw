@@ -187,8 +187,9 @@ Modo em que a AI Review de um PR foi executada, no campo `prs.*.ai_review_mode` 
 | `independent` | a revisão correu em **sessão ou sub-agente novo**, sem receber a seção `Verificação` do autor antes de formar julgamento próprio. Exige **âncora**: id de sub-agente, link de run, ou timestamp de sessão distinta |
 | `self_reviewed` | modo **degradado**: a revisão correu na **mesma sessão que implementou**. É permitido quando não há mecanismo de sub-agente, e é **sempre declarado** — nunca silencioso |
 
-**Declarar o modo é obrigatório em Level 4 e 5.** `null` no campo, numa entrega Level 4/5
-em fase de PR, é achado de `ai-review-mode-required` — ausência não é "não houve revisão";
+**Declarar o modo é obrigatório a partir do Level 2**, porque a partir dele a revisão roda
+sempre, num sub-agente novo com o prompt fixo de `.ai/skills/ai-review.md`. `null` no campo,
+numa entrega Level 2+ em fase de PR, é achado de `ai-review-mode-required` — ausência não é "não houve revisão";
 é revisão sem dizer quem a fez.
 
 **A assimetria das duas consequências é deliberada**, e é a correção central desta versão:

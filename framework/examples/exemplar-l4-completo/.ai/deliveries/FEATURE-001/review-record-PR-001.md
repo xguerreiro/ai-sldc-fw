@@ -60,42 +60,49 @@ python3 -m pytest tests -q
 - Modo: independent
 - Âncora de independência: <https://github.com/org/repo/actions/runs/900118>
 
-## Scope creep
+## Prompt do revisor
+
+```text
+Você revisa uma mudança que não escreveu. Você recebe o pedido literal do usuário, o
+caminho do plano e o comando que mostra o diff, e nada mais: não leia a seção
+Verificação nem o resumo de quem implementou antes de formar o seu julgamento.
+
+Procure: o que o diff faz além do pedido; critério do plano sem teste; contrato
+diferente do declarado no plano; padrão do repositório contrariado; caso de borda não
+tratado; arquivo fora dos permitidos da fatia; risco operacional, como duplicidade,
+entidade presa em estado intermediário ou perda de mensagem; rollback ausente quando o
+plano o exige; descrição do PR que não corresponde ao diff.
+
+Só é achado o que você confirmou com uma sonda descartável: um comando, um teste ou um
+script que você rodou, cuja saída mostra o defeito, e que não fica no repositório. Para
+cada achado, devolva o defeito em uma frase, a sonda e o que ela mostrou. O que você
+suspeita e não confirmou é nota, e vai numa lista separada.
+
+Termine com um único valor: ok_for_human_review, request_changes ou
+needs_human_judgment.
+
+Pedido literal:
+Quero que as campanhas agendadas disparem sozinhas, sem ninguém rodar o script todo dia, e sem disparar duas vezes quando der erro no meio.
+
+Plano:
+.ai/deliveries/FEATURE-001/planning.md
+
+Diff:
+git diff main...entrega/FEATURE-001
+```
+
+## Achados confirmados
 
 nenhum
 
-## Ausência de teste
+## Notas
 
-nenhum
+- o claim é gravado antes do efeito, então um ciclo interrompido no meio PERDE aquele
+  disparo. É a escolha declarada no fluxo de `planning.md`, e não um defeito do diff
 
-## Contrato divergente
+## Passada de correção
 
-nenhum
-
-## Arquitetura violada
-
-nenhum
-
-## Edge case
-
-campanha vencida e inativa não é disparada, e o teste do ciclo cobre o caso
-
-## Orçamento de diff
-
-nenhum
-
-## Risco operacional
-
-o claim é gravado antes do efeito, então um ciclo interrompido no meio PERDE aquele
-disparo. É a escolha declarada no fluxo de `planning.md`, e não um achado do diff
-
-## Rollback
-
-nenhum
-
-## Descrição × diff
-
-nenhum
+nenhuma
 
 ## Recomendação
 

@@ -30,7 +30,9 @@
 > `Fora de escopo` e `Rastreabilidade`, somadas. Spec que não cabe em 40 linhas é sinal de
 > Level 4. O teto é do bloco e não do arquivo: num arquivo consolidado, teto de arquivo
 > mediria o design e o mapa junto com a spec, e o aviso passaria a morder toda entrega
-> Level 4 legítima. A regra que o lê é `spec-line-budget`.
+> Level 4 legítima. A regra que o lê é `spec-line-budget`. As seções `Nunca pode
+> acontecer` e `Comportamento externo` ficam **fora** do teto: contar risco declarado no
+> teto ensinaria a declarar menos risco para caber.
 >
 > **Teto de 60 linhas para o BLOCO DE DESIGN** — as seções `Abordagem escolhida`,
 > `Alternativas descartadas`, `Fluxo`, `Estado e concorrência` e `Observabilidade`. Design
@@ -202,6 +204,29 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 - Dado <contexto>
 - Quando <ação>
 - Então <resultado observável>
+
+## Nunca pode acontecer (OBRIGATÓRIA)
+
+> Cada item tem o **mecanismo** que o impede e o **teste que falha sem ele**, entre crases.
+> Item sem mecanismo é desejo; item sem teste é mecanismo que ninguém confere
+> (`spec-never-mechanism`). Sem item, escreva `nenhum` no lugar da tabela.
+
+| Nunca | Mecanismo | Teste que falha sem ele |
+|---|---|---|
+| <o que não pode acontecer> | <o que o impede> | `<caminho::teste>` |
+
+## Comportamento externo (OBRIGATÓRIA)
+
+> O comportamento de que a entrega depende e que este repositório não controla: API de
+> terceiro, biblioteca, outro serviço, banco gerido. Cada linha diz **como foi verificada**:
+> `executado: `<comando>``, `lido: `<caminho:linha>``, `doc: <url>` ou `assumido`
+> (`spec-external-verified`). **Linha `assumido` bloqueia a aprovação**: com a entrega
+> depois de `PLANNING`, ela é achado (`spec-external-assumed`). Sem dependência externa,
+> escreva `nenhum` no lugar da tabela.
+
+| Comportamento | Como foi verificado |
+|---|---|
+| <o que se espera do sistema externo> | <executado: `comando` \| lido: `caminho:linha` \| doc: url \| assumido> |
 
 ## Fora de escopo (OBRIGATÓRIA)
 

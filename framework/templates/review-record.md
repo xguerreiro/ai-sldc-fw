@@ -77,53 +77,52 @@
 - [ ] contrato conferido contra o bloco de contrato de `planning.md`
 - [ ] achados incidentais registrados, não corrigidos aqui
 
-## Modo de revisão (OPCIONAL — obrigatória se Level 4 ou 5)
+## Modo de revisão (OBRIGATÓRIA)
 
-> Abre a parte de **triagem automática**. Daqui até `Recomendação`, quem escreve é a AI
-> Review — e ela não decide nada.
+> Abre a parte de **triagem automática**. Daqui até `Recomendação`, quem escreve é o
+> revisor isolado — e ele não decide nada.
 >
-> `self_reviewed` é modo DEGRADADO: mesma sessão que implementou. É permitido quando não há
-> mecanismo de sub-agente, e é sempre declarado — nunca silencioso.
-> `independent` SEM âncora não distingue independência de afirmação.
+> `independent` é sub-agente novo, que recebe só o prompt fixo abaixo. `self_reviewed` é modo
+> DEGRADADO: mesma sessão que implementou, permitido quando não há mecanismo de sub-agente,
+> e sempre declarado. `independent` SEM âncora não distingue independência de afirmação.
 
 - Modo: <independent | self_reviewed>
 - Âncora de independência: <id de sub-agente | link de run | timestamp de sessão distinta>
 
-## Scope creep (OBRIGATÓRIA)
+## Prompt do revisor (OBRIGATÓRIA)
 
-<mudança além do que a task pedia, ou "nenhum">
+> Cole o bloco de `.ai/skills/ai-review.md` (`Prompt fixo do revisor`) palavra por palavra,
+> com as três vagas preenchidas, e nada mais: nenhum resumo do autor. O lint confere cada
+> trecho fixo (`ai-review-fixed-prompt`). Uma revisão por PR: uma segunda seção de prompt é
+> segunda revisão, e é achado.
 
-## Ausência de teste (OBRIGATÓRIA)
+```text
+<o prompt fixo, com o pedido literal, o caminho do plano e o comando do diff>
+```
 
-<critério sem teste, ou "nenhum">
+## Achados confirmados (OBRIGATÓRIA)
 
-## Contrato divergente (OBRIGATÓRIA)
+> Só é achado o que uma sonda descartável confirmou: um comando, um teste ou um script que o
+> revisor rodou, e que não fica no repositório. Sem achado, escreva `nenhum` no lugar da
+> tabela.
 
-<divergência em relação ao bloco de contrato de `planning.md`, ou "nenhum">
+| Achado | Sonda | Resultado |
+|---|---|---|
+| <defeito em uma frase> | `<comando rodado>` | <o que a sonda mostrou> |
 
-## Arquitetura violada (OBRIGATÓRIA)
+## Notas (OBRIGATÓRIA)
 
-<padrão do repositório contrariado, com evidência, ou "nenhum">
+> O que o revisor suspeita e não confirmou. Nota não bloqueia e não pede correção. `nenhuma`
+> é resposta válida.
 
-## Edge case (OBRIGATÓRIA)
+- <suspeita>
 
-<caso de borda não tratado, ou "nenhum">
+## Passada de correção (OBRIGATÓRIA)
 
-## Orçamento de diff (OBRIGATÓRIA)
+> Uma passada, sobre os achados confirmados, e **nenhuma segunda revisão**. `nenhuma` quando
+> não houve achado.
 
-<excesso sem justificativa, ou "nenhum">
-
-## Risco operacional (OBRIGATÓRIA)
-
-<duplicidade, entidade presa em estado intermediário, perda de mensagem, ou "nenhum">
-
-## Rollback (OBRIGATÓRIA)
-
-<ausente quando obrigatório, ou "nenhum">
-
-## Descrição × diff (OBRIGATÓRIA)
-
-<inconsistência entre o que este arquivo diz e o que o diff faz, ou "nenhum">
+- <achado> — <o que foi corrigido, e o commit>
 
 ## Recomendação (OBRIGATÓRIA)
 

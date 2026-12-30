@@ -1,100 +1,111 @@
 ---
 skill: "ai-review"
-use_when: "Quando um PR está aberto para revisão e a entrega entra em REVIEWING_PR: triagem ampla e automática do diff, da task e do contrato, feita por quem NÃO escreveu o código."
-loads: [".ai/templates/review-record.md", "o diff do PR", "a linha de fatia de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um", ".ai/context/ dos temas que o diff toca"]
-avoid_loading: ["a seção Verificação do autor, ANTES de formar julgamento próprio", "docs/", ".ai/examples/", "entregas que não são a ativa"]
+use_when: "A partir do Level 2, quando um PR está aberto e a entrega entra em REVIEWING_PR: revisão por sub-agente novo, com o prompt fixo, sobre o pedido literal, o plano e o diff."
+loads: [".ai/templates/review-record.md", "o pedido literal do usuário", ".ai/deliveries/<delivery-id>/planning.md — ou intake.md no Level 2"]
+avoid_loading: ["a seção Verificação do autor", "resumo de quem implementou", "docs/", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
 # Skill: ai review
 
 ## Objetivo
 
-Fazer **triagem ampla** do que o PR trouxe — scope creep, ausência de teste, contrato
-divergente, arquitetura violada, edge case, estouro de orçamento, risco operacional,
-rollback ausente, inconsistência entre descrição e diff — e registrar **em que modo** a
-triagem foi feita.
+Revisar o PR com um revisor que **não** escreveu o código e que recebe só o que o usuário
+pediu e o que foi planejado. A revisão roda **sempre a partir do Level 2**; o Level 1 não
+tem revisão.
 
-A instância se chama **`review-record-PR-NNN.md`** e vive em
-`.ai/deliveries/<delivery-id>/ai-review-PR-NNN.md`. O modo e a âncora moram em
-`prs.<PR>.ai_review_mode` e `prs.<PR>.independence_evidence`, no `delivery-state.json`.
+A instância é a parte de triagem do `review-record-PR-NNN.md`, em
+`.ai/deliveries/<delivery-id>/`. O modo e a âncora moram em `prs.<PR>.ai_review_mode` e
+`prs.<PR>.independence_evidence`, no `delivery-state.json`. **Esta skill é a única que
+escreve esses dois campos.**
 
-**Esta skill é a única que escreve esses dois campos.** Nenhuma outra skill, nenhum outro
-comando e nenhum modo os escreve.
+## Por que o prompt é fixo
 
-## O problema que esta skill existe para resolver: autor == revisor
-
-Uma AI Review feita **na mesma sessão que implementou** herda todas as premissas do autor,
-**inclusive as erradas**. Ela não revisa: relê. E o reler é indistinguível do revisar no
-artefato produzido, porque o artefato tem a mesma forma nos dois casos.
-
-Daí o protocolo abaixo começar pela sessão, e não pelo diff.
+Revisão feita na sessão que implementou herda as premissas do autor, inclusive as erradas:
+ela relê, não revisa. E revisão feita por sub-agente com um prompt **escrito pelo autor**
+herda as mesmas premissas pelo prompt: o resumo do autor decide o que o revisor procura.
+Por isso o prompt é copiado palavra por palavra, e só as três vagas mudam.
 
 ## Protocolo
 
-1. **Em Level 4 e 5, rode em sessão ou sub-agente NOVO.** Não é recomendação: é o passo 1.
-2. **Não receba a seção `Verificação` do autor antes de formar julgamento próprio.**
-   Leia o **diff**, a **task** e o **contrato**; forme a opinião; **só então**, se precisar,
-   consulte o relatório.
+1. **Abra um sub-agente novo** e envie o prompt fixo abaixo, com as três vagas
+   preenchidas: o **pedido literal** do usuário, copiado da conversa, o **caminho do plano**
+   (`planning.md`, ou `intake.md` no Level 2) e o **comando do diff**. Nada mais: nenhum
+   resumo, nenhuma explicação, nenhuma seção `Verificação`.
+2. **Registre o prompt enviado** na seção `Prompt do revisor`, dentro de um bloco cercado.
+   O lint confere cada trecho fixo e as três vagas (`ai-review-fixed-prompt`).
+3. **Só é achado o que uma sonda descartável confirmou.** Cada linha de `Achados
+   confirmados` tem o defeito, a sonda entre crases e o que ela mostrou
+   (`ai-review-finding-probed`). O que o revisor suspeita e não confirmou vai em `Notas`.
+4. **Uma passada de correção, e nenhuma segunda revisão.** Corrija os achados confirmados,
+   registre em `Passada de correção` o que mudou e siga para o Human Review. Revisar de novo
+   até passar faz do revisor alguém que negocia com o autor.
+5. **Registre o modo** em `prs.<PR>.ai_review_mode` (`independent` ou `self_reviewed`,
+   `.ai/agent/registry.md`) e, sendo `independent`, a **âncora** em
+   `prs.<PR>.independence_evidence`: o id do sub-agente, um link de run ou o timestamp de
+   uma sessão distinta. A partir do Level 2, declarar o modo é obrigatório
+   (`ai-review-mode-required`).
+6. **Sem mecanismo de sub-agente, o modo é `self_reviewed`**, com o mesmo prompt fixo, e
+   isso fica escrito. É modo degradado válido, e sai em aviso.
+7. **Recomende com UM valor do enum** `ai_review_recommendation` (`enum-ai-review`).
 
-   O motivo é concreto: o relatório é a narrativa de quem escreveu o código, e ler a
-   narrativa primeiro substitui a pergunta "o que este diff faz?" pela pergunta "o diff
-   confirma o que o relatório diz?". A segunda é muito mais fácil de responder sim.
-3. **Percorra as nove seções de achado** do template. Cada uma é preenchida com conteúdo
-   **ou com a palavra `nenhum`**. `nenhum` é um **resultado** — "procurei e não achei" —, e
-   seção **vazia** é reprovação (`ai-review-sections-filled`).
-4. **Registre o modo** em `prs.<PR>.ai_review_mode`: `independent` ou `self_reviewed`
-   (`.ai/agent/registry.md`). Em Level 4 e 5, declarar é **obrigatório** —
-   `ai-review-mode-required`.
-5. **Sendo `independent`, registre a ÂNCORA** em `prs.<PR>.independence_evidence`: id de
-   sub-agente, link de run, ou timestamp de sessão distinta. `independent` **sem** âncora
-   não distingue independência de **afirmação**.
-6. **`self_reviewed` é modo degradado VÁLIDO**, permitido quando não há mecanismo de
-   sub-agente — e **sempre declarado, nunca silencioso**.
-7. **Recomende com UM valor do enum** `ai_review_recommendation`. Dois valores na linha é
-   reprovação (`enum-ai-review`).
-8. **Em Level 3 ou abaixo, DELETE a seção "Modo de revisão" do artefato.** Ela é
-   `(OPCIONAL — obrigatória se Level 4 ou 5)`, e preenchê-la fora disso é **fabricar**: o
-   artefato passaria a declarar um modo que ninguém exigiu e que nada verifica naquele
-   nível. Seção opcional não aplicável é **deletada**, nunca preenchida com `N/A`.
+## Prompt fixo do revisor
 
-## A assimetria que esta skill constrói, e por que ela é assim
+```text
+Você revisa uma mudança que não escreveu. Você recebe o pedido literal do usuário, o
+caminho do plano e o comando que mostra o diff, e nada mais: não leia a seção
+Verificação nem o resumo de quem implementou antes de formar o seu julgamento.
+
+Procure: o que o diff faz além do pedido; critério do plano sem teste; contrato
+diferente do declarado no plano; padrão do repositório contrariado; caso de borda não
+tratado; arquivo fora dos permitidos da fatia; risco operacional, como duplicidade,
+entidade presa em estado intermediário ou perda de mensagem; rollback ausente quando o
+plano o exige; descrição do PR que não corresponde ao diff.
+
+Só é achado o que você confirmou com uma sonda descartável: um comando, um teste ou um
+script que você rodou, cuja saída mostra o defeito, e que não fica no repositório. Para
+cada achado, devolva o defeito em uma frase, a sonda e o que ela mostrou. O que você
+suspeita e não confirmou é nota, e vai numa lista separada.
+
+Termine com um único valor: ok_for_human_review, request_changes ou
+needs_human_judgment.
+
+Pedido literal:
+<pedido literal>
+
+Plano:
+<caminho do plano>
+
+Diff:
+<comando do diff>
+```
+
+## A assimetria do modo
 
 | Situação | Consequência no lint |
 |---|---|
 | `independent` **sem** `independence_evidence` | **erro** |
-| `self_reviewed` | **aviso**, sempre, em toda ocorrência — e nenhuma flag o promove a erro |
+| `self_reviewed` | **aviso**, sempre — e nenhuma flag o promove a erro |
 
-**Sem a segunda metade, declarar independência sai mais barato que declarar a verdade.** É
-exatamente o que aconteceu na linhagem de origem: `self_reviewed` emitia aviso e
-`independent` não emitia **nada**. O modo honesto custava mais que o modo falso, e o campo
-deixou de medir independência — passou a medir coragem.
-
-A correção não é "avisar menos no degradado": é **cobrar a âncora no independente**. Ver
-`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework.
+Sem a segunda metade, declarar independência sairia mais barato que declarar a verdade
+(`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework).
 
 ## Saída esperada
 
-- `.ai/deliveries/<delivery-id>/ai-review-PR-NNN.md`, no formato do template, com **todas**
-  as seções obrigatórias preenchidas ou com `nenhum`, e a seção de modo **deletada** quando
-  o nível não a exige;
+- a parte de triagem do `review-record-PR-NNN.md`, com as seis seções preenchidas ou com
+  `nenhum`;
 - `prs.<PR>.ai_review_mode` preenchido, e `prs.<PR>.independence_evidence` quando o modo é
   `independent`;
-- a recomendação registrada, com **um** valor do enum;
-- a transição `REVIEWING_PR -> WAITING_HUMAN_REVIEW` registrada, quando o guard permitir.
+- a transição `REVIEWING_PR -> WAITING_HUMAN_REVIEW`, quando o guard permitir.
 
 ## Limites
 
-- **AI Review é triagem. Ela não aprova e não reprova um merge.** `ok_for_human_review` diz
-  que a triagem terminou, não que a mudança é aceitável
-  (`.ai/agent/quality-model.md`).
-- **Não substitui o PR Review.** A análise do diff contra a task é
-  `.ai/skills/pr-review.md`, e é outra SEÇÃO do mesmo arquivo, de propósito: o
-  `review-record-PR-NNN.md` traz as duas, em blocos separados, cada um com o seu enum.
-- **Não inventa âncora.** Âncora fabricada é **pior** que âncora ausente, porque a ausência
-  é visível. Sem mecanismo de sub-agente, o modo é `self_reviewed` e isso fica escrito.
-- **A âncora é aferida por FORMA, não por conferibilidade.** O verificador recusa campo
-  ausente, vazio ou em placeholder; ele **não** diz se o sub-agente existiu. O limite está
-  declarado em `.ai/lint/rules.yaml`
-  (`limite_declarado_ancora_de_independencia`) em vez de fingido como cobertura.
-- **Não declara `independent` por ter aberto um arquivo novo.** Sessão nova é sessão nova:
-  contexto que não carrega as premissas do autor. Uma seção nova na mesma conversa não é.
+- **AI Review é triagem.** `ok_for_human_review` diz que a triagem terminou, não que a
+  mudança é aceitável (`.ai/agent/quality-model.md`). Quem decide merge é o Human Review.
+- **Não inventa âncora.** Âncora fabricada é pior que âncora ausente, porque a ausência é
+  visível.
+- **O lint afere forma, não procedência.** Ele confere que o prompt registrado é o fixo e
+  que cada achado tem sonda; não confere que foi esse o texto enviado, que o pedido é
+  literal, nem que o sub-agente existiu (`limite_declarado_prompt_fixo` e
+  `limite_declarado_ancora_de_independencia` em `.ai/lint/rules.yaml`).
+- **Uma seção nova na mesma conversa não é sessão nova.** Sessão nova é contexto que não
+  carrega as premissas do autor.

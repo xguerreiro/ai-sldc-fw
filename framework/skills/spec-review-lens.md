@@ -1,6 +1,6 @@
 ---
 skill: "spec-review-lens"
-use_when: "Em Level 4 e 5, ANTES do checkpoint do Gate 1 — e a cada revisão da spec até o Gate 1 aprovar. A spec existe e ainda não foi aprovada."
+use_when: "Quando há porta de mão única — contrato, schema, dependência nova ou escrita em terceiro —, em qualquer nível, ANTES do checkpoint do Gate 1, e a cada revisão da spec até o Gate 1 aprovar."
 loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/registry.md"]
 avoid_loading: ["código fonte", "a opinião de outra revisão", "design doc", "a tabela de fatias", ".ai/examples/", "docs/"]
 ---
@@ -17,6 +17,19 @@ A razão de ela rodar **antes** do Gate 1, e não depois, é de custo e cabe num
 **requisito ruim que passa custa a entrega inteira; código ruim que passa custa um PR.** O
 Gate 1 pergunta "estamos construindo a coisa certa?" — e ele não pode ser o primeiro a ler a
 spec com desconfiança.
+
+## Quando roda
+
+**Pela porta de mão única, não pelo nível.** A lente roda quando a mudança tem uma decisão
+difícil de desfazer: contrato (`planning.has_contract_change`), schema
+(`has_schema_change`), dependência nova (`has_new_dependency`) ou escrita em sistema de
+terceiro (`writes_third_party`). Quem grava os quatro é a classificação. Só o booleano
+`false` fecha a porta: ausência conta como aberta (`spec-lens-before-gate1`). Um Level 3 com
+schema novo passa pela lente; um Level 4 sem nenhuma porta aberta, não.
+
+A lente ataca também as duas seções de risco da spec: `Nunca pode acontecer` (o mecanismo
+impede mesmo? o teste falharia sem ele?) e `Comportamento externo` (o que está `assumido`, e
+o que muda se for falso?).
 
 ## Entrada mínima
 

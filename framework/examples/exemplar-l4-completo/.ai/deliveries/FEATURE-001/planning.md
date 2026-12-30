@@ -127,6 +127,18 @@ agendado e o disparo real chega a 20 horas, e ninguém sabe quando passou.
 - Quando o ciclo roda
 - Então ele termina em menos de 60 segundos, medido pelo tempo de parede do ciclo
 
+## Nunca pode acontecer
+
+| Nunca | Mecanismo | Teste que falha sem ele |
+|---|---|---|
+| a mesma campanha disparada duas vezes na mesma janela | claim gravado antes do disparo, com unicidade na chave `(campanha, janela de minuto)` | `tests/test_scheduler.py::test_nao_dispara_duas_vezes_na_mesma_janela` |
+
+## Comportamento externo
+
+| Comportamento | Como foi verificado |
+|---|---|
+| o provedor não garante idempotência por chave de cliente na retentativa | doc: https://provedor.example/docs/retentativa |
+
 ## Fora de escopo
 
 - reagendamento automático de campanha que falhou no disparo

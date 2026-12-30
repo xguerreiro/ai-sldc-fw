@@ -129,7 +129,11 @@ artefatos **não** gerados.
    `planning.clarification_done`.
 5. **Spec** (`.ai/skills/spec-planning.md` + `.ai/templates/planning.md`): requisitos com
    `REQ-NNN` em EARS, critérios `Dado`/`Quando`/`Então`, rastreabilidade sem REQ órfão nem
-   task fantasma, teto de **40 linhas**. Grava `artifacts.spec`.
+   task fantasma, teto de **40 linhas**, mais `Nunca pode acontecer` (mecanismo e teste que
+   falha sem ele) e `Comportamento externo` (como cada linha foi verificada), que ficam
+   **fora** do teto. Linha `assumido` bloqueia a aprovação. Grava `artifacts.spec`. Havendo
+   porta de mão única, a lente de spec (`.ai/skills/spec-review-lens.md`) roda antes do
+   Gate 1.
 6. **Contract check, somente se a mudança tocar contrato**
    (`.ai/skills/contract-check.md` + `.ai/templates/planning.md`): consumidores
    encontrados por **busca executada e registrada**, antes × depois, e a classificação
@@ -175,8 +179,10 @@ evento/scheduler.
 **Fluxo esperado.** Este é o fluxo real, e o roteador o executa. É o de Level 3 **mais
 cinco etapas**, e a ordem não é sugestão:
 
-1. **Lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do Gate 1.
-   Ataca o requisito em seis vias — ambíguo, não testável, ausente, critério que passa com
+1. **Lente adversarial de spec** (`.ai/skills/spec-review-lens.md`), **antes** do Gate 1,
+   quando há **porta de mão única** — contrato, schema, dependência nova ou escrita em
+   terceiro. O gatilho é o risco, não o nível: a mesma lente roda num Level 3 com schema
+   novo, e não roda num Level 4 sem nenhuma porta aberta. Ataca o requisito em seis vias — ambíguo, não testável, ausente, critério que passa com
    implementação errada, premissa que muda a entrega se for falsa, e **consequência de
    segunda ordem**. Grava `planning.spec_review_done`.
 2. **Bloco de design** em `.ai/templates/planning.md`, com teto de **60 linhas**:

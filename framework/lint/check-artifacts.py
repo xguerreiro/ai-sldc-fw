@@ -77,6 +77,9 @@ RULES = {
     "spec-ears-format": "portada_aviso",
     "spec-acceptance-testable": "portada_aviso",
     "spec-line-budget": "portada_aviso",
+    "spec-never-mechanism": "contrato_novo",
+    "spec-external-verified": "contrato_novo",
+    "spec-external-assumed": "contrato_novo",
     "contract-consumers-evidence": "contrato_novo",
     "contract-breaking-versioning": "contrato_novo",
     "task-requirements-link": "contrato_novo",
@@ -100,6 +103,8 @@ RULES = {
     "enum-ai-review": "portada",
     "enum-pr-review": "portada",
     "ai-review-sections-filled": "contrato_novo",
+    "ai-review-fixed-prompt": "contrato_novo",
+    "ai-review-finding-probed": "contrato_novo",
     "pr-not-guarantees-filled": "contrato_novo",
     "pr-breaking-declared": "contrato_novo",
     "l4-planning-artifacts": "contrato_novo",
@@ -196,6 +201,8 @@ RULES_ISENCAO = {
     "enum-ai-review": "integridade",
     "enum-pr-review": "integridade",
     "ai-review-sections-filled": "integridade",
+    "ai-review-fixed-prompt": "integridade",
+    "ai-review-finding-probed": "integridade",
     "pr-not-guarantees-filled": "integridade",
     "pr-breaking-declared": "integridade",
     # A família do Level 4/5 se divide pela MESMA linha, e o par que a prova é o mesmo
@@ -208,6 +215,9 @@ RULES_ISENCAO = {
     "l5-risk-review": "progressao",
     "l5-approval-anchored": "progressao",
     "spec-lens-before-gate1": "progressao",
+    # `assumido` no comportamento externo bloqueia a APROVAÇÃO: entrega congelada não
+    # avança, então a regra silencia nela. A FORMA da verificação é integridade.
+    "spec-external-assumed": "progressao",
     "rollback-validated-evidence": "integridade",
     "breaking-consumers-evidence": "integridade",
     "risk-review-verdict": "integridade",
@@ -361,6 +371,16 @@ PLANNING_SECOES_CONTRATO = (
 SPEC_TETO_LINHAS = 40
 SPEC_NIVEL_DO_TETO = 3
 
+# As duas seções de RISCO do bloco de spec. Ficam FORA de SPEC_SECOES, e portanto fora do
+# teto de 40 linhas: o teto mede prosa de requisito, e contar invariante e verificação nele
+# ensinaria a declarar menos risco para caber.
+SECAO_NUNCA = ("nunca pode acontecer",)
+SECAO_EXTERNO = ("comportamento externo",)
+# A forma da célula "Como foi verificado". `assumido` é forma VÁLIDA antes da aprovação — é
+# a pergunta em aberto escrita — e bloqueia a partir do momento em que a entrega avança.
+EXTERNO_ASSUMIDO = "assumido"
+RE_EXTERNO_VERIFICADO = re.compile(r"^(executado|lido):\s*`[^`]+`|^doc:\s*\S+")
+
 # As SEIS seções que compõem o BLOCO DE SPEC, e o teto acima é do bloco — não do arquivo.
 # LISTA FECHADA e declarada, como toda lista de seção deste motor. O teto é do bloco, e não do
 # arquivo, porque `planning.md` também carrega design, mapa e estratégia de PRs.
@@ -406,10 +426,18 @@ CONSUMERS_NENHUM = ("nenhum", "nenhum encontrado", "nenhum consumidor", "nenhuma
 
 # Campos booleanos de planning{}. COERÇÃO NÃO ABRE GATE: ausência conta como false, e 0, 1,
 # "true", "false" e "no" NÃO satisfazem. Só o booleano true satisfaz.
-PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "contract_check_done",
+PLANNING_CAMPOS = ("clarification_done", "has_contract_change", "has_schema_change",
+                   "has_new_dependency", "writes_third_party", "contract_check_done",
                    "gate1_approved", "spec_review_done", "design_doc_done",
                    "delivery_map_done", "pr_strategy_done", "risk_review_done",
                    "is_operational", "rollback_plan_done")
+
+# As PORTAS DE MÃO ÚNICA que disparam a lente adversarial de spec antes do Gate 1: contrato,
+# schema, dependência nova e escrita em terceiro. O gatilho é o RISCO, não o nível.
+# FAIL-CLOSED: só o booleano false dispensa a lente — ausência, null, 0 e "false" contam como
+# porta aberta, porque campo ausente que dispensaria um gate conta como presente.
+PORTAS_DE_MAO_UNICA = ("has_contract_change", "has_schema_change", "has_new_dependency",
+                       "writes_third_party")
 
 # Nível mínimo em que cada trava de planejamento morde.
 NIVEL_PLANEJAMENTO = 3   # task-requirements-link
@@ -467,7 +495,7 @@ REGRESSION_PREEXISTENTE = "preexisting"
 REGRESSION_RESOLUTION_ENUM = ("fixed", "accepted_as_breaking", "reverted")
 
 # Níveis em que cada trava do estágio de PR passa a morder.
-NIVEL_AI_REVIEW = 4        # ai-review-mode-required: o modo é obrigatório em L4/5
+NIVEL_AI_REVIEW = 2        # ai-review-mode-required: o modo é obrigatório a partir do L2
 NIVEL_BASELINE = 3         # baseline-before-first-task
 
 # Campos do item de prs{} que são STRING ou null, e o container de lista. Mesma divisão
@@ -476,23 +504,52 @@ PR_CAMPOS_TEXTO = ("title", "status", "ai_review_mode", "independence_evidence")
 PR_FORMAS_LISTA = ("tasks",)
 BASELINE_CAMPOS_TEXTO = ("command", "captured_at")
 
-# Seções (OBRIGATÓRIA) do ai-review que têm de vir preenchidas ou com a palavra `nenhum`.
-# A seção "Modo de revisão" NÃO está aqui de propósito: ela é (OPCIONAL — obrigatória se
-# Level 4 ou 5) e, fora disso, é DELETADA. Ver limite_declarado_ai_review_modo_no_artefato
-# em rules.yaml — cobrá-la no artefato empurraria uma execução Level 3 a FABRICAR
-# `self_reviewed` numa seção que deveria ter sido apagada, que é o defeito medido na origem.
+# Seções (OBRIGATÓRIA) da triagem que têm de vir preenchidas ou com a palavra `nenhum`.
+# As categorias de busca (scope creep, edge case, rollback...) NÃO são seção: elas moram no
+# prompt fixo, porque o registro guarda o que a sonda confirmou, e não uma resposta por
+# categoria — seção por categoria é onde a suspeita sem sonda vira achado.
 AI_REVIEW_SECOES = (
-    ("scope creep",),
-    ("ausência de teste", "ausencia de teste"),
-    ("contrato divergente",),
-    ("arquitetura violada",),
-    ("edge case",),
-    ("orçamento de diff", "orcamento de diff"),
-    ("risco operacional",),
-    ("rollback",),
-    ("descrição × diff", "descricao x diff", "descrição x diff", "descricao × diff"),
+    ("modo de revisão", "modo de revisao"),
+    ("prompt do revisor",),
+    ("achados confirmados",),
+    ("notas",),
+    ("passada de correção", "passada de correcao"),
     ("recomendação", "recomendacao"),
 )
+SECAO_PROMPT = ("prompt do revisor",)
+SECAO_ACHADOS_CONFIRMADOS = ("achados confirmados",)
+
+# O PROMPT FIXO do revisor isolado. Proprietário: o bloco `## Prompt fixo do revisor` de
+# .ai/skills/ai-review.md, confrontado com esta constante pelo check 1 de validate-source.sh
+# — constante sem confronto drifta em silêncio. As três vagas são o ÚNICO texto que muda
+# de uma revisão para outra; o resto é copiado palavra por palavra, e resumo do autor no
+# lugar do pedido literal é a contaminação que o revisor isolado existe para evitar.
+PROMPT_VAGAS = ("<pedido literal>", "<caminho do plano>", "<comando do diff>")
+PROMPT_FIXO_REVISOR = """Você revisa uma mudança que não escreveu. Você recebe o pedido \
+literal do usuário, o caminho do plano e o comando que mostra o diff, e nada mais: não \
+leia a seção Verificação nem o resumo de quem implementou antes de formar o seu julgamento.
+
+Procure: o que o diff faz além do pedido; critério do plano sem teste; contrato diferente \
+do declarado no plano; padrão do repositório contrariado; caso de borda não tratado; \
+arquivo fora dos permitidos da fatia; risco operacional, como duplicidade, entidade presa \
+em estado intermediário ou perda de mensagem; rollback ausente quando o plano o exige; \
+descrição do PR que não corresponde ao diff.
+
+Só é achado o que você confirmou com uma sonda descartável: um comando, um teste ou um \
+script que você rodou, cuja saída mostra o defeito, e que não fica no repositório. Para \
+cada achado, devolva o defeito em uma frase, a sonda e o que ela mostrou. O que você \
+suspeita e não confirmou é nota, e vai numa lista separada.
+
+Termine com um único valor: ok_for_human_review, request_changes ou needs_human_judgment.
+
+Pedido literal:
+<pedido literal>
+
+Plano:
+<caminho do plano>
+
+Diff:
+<comando do diff>"""
 
 # Resposta que conta como conteúdo numa seção de achado. `nenhum` é um resultado, não uma
 # omissão; seção vazia é reprovação.
@@ -506,12 +563,13 @@ AI_REVIEW_VAZIO_VALIDO = ("nenhum", "nenhuma")
 NIVEL_L4 = 4               # l4-planning-artifacts, l4-rollback-when-operational
 NIVEL_L5 = 5               # l5-risk-review, l5-approval-anchored
 
-# Os QUATRO booleanos de planejamento que o Level 4 exige, na ordem do fluxo. A regra é
+# Os TRÊS booleanos de planejamento que o Level 4 exige, na ordem do fluxo. A lente de
+# spec NÃO está aqui: ela é exigida pela porta de mão única (spec-lens-before-gate1), em
+# qualquer nível, e não pelo nível. A regra é
 # CONJUNTIVA e emite UM achado POR CAMPO faltante: um achado agregado ("artefatos de
 # planejamento incompletos") não diz o que fazer, e o que não diz o que fazer não é
 # consertado.
-PLANNING_CAMPOS_L4 = ("spec_review_done", "design_doc_done", "delivery_map_done",
-                      "pr_strategy_done")
+PLANNING_CAMPOS_L4 = ("design_doc_done", "delivery_map_done", "pr_strategy_done")
 
 # As SEIS seções que denunciam a presença do BLOCO DE REVISÃO DE RISCO em `safety.md`.
 # LISTA FECHADA e declarada.
@@ -2442,6 +2500,102 @@ def regra_spec_line_budget(rel, secs, nivel):
            "texto para caber" % (total, nivel_texto, SPEC_TETO_LINHAS))
 
 
+def regra_spec_never_mechanism(rel, secs):
+    """'Nunca pode acontecer': cada item tem o mecanismo que o impede e o teste que falha
+    sem ele.
+
+    `nenhum` é resposta válida. Item sem mecanismo é desejo; item sem teste é mecanismo
+    que ninguém confere. LIMITE DECLARADO: a regra afere que o teste está NOMEADO, nunca
+    que ele falha sem o mecanismo — isso é da mutação, ver limite_declarado_nunca_mecanismo."""
+    s = secao_por_titulo(secs, *SECAO_NUNCA)
+    if s is None:
+        achado("spec-never-mechanism", rel,
+               "seção obrigatória ausente: 'Nunca pode acontecer' — cada item com o "
+               "mecanismo e o teste que falha sem ele, ou a palavra `nenhum`")
+        return
+    if not _linhas_uteis(s):
+        achado("spec-never-mechanism", rel,
+               "seção 'Nunca pode acontecer' (linha %d) VAZIA: escreva os itens, ou a "
+               "palavra `nenhum`" % s["linha"])
+        return
+    linhas = _linhas_de_tabela_ou_nenhum(
+        rel, "spec-never-mechanism", s,
+        "item é linha da tabela Nunca | Mecanismo | Teste que falha sem ele")
+    for n, celulas in linhas or ():
+        if _celula_vazia(_celula(celulas, 0)):
+            achado("spec-never-mechanism", rel,
+                   "linha %d: item de 'Nunca pode acontecer' sem o que não pode acontecer" % n)
+        if _celula_vazia(_celula(celulas, 1)):
+            achado("spec-never-mechanism", rel,
+                   "linha %d: item SEM MECANISMO: o que não pode acontecer e não tem "
+                   "mecanismo que o impeça é desejo, não requisito" % n)
+        teste = _celula(celulas, 2)
+        codigo = RE_CODIGO_INLINE.search(teste or "")
+        if _celula_vazia(teste) or codigo is None or eh_placeholder(codigo.group(1)):
+            achado("spec-never-mechanism", rel,
+                   "linha %d: item sem o TESTE entre crases (%r): o critério é o teste que "
+                   "falha quando o mecanismo some" % (n, teste))
+
+
+def _secao_externo(secs):
+    return secao_por_titulo(secs, *SECAO_EXTERNO)
+
+
+def regra_spec_external_verified(rel, secs):
+    """'Comportamento externo': cada linha diz COMO foi verificada.
+
+    Formas aceitas na célula: `executado: `cmd``, `lido: `caminho:linha``, `doc: <url>` ou
+    `assumido`. `nenhum` é resposta válida para a seção. `assumido` é forma válida aqui e é
+    cobrado por spec-external-assumed, que olha a fase da entrega."""
+    s = _secao_externo(secs)
+    if s is None:
+        achado("spec-external-verified", rel,
+               "seção obrigatória ausente: 'Comportamento externo' — cada linha diz como o "
+               "comportamento foi verificado, ou a palavra `nenhum`")
+        return
+    if not _linhas_uteis(s):
+        achado("spec-external-verified", rel,
+               "seção 'Comportamento externo' (linha %d) VAZIA: escreva as linhas, ou a "
+               "palavra `nenhum`" % s["linha"])
+        return
+    linhas = _linhas_de_tabela_ou_nenhum(
+        rel, "spec-external-verified", s,
+        "linha é da tabela Comportamento | Como foi verificado")
+    for n, celulas in linhas or ():
+        if _celula_vazia(_celula(celulas, 0)):
+            achado("spec-external-verified", rel,
+                   "linha %d: comportamento externo sem o comportamento" % n)
+        como = (_celula(celulas, 1) or "").strip()
+        if sem_enfase(como).lower() == EXTERNO_ASSUMIDO:
+            continue
+        if not RE_EXTERNO_VERIFICADO.match(como):
+            achado("spec-external-verified", rel,
+                   "linha %d: 'Como foi verificado' fora das formas (%r): `executado: "
+                   "`comando``, `lido: `caminho:linha``, `doc: <url>` ou `assumido` — "
+                   "verificação sem forma é afirmação" % (n, como))
+
+
+def regra_spec_external_assumed(rel, secs, status):
+    """Linha `assumido` em 'Comportamento externo' bloqueia a aprovação.
+
+    Antes da aprovação, `assumido` é a pergunta em aberto escrita, e é o certo. Com a
+    entrega pós-PLANNING, a aprovação aconteceu sobre um comportamento que ninguém
+    verificou — e comportamento externo assumido é o que quebra em produção sem que o diff
+    mude uma linha."""
+    if not (isinstance(status, str) and status in STATUS_POS_PLANNING):
+        return
+    s = _secao_externo(secs)
+    if s is None:
+        return
+    for n, celulas in linhas_de_fatias(s["corpo"]):
+        if sem_enfase(_celula(celulas, 1) or "").lower() == EXTERNO_ASSUMIDO:
+            achado("spec-external-assumed", rel,
+                   "linha %d: comportamento externo %r ainda `assumido` com a entrega em %r "
+                   "(pós-PLANNING): linha `assumido` bloqueia a aprovação — verifique e "
+                   "escreva como, ou volte ao Gate 1"
+                   % (n, desmarcar(_celula(celulas, 0) or ""), status))
+
+
 def regra_spec_traceability(rel, secs, tasks_conhecidas):
     """Sem REQ órfão e sem task fantasma, nos dois sentidos."""
     s = secao_por_titulo(secs, "rastreabilidade")
@@ -2699,10 +2853,8 @@ def regra_ai_review_sections_filled(rel, secs):
     também em template-no-na — é correto que duas regras a peguem, porque são duas coisas
     diferentes: uma proíbe o `N/A`, a outra exige a resposta.
 
-    LIMITE DECLARADO: a seção "Modo de revisão" NÃO é cobrada aqui. Ela é (OPCIONAL —
-    obrigatória se Level 4 ou 5) e, fora disso, é DELETADA; cobrá-la no artefato
-    empurraria uma execução Level 3 a FABRICAR `self_reviewed` numa seção que deveria ter
-    sido apagada. O que é cobrado é o CAMPO DO ESTADO, por ai-review-mode-required."""
+    A seção "Modo de revisão" é cobrada: o registro de revisão só existe a partir do Level
+    2, e é a partir do Level 2 que a revisão roda sempre."""
     for titulos in AI_REVIEW_SECOES:
         s = secao_por_titulo(secs, *titulos)
         if s is None:
@@ -2715,6 +2867,128 @@ def regra_ai_review_sections_filled(rel, secs):
             achado("ai-review-sections-filled", rel,
                    "seção %r (linha %d) do ai-review está VAZIA: vazia é reprovação — "
                    "escreva o achado, ou a palavra `nenhum`" % (s["titulo"], s["linha"]))
+
+
+def _normaliza_espaco(texto):
+    return " ".join(texto.split())
+
+
+def _trechos_fixos_do_prompt():
+    """Os trechos FIXOS do prompt, na ordem, já com espaço normalizado: o texto entre as
+    vagas. Normalizar o espaço é o único afrouxamento, e é deliberado — quebra de linha não
+    muda o que o revisor lê."""
+    padrao = "|".join(re.escape(v) for v in PROMPT_VAGAS)
+    return [_normaliza_espaco(t) for t in re.split(padrao, PROMPT_FIXO_REVISOR)]
+
+
+def regra_ai_review_fixed_prompt(rel, secs):
+    """O prompt do revisor é o prompt FIXO, palavra por palavra, com as três vagas cheias.
+
+    Três pernas: (a) UMA seção de prompt só — duas é segunda revisão, e há uma passada de
+    correção e nenhuma segunda revisão; (b) o bloco cercado traz cada trecho fixo, na ordem;
+    (c) cada vaga vem preenchida, e nunca com o próprio placeholder.
+
+    Ausência e vazio da seção são de ai-review-sections-filled. LIMITE DECLARADO: a regra
+    afere que o texto ENVIADO está registrado, nunca que foi esse o texto enviado ao
+    sub-agente, nem que o pedido é literal — ver limite_declarado_prompt_fixo."""
+    das_secoes = [s for s in secs if s["titulo_norm"] in SECAO_PROMPT]
+    if not das_secoes:
+        return
+    if len(das_secoes) > 1:
+        achado("ai-review-fixed-prompt", rel,
+               "%d seções 'Prompt do revisor' (linhas %s): é uma revisão, uma passada de "
+               "correção e NENHUMA segunda revisão — revisar de novo até passar transforma "
+               "o revisor em quem negocia com o autor"
+               % (len(das_secoes), ", ".join(str(x["linha"]) for x in das_secoes)))
+    s = das_secoes[0]
+    blocos = blocos_de_codigo(s["corpo_bruto"])
+    if not blocos:
+        if _linhas_uteis(s):
+            achado("ai-review-fixed-prompt", rel,
+                   "seção 'Prompt do revisor' (linha %d) sem bloco cercado: o prompt é "
+                   "registrado como foi enviado, dentro de ```, e não descrito" % s["linha"])
+        return
+    texto = _normaliza_espaco("\n".join(linha for _n, linha in blocos[0]))
+    fixos = _trechos_fixos_do_prompt()
+    for trecho in fixos:
+        if trecho and trecho not in texto:
+            achado("ai-review-fixed-prompt", rel,
+                   "seção 'Prompt do revisor' (linha %d): o trecho fixo que começa em %r "
+                   "não está no bloco palavra por palavra. Só as três vagas mudam; prompt "
+                   "reescrito é o autor escolhendo o que o revisor procura"
+                   % (s["linha"], trecho[:60]))
+            return
+    padrao = r"\s*(.*?)\s*".join(re.escape(t) for t in fixos)
+    m = re.match("^" + padrao + "$", texto, re.DOTALL)
+    if m is None:
+        achado("ai-review-fixed-prompt", rel,
+               "seção 'Prompt do revisor' (linha %d): os trechos fixos estão no bloco, mas "
+               "fora de ordem ou com texto entre eles: o prompt é copiado inteiro, na ordem"
+               % s["linha"])
+        return
+    for vaga, valor in zip(PROMPT_VAGAS, m.groups()):
+        if not valor.strip() or eh_placeholder(valor) or vaga in valor:
+            achado("ai-review-fixed-prompt", rel,
+                   "seção 'Prompt do revisor' (linha %d): a vaga %s não foi preenchida "
+                   "(%r): revisor sem o pedido, o plano ou o diff revisa o que imagina"
+                   % (s["linha"], vaga, valor))
+
+
+def _e_nenhum(linha):
+    return sem_enfase(linha).lower().rstrip(".") in AI_REVIEW_VAZIO_VALIDO
+
+
+def _linhas_de_tabela_ou_nenhum(rel, regra, s, rotulo):
+    """Linhas de dado da tabela da seção, ou None quando a seção diz `nenhum`.
+
+    Texto fora da tabela é achado: a tabela é onde cada coluna é cobrada, e prosa ao lado
+    dela é o lugar onde a linha sem coluna se esconde."""
+    uteis = _linhas_uteis(s)
+    if len(uteis) == 1 and _e_nenhum(uteis[0][1]):
+        return None
+    for n, linha in uteis:
+        if not linha.startswith("|"):
+            achado(regra, rel,
+                   "linha %d da seção %r fora da tabela (%r): %s"
+                   % (n, s["titulo"], linha[:60], rotulo))
+    linhas = linhas_de_fatias(s["corpo"])
+    if not linhas and all(l.startswith("|") for _n, l in uteis):
+        achado(regra, rel,
+               "seção %r (linha %d) com tabela sem nenhuma linha de dado: escreva a linha, "
+               "ou a palavra `nenhum` no lugar da tabela" % (s["titulo"], s["linha"]))
+    return linhas
+
+
+def _celula_vazia(valor):
+    return valor is None or eh_placeholder(valor) or desmarcar(valor) in ("—", "-", "")
+
+
+def regra_ai_review_finding_probed(rel, secs):
+    """Só é achado o que uma sonda descartável confirmou.
+
+    Cada linha de 'Achados confirmados' tem o achado, a sonda entre crases e o que ela
+    mostrou. Linha sem sonda é suspeita, e suspeita vai em 'Notas': achado sem sonda é o
+    revisor transferindo ao autor o trabalho de provar o próprio palpite."""
+    s = secao_por_titulo(secs, *SECAO_ACHADOS_CONFIRMADOS)
+    if s is None or not _linhas_uteis(s):
+        return
+    linhas = _linhas_de_tabela_ou_nenhum(
+        rel, "ai-review-finding-probed", s,
+        "achado é linha da tabela Achado | Sonda | Resultado, e o que não tem sonda é nota")
+    for n, celulas in linhas or ():
+        if _celula_vazia(_celula(celulas, 0)):
+            achado("ai-review-finding-probed", rel,
+                   "linha %d: achado confirmado com a célula do achado vazia" % n)
+        sonda = _celula(celulas, 1)
+        if _celula_vazia(sonda) or not RE_CODIGO_INLINE.search(sonda) \
+                or eh_placeholder(RE_CODIGO_INLINE.search(sonda).group(1)):
+            achado("ai-review-finding-probed", rel,
+                   "linha %d: achado SEM SONDA entre crases (%r): só é achado o que uma "
+                   "sonda descartável confirmou — o resto vai em 'Notas'" % (n, sonda))
+        if _celula_vazia(_celula(celulas, 2)):
+            achado("ai-review-finding-probed", rel,
+                   "linha %d: achado sem o resultado da sonda: sonda rodada sem dizer o que "
+                   "mostrou não confirma nada" % n)
 
 
 def regra_enum_ai_review(rel, secs):
@@ -3209,7 +3483,7 @@ def regra_state_pr_reference(rel, dados):
     """Duas pernas, com gatilhos diferentes:
 
       a) toda task com `pr` preenchido aponta PR existente em prs{};
-      b) entrega Level 4/5 em fase de PR tem >=1 PR declarado — e OMITIR O BLOCO `prs`
+      b) entrega Level 2+ em fase de PR tem >=1 PR declarado — e OMITIR O BLOCO `prs`
          NÃO ISENTA, porque sem ele as regras que o percorrem passam CALADAS, que é a
          forma mais barata de todas elas deixarem de valer."""
     prs = _prs_de(dados)
@@ -3218,7 +3492,7 @@ def regra_state_pr_reference(rel, dados):
             and not prs:
         achado("state-pr-reference", rel,
                "entrega Level %d com status %r (fase de PR) e NENHUM PR declarado em prs: "
-               "o estágio de PR é obrigatório a partir do Level 4, e OMITIR O BLOCO NÃO "
+               "a revisão roda sempre a partir do Level 2, e OMITIR O BLOCO NÃO "
                "ISENTA — ausência de bloco é ausência de PR, nunca 'não era necessário'"
                % (nivel, dados.get("status")))
     tasks = dados.get("tasks")
@@ -3250,7 +3524,7 @@ def regra_state_pr_reference(rel, dados):
 
 
 def regra_ai_review_mode_required(rel, dados):
-    """Level 4/5 com a ENTREGA em fase de PR exige ai_review_mode no enum.
+    """Level 2+ com a ENTREGA em fase de PR exige ai_review_mode no enum.
 
     O GATILHO É A FASE DA ENTREGA, NÃO O STATUS DO PR. Na origem a regra olhava
     prs.*.status, e `"open"` — valor canônico do próprio template — isentava o PR do AI
@@ -3267,8 +3541,8 @@ def regra_ai_review_mode_required(rel, dados):
         if situacao == "ausente":
             achado("ai-review-mode-required", rel,
                    "PR %s em entrega Level %d com status %r (fase de PR) e SEM "
-                   "ai_review_mode: em Level 4 e 5 o modo da revisão é declarado SEMPRE, "
-                   "e ausência não é 'não houve revisão' — é revisão sem dizer quem a "
+                   "ai_review_mode: a partir do Level 2 a revisão roda SEMPRE e o modo "
+                   "é declarado, e ausência não é 'não houve revisão' — é revisão sem dizer quem a "
                    "fez. O status do PR é %r, e VALOR CANÔNICO DE PR NÃO ISENTA: o "
                    "gatilho desta regra é a fase da ENTREGA, porque na origem o gatilho "
                    "era o status do PR e `open` isentava a revisão inteira"
@@ -3448,7 +3722,7 @@ def _checkpoints_aprovados_com_ancora(dados):
 
 
 def regra_l4_planning_artifacts(rel, dados):
-    """Level 4+ pós-PLANNING exige os QUATRO booleanos de planejamento.
+    """Level 4+ pós-PLANNING exige os TRÊS booleanos de planejamento.
 
     CONJUNTIVA e FAIL-CLOSED: campo ausente conta como false, e 0, 1, "true" não
     satisfazem. Emite UM achado POR CAMPO faltante, nomeando qual — um achado agregado
@@ -3467,7 +3741,7 @@ def regra_l4_planning_artifacts(rel, dados):
             continue
         achado("l4-planning-artifacts", rel,
                "entrega Level %d com status %r (pós-PLANNING) e planning.%s = %s: em "
-               "Level 4 e 5 os quatro artefatos de planejamento são CONJUNTIVOS e não há "
+               "Level 4 e 5 os três artefatos de planejamento são CONJUNTIVOS e não há "
                "caminho parcial — %s"
                % (nivel, dados.get("status"), campo,
                   _descreve_valor(planning, campo),
@@ -3568,8 +3842,18 @@ def regra_l5_approval_anchored(rel, dados):
            % (nivel, dados.get("status"), faltas))
 
 
+def _portas_abertas(planning):
+    """As portas de mão única que NÃO estão fechadas pelo booleano false. Fail-closed."""
+    return [c for c in PORTAS_DE_MAO_UNICA if planning.get(c) is not False]
+
+
 def regra_spec_lens_before_gate1(rel, dados):
-    """Level 4/5: spec_review_done = true ANTES do primeiro Gate 1 approved.
+    """Porta de mão única aberta: spec_review_done = true ANTES do primeiro Gate 1 approved.
+
+    O GATILHO É O RISCO, NÃO O NÍVEL: contrato, schema, dependência nova ou escrita em
+    terceiro — `has_contract_change`, `has_schema_change`, `has_new_dependency` e
+    `writes_third_party`. Só o booleano false fecha a porta; ausência, null e "false" a
+    deixam aberta, porque o campo que dispensaria a lente é escrito pelo avaliado.
 
     A ordem é a regra, não o conteúdo: requisito ruim que passa custa a ENTREGA INTEIRA, e
     código ruim que passa custa um PR. Gate 1 aprovado com a lente ainda pendente é o gate
@@ -3580,10 +3864,11 @@ def regra_spec_lens_before_gate1(rel, dados):
     certa. A integridade da cadeia de `transitions` é de .ai/metrics/verify.sh, e a
     visita à sala de espera é de waiting-room-transition: nenhuma das duas é
     reimplementada aqui."""
-    nivel = _nivel_inteiro(dados)
-    if nivel is None or nivel < NIVEL_L4:
+    planning = _planning_de(dados)
+    if _verdadeiro_estrito(planning.get("spec_review_done")):
         return
-    if _verdadeiro_estrito(_planning_de(dados).get("spec_review_done")):
+    portas = _portas_abertas(planning)
+    if not portas:
         return
     aprovados = [cid for cid, item in _itens_de_checkpoint(dados)
                  if item.get("gate") == GATE_ESCOPO
@@ -3591,12 +3876,19 @@ def regra_spec_lens_before_gate1(rel, dados):
     if not aprovados:
         return
     achado("spec-lens-before-gate1", rel,
-           "entrega Level %d tem o Gate 1 APROVADO (%s) e planning.spec_review_done = "
-           "%s: a lente adversarial de spec roda ANTES do Gate 1, e um gate já aprovado "
-           "com a lente pendente não pode ter acontecido nessa ordem. Requisito ruim que "
-           "passa custa a entrega inteira"
-           % (nivel, ", ".join(aprovados),
-              _descreve_valor(_planning_de(dados), "spec_review_done")))
+           "entrega com porta de mão única aberta (%s) tem o Gate 1 APROVADO (%s) e "
+           "planning.spec_review_done = %s: a lente adversarial de spec roda ANTES do "
+           "Gate 1, e um gate já aprovado com a lente pendente não pode ter acontecido "
+           "nessa ordem. Só o booleano false fecha a porta. Requisito ruim que passa custa "
+           "a entrega inteira"
+           % (", ".join("%s = %s" % (c, _descreve_porta(planning, c)) for c in portas),
+              ", ".join(aprovados), _descreve_valor(planning, "spec_review_done")))
+
+
+def _descreve_porta(planning, campo):
+    if campo not in planning:
+        return "ausente"
+    return repr(planning[campo]) if planning[campo] is not True else "true"
 
 
 def _premissa_de_permanencia(dados):
@@ -4608,6 +4900,9 @@ def avaliar_markdown_de_entrega(rel, ctx):
         regra_spec_ears_format(rel, secs)
         regra_spec_acceptance_testable(rel, secs)
         regra_spec_line_budget(rel, secs, ctx.get("level"))
+        regra_spec_never_mechanism(rel, secs)
+        regra_spec_external_verified(rel, secs)
+        regra_spec_external_assumed(rel, secs, ctx.get("status"))
         regra_spec_traceability(rel, secs, ctx.get("tasks_conhecidas", frozenset()))
         regra_contract_consumers_evidence(rel, secs)
         regra_contract_breaking_versioning(rel, secs)
@@ -4622,6 +4917,8 @@ def avaliar_markdown_de_entrega(rel, ctx):
         regra_pr_not_guarantees_filled(rel, secs)
         regra_pr_breaking_declared(rel, secs)
         regra_ai_review_sections_filled(rel, secs)
+        regra_ai_review_fixed_prompt(rel, secs)
+        regra_ai_review_finding_probed(rel, secs)
         regra_enum_ai_review(rel, secs)
         regra_enum_pr_review(rel, secs)
     if nome == CLOSEOUT_NOME:

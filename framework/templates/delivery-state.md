@@ -66,6 +66,9 @@ parser escrito à mão.
   "planning": {
     "clarification_done": false,
     "has_contract_change": false,
+    "has_schema_change": false,
+    "has_new_dependency": false,
+    "writes_third_party": false,
     "contract_check_done": false,
     "gate1_approved": false,
     "spec_review_done": false,
@@ -260,15 +263,18 @@ e concorda em nenhum.
 
 ### `planning{}`
 
-**Onze** booleanos, e **nenhum deles aceita coerção**:
+**Catorze** booleanos, e **nenhum deles aceita coerção**:
 
 | Campo | Quem escreve | Regra que o lê |
 |---|---|---|
 | `clarification_done` | `.ai/skills/delivery-clarification.md` | guard `PLANNING -> TASKING` |
 | `has_contract_change` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
+| `has_schema_change` | `.ai/skills/change-classification.md` | `spec-lens-before-gate1` |
+| `has_new_dependency` | `.ai/skills/change-classification.md` | `spec-lens-before-gate1` |
+| `writes_third_party` | `.ai/skills/change-classification.md` | `spec-lens-before-gate1` |
 | `contract_check_done` | `.ai/skills/contract-check.md` | `planning-contract-gate` e os guards de saída de `PLANNING` |
 | `gate1_approved` | `.ai/skills/human-checkpoint.md`, e **só ela** | `planning-contract-gate`, `gate1-written-by-checkpoint` e o guard `PLANNING -> TASKING` |
-| `spec_review_done` | `.ai/skills/spec-review-lens.md` | `l4-planning-artifacts` e `spec-lens-before-gate1` |
+| `spec_review_done` | `.ai/skills/spec-review-lens.md` | `spec-lens-before-gate1` |
 | `design_doc_done` | **nenhuma skill desta versão** — ver o limite declarado abaixo | `l4-planning-artifacts` |
 | `delivery_map_done` | `.ai/skills/delivery-map.md` | `l4-planning-artifacts` |
 | `pr_strategy_done` | `.ai/skills/pr-strategy.md` | `l4-planning-artifacts` |
@@ -281,7 +287,7 @@ O template existe (`.ai/templates/planning.md`, seções `Abordagem escolhida`,
 `Alternativas descartadas`, `Fluxo` e `Observabilidade`) e a etapa de design está na ordem do
 fluxo Level 4 (`.ai/agent/level-policy.md`), mas esta versão do framework **não** traz uma
 skill de design doc: quem aplica o template é o modo Planner, na etapa de design, e o campo
-é gravado na mesma escrita de estado. A consequência é que o campo é o único dos onze cujo
+é gravado na mesma escrita de estado. A consequência é que o campo é o único dos catorze cujo
 escritor **não é nomeável por caminho de arquivo** — e isso está declarado aqui em vez de
 preenchido com um ponteiro para arquivo que não existe, que é a classe de defeito que
 sobrevive a releases porque nada checa links.
@@ -290,6 +296,11 @@ sobrevive a releases porque nada checa links.
 nenhum gate: só `true` booleano satisfaz. A razão é a de sempre neste schema — quem escreve
 estes campos é o agente que é avaliado por eles, e coerção de tipo é a conveniência que abre
 a via de evasão.
+
+**As quatro portas de mão única são a exceção, e na direção que fecha:** em
+`has_contract_change`, `has_schema_change`, `has_new_dependency` e `writes_third_party`, só o
+booleano `false` dispensa a lente de spec. Ausência, `null` e `"false"` contam como porta
+aberta, porque aqui o campo ausente é o que dispensaria o gate.
 
 **`gate1_approved` ganhou quem o escreve nesta versão, e é UM lugar só:**
 `.ai/skills/human-checkpoint.md`, quando o checkpoint do Gate 1 é aprovado. Até a versão

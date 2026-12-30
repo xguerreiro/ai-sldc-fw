@@ -203,6 +203,10 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S3d | seções do template `intake.md` | 18 | 7 |
 | S1–S3 | `checks/mutation.sh` completo | 298/305 = 97,7%, 7 vivos | 291/301 = 96,7%, 10 vivos: os 6 anteriores e 4 novos no código de fatias (`celulas_com_escape`, `linhas_de_fatias`, `fatias_em_disco`, `regra_slice_verification`) |
 | S3 (fecho) | `checks/mutation.sh` completo | 291/301 = 96,7%, 10 vivos | 296/302 = 98,0%, 6 vivos — os mesmos de antes de S3 |
+| S4 | regras no catálogo · casos na suíte (falsificantes + legítimos) | 80 · 595 (406 + 189) | 85 · 639 (435 + 204) |
+| S4 | seções da parte de triagem do `review-record` | 11 (`Modo` opcional, 9 categorias, `Recomendação`) | 6 (`Modo`, `Prompt do revisor`, `Achados confirmados`, `Notas`, `Passada de correção`, `Recomendação`) |
+| S4 | nível a partir do qual o modo de revisão é obrigatório | 4 | 2 |
+| S4 | gatilho da lente de spec | nível ≥ 4 | porta de mão única aberta (4 booleanos), qualquer nível |
 
 ## Opções consideradas
 
@@ -265,6 +269,25 @@ A quarta (verificação no `review-record`) foi revista na S3c, antes do commit.
 só a seção de verificação dava 13 erros de lint (as partes do PR ainda não existem). A seção foi
 para o `planning.md` (e o `intake.md` no Level 2), junto da tabela de fatias, e nenhuma regra foi
 afrouxada. Escolha do mantenedor em 2026-12-30, na opção recomendada.
+
+As quatro decisões de forma da S4 foram escolhidas pelo mantenedor em 2026-12-30, nas opções
+recomendadas (citação literal: `Aprovo as quatro`):
+
+1. `self_reviewed` continua como modo degradado com aviso; o modo passa a ser obrigatório a
+   partir do Level 2 (`NIVEL_AI_REVIEW` 4 → 2).
+2. As nove seções de categoria saem do `review-record` e viram a lista de busca do prompt
+   fixo. Regras novas: `ai-review-fixed-prompt` e `ai-review-finding-probed`. O texto do
+   prompt mora em `framework/skills/ai-review.md` e numa constante do motor, que o check 1
+   confronta.
+3. A lente de spec dispara por `has_contract_change`, `has_schema_change`,
+   `has_new_dependency` ou `writes_third_party`, em qualquer nível, e só o booleano `false`
+   fecha a porta. `spec_review_done` saiu de `l4-planning-artifacts`.
+4. `Nunca pode acontecer` e `Comportamento externo` ficam fora do teto de 40 linhas. Regras
+   novas: `spec-never-mechanism`, `spec-external-verified` e `spec-external-assumed`.
+
+Limite encontrado na S4 e declarado em `limite_declarado_prompt_fixo`: um resumo do autor
+escrito **dentro** da vaga do pedido literal passa no lint, porque a vaga aceita qualquer
+texto. A regra afere o prompt registrado, não o enviado.
 
 A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
 

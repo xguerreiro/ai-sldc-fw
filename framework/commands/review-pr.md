@@ -33,8 +33,8 @@ passa a AI review antes de eu olhar
   Até a `v1.1.0` eram dois arquivos; o que a consolidação juntou foi o **arquivo**, nunca as
   perguntas.
 - **Declara em que modo a triagem foi feita.** `independent` (sessão ou sub-agente novo) ou
-  `self_reviewed` (mesma sessão que implementou, modo degradado). Em Level 4 e 5 declarar é
-  **obrigatório**.
+  `self_reviewed` (mesma sessão que implementou, modo degradado). A partir do Level 2 a
+  revisão roda sempre, com o prompt fixo da skill, e declarar é **obrigatório**.
 - **`independent` exige âncora.** Id de sub-agente, link de run, ou timestamp de sessão
   distinta. Sem ela, é **erro** — independência declarada sem âncora é indistinguível de
   independência afirmada.

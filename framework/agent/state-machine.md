@@ -102,13 +102,16 @@ PLANNING -> TASKING                                                  [ativo]
                  E planning.clarification_done = true
                  E SE planning.has_contract_change = true:
                    planning.contract_check_done = true E planning.gate1_approved = true
+                 E SE alguma porta de mão única está aberta (has_contract_change,
+                   has_schema_change, has_new_dependency, writes_third_party — só o
+                   booleano false fecha): planning.spec_review_done = true ANTES do Gate 1
+                   [regra spec-lens-before-gate1, em qualquer nível]
                  [BLOQUEANTE — não transicionar sem satisfazer. planning.gate1_approved é
                   escrito por UM lugar só, .ai/skills/human-checkpoint.md, quando o
                   checkpoint do Gate 1 é aprovado]
     guard L4+:   tudo de L3+ E
                  todo checkpoint OBRIGATÓRIO em human_checkpoints tem status=approved
                    E decision_quote preenchido E
-                 planning.spec_review_done = true E
                  planning.design_doc_done = true E
                  planning.delivery_map_done = true E
                  planning.pr_strategy_done = true E
@@ -174,7 +177,7 @@ PREPARING_PR -> REVIEWING_PR                                         [ativo]
 REVIEWING_PR -> WAITING_HUMAN_REVIEW                                 [ativo]
     guard: review-record-<PR-NNN>.md em disco E recomendação registrada (um valor do enum
            ai_review_recommendation) E
-           em L4/5, prs.<PR>.ai_review_mode preenchido E
+           a partir do L2, prs.<PR>.ai_review_mode preenchido E
            quando ai_review_mode = independent, prs.<PR>.independence_evidence preenchido
            [a assimetria é deliberada: independent SEM âncora é ERRO e self_reviewed é
             AVISO. Sem a segunda metade, declarar independência sai mais barato que
@@ -273,7 +276,7 @@ mais curto para o merge.
 
 **A primeira é "autor == revisor".** Uma AI Review feita na mesma sessão que implementou
 herda todas as premissas do autor, inclusive as erradas — ela não revisa, relê. O guard de
-`REVIEWING_PR -> WAITING_HUMAN_REVIEW` exige o **modo declarado** em L4/5, e exige a
+`REVIEWING_PR -> WAITING_HUMAN_REVIEW` exige o **modo declarado** a partir do L2, e exige a
 **âncora** quando o modo é `independent`. A assimetria das consequências é o mecanismo:
 
 - `independent` **sem** `independence_evidence` → **erro**;
@@ -326,8 +329,8 @@ registro é a única coisa que sobrevive a ela.
 ## O preço do Level 4 e 5, e por que ele é conjuntivo
 
 As duas arestas de saída de `PLANNING` ganharam nesta versão os guards de **L4+** e **L5**,
-e os dois são **bloqueantes e conjuntivos**: L4 exige os quatro artefatos de planejamento
-(lente de spec, design, mapa, estratégia de PR) mais o rollback quando a entrega é
+e os dois são **bloqueantes e conjuntivos**: L4 exige os três artefatos de planejamento
+(design, mapa, estratégia de PR) mais o rollback quando a entrega é
 operacional; L5 exige tudo isso mais a revisão de risco mais **aprovação humana ancorada**.
 Não há caminho parcial, e isso é deliberado.
 
@@ -342,9 +345,10 @@ de `PLANNING` era a do Gate 1 (`planning.has_contract_change`), e scheduler novo
 contrato nenhum. O guard L4+ exige **todo checkpoint obrigatório aprovado com citação**, o
 que dá mecanismo ao Gate 2 de `.ai/agent/human-gates.md`.
 
-**E a ordem também é guard, não convenção.** A lente adversarial de spec roda **antes** do
-Gate 1, não depois: `spec-lens-before-gate1` acusa a entrega cujo Gate 1 está aprovado com
-`planning.spec_review_done` ainda pendente. O motivo é de custo, e é o único argumento de
+**E a ordem também é guard, não convenção.** Com porta de mão única aberta — contrato,
+schema, dependência nova ou escrita em terceiro —, a lente adversarial de spec roda **antes**
+do Gate 1, em qualquer nível: `spec-lens-before-gate1` acusa a entrega cujo Gate 1 está
+aprovado com `planning.spec_review_done` ainda pendente. O motivo é de custo, e é o único argumento de
 que esta fase precisa — **requisito ruim que passa custa a entrega inteira; código ruim que
 passa custa um PR.**
 

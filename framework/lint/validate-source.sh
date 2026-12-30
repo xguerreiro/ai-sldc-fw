@@ -289,10 +289,36 @@ if motor_mod is not None and registry_texto:
                     "FINAL_STATUS_ENUM do motor tem %r, que NÃO aparece como valor em %s, "
                     "proprietário do enum delivery_final_status" % (v, REGISTRY))
 
+# -------------------- prompt fixo do revisor: constante do motor x bloco da skill
+# O proprietário é o bloco `## Prompt fixo do revisor` de framework/skills/ai-review.md. O
+# confronto é por IGUALDADE com o espaço normalizado: a skill quebra as linhas para leitura,
+# e a quebra de linha não muda o que o revisor lê. Qualquer palavra a mais ou a menos é drift.
+SKILL_REVISAO = "framework/skills/ai-review.md"
+if motor_mod is not None:
+    prompt = getattr(motor_mod, "PROMPT_FIXO_REVISOR", None)
+    sp = os.path.join(root, SKILL_REVISAO)
+    if not isinstance(prompt, str) or not prompt.strip():
+        achados.append("%s sem a constante PROMPT_FIXO_REVISOR utilizável" % VERIFIER)
+    elif not os.path.isfile(sp):
+        achados.append("%s ausente: a constante PROMPT_FIXO_REVISOR do motor não tem "
+                       "proprietário com o que ser confrontada" % SKILL_REVISAO)
+    else:
+        texto_skill = open(sp, encoding="utf-8").read()
+        m = re.search(r"^## Prompt fixo do revisor\s*$.*?^```text\s*$(.*?)^```\s*$",
+                      texto_skill, re.M | re.S)
+        if m is None:
+            achados.append("%s sem o bloco ```text da seção 'Prompt fixo do revisor'"
+                           % SKILL_REVISAO)
+        elif " ".join(m.group(1).split()) != " ".join(prompt.split()):
+            achados.append("PROMPT_FIXO_REVISOR do motor driftou do bloco 'Prompt fixo do "
+                           "revisor' de %s, que é o proprietário do texto: o lint passaria "
+                           "a cobrar um prompt que a skill não manda enviar" % SKILL_REVISAO)
+
 for a in achados:
     print("  check 1: " + a)
 if achados:
     raise SystemExit(1)
+print("  check 1: PROMPT_FIXO_REVISOR do motor x %s: sem drift" % SKILL_REVISAO)
 print("  check 1: versão vigente do schema em UM valor nos três lugares: %r" % v_motor)
 print("  check 1: STATUS_ENUM, TASK_STATUS_ENUM, RISK_ENUM, CHECKPOINT_STATUS_ENUM, "
       "PR_STATUS_ENUM, FOLLOWUP_STATUS_ENUM, FOLLOWUP_PRIORITY_ENUM, "

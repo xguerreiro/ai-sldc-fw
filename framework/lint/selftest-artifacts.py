@@ -1217,7 +1217,9 @@ ESTADO_L3_DADOS = {
     "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
                     "justification": None},
     "planning": {"clarification_done": True, "has_contract_change": True,
-                 "contract_check_done": True, "gate1_approved": True},
+                 "has_schema_change": False, "has_new_dependency": False,
+                 "writes_third_party": False, "contract_check_done": True,
+                 "gate1_approved": True, "spec_review_done": True},
     "human_checkpoints": {"CHK-001": dict(CHK_OK)},
     "artifacts": {"context_discovery": "done", "classification": "done",
                   "clarification": "done", "contract_check": "done",
@@ -1680,6 +1682,8 @@ ESTADO_L4_DADOS = {
     # Os quatro booleanos de planejamento do Level 4 entraram NESTA versão: um estado
     # Level 4 pós-PLANNING sem eles deixou de ser conforme (l4-planning-artifacts).
     "planning": {"clarification_done": True, "has_contract_change": False,
+                 "has_schema_change": False, "has_new_dependency": False,
+                 "writes_third_party": False,
                  "contract_check_done": False, "gate1_approved": False,
                  "spec_review_done": True, "design_doc_done": True,
                  "delivery_map_done": True, "pr_strategy_done": True,
@@ -1806,12 +1810,19 @@ falsificante("state-pr-reference/task-com-pr-de-tipo-errado", "state-pr-referenc
 
 legitimo("state-pr-reference/conforme", "state-pr-reference", com_estado(estado_l4()))
 
-# Level 3 em fase de PR SEM bloco prs: a perna (b) morde a partir do Level 4, e o estado é
-# opcional em L1/L2 — exigir o bloco em L3 seria exigir o estágio de PR formal num nível que
-# o level-policy não obriga a ter PR declarado.
-legitimo("state-pr-reference/level-3-sem-bloco-nao-e-achado", "state-pr-reference",
+# A perna (b) morde a partir do Level 2, porque é a partir dele que a revisão roda sempre:
+# sem o bloco prs, o modo da revisão não teria onde ser cobrado. O Level 1 não tem revisão.
+falsificante("state-pr-reference/level-2-sem-bloco-e-achado", "state-pr-reference",
+             com_estado(estado_l4(
+                 sem_prs=True, level=2,
+                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
+                                     "definition_of_ready": "pending", "requirements": [],
+                                     "incidental_findings": [], "pr": None}})),
+             fragmento="NENHUM PR declarado")
+
+legitimo("state-pr-reference/level-1-sem-bloco-nao-e-achado", "state-pr-reference",
          com_estado(estado_l4(
-             sem_prs=True, level=3,
+             sem_prs=True, level=1,
              tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
                                  "definition_of_ready": "pending", "requirements": [],
                                  "incidental_findings": [], "pr": None}})))
@@ -1845,9 +1856,15 @@ falsificante("ai-review-mode-required/caixa-trocada-nao-desliga-a-ancora",
 legitimo("ai-review-mode-required/conforme", "ai-review-mode-required",
          com_estado(estado_l4()))
 
-legitimo("ai-review-mode-required/level-3-nao-exige-modo", "ai-review-mode-required",
+# A partir do Level 2 a revisão roda SEMPRE: o piso desceu de 4 para 2 (DEC-012).
+falsificante("ai-review-mode-required/level-2-exige-modo", "ai-review-mode-required",
+             com_estado(estado_l4(pr(ai_review_mode=None, independence_evidence=None),
+                                  level=2)),
+             fragmento="a partir do Level 2 a revisão roda SEMPRE")
+
+legitimo("ai-review-mode-required/level-1-nao-exige-modo", "ai-review-mode-required",
          com_estado(estado_l4(pr(ai_review_mode=None, independence_evidence=None),
-                              level=3)))
+                              level=1)))
 
 # PREPARING_PR não está no conjunto de fase de PR: a AI Review acontece em REVIEWING_PR, e
 # cobrar o modo antes de a revisão existir seria cobrar artefato de etapa que não começou.
@@ -2111,6 +2128,30 @@ caso("composto/failing-tests-de-tipo-errado-nao-apaga-a-outra-entrega",
 # template removidas — nota instrui quem preenche, não quem lê o resultado — e com as seções
 # opcionais não aplicáveis DELETADAS, nunca preenchidas com "N/A".
 
+def _prompt_da_skill():
+    """O prompt fixo é lido do PROPRIETÁRIO, o bloco de .ai/skills/ai-review.md, e
+    nunca da constante do motor: a suíte roda contra motor mutado, e um prompt tirado do
+    próprio motor sob teste concordaria com qualquer mutação dele."""
+    caminho = os.path.join(AQUI, "..", "skills", "ai-review.md")
+    texto = open(caminho, encoding="utf-8").read()
+    m = re.search(r"^## Prompt fixo do revisor\s*$.*?^```text\s*$(.*?)^```\s*$",
+                  texto, re.M | re.S)
+    if m is None:
+        raise AssertionError("bloco 'Prompt fixo do revisor' ausente de %s" % caminho)
+    return m.group(1).strip("\n")
+
+
+PROMPT_PREENCHIDO = (_prompt_da_skill()
+                     .replace("<pedido literal>",
+                              "Quero que o GET de campanhas devolva as tags.")
+                     .replace("<caminho do plano>", ".ai/deliveries/FEATURE-001/intake.md")
+                     .replace("<comando do diff>", "git diff main...entrega/FEATURE-001"))
+
+ACHADO_COM_SONDA = (
+    "| Achado | Sonda | Resultado |\n|---|---|---|\n"
+    "| campanha sem tag devolve `null` em vez de lista vazia | "
+    "`python3 -c \"from src.a import tags; print(tags(None))\"` | imprimiu `None` |\n")
+
 AI_REVIEW_OK = """# AI Review — PR-001
 
 ## Modo de revisão
@@ -2118,51 +2159,27 @@ AI_REVIEW_OK = """# AI Review — PR-001
 - Modo: independent
 - Âncora de independência: https://github.com/org/repo/actions/runs/900002
 
-## Scope creep
+## Prompt do revisor
 
-nenhum
+```text
+""" + PROMPT_PREENCHIDO + """
+```
 
-## Ausência de teste
+## Achados confirmados
 
-nenhum
+""" + ACHADO_COM_SONDA + """
+## Notas
 
-## Contrato divergente
+- o nome `t` não diz o que a variável guarda
 
-nenhum
+## Passada de correção
 
-## Arquitetura violada
-
-nenhum
-
-## Edge case
-
-campanha sem nenhuma tag devolve lista vazia, e o teste cobre o caso
-
-## Orçamento de diff
-
-nenhum
-
-## Risco operacional
-
-nenhum
-
-## Rollback
-
-nenhum
-
-## Descrição × diff
-
-nenhum
+- campanha sem tag passa a devolver lista vazia — commit `abc1234`
 
 ## Recomendação
 
 ok_for_human_review
 """
-
-# O MESMO artefato em Level 3, com a seção de modo DELETADA. É o par de controle do defeito
-# da origem: um cabeçalho escrito fora do enum de marcação fez uma execução Level 3
-# FABRICAR `self_reviewed` numa seção que deveria ter sido apagada.
-AI_REVIEW_L3_OK = seccao_fora(AI_REVIEW_OK, "Modo de revisão")
 
 PR_DESCRIPTION_OK = """# PR — versionar o payload do evento campaign.updated
 
@@ -2293,31 +2310,126 @@ def com_pr_review(conteudo):
 falsificante("ai-review-sections-filled/secao-vazia", "ai-review-sections-filled",
              com_ai_review(troca(
                  AI_REVIEW_OK,
-                 "## Edge case\n\ncampanha sem nenhuma tag devolve lista vazia, e o "
-                 "teste cobre o caso\n",
-                 "## Edge case\n\n")),
+                 "## Notas\n\n- o nome `t` não diz o que a variável guarda\n",
+                 "## Notas\n\n")),
              fragmento="está VAZIA")
 
 falsificante("ai-review-sections-filled/secao-ausente", "ai-review-sections-filled",
-             com_ai_review(seccao_fora(AI_REVIEW_OK, "Rollback")),
-             fragmento="seção obrigatória ausente do ai-review: 'rollback'")
+             com_ai_review(seccao_fora(AI_REVIEW_OK, "Passada de correção")),
+             fragmento="seção obrigatória ausente do ai-review: 'passada de correção'")
+
+# A seção de modo é OBRIGATÓRIA: o registro de revisão só existe a partir do Level 2, e é a
+# partir do Level 2 que a revisão roda sempre.
+falsificante("ai-review-sections-filled/modo-ausente", "ai-review-sections-filled",
+             com_ai_review(seccao_fora(AI_REVIEW_OK, "Modo de revisão")),
+             fragmento="seção obrigatória ausente do ai-review: 'modo de revisão'")
 
 falsificante("ai-review-sections-filled/secao-so-com-nota-conta-como-vazia",
              "ai-review-sections-filled",
              com_ai_review(troca(AI_REVIEW_OK,
-                                 "## Risco operacional\n\nnenhum\n",
-                                 "## Risco operacional\n\n> procurei e não achei\n")),
+                                 "## Passada de correção\n\n- campanha sem tag passa a "
+                                 "devolver lista vazia — commit `abc1234`\n",
+                                 "## Passada de correção\n\n> nada a corrigir\n")),
              fragmento="está VAZIA")
+
+legitimo("ai-review-sections-filled/conforme", "ai-review-sections-filled",
+         com_ai_review(AI_REVIEW_OK))
 
 # `nenhum` é CONTEÚDO: é o resultado "procurei e não achei". Recusá-lo empurraria o agente a
 # inventar achado, que é o oposto do objetivo da triagem.
+AI_REVIEW_SEM_ACHADO = troca(troca(troca(
+    AI_REVIEW_OK, ACHADO_COM_SONDA, "nenhum\n"),
+    "- o nome `t` não diz o que a variável guarda\n", "nenhuma\n"),
+    "- campanha sem tag passa a devolver lista vazia — commit `abc1234`\n", "nenhuma\n")
 legitimo("ai-review-sections-filled/nenhum-e-conteudo-valido",
-         "ai-review-sections-filled", com_ai_review(AI_REVIEW_OK))
+         "ai-review-sections-filled", com_ai_review(AI_REVIEW_SEM_ACHADO))
 
-# O PAR DE CONTROLE do defeito da origem: em Level 3 a seção de modo é opcional e NÃO
-# aplicável, logo é DELETADA — e esta regra não a cobra, de propósito.
-legitimo("ai-review-sections-filled/secao-de-modo-deletada-em-l3",
-         "ai-review-sections-filled", com_ai_review(AI_REVIEW_L3_OK))
+# ------------------------------------------------------------------ ai-review-fixed-prompt
+falsificante("ai-review-fixed-prompt/palavra-trocada", "ai-review-fixed-prompt",
+             com_ai_review(troca(AI_REVIEW_OK, "sonda descartável", "sonda qualquer")),
+             fragmento="não está no bloco palavra por palavra")
+
+# O resumo do autor no lugar das instruções: o prompt reescrito escolhe o que o revisor procura.
+falsificante("ai-review-fixed-prompt/paragrafo-removido", "ai-review-fixed-prompt",
+             com_ai_review(troca(AI_REVIEW_OK, "Termine com um único valor:",
+                                 "A mudança está pronta, só confirme. Termine com um valor:")),
+             fragmento="não está no bloco palavra por palavra")
+
+falsificante("ai-review-fixed-prompt/vaga-do-pedido-em-placeholder", "ai-review-fixed-prompt",
+             com_ai_review(troca(AI_REVIEW_OK,
+                                 "Quero que o GET de campanhas devolva as tags.",
+                                 "<pedido literal>")),
+             fragmento="a vaga <pedido literal> não foi preenchida")
+
+falsificante("ai-review-fixed-prompt/vaga-do-diff-vazia", "ai-review-fixed-prompt",
+             com_ai_review(troca(AI_REVIEW_OK, "git diff main...entrega/FEATURE-001", "")),
+             fragmento="a vaga <comando do diff> não foi preenchida")
+
+falsificante("ai-review-fixed-prompt/vagas-fora-de-ordem", "ai-review-fixed-prompt",
+             com_ai_review(troca(
+                 AI_REVIEW_OK,
+                 "Plano:\n.ai/deliveries/FEATURE-001/intake.md\n\n"
+                 "Diff:\ngit diff main...entrega/FEATURE-001",
+                 "Diff:\ngit diff main...entrega/FEATURE-001\n\n"
+                 "Plano:\n.ai/deliveries/FEATURE-001/intake.md")),
+             fragmento="fora de ordem")
+
+falsificante("ai-review-fixed-prompt/sem-bloco-cercado", "ai-review-fixed-prompt",
+             com_ai_review(troca(troca(AI_REVIEW_OK, "```text\n", ""), "\n```\n", "\n")),
+             fragmento="sem bloco cercado")
+
+# UMA revisão: a segunda seção de prompt é a segunda revisão, que não existe.
+falsificante("ai-review-fixed-prompt/segunda-revisao", "ai-review-fixed-prompt",
+             com_ai_review(troca(AI_REVIEW_OK, "## Recomendação\n",
+                                 "## Prompt do revisor\n\n```text\n" + PROMPT_PREENCHIDO +
+                                 "\n```\n\n## Recomendação\n")),
+             fragmento="NENHUMA segunda revisão")
+
+legitimo("ai-review-fixed-prompt/conforme", "ai-review-fixed-prompt",
+         com_ai_review(AI_REVIEW_OK))
+
+# A quebra de linha não muda o que o revisor lê: o prompt numa linha só é o mesmo prompt.
+legitimo("ai-review-fixed-prompt/quebra-de-linha-diferente", "ai-review-fixed-prompt",
+         com_ai_review(troca(AI_REVIEW_OK, PROMPT_PREENCHIDO,
+                             PROMPT_PREENCHIDO.replace("\n", " "))))
+
+# Ausência da seção é de ai-review-sections-filled.
+legitimo("ai-review-fixed-prompt/secao-ausente-e-da-outra-regra", "ai-review-fixed-prompt",
+         com_ai_review(seccao_fora(AI_REVIEW_OK, "Prompt do revisor")))
+
+# ---------------------------------------------------------------- ai-review-finding-probed
+falsificante("ai-review-finding-probed/achado-sem-sonda", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK,
+                                 "`python3 -c \"from src.a import tags; print(tags(None))\"`",
+                                 "parece que sim")),
+             fragmento="achado SEM SONDA")
+
+falsificante("ai-review-finding-probed/sonda-sem-resultado", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK, "| imprimiu `None` |", "| — |")),
+             fragmento="sem o resultado da sonda")
+
+falsificante("ai-review-finding-probed/sonda-em-placeholder", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK,
+                                 "`python3 -c \"from src.a import tags; print(tags(None))\"`",
+                                 "`<comando rodado>`")),
+             fragmento="achado SEM SONDA")
+
+# Suspeita em prosa na seção de achados é achado sem sonda com outra roupa.
+falsificante("ai-review-finding-probed/prosa-fora-da-tabela", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK, "## Notas\n",
+                                 "talvez o índice fique lento com muitas tags\n\n## Notas\n")),
+             fragmento="fora da tabela")
+
+falsificante("ai-review-finding-probed/tabela-sem-linha", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK, ACHADO_COM_SONDA,
+                                 "| Achado | Sonda | Resultado |\n|---|---|---|\n")),
+             fragmento="tabela sem nenhuma linha de dado")
+
+legitimo("ai-review-finding-probed/conforme", "ai-review-finding-probed",
+         com_ai_review(AI_REVIEW_OK))
+
+legitimo("ai-review-finding-probed/nenhum-e-valido", "ai-review-finding-probed",
+         com_ai_review(AI_REVIEW_SEM_ACHADO))
 
 # ------------------------------------------------------------------------ enum-ai-review
 falsificante("enum-ai-review/dois-valores-na-linha", "enum-ai-review",
@@ -2483,6 +2595,9 @@ CADEIA_L45_IMPLEMENTANDO = CADEIA_L45 + [
 PLANNING_L4_OK = {
     "clarification_done": True,
     "has_contract_change": True,
+    "has_schema_change": False,
+    "has_new_dependency": False,
+    "writes_third_party": False,
     "contract_check_done": True,
     "gate1_approved": True,
     "spec_review_done": True,
@@ -2592,22 +2707,26 @@ def estado_l5(**kwargs):
 
 
 # ------------------------------------------------------------- l4-planning-artifacts
-# O CASO QUE DEFINE A REGRA: o achado é POR CAMPO, nunca agregado. Remover os quatro
-# produz QUATRO achados, cada um nomeando o seu — um achado agregado ("artefatos de
+# O CASO QUE DEFINE A REGRA: o achado é POR CAMPO, nunca agregado. Remover os três
+# produz TRÊS achados, cada um nomeando o seu — um achado agregado ("artefatos de
 # planejamento incompletos") não diz o que fazer, e o que não diz o que fazer não é
 # consertado.
-falsificante("l4-planning-artifacts/quatro-campos-ausentes-quatro-achados",
+falsificante("l4-planning-artifacts/tres-campos-ausentes-tres-achados",
              "l4-planning-artifacts",
              com_estado(estado_l45(planning=plan(
-                 spec_review_done=KeyError, design_doc_done=KeyError,
+                 design_doc_done=KeyError,
                  delivery_map_done=KeyError, pr_strategy_done=KeyError))),
-             espera=[("l4-planning-artifacts", "planning.spec_review_done"),
-                     ("l4-planning-artifacts", "planning.design_doc_done"),
+             espera=[("l4-planning-artifacts", "planning.design_doc_done"),
                      ("l4-planning-artifacts", "planning.delivery_map_done"),
                      ("l4-planning-artifacts", "planning.pr_strategy_done")])
 
-for campo in ("spec_review_done", "design_doc_done", "delivery_map_done",
-              "pr_strategy_done"):
+# A lente de spec SAIU desta regra: ela é exigida pela porta de mão única, não pelo nível.
+# Um Level 4 sem porta aberta e sem lente é conforme aqui e em spec-lens-before-gate1.
+legitimo("l4-planning-artifacts/sem-lente-e-sem-porta-e-conforme", "l4-planning-artifacts",
+         com_estado(estado_l45(planning=plan(
+             has_contract_change=False, spec_review_done=False))))
+
+for campo in ("design_doc_done", "delivery_map_done", "pr_strategy_done"):
     falsificante("l4-planning-artifacts/%s-em-false" % campo.replace("_", "-"),
                  "l4-planning-artifacts",
                  com_estado(estado_l45(planning=plan(**{campo: False}))),
@@ -2628,7 +2747,7 @@ legitimo("l4-planning-artifacts/conforme", "l4-planning-artifacts",
 
 legitimo("l4-planning-artifacts/level-3-isento", "l4-planning-artifacts",
          com_estado(estado_l45(level=3, planning=plan(
-             spec_review_done=False, design_doc_done=False,
+             design_doc_done=False,
              delivery_map_done=False, pr_strategy_done=False))))
 
 # A SALA DE ESPERA NÃO É PÓS-PLANNING. A entrega parada esperando a aprovação é o lugar
@@ -2746,8 +2865,42 @@ falsificante("spec-lens-before-gate1/lente-em-coercao-nao-conta",
 legitimo("spec-lens-before-gate1/lente-antes-do-gate", "spec-lens-before-gate1",
          com_estado(estado_l45()))
 
-legitimo("spec-lens-before-gate1/level-3-isento", "spec-lens-before-gate1",
-         com_estado(estado_l45(level=3, planning=plan(spec_review_done=False))))
+# O GATILHO É O RISCO, NÃO O NÍVEL. Level 3 com schema novo exige a lente; Level 4 sem
+# nenhuma porta aberta não exige.
+falsificante("spec-lens-before-gate1/level-3-com-schema-exige-lente",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(level=3, planning=plan(
+                 has_contract_change=False, has_schema_change=True,
+                 spec_review_done=False))),
+             fragmento="has_schema_change = true")
+
+for porta in ("has_new_dependency", "writes_third_party"):
+    falsificante("spec-lens-before-gate1/%s-abre-a-porta" % porta.replace("_", "-"),
+                 "spec-lens-before-gate1",
+                 com_estado(estado_l45(level=2, planning=plan(**{
+                     "has_contract_change": False, porta: True,
+                     "spec_review_done": False}))),
+                 fragmento="%s = true" % porta)
+
+# FAIL-CLOSED: só o booleano false fecha a porta. Ausência e a string "false" são o campo
+# que dispensaria o gate, escrito por quem é avaliado por ele.
+falsificante("spec-lens-before-gate1/porta-ausente-conta-como-aberta",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(planning=plan(
+                 has_contract_change=False, has_schema_change=KeyError,
+                 spec_review_done=False))),
+             fragmento="has_schema_change = ausente")
+
+falsificante("spec-lens-before-gate1/porta-em-string-false-conta-como-aberta",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(planning=plan(
+                 has_contract_change="false", spec_review_done=False))),
+             fragmento="has_contract_change = 'false'")
+
+legitimo("spec-lens-before-gate1/sem-porta-aberta-nao-exige-lente",
+         "spec-lens-before-gate1",
+         com_estado(estado_l45(planning=plan(has_contract_change=False,
+                                             spec_review_done=False))))
 
 legitimo("spec-lens-before-gate1/gate-1-ainda-pendente", "spec-lens-before-gate1",
          com_estado(estado_l45(
@@ -2971,6 +3124,18 @@ O evento `campaign.updated` passa a sair versionado, sem remover a forma anterio
 - Quando a campanha e atualizada
 - Entao o payload antigo continua chegando igual
 
+## Nunca pode acontecer
+
+| Nunca | Mecanismo | Teste que falha sem ele |
+|---|---|---|
+| consumidor da forma anterior recebe o payload sem os campos antigos | a forma anterior é montada pela mesma função de antes, sem alteração | `tests/test_evento.py::test_payload_antigo_igual` |
+
+## Comportamento externo
+
+| Comportamento | Como foi verificado |
+|---|---|
+| o broker entrega o campo novo sem rejeitar a mensagem | executado: `python3 -m pytest tests/test_broker.py -q` |
+
 ## Fora de escopo
 
 - remocao da forma anterior do payload
@@ -3005,6 +3170,115 @@ def com_contrato(conteudo, rel=None):
         return arvore_com(arvore, rel, conteudo)
     return arvore_com(arvore, PLANNING, planning(contrato=conteudo))
 
+
+# ======================================= as duas seções de RISCO do bloco de spec (DEC-012)
+SECAO_NUNCA_OK = ("| consumidor da forma anterior recebe o payload sem os campos antigos | a "
+                  "forma anterior é montada pela mesma função de antes, sem alteração | "
+                  "`tests/test_evento.py::test_payload_antigo_igual` |")
+SECAO_EXTERNO_OK = ("| o broker entrega o campo novo sem rejeitar a mensagem | executado: "
+                    "`python3 -m pytest tests/test_broker.py -q` |")
+
+
+def com_spec(conteudo, **estado):
+    """`planning.md` com o bloco de spec dado, sobre um estado Level 4 com os deltas."""
+    return arvore_com(com_estado(estado_l45(**estado)), PLANNING, planning(spec=conteudo))
+
+
+# ---------------------------------------------------------------- spec-never-mechanism
+falsificante("spec-never-mechanism/secao-ausente", "spec-never-mechanism",
+             com_spec(seccao_fora(PLANNING_SPEC_OK, "Nunca pode acontecer")),
+             fragmento="seção obrigatória ausente: 'Nunca pode acontecer'")
+
+falsificante("spec-never-mechanism/secao-vazia", "spec-never-mechanism",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "| Nunca | Mecanismo | Teste que falha sem ele |\n|---|---|---|\n"
+                            + SECAO_NUNCA_OK + "\n", "")),
+             fragmento="VAZIA")
+
+falsificante("spec-never-mechanism/item-sem-mecanismo", "spec-never-mechanism",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "| a forma anterior é montada pela mesma função de antes, sem "
+                            "alteração |", "| — |")),
+             fragmento="item SEM MECANISMO")
+
+falsificante("spec-never-mechanism/teste-sem-crase", "spec-never-mechanism",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "`tests/test_evento.py::test_payload_antigo_igual`",
+                            "o teste do payload")),
+             fragmento="sem o TESTE entre crases")
+
+falsificante("spec-never-mechanism/prosa-fora-da-tabela", "spec-never-mechanism",
+             com_spec(troca(PLANNING_SPEC_OK, "## Comportamento externo\n",
+                            "duplicar o evento também não pode\n\n## Comportamento externo\n")),
+             fragmento="fora da tabela")
+
+legitimo("spec-never-mechanism/conforme", "spec-never-mechanism",
+         com_spec(PLANNING_SPEC_OK))
+
+legitimo("spec-never-mechanism/nenhum-e-valido", "spec-never-mechanism",
+         com_spec(troca(PLANNING_SPEC_OK,
+                        "| Nunca | Mecanismo | Teste que falha sem ele |\n|---|---|---|\n"
+                        + SECAO_NUNCA_OK + "\n", "nenhum\n")))
+
+# ------------------------------------------------------------- spec-external-verified
+falsificante("spec-external-verified/secao-ausente", "spec-external-verified",
+             com_spec(seccao_fora(PLANNING_SPEC_OK, "Comportamento externo")),
+             fragmento="seção obrigatória ausente: 'Comportamento externo'")
+
+falsificante("spec-external-verified/verificacao-sem-forma", "spec-external-verified",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "executado: `python3 -m pytest tests/test_broker.py -q`",
+                            "testei e funcionou")),
+             fragmento="fora das formas")
+
+falsificante("spec-external-verified/executado-sem-comando", "spec-external-verified",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "executado: `python3 -m pytest tests/test_broker.py -q`",
+                            "executado: os testes")),
+             fragmento="fora das formas")
+
+legitimo("spec-external-verified/conforme", "spec-external-verified",
+         com_spec(PLANNING_SPEC_OK))
+
+for rotulo, forma in (("lido", "lido: `src/broker.py:40`"),
+                      ("doc", "doc: https://broker.example/docs/campos"),
+                      ("assumido", "assumido")):
+    legitimo("spec-external-verified/forma-%s" % rotulo, "spec-external-verified",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "executado: `python3 -m pytest tests/test_broker.py -q`", forma),
+                      status="WAITING_HUMAN_CHECKPOINT",
+                      transitions=CADEIA_L45[:-1]))
+
+# --------------------------------------------------------------- spec-external-assumed
+# `assumido` com a entrega pós-PLANNING: a aprovação aconteceu sobre comportamento que
+# ninguém verificou.
+falsificante("spec-external-assumed/assumido-pos-planning", "spec-external-assumed",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "executado: `python3 -m pytest tests/test_broker.py -q`",
+                            "assumido")),
+             fragmento="bloqueia a aprovação")
+
+falsificante("spec-external-assumed/assumido-em-negrito-tambem", "spec-external-assumed",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "executado: `python3 -m pytest tests/test_broker.py -q`",
+                            "**Assumido**")),
+             fragmento="bloqueia a aprovação")
+
+# Antes da aprovação, `assumido` é a pergunta em aberto escrita — e é o certo.
+legitimo("spec-external-assumed/assumido-na-sala-de-espera", "spec-external-assumed",
+         com_spec(troca(PLANNING_SPEC_OK,
+                        "executado: `python3 -m pytest tests/test_broker.py -q`", "assumido"),
+                  status="WAITING_HUMAN_CHECKPOINT", transitions=CADEIA_L45[:-1]))
+
+legitimo("spec-external-assumed/verificado-pos-planning", "spec-external-assumed",
+         com_spec(PLANNING_SPEC_OK))
+
+# --------------------------------------------- spec-line-budget: as seções de risco fora
+# As duas seções de risco NÃO contam no teto de 40 linhas: contá-las ensinaria a declarar
+# menos risco para caber. Trinta itens de 'Nunca pode acontecer' num Level 3 não avisam.
+legitimo("spec-line-budget/secoes-de-risco-fora-do-teto", "spec-line-budget",
+         com_spec(troca(PLANNING_SPEC_OK, SECAO_NUNCA_OK + "\n",
+                        (SECAO_NUNCA_OK + "\n") * 30), level=3))
 
 falsificante("breaking-consumers-evidence/breaking-sem-planning-em-disco",
              "breaking-consumers-evidence", com_contrato(None),

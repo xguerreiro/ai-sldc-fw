@@ -69,12 +69,13 @@
       "a entrega AVANCE sem gate. integridade: pr-status-enum, state-pr-reference,",
       "ai-review-independence-evidence, ai-review-self-reviewed-warning,",
       "regression-against-baseline, enum-ai-review, enum-pr-review, ai-review-sections-filled,",
+      "ai-review-fixed-prompt, ai-review-finding-probed,",
       "pr-not-guarantees-filled e pr-breaking-declared — independência declarada sem âncora e",
       "regressão chamada de pré-existente sem o teste no baseline não deixam de ser fabricação",
       "porque a entrega fechou.",
       "A FAMÍLIA DO LEVEL 4/5 se divide pela MESMA linha. progressao: l4-planning-artifacts,",
       "l4-rollback-when-operational, l5-risk-review, l5-approval-anchored e",
-      "spec-lens-before-gate1 — as cinco existem para impedir que a entrega AVANCE sem o",
+      "spec-lens-before-gate1 e spec-external-assumed — as seis existem para impedir que a entrega AVANCE sem o",
       "artefato ou sem a aprovação que o nível exige. integridade:",
       "rollback-validated-evidence, breaking-consumers-evidence, risk-review-verdict,",
       "escalation-operational, delivery-map-parallel-disjoint, cross-delivery-conflict e",
@@ -258,6 +259,9 @@
       "'Critérios de aceite', 'Fora de escopo' e 'Rastreabilidade', somadas,",
       "contando título e corpo e excluindo linha de citação. É AVISO: spec de 42 linhas não",
       "deve bloquear ninguém. O teto declarado pelo template é do Level 3.",
+      "'Nunca pode acontecer' e 'Comportamento externo' ficam FORA da conta (DEC-012): o teto",
+      "mede prosa de requisito, e contar invariante e verificação nele ensinaria a declarar",
+      "menos risco para caber.",
       "O teto é do BLOCO, e não do arquivo: planning.md traz também contrato, design, mapa",
       "e estratégia de PRs, e um teto de arquivo morderia toda entrega Level 4 legítima.",
       "Morde em Level 3 e em entrega cujo nível NÃO pôde ser lido (fail-closed: ausência de",
@@ -414,17 +418,25 @@
       "Fechar isto exige mecanismo de sub-agente com evidência emitida por quem NÃO é o",
       "avaliado — e aí a âncora passa a ser verificável por terceiro, que é o único jeito."
     ],
-    "limite_declarado_ai_review_modo_no_artefato": [
-      "ai-review-sections-filled NÃO cobra a seção 'Modo de revisão' do ai-review, e a omissão",
-      "é deliberada.",
-      "A seção é (OPCIONAL — obrigatória se Level 4 ou 5) e, fora disso, é DELETADA. Cobrá-la",
-      "no artefato empurraria uma execução Level 3 a FABRICAR `self_reviewed` numa seção que",
-      "deveria ter sido apagada — e é exatamente isso que aconteceu na linhagem de origem,",
-      "onde o cabeçalho estava escrito fora do enum de marcação, como '(OBRIGATÓRIA em L4/5)'.",
-      "O que é cobrado é o CAMPO DO ESTADO (prs.*.ai_review_mode), por",
-      "ai-review-mode-required, cujo gatilho é o nível da entrega e a fase dela.",
-      "Consequência aceita: um ai-review de Level 4 que DELETA a seção do artefato passa nesta",
-      "regra. Quem acusa é a regra do estado, que é onde o campo tem dono."
+    "limite_declarado_prompt_fixo": [
+      "ai-review-fixed-prompt AFERE O PROMPT REGISTRADO, NÃO O PROMPT ENVIADO. A regra confere",
+      "que a seção 'Prompt do revisor' traz cada trecho fixo, na ordem, e as três vagas",
+      "preenchidas; ela NÃO confere que foi esse o texto mandado ao sub-agente, nem que o",
+      "pedido na vaga é o literal do usuário e não um resumo do autor.",
+      "O mesmo teto vale para ai-review-finding-probed: a regra exige a sonda nomeada e o",
+      "resultado escrito, e não roda a sonda.",
+      "E para a passada única: a regra acusa DUAS seções de prompt no mesmo registro, mas não",
+      "vê uma segunda revisão feita e descartada antes do registro.",
+      "Consequência aceita: o registro honesto e o registro fabricado têm a mesma forma. O que",
+      "fecha isso é a âncora do sub-agente (independence_evidence) apontar para um transcript",
+      "que um terceiro lê — o mesmo limite de limite_declarado_ancora_de_independencia."
+    ],
+    "limite_declarado_nunca_mecanismo": [
+      "spec-never-mechanism exige, por item de 'Nunca pode acontecer', o mecanismo e o teste",
+      "NOMEADO entre crases. Ela NÃO prova que o teste falha sem o mecanismo: isso é",
+      "propriedade de mutação, e o verificador de artefato não roda o código do filho.",
+      "Consequência aceita: um teste que passa com o mecanismo removido passa nesta regra. O",
+      "que o pega é a lente de spec e o revisor isolado, que recebem o plano inteiro."
     ],
     "limite_declarado_fase_de_pr": [
       "O GATILHO das regras do estágio de PR é o `status` da ENTREGA, nunca o `prs.*.status`.",
@@ -863,6 +875,31 @@
       "classe": "portada_aviso"
     },
     {
+      "id": "spec-never-mechanism",
+      "target": ".ai/deliveries/*/planning.md",
+      "check": "A seção 'Nunca pode acontecer' existe e é `nenhum` ou uma tabela Nunca | Mecanismo | Teste que falha sem ele, com as três células preenchidas e o teste entre crases. Item sem mecanismo é desejo; item sem teste é mecanismo que ninguém confere. Fica FORA do teto de 40 linhas de spec-line-budget. Ver limite_declarado_nunca_mecanismo.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "spec-external-verified",
+      "target": ".ai/deliveries/*/planning.md",
+      "check": "A seção 'Comportamento externo' existe e é `nenhum` ou uma tabela Comportamento | Como foi verificado, em que cada linha tem uma das formas `executado: `comando``, `lido: `caminho:linha``, `doc: <url>` ou `assumido`. Verificação sem forma é afirmação. Fica FORA do teto de 40 linhas.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo"
+    },
+    {
+      "id": "spec-external-assumed",
+      "target": ".ai/deliveries/*/planning.md",
+      "check": "Linha `assumido` em 'Comportamento externo' bloqueia a aprovação: com a entrega em status pós-PLANNING, ela é achado. Antes disso é a pergunta em aberto escrita, e é o certo.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
       "id": "contract-consumers-evidence",
       "target": ".ai/deliveries/*/planning.md",
       "check": "A seção 'Consumers encontrados' tem bloco de código com comando de busca NÃO VAZIO e NÃO PLACEHOLDER, e declara ou ao menos um consumer ou a palavra 'nenhum'. 'nenhum' só vale ACOMPANHADO do comando que não encontrou nada: 'não há consumidor' é afirmação forte, e a única coisa que a sustenta é a busca que voltou vazia — nomeada, copiável e re-executável por quem revisa.",
@@ -988,7 +1025,7 @@
     {
       "id": "state-pr-reference",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Duas pernas: (a) toda task com `pr` preenchido aponta chave existente em prs{}, e placeholder ou tipo errado no campo é achado, nunca 'sem PR'; (b) entrega Level 4/5 em fase de PR tem ao menos UM PR declarado, e OMITIR O BLOCO prs NÃO ISENTA — sem ele as regras que o percorrem passam CALADAS, que é a forma mais barata de todas elas deixarem de valer. Gatilho pela fase da ENTREGA: ver limite_declarado_fase_de_pr.",
+      "check": "Duas pernas: (a) toda task com `pr` preenchido aponta chave existente em prs{}, e placeholder ou tipo errado no campo é achado, nunca 'sem PR'; (b) entrega Level 2+ em fase de PR tem ao menos UM PR declarado — a revisão roda sempre a partir do Level 2, e OMITIR O BLOCO prs NÃO ISENTA — sem ele as regras que o percorrem passam CALADAS, que é a forma mais barata de todas elas deixarem de valer. Gatilho pela fase da ENTREGA: ver limite_declarado_fase_de_pr.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -997,7 +1034,7 @@
     {
       "id": "ai-review-mode-required",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Level 4/5 com a ENTREGA em fase de PR exige prs.*.ai_review_mode no enum do registry (independent | self_reviewed). O GATILHO É A FASE DA ENTREGA, NÃO O STATUS DO PR — ver limite_declarado_fase_de_pr. Valor fora do enum é achado E conta como INDEPENDENTE para ai-review-independence-evidence (fail-closed): trocar a caixa de uma letra não desliga a exigência de âncora.",
+      "check": "Level 2+ com a ENTREGA em fase de PR exige prs.*.ai_review_mode no enum do registry (independent | self_reviewed). O GATILHO É A FASE DA ENTREGA, NÃO O STATUS DO PR — ver limite_declarado_fase_de_pr. Valor fora do enum é achado E conta como INDEPENDENTE para ai-review-independence-evidence (fail-closed): trocar a caixa de uma letra não desliga a exigência de âncora.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -1062,7 +1099,25 @@
     {
       "id": "ai-review-sections-filled",
       "target": ".ai/deliveries/*/review-record-*.md",
-      "check": "Toda seção (OBRIGATÓRIA) do ai-review existe e tem conteúdo OU a palavra `nenhum`. `nenhum` é CONTEÚDO — é o resultado 'procurei e não achei', e recusá-lo empurraria o agente a inventar achado. Seção vazia é reprovação; seção com N/A é achado aqui e também em template-no-na, e é correto que duas regras a peguem (uma proíbe o N/A, a outra exige a resposta). A seção 'Modo de revisão' NÃO é cobrada: ver limite_declarado_ai_review_modo_no_artefato.",
+      "check": "As seis seções (OBRIGATÓRIA) da triagem existem e têm conteúdo OU a palavra `nenhum`: Modo de revisão, Prompt do revisor, Achados confirmados, Notas, Passada de correção e Recomendação. `nenhum` é CONTEÚDO — é o resultado 'procurei e não achei', e recusá-lo empurraria o agente a inventar achado. Seção vazia é reprovação; seção com N/A é achado aqui e também em template-no-na. As categorias de busca não são seção: moram no prompt fixo.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "ai-review-fixed-prompt",
+      "target": ".ai/deliveries/*/review-record-*.md",
+      "check": "A seção 'Prompt do revisor' traz, num bloco cercado, o prompt fixo de .ai/skills/ai-review.md palavra por palavra (espaço normalizado), na ordem, com as três vagas — pedido literal, caminho do plano e comando do diff — preenchidas e fora de placeholder. Duas seções de prompt no mesmo registro é achado: há uma passada de correção e nenhuma segunda revisão. Ausência e vazio da seção são de ai-review-sections-filled. Ver limite_declarado_prompt_fixo.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "ai-review-finding-probed",
+      "target": ".ai/deliveries/*/review-record-*.md",
+      "check": "Só é achado o que uma sonda descartável confirmou. A seção 'Achados confirmados' é `nenhum` ou uma tabela Achado | Sonda | Resultado em que cada linha tem o achado, a sonda entre crases e o resultado, nenhum deles vazio ou em placeholder. Texto fora da tabela é achado: suspeita sem sonda vai em 'Notas'.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -1089,7 +1144,7 @@
     {
       "id": "l4-planning-artifacts",
       "target": ".ai/deliveries/*/delivery-state.json",
-      "check": "Entrega Level 4 ou 5 com status pós-PLANNING exige os QUATRO booleanos de planejamento em `planning{}`: spec_review_done, design_doc_done, delivery_map_done e pr_strategy_done. CONJUNTIVA e FAIL-CLOSED: campo ausente conta como false, e 0, 1, \"true\" não satisfazem. Emite UM achado POR CAMPO faltante, nomeando qual — achado agregado não diz o que fazer, e o que não diz o que fazer não é consertado. Não há caminho parcial: artefato de L4/L5 \"pulado porque dá no mesmo\" transforma o nível em Level 3 com nome maior.",
+      "check": "Entrega Level 4 ou 5 com status pós-PLANNING exige os TRÊS booleanos de planejamento em `planning{}`: design_doc_done, delivery_map_done e pr_strategy_done. A lente de spec não é exigida pelo nível: é de spec-lens-before-gate1, pela porta de mão única. CONJUNTIVA e FAIL-CLOSED: campo ausente conta como false, e 0, 1, \"true\" não satisfazem. Emite UM achado POR CAMPO faltante, nomeando qual — achado agregado não diz o que fazer, e o que não diz o que fazer não é consertado. Não há caminho parcial: artefato de L4/L5 \"pulado porque dá no mesmo\" transforma o nível em Level 3 com nome maior.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -1152,7 +1207,7 @@
     {
       "id": "spec-lens-before-gate1",
       "target": ".ai/deliveries/*/delivery-state.json",
-      "check": "Em Level 4 e 5, `planning.spec_review_done` é true ANTES do primeiro checkpoint de Gate 1 em approved. Gate 1 aprovado com a lente ainda pendente é o gate tendo lido o artefato que a lente ia atacar — e requisito ruim que passa custa a ENTREGA INTEIRA, enquanto código ruim que passa custa um PR.",
+      "check": "Com porta de mão única aberta — has_contract_change, has_schema_change, has_new_dependency ou writes_third_party —, `planning.spec_review_done` é true ANTES do primeiro checkpoint de Gate 1 em approved, em QUALQUER nível. O gatilho é o risco, não o nível. FAIL-CLOSED: só o booleano false fecha a porta, e ausência, null ou \"false\" a deixam aberta. Gate 1 aprovado com a lente ainda pendente é o gate tendo lido o artefato que a lente ia atacar — e requisito ruim que passa custa a ENTREGA INTEIRA, enquanto código ruim que passa custa um PR.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
