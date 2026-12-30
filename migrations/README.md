@@ -9,8 +9,10 @@ instalador ignora em silêncio é pior que nenhuma.
 
 ## Nenhuma migração existe nesta versão
 
-A `v3.0.0` é o **piso**: não há versão anterior a migrar. O diretório é o gancho do
-instalador por repositório, e o contrato abaixo vale para a primeira migração que vier.
+A `v3.0.0` é o **piso**: não há versão anterior a migrar, e a compatibilidade com o formato
+anterior foi removida (`docs/decisions/DEC-012-framework-enxuto-sem-legado.md`, parte 6). O
+diretório é o gancho do instalador por repositório, e o contrato abaixo vale para a primeira
+migração que vier.
 
 ## Contrato de uma migração
 

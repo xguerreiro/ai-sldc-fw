@@ -88,10 +88,10 @@ echo ""
 
 # ------------------------------------------------------------------- passo 1
 echo "passo 1 — os gates do repositório central, por exit code"
-gate "validate-source.sh (os checks de auto-consistência)" \
+# O check 6 do validate-source.sh roda a suíte adversarial do motor, com os fixtures de
+# disco obrigatórios. Rodá-la de novo aqui seria a mesma execução duas vezes.
+gate "validate-source.sh (os checks de auto-consistência e a suíte do motor)" \
      bash "$ROOT/framework/lint/validate-source.sh" --root "$ROOT"
-gate "selftest-artifacts.py (suíte adversarial do motor)" \
-     python3 "$ROOT/framework/lint/selftest-artifacts.py"
 gate "check-examples.sh (conformidade dos exemplares)" \
      bash "$ROOT/framework/lint/check-examples.sh" --root "$ROOT"
 gate "selftest-source.sh (suíte adversarial dos checks de fonte)" \

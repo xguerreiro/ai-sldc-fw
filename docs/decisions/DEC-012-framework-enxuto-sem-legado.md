@@ -141,8 +141,12 @@ Remover qualquer um dos dois deixou de ser poda e passou a ser reescrita. A dupl
 ### Parte 7 — custo dos gates
 
 `validate-source.sh` ganha `--only <check>`, e cada caso de `selftest-source.sh` roda **só** o
-check que tem como alvo. Antes de mexer, a parte mede quanto cada check do `validate-source.sh`
-consome nos 49 s; esse número ainda não existe. `mutation.sh` completo continua fatiado na CI.
+check que tem como alvo. `mutation.sh` completo continua fatiado na CI.
+
+A medição por check (S2) mostrou que o check 6 leva 46,9 dos 49 s, porque roda a suíte
+adversarial inteira; os outros dez somam menos de 1 s. Por isso a S2 também paraleliza a suíte
+(`--jobs`, um caso por núcleo, saída na ordem declarada) e tira a execução avulsa dela do
+`sanity-central.sh` e da CI, que repetia o check 6.
 
 ### O que esta decisão NÃO propõe
 
@@ -167,6 +171,21 @@ consome nos 49 s; esse número ainda não existe. `mutation.sh` completo continu
 
 Cada fatia fecha com `checks/sanity-central.sh` verde e registra antes/depois nas medições
 acima: palavras do carregamento obrigatório, tempo de cada gate e arquivos por exemplar.
+
+## Resultado das fatias
+
+Medido nesta máquina (8 núcleos), em sequência. Os números "depois" da S2 foram tirados com
+outra carga rodando na máquina e são, por isso, um teto.
+
+| Fatia | Medida | Antes | Depois |
+|---|---|---|---|
+| S1 | linhas removidas · adicionadas | — | 2.480 · 105 |
+| S1 | regras no catálogo · casos na suíte | 82 · — | 81 · 590 |
+| S2 | `validate-source.sh` | 49 s | 21 s |
+| S2 | `selftest-artifacts.py` | 46 s | 19 s (`--jobs 1` na mesma carga: 68 s) |
+| S2 | `checks/selftest-source.sh` | 241 s | 7 s |
+| S2 | `checks/sanity-central.sh --delegated mutation` | ~350 s (soma dos gates) | 62 s |
+| S1+S2 | `checks/mutation.sh` completo | ~17 min (declarado) | 1.454 s (24 min, com outra carga na máquina) · 298/305 = 97,7%, 7 vivos |
 
 ## Opções consideradas
 

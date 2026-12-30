@@ -20,13 +20,10 @@
 #      o defeito-alvo fosse detectado — a classe de falso resultado que custou SETE casos
 #      na construção da suíte do motor.
 #
-#      LIMITE DECLARADO, e ele importa para quem ler um PASS daqui: nesta suíte a metade
-#      "exit code" do `assert_reprova` é VAZIA sobre o `validate-source.sh`. O clone é
-#      feito sem `.git`, então o check 4 (`LATEST` == topo do CHANGELOG == tag anotada)
-#      reprova em TODO clone, sempre, com ou sem o defeito-alvo. É a asserção de MENSAGEM
-#      que carrega o peso inteiro ali — e é precisamente por isso que o contrato exige as
-#      duas em vez de uma. Um `assert_reprova` só por exit code passaria nesta suíte com o
-#      conserto revertido.
+#      Cada chamada ao `validate-source.sh` usa `--only` com o check sob teste. Isso
+#      tira do caminho o check 4 (`LATEST` == topo do CHANGELOG == tag anotada), que
+#      reprovaria em todo clone sem `.git`, e o check 6, que roda a suíte do motor inteira:
+#      a metade "exit code" do `assert_reprova` passa a medir só o check sob teste.
 #   2. DOIS TIPOS DE CASO, ambos obrigatórios: falsificante (o check TEM de reprovar) e
 #      legítimo (a árvore conforme que ele NÃO pode reprovar — prova de ausência de
 #      falso-positivo).
@@ -237,11 +234,11 @@ muta_catalogo "$CLONE_DUP" "chave-duplicada" || falha "fixture de chave duplicad
 # resultado do item 1 do contrato, encontrada ao falsificar a própria suíte.
 assert_reprova "check 5 de validate-source.sh" \
   "check 5: framework/lint/rules.yaml: chave duplicada no mesmo escopo" \
-  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP"
+  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP" --only 5
 
 assert_reprova "check 11b de validate-source.sh" \
   "11b: framework/lint/rules.yaml: chave duplicada no mesmo escopo" \
-  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP"
+  bash "$CLONE_DUP/framework/lint/validate-source.sh" --root "$CLONE_DUP" --only 11
 
 assert_reprova "check 3 de check-examples.sh" "chave duplicada no mesmo escopo" \
   bash "$CLONE_DUP/framework/lint/check-examples.sh" --root "$CLONE_DUP"
@@ -258,11 +255,11 @@ rm -f "$CLONE_SEM/$LEITOR_REL"
 # sítio consertado mascarar o outro revertido.
 assert_reprova "check 5 sem o leitor" \
   "check 5: checks/catalog-reader.py ausente" \
-  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM"
+  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM" --only 5
 
 assert_reprova "check 11b sem o leitor" \
   "11b: checks/catalog-reader.py ausente" \
-  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM"
+  bash "$CLONE_SEM/framework/lint/validate-source.sh" --root "$CLONE_SEM" --only 11
 
 assert_reprova "check 3 de check-examples.sh sem o leitor" "catalog-reader.py ausente" \
   bash "$CLONE_SEM/framework/lint/check-examples.sh" --root "$CLONE_SEM"
@@ -271,20 +268,14 @@ assert_reprova "check 3 de check-examples.sh sem o leitor" "catalog-reader.py au
 # CASO LEGÍTIMO: clone intocado não produz o achado. Prova de ausência de falso-positivo —
 # sem ele, um executor que reprovasse SEMPRE passaria nos passos 2 e 3.
 #
-# POR QUE O EXIT CODE GLOBAL DO validate-source.sh NÃO SERVE AQUI, e isto é limite
-# declarado, não conveniência: o clone é feito SEM `.git`, então o check 4 — que confronta
-# `LATEST` == topo do CHANGELOG == **tag git anotada** — reprova CORRETAMENTE sobre árvore
-# sem repositório. É o mesmo vermelho verdadeiro e sem defeito que o `EVOLUTION.md`
-# descreve para o push sequencial. Copiar `.git` para cada clone compraria um exit code
-# global e nada mais: nenhuma asserção desta suíte depende de histórico. Então o caso
-# legítimo assere sobre os checks SOB TESTE (5 e 11), que é a asserção precisa.
+# O caso legítimo assere sobre os checks SOB TESTE (5 e 11), rodados com `--only`.
 echo "passo 4 — clone intocado não produz o achado (ausência de falso-positivo)"
 CLONE_OK="$TMP/controle"
 clonar "$CLONE_OK"
 
 assert_checks_passam "validate-source.sh sobre clone intocado" \
   "check 5 — PASS,check 11 — PASS" \
-  bash "$CLONE_OK/framework/lint/validate-source.sh" --root "$CLONE_OK"
+  bash "$CLONE_OK/framework/lint/validate-source.sh" --root "$CLONE_OK" --only 5,11
 
 assert_aprova "check-examples.sh sobre clone intocado" \
   bash "$CLONE_OK/framework/lint/check-examples.sh" --root "$CLONE_OK"

@@ -16,13 +16,18 @@
 set -u
 
 ROOT="$(pwd -P)"
+ONLY=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --root)
       shift
       [ "$#" -gt 0 ] || { echo "erro: --root exige um caminho" >&2; exit 1; }
       ROOT="$1"; shift ;;
-    -h|--help) echo "uso: validate-source.sh [--root <caminho>]"; exit 0 ;;
+    --only)
+      shift
+      [ "$#" -gt 0 ] || { echo "erro: --only exige uma lista de checks, ex: 5,11" >&2; exit 1; }
+      ONLY="$1"; shift ;;
+    -h|--help) echo "uso: validate-source.sh [--root <caminho>] [--only <n>[,<n>...]]"; exit 0 ;;
     *) echo "erro: argumento desconhecido: $1" >&2; exit 1 ;;
   esac
 done
@@ -30,10 +35,27 @@ done
 [ -d "$ROOT" ] || { echo "erro: --root não é diretório: $ROOT" >&2; exit 1; }
 ROOT="$(cd "$ROOT" && pwd -P)"
 
-echo "validate-source.sh em $ROOT"
+# --only roda só os checks pedidos, para uma suíte que testa um check não pagar os outros.
+# Número fora de 1..11 é erro: um --only que não casa nada passaria sem rodar check algum.
+if [ -n "$ONLY" ]; then
+  for n in $(echo "$ONLY" | tr ',' ' '); do
+    case "$n" in
+      [1-9]|10|11) ;;
+      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 11)" >&2; exit 1 ;;
+    esac
+  done
+fi
+quer() {
+  [ -z "$ONLY" ] && return 0
+  case ",$ONLY," in *",$1,"*) return 0 ;; esac
+  return 1
+}
+
+echo "validate-source.sh em $ROOT${ONLY:+ (só os checks $ONLY)}"
 FAIL=0
 
 # =============================================================== check 1
+if quer 1; then
 # FONTE ÚNICA do schema do estado e dos enums que o motor replica como constante.
 #
 # Três lugares podem dizer a versão vigente — a constante SCHEMA_VERSION do motor, o
@@ -285,7 +307,9 @@ print("  check 1: RISK_VERDICT_ENUM e RISK_VERDICT_BLOQUEANTE do motor x %s: sem
 PYC1
 then echo "check 1 — PASS"; else echo "check 1 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 2
+if quer 2; then
 # MANIFEST.md x install.sh: a lista de caminhos FRAMEWORK é idêntica NOS DOIS SENTIDOS.
 if python3 - "$ROOT" <<'PY'
 import os, sys
@@ -359,7 +383,9 @@ print("  check 2: %d caminhos FRAMEWORK em sincronia bidirecional: %s" % (len(ma
 PY
 then echo "check 2 — PASS"; else echo "check 2 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 3
+if quer 3; then
 # Marcador único: nenhum arquivo do repositório nomeia um marcador de bloco gerenciado
 # diferente de aisldc:managed. Um marcador com dois nomes é a classe de defeito mais
 # longeva do framework de origem: a regra de lint nomeava uma variante, o código
@@ -426,7 +452,9 @@ print("  check 3: %d arquivos de texto varridos, marcador com nome único: %s:ma
 PY
 then echo "check 3 — PASS"; else echo "check 3 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 4
+if quer 4; then
 # Proveniência de versão: LATEST == primeira versão do CHANGELOG.md == tag git ANOTADA
 # existente. Tag ausente é FAIL. Tag leve (não anotada) é FAIL.
 if python3 - "$ROOT" <<'PY'
@@ -507,7 +535,9 @@ print("  check 4: LATEST == topo do CHANGELOG == tag anotada: %s" % alvo)
 PY
 then echo "check 4 — PASS"; else echo "check 4 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 5
+if quer 5; then
 # Honestidade do catálogo: framework/lint/rules.yaml x check-artifacts.py --print-rules,
 # NOS DOIS SENTIDOS, mais as constantes do motor que duplicam texto de outro arquivo.
 #
@@ -806,7 +836,9 @@ print("  check 5: AGENTS_PLACEHOLDERS x stub e CONTEXT_PATTERN_STATUS x registry
 PY
 then echo "check 5 — PASS"; else echo "check 5 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 6
+if quer 6; then
 # Suíte adversarial: exit 0, COBERTURA por regra, e o exemplar conforme passando limpo.
 #
 # O tripwire NÃO é contagem de linhas impressas. Na origem o check exige ">=80 casos
@@ -944,7 +976,9 @@ print("  check 6: exemplar conforme passa limpo em --severity erro")
 PY
 then echo "check 6 — PASS"; else echo "check 6 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 7
+if quer 7; then
 # Ritual de release com EXECUTOR.
 #
 # Na origem uma release teve duas seções "### breaking" com bump MENOR e uma decisão
@@ -1067,7 +1101,9 @@ print("  check 7: %d decisões citadas, todas com arquivo em docs/decisions/: %s
 PY
 then echo "check 7 — PASS"; else echo "check 7 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 8
+if quer 8; then
 # Vocabulário de estados em UM lugar: a máquina de estados x o esqueleto do template.
 #
 # O esqueleto JSON de framework/templates/delivery-state.md é a FONTE ÚNICA do enum de
@@ -1236,7 +1272,9 @@ print("  check 8: %d arestas com situação declarada — ativas: %d · pendente
 PYC8
 then echo "check 8 — PASS"; else echo "check 8 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 9
+if quer 9; then
 # PARIDADE DE ARTEFATO: todo template tem exemplar em framework/examples/ e é citado por
 # ao menos uma skill. Template órfão é FAIL nos dois sentidos.
 #
@@ -1367,7 +1405,9 @@ print("  check 9: derivação do exemplar NÃO é aferida (limite declarado no c
 PYC9
 then echo "check 9 — PASS"; else echo "check 9 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 10
+if quer 10; then
 # NENHUM CAMINHO DE SOURCE EM ARTEFATO DE PAYLOAD.
 #
 # O conteúdo do payload referencia caminhos de RUNTIME (`.ai/...`), que é a forma instalada
@@ -1471,7 +1511,9 @@ print("  check 10: exclusões legítimas derivadas do install.sh: %s"
 PYC10
 then echo "check 10 — PASS"; else echo "check 10 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== check 11
+if quer 11; then
 # HONESTIDADE DE IDIOMA. Todo texto em PT-BR; todo IDENTIFICADOR em inglês, ASCII, sem
 # acento (CONVENÇÕES §2).
 #
@@ -1671,9 +1713,10 @@ print("  check 11: chaves do catálogo, internos dos executores e enums de templ
 PYC11
 then echo "check 11 — PASS"; else echo "check 11 — FAIL"; FAIL=1; fi
 
+fi
 # =============================================================== veredito
 if [ "$FAIL" -eq 0 ]; then
-  echo "validate-source.sh: PASS"
+  echo "validate-source.sh: PASS${ONLY:+ (só os checks $ONLY)}"
   exit 0
 fi
 echo "validate-source.sh: FAIL"

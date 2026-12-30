@@ -25,6 +25,7 @@ Requisitos não negociáveis desta suíte:
 """
 
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -4214,7 +4215,13 @@ def main(argv=None):
                          "subdiretórios). Dado o pai, cada subdiretório com MANIFEST.json "
                          "é carregado. Passado explicitamente, a ausência é ERRO: "
                          "ausência de medição não é aprovação.")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
+                    help="casos avaliados em paralelo (padrão: um por núcleo). Cada caso "
+                         "roda em diretório próprio, e a saída sai na ordem declarada.")
     args = ap.parse_args(argv)
+    if args.jobs < 1:
+        sys.stderr.write("erro: --jobs exige um inteiro maior que zero\n")
+        return 1
 
     motor = os.path.abspath(args.engine)
     if not os.path.isfile(motor):
@@ -4248,9 +4255,14 @@ def main(argv=None):
     falhas = 0
     por_regra = {}
     tmp = tempfile.mkdtemp(prefix="aisldc-selftest-")
+    # Cada caso é um subprocesso do motor sobre diretório próprio, então avaliá-los em
+    # paralelo não muda nenhum veredito. A saída é escrita na ORDEM DECLARADA, e com
+    # --fail-fast os casos ainda não iniciados são cancelados na primeira falha.
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs)
     try:
-        for c in selecionados:
-            problemas = avaliar_caso(motor, tmp, c)
+        futuros = [pool.submit(avaliar_caso, motor, tmp, c) for c in selecionados]
+        for c, futuro in zip(selecionados, futuros):
+            problemas = futuro.result()
             veredito = "OK" if not problemas else "FALHA"
             sys.stdout.write("CASO rule=%s tipo=%s nome=%s veredito=%s\n"
                              % (c["regra"], c["tipo"], c["nome"], veredito))
@@ -4263,6 +4275,7 @@ def main(argv=None):
                 if args.fail_fast:
                     break
     finally:
+        pool.shutdown(wait=True, cancel_futures=True)
         shutil.rmtree(tmp, ignore_errors=True)
 
     sem_falsificante = sorted(r for r in regras
