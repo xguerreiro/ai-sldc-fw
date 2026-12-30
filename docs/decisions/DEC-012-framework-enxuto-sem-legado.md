@@ -201,6 +201,7 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S3c | templates | 10 | 9 |
 | S3d | arquivos de uma entrega Level 5 completa (uma task, um PR) | 9 | 6 (`delivery-state`, `planning`, `safety`, `approvals`, `review-record`, `closeout`) |
 | S3d | seções do template `intake.md` | 18 | 7 |
+| S1–S3 | `checks/mutation.sh` completo | 298/305 = 97,7%, 7 vivos | 291/301 = 96,7%, 10 vivos: os 6 anteriores e 4 novos no código de fatias (`celulas_com_escape`, `linhas_de_fatias`, `fatias_em_disco`, `regra_slice_verification`) |
 
 ## Opções consideradas
 
