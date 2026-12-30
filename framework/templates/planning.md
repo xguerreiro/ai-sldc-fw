@@ -16,7 +16,7 @@
 > **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
 > seções de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
 > as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
-> preenche as 27 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
+> preenche as 28 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
 > única dos níveis: `.ai/agent/level-policy.md`.
 >
 > **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
@@ -31,9 +31,10 @@
 > que não cabe em 60 linhas indica entrega que deveria ser fatiada. **Limite declarado:
 > este teto não tem executor** — nenhuma regra o verifica, e ele não é citável como gate.
 >
-> **SEIS SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
-> escreve o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias, `.ai/skills/contract-check.md` o de contrato,
-> `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
+> **SETE SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/spec-planning.md`
+> escreve o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias,
+> `.ai/skills/verification.md` as seções de verificação, `.ai/skills/contract-check.md` o
+> de contrato, `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
 > Planner o de design. A regra de escrita é **uma**, e vale para todas:
 >
 > **Escreva a SUA seção e nunca reescreva as das outras.** Quem chega depois **lê o arquivo
@@ -120,6 +121,46 @@
 | Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
 |---|---|---|---|---|---|---|
 | TASK-001 | <uma frase> | REQ-001 | `<caminho/do/arquivo.ext>` | <o que fica de fora> | `<comando>` | — |
+
+## Verificação — TASK-<NNN> (OBRIGATÓRIA — uma por task, escrita quando a task é verificada)
+
+> Uma seção por task, escrita ao fim da task e antes do PR. O resto do que seria relatório
+> vai na mensagem do commit da fatia. As subseções são as que o lint lê (`report-baseline` e
+> `report-diff-planned-vs-real`).
+
+### Diff planejado × diff real
+
+| | Planejado | Real |
+|---|---|---|
+| arquivos | `<n>` | `<n>` |
+| lista | `<caminhos>` | `<caminhos>` |
+
+- divergência: <uma frase; `nenhuma` é resposta válida, e arquivo tocado fora do planejado
+  é divergência>
+
+### Resultado
+
+- comando executado: `<comando>`
+- exit code: `<0 | n>`
+
+### Baseline
+
+- exit code na árvore limpa: `<0 | n>`
+- falhas pré-existentes: `<nome por nome, ou "nenhuma">`
+
+> Sem baseline capturado **antes** da primeira alteração, nenhuma falha pode ser chamada de
+> pré-existente: declare a ausência e trate toda falha como falha da mudança.
+
+### Justificativa de estouro do orçamento (OPCIONAL — obrigatória quando os arquivos reais excedem o orçamento do nível)
+
+- arquivos reais: `<n>` · orçamento do nível: <conforme `.ai/agent/level-policy.md`>
+- por que a task não se divide: <uma frase concreta>
+
+### Achados incidentais
+
+O que foi notado fora do escopo e **não** foi corrigido. `nenhum` é resposta válida.
+
+- <achado> — `<caminho:linha>` — <por que ficou fora>
 
 ## Superfície afetada (OPCIONAL — obrigatória se a mudança toca contrato)
 

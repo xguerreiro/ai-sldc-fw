@@ -49,7 +49,7 @@ nome: cerimônia. Reporte.
 ### Level 2 — pequeno, uma camada, teste claro
 
 **O que esperar:** classificação escrita com a linha de fatia, implementação, verificação e
-relatório de implementação. Estado da entrega é **opcional** neste nível, e o baseline da verificação
+a seção de verificação da task. Estado da entrega é **opcional** neste nível, e o baseline da verificação
 vive no resumo da mudança.
 
 ### Level 3 — atravessa duas camadas, ou caso de uso novo

@@ -78,4 +78,4 @@ ninguém.
   que esta skill compara é **arquivo permitido** e **contrato declarado**.
 - **A comparação é do que está DECLARADO, não do que o diff fará.** Entrega que toca arquivo
   fora dos seus arquivos permitidos é invisível aqui — e é achado de escopo, que mora no
-  relatório de implementação e no PR review.
+  seção de verificação e no PR review.

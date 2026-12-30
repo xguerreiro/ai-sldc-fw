@@ -1,7 +1,7 @@
 ---
 skill: "pr-preparation"
 use_when: "Quando todas as tasks de um PR estão em done e a entrega vai de PREPARING_PR para REVIEWING_PR: montar a descrição revisável do PR a partir das tasks, dos relatórios e do contract check."
-loads: [".ai/templates/review-record.md", "as linhas de fatia das tasks incluídas", "os implementation-report das tasks incluídas", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", "as linhas de fatia das tasks incluídas", "as seções Verificação das tasks incluídas, no planning.md", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "os relatórios de tasks que NÃO entram neste PR"]
 ---
 
@@ -31,7 +31,7 @@ quem preparou o PR — inclusive as erradas. Preparar e revisar são **modos** d
 ## Entrada mínima
 
 - As tasks que entram neste PR, pelos ids, com `status: done` no estado.
-- Os `implementation-report-<TASK>.md` dessas tasks — é de lá que vêm as contagens de diff
+- As seções `Verificação — <TASK>` dessas tasks — é de lá que vêm as contagens de diff
   e as evidências de critério, **medidas**, nunca estimadas.
 - O `contract-check.md` da entrega, quando houver: é dele que sai a classificação de
   compatibilidade e a lista de consumidores encontrados por busca executada.
@@ -71,7 +71,7 @@ quem preparou o PR — inclusive as erradas. Preparar e revisar são **modos** d
 
 - **Não revisa o próprio PR.** Nem "para adiantar", nem "porque já li o diff".
 - **Não inventa número.** Contagem de arquivos, exit code e nome de teste vêm do
-  `implementation-report`, que os **mediu**. Métrica estimada é fabricação.
+  seção `Verificação`, que os **mediu**. Métrica estimada é fabricação.
 - **Não amplia o PR.** Task que não está na lista não entra porque "já estava pronta":
   cada PR é pequeno e coeso, e `tasks` é a fronteira declarada.
 - **Não declara `human_review_required: false`** por conveniência. O campo é booleano com

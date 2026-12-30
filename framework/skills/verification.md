@@ -75,7 +75,7 @@ somente quando existir baseline capturado antes.
    (citando o baseline), correções colaterais.
 
 7. **Em Level 1 e 2 o estado é opcional** (`.ai/agent/level-policy.md`), e lá o baseline
-   vive no resumo da mudança e no `implementation-report`. O dado estruturado é exigido a
+   vive no resumo da mudança e na seção `Verificação` da task. O dado estruturado é exigido a
    partir do Level 3, que é onde o estado é obrigatório — exigir o campo onde o arquivo é
    opcional seria exigir o arquivo pela porta de trás.
 

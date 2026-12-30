@@ -626,16 +626,16 @@
     },
     {
       "id": "report-baseline",
-      "target": ".ai/deliveries/*/implementation-report-*.md",
-      "check": "Seção 'Baseline' presente, com o exit code da árvore limpa e a linha de falhas pré-existentes preenchida com nomes ou com a palavra literal 'nenhuma'. Sem baseline capturado antes, nenhuma falha pode ser chamada de pré-existente.",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md — cada seção ## Verificação — TASK-NNN",
+      "check": "Em cada seção 'Verificação — TASK-NNN', a subseção '### Baseline' presente, com o exit code da árvore limpa e a linha de falhas pré-existentes preenchida com nomes ou com a palavra literal 'nenhuma'. Sem baseline capturado antes, nenhuma falha pode ser chamada de pré-existente.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"
     },
     {
       "id": "report-diff-planned-vs-real",
-      "target": ".ai/deliveries/*/implementation-report-*.md",
-      "check": "Seção 'Diff planejado × diff real' presente, com os dois lados da linha de arquivos preenchidos e numéricos, e com a linha de divergência preenchida. A justificativa é dispensada SOMENTE pela palavra literal 'nenhuma': 0, false, \"\", [], {} e '-' são valores presentes e não dispensam. Divergência declarada 'nenhuma' com planejado diferente do real é achado.",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md — cada seção ## Verificação — TASK-NNN",
+      "check": "Em cada seção 'Verificação — TASK-NNN', a subseção '### Diff planejado × diff real' presente, com os dois lados da linha de arquivos preenchidos e numéricos, e com a linha de divergência preenchida. A justificativa é dispensada SOMENTE pela palavra literal 'nenhuma': 0, false, \"\", [], {} e '-' são valores presentes e não dispensam. Divergência declarada 'nenhuma' com planejado diferente do real é achado.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo"

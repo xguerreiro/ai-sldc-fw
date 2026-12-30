@@ -69,9 +69,8 @@ exatamente o tipo de escolha que não aparece no diff e aparece em produção.
 |---|---|
 | `.ai/deliveries/FEATURE-001/delivery-state.json` | o estado, com a cadeia `NEW → DONE` e os blocos de fechamento |
 | `.ai/deliveries/FEATURE-001/intake.md` | os arquivos realmente afetados e os padrões aplicáveis |
-| `.ai/deliveries/FEATURE-001/planning.md` | **seis blocos num arquivo:** spec (quatro requisitos, três funcionais e um não funcional, `REQ-101`), contrato (a busca de consumidores **executada**, com o comando declarado), design (o fluxo, o caminho de falha e a troca aceita), mapa (fases, checkpoints e critério de conclusão), PRs (um PR, com o que o torna revisável sozinho) e fatias (a fronteira da task numa linha de tabela) |
+| `.ai/deliveries/FEATURE-001/planning.md` | **sete blocos num arquivo:** spec (quatro requisitos, três funcionais e um não funcional, `REQ-101`), contrato (a busca de consumidores **executada**, com o comando declarado), design (o fluxo, o caminho de falha e a troca aceita), mapa (fases, checkpoints e critério de conclusão), PRs (um PR, com o que o torna revisável sozinho) fatias (a fronteira da task numa linha de tabela) e verificação (planejado × real, e o baseline) |
 | `.ai/deliveries/FEATURE-001/safety.md` | **dois blocos num arquivo:** revisão de risco (superfície, autorização, abuso e o **veredito**) e rollback (desligar antes de reverter, e a validação **exercitada**) |
-| `.ai/deliveries/FEATURE-001/implementation-report-TASK-001.md` | planejado × real, e o baseline |
 | `.ai/deliveries/FEATURE-001/approvals.md` | **uma seção por gate:** Gate 1 (escopo e contrato), Gate 2 (decisão técnica) e Gate 3 (merge), cada um com citação literal **e** âncora externa |
 | `.ai/deliveries/FEATURE-001/review-record-PR-001.md` | **três partes num arquivo:** o que o PR garante e o que ele **NÃO** garante, a triagem `independent` com a âncora do run, e o diff conferido contra o combinado |
 | `.ai/deliveries/FEATURE-001/closeout.md` | o fechamento, com o conhecimento durável respondido — e o bloco de aprendizado dentro: um padrão com evidência e destino, e o débito como **proposta** |

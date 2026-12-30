@@ -95,9 +95,11 @@ LINHA_TASK_001 = ("| TASK-001 | devolver `tags` no GET | — | `src/a.py`, `src/
 INTAKE_OK = ("# Intake — expor o campo opcional `tags` no GET de campanhas\n\n"
              "## Fatias\n\n" + FATIAS_CABECALHO + LINHA_TASK_001)
 
-REPORT_OK = """# Relatório de implementação — TASK-001
+# A verificação da TASK-001, como seção do intake (Level 2). Cada bloco que era seção do
+# antigo relatório de implementação é subseção `###` dela.
+VERIFICACAO_OK = """## Verificação — TASK-001
 
-## Diff planejado × diff real
+### Diff planejado × diff real
 
 | | Planejado | Real |
 |---|---|---|
@@ -106,26 +108,22 @@ REPORT_OK = """# Relatório de implementação — TASK-001
 
 - divergência: nenhuma
 
-## Critérios de aceite com evidência
-
-| Critério | Evidência | Situação |
-|---|---|---|
-| o GET devolve `tags` | `tests/test_a.py::test_tags` | `cumprido` |
-
-## Resultado da verificação
+### Resultado
 
 - comando executado: `python3 -m pytest tests -q`
 - exit code: `0`
 
-## Baseline
+### Baseline
 
 - exit code na árvore limpa: `0`
 - falhas pré-existentes: `nenhuma`
 
-## Achados incidentais
+### Achados incidentais
 
 nenhum
 """
+
+INTAKE_VERIFICADO_OK = INTAKE_OK + "\n" + VERIFICACAO_OK
 
 class _Diretorio(object):
     """Sentinela: monta um DIRETÓRIO no lugar onde se espera arquivo. É o jeito portável de
@@ -160,7 +158,6 @@ GH_FALSO_SEM_AUTENTICACAO = _Executavel("#!/bin/sh\nexit 1\n")
 
 ENTREGA = ".ai/deliveries/FEATURE-001"
 INTAKE = ENTREGA + "/intake.md"
-REPORT = ENTREGA + "/implementation-report-TASK-001.md"
 CONTEXTO = ".ai/context/arquitetura.md"
 ESTADO = ENTREGA + "/delivery-state.json"
 
@@ -260,8 +257,7 @@ def base():
         "src/b.py": "y = 2\n",
         "AGENTS.md": AGENTS_OK,
         CONTEXTO: CONTEXTO_OK,
-        INTAKE: INTAKE_OK,
-        REPORT: REPORT_OK,
+        INTAKE: INTAKE_VERIFICADO_OK,
     }
 
 
@@ -308,6 +304,23 @@ def seccao_fora(texto, cabecalho):
             saida.append(linha)
     if not achou:
         raise AssertionError("delta não aplicável: seção %r ausente" % cabecalho)
+    return "".join(saida)
+
+
+def subsecao_fora(texto, cabecalho):
+    """Remove a subseção `###` cujo título começa com o cabeçalho dado."""
+    linhas = texto.splitlines(True)
+    saida, dentro, achou = [], False, False
+    for linha in linhas:
+        if linha.startswith(("## ", "### ")):
+            dentro = linha.startswith("### ") and linha[4:].strip().startswith(cabecalho)
+            if dentro:
+                achou = True
+                continue
+        if not dentro:
+            saida.append(linha)
+    if not achou:
+        raise AssertionError("delta não aplicável: subseção %r ausente" % cabecalho)
     return "".join(saida)
 
 
@@ -494,65 +507,65 @@ legitimo("slice-allowed-files/fatias-no-planning-vencem-o-intake", "slice-allowe
 
 # --------------------------------------------------------------------- report-baseline
 falsificante("report-baseline/secao-ausente", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    seccao_fora(REPORT_OK, "Baseline")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    subsecao_fora(INTAKE_VERIFICADO_OK, "Baseline")}),
              fragmento="seção obrigatória ausente: 'Baseline'")
 
 falsificante("report-baseline/sem-exit-code", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- exit code na árvore limpa: `0`\n", "")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- exit code na árvore limpa: `0`\n", "")}),
              fragmento="sem a linha 'exit code na árvore limpa'")
 
 falsificante("report-baseline/sem-linha-de-falhas", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- falhas pré-existentes: `nenhuma`\n", "")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- falhas pré-existentes: `nenhuma`\n", "")}),
              fragmento="sem a linha 'falhas pré-existentes'")
 
 falsificante("report-baseline/placeholder-puro", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- falhas pré-existentes: `nenhuma`",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- falhas pré-existentes: `nenhuma`",
                           "- falhas pré-existentes: <descrição da evidência>")}),
              fragmento="'falhas pré-existentes' é placeholder ou vazio")
 
 legitimo("report-baseline/nenhuma", "report-baseline", base())
 
 legitimo("report-baseline/ancora-externa-em-autolink-markdown", "report-baseline",
-         com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                troca(REPORT_OK, "- falhas pré-existentes: `nenhuma`",
+         com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                troca(INTAKE_VERIFICADO_OK, "- falhas pré-existentes: `nenhuma`",
                       "- falhas pré-existentes: "
                       "<https://github.com/org/repo/actions/runs/47158322244>")}))
 
 # ----------------------------------------------------------- report-diff-planned-vs-real
 falsificante("report-diff/secao-ausente", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    seccao_fora(REPORT_OK, "Diff planejado")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    subsecao_fora(INTAKE_VERIFICADO_OK, "Diff planejado")}),
              fragmento="seção obrigatória ausente: 'Diff planejado × diff real'")
 
 falsificante("report-diff/lado-real-nao-preenchido", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |",
                           "| arquivos | `2` | `<n>` |")}),
              fragmento="lado real da linha 'arquivos' não preenchido")
 
 falsificante("report-diff/sem-linha-de-divergencia", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- divergência: nenhuma\n", "")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- divergência: nenhuma\n", "")}),
              fragmento="sem a linha 'divergência'")
 
 for falsy, rotulo in (("0", "zero"), ("false", "false"), ('""', "string-vazia"),
                       ("[]", "lista-vazia"), ("{}", "objeto-vazio")):
     falsificante(
         "report-diff/falsy-nao-dispensa/%s" % rotulo, "report-diff-planned-vs-real",
-        com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-               troca(REPORT_OK, "- divergência: nenhuma",
+        com(**{ENTREGA.replace("/", "__") + "__intake.md":
+               troca(INTAKE_VERIFICADO_OK, "- divergência: nenhuma",
                      "- divergência: %s" % falsy)}),
         fragmento="NÃO dispensa a justificativa",
     )
 
 falsificante("report-diff/nenhuma-com-contagem-divergente",
              "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |",
                           "| arquivos | `2` | `7` |")}),
              fragmento="difere do real")
 
@@ -561,11 +574,31 @@ legitimo("report-diff/dois-lados-e-divergencia-nenhuma",
 
 legitimo("report-diff/divergencia-com-justificativa",
          "report-diff-planned-vs-real",
-         com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                troca(troca(REPORT_OK, "| arquivos | `2` | `2` |",
+         com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                troca(troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |",
                             "| arquivos | `2` | `3` |"),
                       "- divergência: nenhuma",
                       "- divergência: o teste novo exigiu um helper que não existia")}))
+
+# A verificação mora no planning.md a partir do Level 3: a regra tem de alcançar a seção
+# ali também, e não só no intake.
+falsificante("report-baseline/verificacao-no-planning", "report-baseline",
+             com(**{ENTREGA.replace("/", "__") + "__planning.md":
+                    "# PR\n\n" + subsecao_fora(VERIFICACAO_OK, "Baseline")}),
+             fragmento="'TASK-001' (linha 3): seção obrigatória ausente: 'Baseline'")
+
+# Duas tasks no mesmo arquivo: o achado nomeia a task que falhou, e não a outra.
+falsificante("report-baseline/duas-tasks-o-achado-nomeia-a-certa", "report-baseline",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    INTAKE_VERIFICADO_OK + "\n" + troca(
+                        subsecao_fora(VERIFICACAO_OK, "Baseline"),
+                        "## Verificação — TASK-001", "## Verificação — TASK-002")}),
+             espera=[("report-baseline", "'TASK-002'")])
+
+# Sem seção de verificação não há o que verificar: a ausência não é achado destas regras.
+legitimo("report-baseline/sem-secao-de-verificacao", "report-baseline",
+         com(**{ENTREGA.replace("/", "__") + "__intake.md": INTAKE_OK}),
+         proibidas=["report-baseline", "report-diff-planned-vs-real"])
 
 # --------------------------------------------------------------- context-summary-section
 falsificante("context-summary-section/sem-resumo", "context-summary-section",
@@ -884,44 +917,44 @@ legitimo("composto/diretorio-com-prefixo-underscore-nao-e-entrega",
 # furo tem endereço, e o caso é o conserto.
 
 falsificante("report-baseline/exit-code-placeholder", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- exit code na árvore limpa: `0`",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- exit code na árvore limpa: `0`",
                           "- exit code na árvore limpa: `<0 | n>`")}),
              fragmento="'exit code na árvore limpa' é placeholder")
 
 falsificante("report-baseline/valor-vazio-e-presente-nao-ausente", "report-baseline",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- falhas pré-existentes: `nenhuma`",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- falhas pré-existentes: `nenhuma`",
                           "- falhas pré-existentes:")}),
              fragmento="é placeholder ou vazio: (vazio)")
 
 falsificante("report-diff/linha-arquivos-sem-os-dois-lados",
              "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |", "| arquivos | `2` |")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |", "| arquivos | `2` |")}),
              fragmento="não tem os dois lados (planejado e real)")
 
 falsificante("report-diff/sem-linha-arquivos", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |\n", "")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |\n", "")}),
              fragmento="sem a linha 'arquivos' com planejado e real")
 
 falsificante("report-diff/lado-nao-e-contagem", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |",
                           "| arquivos | `dois` | `2` |")}),
              fragmento="lado planejado da linha 'arquivos' não é contagem")
 
 falsificante("report-diff/lado-vazio", "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "| arquivos | `2` | `2` |",
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "| arquivos | `2` | `2` |",
                           "| arquivos |  | `2` |")}),
              fragmento="lado planejado da linha 'arquivos' não preenchido: (vazio)")
 
 falsificante("report-diff/valor-curto-nao-e-justificativa",
              "report-diff-planned-vs-real",
-             com(**{ENTREGA.replace("/", "__") + "__implementation-report-TASK-001.md":
-                    troca(REPORT_OK, "- divergência: nenhuma", "- divergência: xyz")}),
+             com(**{ENTREGA.replace("/", "__") + "__intake.md":
+                    troca(INTAKE_VERIFICADO_OK, "- divergência: nenhuma", "- divergência: xyz")}),
              fragmento="NÃO dispensa a justificativa")
 
 falsificante("slice-verification/so-comentario-de-shell",

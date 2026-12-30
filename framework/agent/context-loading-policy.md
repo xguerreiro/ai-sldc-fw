@@ -174,8 +174,8 @@ ainda.
 - `.ai/skills/pr-preparation.md`
 - `.ai/templates/review-record.md`
 - as **linhas de fatia** das tasks que entram neste PR, e **só** elas;
-- os **`implementation-report-<TASK>.md`** dessas tasks — é de lá que vêm as contagens e as
-  evidências, **medidas**;
+- as seções **`Verificação — <TASK>`** dessas tasks, no `planning.md` — é de lá que vêm as
+  contagens e as evidências, **medidas**;
 - `.ai/deliveries/<delivery-id>/planning.md` — **só** se a entrega tiver um;
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para `prs{}` e para o
   `verification_baseline`.
@@ -195,7 +195,7 @@ para descrever uma parte dela.
 - os arquivos de `.ai/context/` cujos temas o **diff** toca, pela tabela por tema mais
   abaixo, e pela regra de leitura em dois tempos.
 
-**Em Level 4 e 5, o `implementation-report` do autor NÃO entra no carregamento inicial da AI
+**Em Level 4 e 5, a seção `Verificação` do autor NÃO entra no carregamento inicial da AI
 Review.** É exigência de protocolo, não preferência: o relatório é a **narrativa de quem
 escreveu o código**, e lê-lo primeiro substitui a pergunta "o que este diff faz?" pela
 pergunta "o diff confirma o que o relatório diz?" — e a segunda é muito mais fácil de
@@ -209,7 +209,6 @@ que não carrega as premissas do autor. O modo fica declarado em `prs.<PR>.ai_re
 
 - `.ai/skills/scoped-implementation.md`
 - `.ai/skills/verification.md`
-- `.ai/templates/implementation-report.md` — só se houver relatório (Level 2+)
 - a linha de fatia da mudança corrente, quando existir
 
 ### Verificar

@@ -39,7 +39,7 @@ O orçamento conta **arquivos tocados por task**, não por entrega. Exceder não
 é sinal. Diante de um estouro há exatamente duas saídas legítimas:
 
 1. **Quebrar a task** em duas, cada uma com fronteira própria; ou
-2. **Registrar a justificativa** do estouro no relatório de implementação, nomeando por
+2. **Registrar a justificativa** do estouro na seção `Verificação` da task, nomeando por
    que a mudança não se divide (por exemplo: renomeação mecânica que atravessa chamadores).
 
 O que **não** é saída legítima: estourar em silêncio, ou inflar a task original "porque já
@@ -77,7 +77,7 @@ de texto de log, constante local, comentário, correção de formatação.
 mudança → verificação declarada → resumo em uma mensagem.
 
 **O que NÃO gerar.** Nenhum artefato durável. Nem tabela de fatias, nem classificação escrita, nem
-relatório de implementação, nem diretório de entrega. "Corrigir typo em mensagem de log"
+seção de verificação, nem diretório de entrega. "Corrigir typo em mensagem de log"
 deve produzir um resumo e **nenhum** artefato. Cerimônia sobre mudança trivial é o modo mais
 comum de um framework de governança ser abandonado pelo time.
 
@@ -94,7 +94,7 @@ já era devolvido **não** é aditivo e para a rota, ainda que o diff seja de um
 
 **Fluxo esperado.** Discovery leve → classificação → linha de fatia com **arquivos
 permitidos** em lista fechada → implementação escopada → verificação com baseline capturado antes →
-relatório curto de implementação.
+seção `Verificação` da task no `intake.md`.
 
 **O que NÃO gerar.** `planning.md` e `safety.md` — nenhum deles, inteiros. Spec, mapa de
 entrega, estratégia de PR, análise de risco e plano de rollback: nada disso reduz risco numa
@@ -106,9 +106,9 @@ uma aparência mais barata. Artefato que não reduz risco nem responde decisão 
 e a disponibilidade dele é precisamente o que torna a proibição necessária — cerimônia sobre
 mudança pequena é o modo mais comum de um framework de governança ser abandonado pelo time.
 
-O que o Level 2 gera em disco é `intake.md` (com nível, risco, critérios decisivos, a
-tabela `## Fatias`, premissas e a lista de artefatos **não** gerados) e o relatório de
-implementação. Dois arquivos.
+O que o Level 2 gera em disco é **um** arquivo, o `intake.md`: nível, risco, critérios
+decisivos, a tabela `## Fatias`, a seção `Verificação` de cada task, premissas e a lista de
+artefatos **não** gerados.
 
 ## Level 3
 

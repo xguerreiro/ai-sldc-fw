@@ -1,7 +1,7 @@
 ---
 skill: "scoped-implementation"
 use_when: "Rota de implementação, com nível já classificado como 1 ou 2 e fronteira acordada. Nunca sem lista de arquivos permitidos."
-loads: [".ai/agent/level-policy.md", ".ai/skills/verification.md", ".ai/templates/implementation-report.md", "a linha de fatia da mudança corrente"]
+loads: [".ai/agent/level-policy.md", ".ai/skills/verification.md", "a linha de fatia da mudança corrente"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "entregas que não a ativa", "skills de roteamento e classificação já executadas"]
 ---
 
@@ -57,7 +57,8 @@ de task.
 - Critérios de aceite, cada um com evidência.
 - Achados incidentais registrados (`nenhum` é resposta válida).
 - Arquivo tocado fora do planejado, se houver, com justificativa explícita.
-- Em Level 2, o conteúdo no formato de `.ai/templates/implementation-report.md`.
+- A seção `## Verificação — <TASK>` no formato do template (`intake.md` no Level 2,
+  `planning.md` a partir do Level 3), e a mensagem do commit da fatia com o que mudou.
 
 ## Limites
 

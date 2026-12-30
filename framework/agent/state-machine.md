@@ -150,8 +150,8 @@ READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK                        [ativo]
     guard: task tem DoR=done E todas as de blocked_by em done
 
 IMPLEMENTING_TASK -> VERIFYING_TASK                                  [ativo]
-    guard: implementation-report existe e preenchido
-           (implementation-report-<TASK>.md no diretório da entrega, sem achado de lint)
+    guard: a seção `## Verificação — <TASK>` existe e está preenchida
+           (planning.md, ou intake.md no Level 2, sem achado de report-*)
 
 VERIFYING_TASK -> READY_FOR_IMPLEMENTATION | BLOCKED_BY_REGRESSION   [ativo]
     guard READY: há próxima task pendente
@@ -412,7 +412,7 @@ entrega**, nos **pontos de integração**.
 **Sub-branch de task não escreve o estado.** O motivo é operacional: o estado é um arquivo
 único que toda task tocaria, e duas tasks em paralelo produzem conflito de merge no
 artefato de **governança** — o lugar onde conflito é mais caro e menos informativo. O
-conteúdo da task vive na linha de fatia e no relatório da task; o estado consolida na
+conteúdo da task vive na linha de fatia e na seção de verificação; o estado consolida na
 integração.
 
 Consequência prática da regra 2 de escrita (concorrência otimista): ao integrar, **re-leia**

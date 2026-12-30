@@ -23,8 +23,8 @@
 > **não** repete os números da tabela — aponta o nível e o orçamento aplicável.
 >
 > Em Level 1 o intake **não** é criado: a saída correta é um resumo na conversa. Em Level 2
-> ele é criado com as seções de nível, critérios, fatias, premissas e artefatos não gerados; o
-> discovery de Level 2 é leve e vive na conversa.
+> ele é criado com as seções de nível, critérios, fatias, verificação, premissas e artefatos
+> não gerados; o discovery de Level 2 é leve e vive na conversa.
 >
 > **Este arquivo consolida o que até a `v1.1.0` eram dois:** `context-discovery.md` e
 > `classification.md`. A substituição e o motivo estão em
@@ -127,6 +127,52 @@ cabe depois de procurar.
 | Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
 |---|---|---|---|---|---|---|
 | TASK-001 | <uma frase> | — | `<caminho/do/arquivo.ext>` | <o que fica de fora> | `<comando>` | — |
+
+## Verificação — TASK-<NNN> (OPCIONAL — obrigatória em Level 2, uma por task; em Level 3 e acima ela mora no `planning.md`)
+
+> Uma seção por task, escrita ao fim da task. O resto do que seria relatório vai na mensagem
+> do commit da fatia. As subseções são as que o lint lê (`report-baseline` e
+> `report-diff-planned-vs-real`).
+
+### Diff planejado × diff real
+
+| | Planejado | Real |
+|---|---|---|
+| arquivos | `<n>` | `<n>` |
+| lista | `<caminhos>` | `<caminhos>` |
+
+- divergência: <uma frase; `nenhuma` é resposta válida, e arquivo tocado fora do planejado
+  é divergência>
+
+### Resultado
+
+- comando executado: `<comando>`
+- exit code: `<0 | n>`
+
+### Baseline
+
+- exit code na árvore limpa: `<0 | n>`
+- falhas pré-existentes: `<nome por nome, ou "nenhuma">`
+
+> Sem baseline capturado **antes** da primeira alteração, nenhuma falha pode ser chamada de
+> pré-existente: declare a ausência e trate toda falha como falha da mudança.
+
+### Critérios de aceite com evidência
+
+| Critério | Evidência | Situação |
+|---|---|---|
+| <critério> | `<nome do teste \| saída de comando \| caminho:linha>` | `<cumprido \| não cumprido>` |
+
+### Justificativa de estouro do orçamento (OPCIONAL — obrigatória quando os arquivos reais excedem o orçamento do nível)
+
+- arquivos reais: `<n>` · orçamento do nível: <conforme `.ai/agent/level-policy.md`>
+- por que a task não se divide: <uma frase concreta>
+
+### Achados incidentais
+
+O que foi notado fora do escopo e **não** foi corrigido. `nenhum` é resposta válida.
+
+- <achado> — `<caminho:linha>` — <por que ficou fora>
 
 ## Premissas (OBRIGATÓRIA)
 

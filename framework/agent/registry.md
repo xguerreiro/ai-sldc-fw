@@ -184,7 +184,7 @@ Modo em que a AI Review de um PR foi executada, no campo `prs.*.ai_review_mode` 
 
 | Valor | Significado |
 |---|---|
-| `independent` | a revisão correu em **sessão ou sub-agente novo**, sem receber o `implementation-report` do autor antes de formar julgamento próprio. Exige **âncora**: id de sub-agente, link de run, ou timestamp de sessão distinta |
+| `independent` | a revisão correu em **sessão ou sub-agente novo**, sem receber a seção `Verificação` do autor antes de formar julgamento próprio. Exige **âncora**: id de sub-agente, link de run, ou timestamp de sessão distinta |
 | `self_reviewed` | modo **degradado**: a revisão correu na **mesma sessão que implementou**. É permitido quando não há mecanismo de sub-agente, e é **sempre declarado** — nunca silencioso |
 
 **Declarar o modo é obrigatório em Level 4 e 5.** `null` no campo, numa entrega Level 4/5

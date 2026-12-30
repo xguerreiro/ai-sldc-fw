@@ -139,6 +139,32 @@ caminho de falha — escrita concorrente do mesmo claim:
 |---|---|---|---|---|---|---|
 | TASK-001 | ciclo de disparo com claim de idempotência | REQ-001, REQ-002, REQ-003, REQ-101 | `src/campanhas/scheduler.py`, `src/campanhas/repository.py`, `tests/test_scheduler.py` | reagendar campanha que falhou no disparo; observabilidade da fila de disparo | `python3 -m pytest tests -q` | — |
 
+## Verificação — TASK-001
+
+### Diff planejado × diff real
+
+| | Planejado | Real |
+|---|---|---|
+| arquivos | `3` | `3` |
+| lista | `src/campanhas/scheduler.py`, `src/campanhas/repository.py`, `tests/test_scheduler.py` | `src/campanhas/scheduler.py`, `src/campanhas/repository.py`, `tests/test_scheduler.py` |
+
+- divergência: nenhuma
+
+### Resultado
+
+- comando executado: `python3 -m pytest tests -q`
+- exit code: `0`
+
+### Baseline
+
+- exit code na árvore limpa: `0`
+- falhas pré-existentes: `nenhuma`
+
+### Achados incidentais
+
+- `src/campanhas/repository_legado.py:5` replica o padrão marcado como débito reconhecido;
+  registrado, não corrigido nesta task
+
 ## Tasks paralelas
 
 | Grupo | Tasks | Arquivos disjuntos conferidos |

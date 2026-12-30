@@ -226,7 +226,7 @@ diff", "o diff está dentro do escopo?", "passa a AI review".
 1. **Exija o diff.** Sem o diff não há revisão de PR: há leitura de descrição, que é outra
    coisa. Se o diff não está disponível, **reporte** em vez de substituí-lo pela descrição.
 2. **Triagem primeiro, e declare o modo.** Aplique `.ai/skills/ai-review.md`. Em Level 4 e
-   5, **rode em sessão ou sub-agente novo** e **não leia o `implementation-report` do autor
+   5, **rode em sessão ou sub-agente novo** e **não leia a seção `Verificação` do autor
    antes de formar julgamento próprio**. Registre `prs.<PR>.ai_review_mode` e, sendo
    `independent`, a âncora em `prs.<PR>.independence_evidence`.
 3. **Análise do diff.** Aplique `.ai/skills/pr-review.md`: escopo, critério por critério com

@@ -91,8 +91,9 @@ permitidos, o que fica fora de escopo e a verificação. A tabela mora no `plann
 Level 3 e no `intake.md` no Level 2. As regras do task card passam a ler a linha.
 
 O relatório de implementação vira a mensagem do commit da fatia mais uma seção `Verificação` por
-task no `review-record`, com o baseline e o diff planejado contra o real. As duas regras do
-relatório mudam de alvo e continuam valendo.
+task no **mesmo arquivo da tabela `## Fatias`** (`planning.md` a partir do Level 3, `intake.md` no
+Level 2), com o baseline e o diff planejado contra o real. As duas regras do relatório mudam de
+alvo e continuam valendo. (A forma aprovada era o `review-record`; ver a revisão abaixo.)
 
 A partir do Level 3 o `intake` deixa de ser arquivo: classificação, premissas e consumidores
 externos entram no `planning.md`. A seção `Artefatos não gerados` deixa de existir em qualquer
@@ -196,6 +197,8 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S1+S2 | `checks/mutation.sh` completo | ~17 min (declarado) | 1.454 s (24 min, com outra carga na máquina) · 298/305 = 97,7%, 7 vivos |
 | S3b | regras no catálogo · casos na suíte | 81 · 590 | 80 · 589 |
 | S3b | artefatos fixos em Level 2 (task, um PR) | 3 (`intake`, card, relatório) | 2 (`intake` com `## Fatias`, relatório) |
+| S3c | artefatos fixos em Level 2 (task, um PR) | 2 | 1 (`intake` com `## Fatias` e `## Verificação`) |
+| S3c | templates | 10 | 9 |
 
 ## Opções consideradas
 
@@ -252,6 +255,12 @@ isolado a partir do Level 2 com o Level 1 de fora.
 As quatro decisões de forma da S3 (tabela `## Fatias` no `planning.md`, `intake.md` enxuto como
 artefato único do Level 2, `closeout.md` mantido, verificação como seção do `review-record`)
 foram escolhidas pelo mantenedor em 2026-12-30, nas opções recomendadas.
+
+A quarta (verificação no `review-record`) foi revista na S3c, antes do commit. O guard
+`IMPLEMENTING_TASK -> VERIFYING_TASK` exige a verificação antes do PR, e um `review-record` com
+só a seção de verificação dava 13 erros de lint (as partes do PR ainda não existem). A seção foi
+para o `planning.md` (e o `intake.md` no Level 2), junto da tabela de fatias, e nenhuma regra foi
+afrouxada. Escolha do mantenedor em 2026-12-30, na opção recomendada.
 
 A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
 

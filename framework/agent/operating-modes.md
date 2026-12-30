@@ -105,7 +105,7 @@ consumidores verificados, e como verificar. Declara `PR-NNN` em `prs{}` com
 `.ai/skills/pr-preparation.md`.
 
 **Não faz:** **não revisa.** Nem "para adiantar", nem "porque já li o diff". Não inventa
-número: contagem de arquivos e exit code vêm do `implementation-report`, que os **mediu**.
+número: contagem de arquivos e exit code vêm da seção `Verificação` da task, que os **mediu**.
 Não escreve `ai_review_mode` nem `independence_evidence` — quem prepara o PR não declara
 como ele foi revisado. Não declara `human_review_required: false` por conveniência: o Gate
 3 é obrigatório sempre, antes de merge.

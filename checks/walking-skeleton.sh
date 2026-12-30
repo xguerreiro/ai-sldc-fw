@@ -483,24 +483,32 @@ try:
         return False, "nenhuma task com DoR=done e todas as de blocked_by em done"
 
     def guard_verificar(st):
-        relatorios = [n for n in sorted(os.listdir(destino))
-                      if n.startswith("implementation-report-") and n.endswith(".md")]
-        if not relatorios:
-            return False, ("nenhum implementation-report-<TASK>.md no diretório da "
-                           "entrega: o guard exige relatório EXISTENTE")
+        # A verificação da task é a seção `## Verificação — TASK-NNN` no MESMO arquivo da
+        # tabela de fatias (planning.md, ou intake.md no Level 2).
+        alvos = [n for n in ("planning.md", "intake.md")
+                 if os.path.isfile(os.path.join(destino, n))]
+        com_secao = []
+        for n in alvos:
+            with open(os.path.join(destino, n), encoding="utf-8") as fh:
+                if re.search(r"^## Verifica[çc][ãa]o\b.*TASK-\d{3}", fh.read(), re.M):
+                    com_secao.append(n)
+        if not com_secao:
+            return False, ("nenhuma seção '## Verificação — TASK-NNN' em planning.md nem em "
+                           "intake.md: o guard exige a verificação EXISTENTE")
         proc = subprocess.run(
             [sys.executable, MOTOR, "--root", tmp, "--severity", "erro", "--json"],
             capture_output=True, text=True)
         try:
             achados = json.loads(proc.stdout) if proc.stdout.strip() else []
         except ValueError:
-            return False, "o motor não emitiu JSON ao avaliar o relatório"
+            return False, "o motor não emitiu JSON ao avaliar a verificação"
         sujos = [a for a in achados if isinstance(a, dict)
-                 and os.path.basename(str(a.get("caminho", ""))) in relatorios]
+                 and str(a.get("regra", a.get("rule", ""))).startswith("report-")
+                 and os.path.basename(str(a.get("caminho", ""))) in com_secao]
         if sujos:
-            return False, ("relatório existe e NÃO está preenchido: %s"
+            return False, ("a verificação existe e NÃO está preenchida: %s"
                            % "; ".join(str(a.get("mensagem"))[:120] for a in sujos))
-        return True, "relatório %s existe e passa limpo no lint" % ", ".join(relatorios)
+        return True, "verificação em %s existe e passa limpo no lint" % ", ".join(com_secao)
 
     def guard_proxima_task(st):
         pendentes = [t for t, d in tasks_de(st).items()

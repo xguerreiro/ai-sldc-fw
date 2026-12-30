@@ -1367,43 +1367,79 @@ def regra_slice_verification(rel, tid, n, celulas):
 
 
 
-def regra_report_baseline(rel, secs):
+def subsecoes(sec):
+    """Subseções `###` de uma seção de nível 2, na MESMA forma que `secoes` devolve.
+
+    É o que deixa as regras do relatório lerem a seção `Verificação — TASK-NNN` sem mudar:
+    cada bloco que era seção do relatório é agora subseção dela."""
+    out, atual = [], None
+    for n, linha in sec["corpo_bruto"]:
+        if linha.startswith("### "):
+            if atual is not None:
+                out.append(atual)
+            titulo = linha[4:]
+            atual = {"titulo": titulo.strip(), "titulo_norm": titulo_normalizado(titulo),
+                     "linha": n, "corpo": [], "corpo_bruto": []}
+            continue
+        if atual is not None:
+            atual["corpo_bruto"].append((n, linha))
+            if not eh_nota(linha):
+                atual["corpo"].append((n, linha))
+    if atual is not None:
+        out.append(atual)
+    return out
+
+
+def secoes_de_verificacao(secs):
+    """[(rótulo, subseções)] das seções `## Verificação — TASK-NNN`, uma por task."""
+    out = []
+    for s in secs:
+        t = s["titulo_norm"]
+        if not (t.startswith("verificação") or t.startswith("verificacao")):
+            continue
+        m = RE_TASK_ID.search(s["titulo"])
+        rotulo = "'%s' (linha %d): " % (m.group(0) if m else s["titulo"], s["linha"])
+        out.append((rotulo, subsecoes(s)))
+    return out
+
+
+def regra_report_baseline(rel, secs, rotulo=""):
     s = secao_por_titulo(secs, "baseline")
     if s is None:
         achado("report-baseline", rel,
-               "seção obrigatória ausente: 'Baseline' — sem baseline capturado antes, "
+               rotulo + "seção obrigatória ausente: 'Baseline' — sem baseline capturado antes, "
                "nenhuma falha pode ser chamada de pré-existente")
         return
     exits = campo_de_item(s["corpo"], "exit code na árvore limpa",
                           "exit code na arvore limpa")
     if not exits:
         achado("report-baseline", rel,
-               "seção 'Baseline' (linha %d) sem a linha 'exit code na árvore limpa'"
+               rotulo + "seção 'Baseline' (linha %d) sem a linha 'exit code na árvore limpa'"
                % s["linha"])
     else:
         for n, valor in exits:
             if eh_placeholder(valor):
                 achado("report-baseline", rel,
-                       "linha %d: 'exit code na árvore limpa' é placeholder: %s"
+                       rotulo + "linha %d: 'exit code na árvore limpa' é placeholder: %s"
                        % (n, valor))
     falhas = campo_de_item(s["corpo"], "falhas pré-existentes", "falhas pre-existentes")
     if not falhas:
         achado("report-baseline", rel,
-               "seção 'Baseline' (linha %d) sem a linha 'falhas pré-existentes': a lista "
+               rotulo + "seção 'Baseline' (linha %d) sem a linha 'falhas pré-existentes': a lista "
                "de falhas, nome por nome, ou a palavra nenhuma" % s["linha"])
         return
     for n, valor in falhas:
         if eh_placeholder(valor):
             achado("report-baseline", rel,
-                   "linha %d: 'falhas pré-existentes' é placeholder ou vazio: %s — escreva "
+                   rotulo + "linha %d: 'falhas pré-existentes' é placeholder ou vazio: %s — escreva "
                    "os nomes, ou a palavra nenhuma" % (n, valor or "(vazio)"))
 
 
-def regra_report_diff(rel, secs):
+def regra_report_diff(rel, secs, rotulo=""):
     s = secao_por_titulo(secs, "diff planejado × diff real", "diff planejado x diff real")
     if s is None:
         achado("report-diff-planned-vs-real", rel,
-               "seção obrigatória ausente: 'Diff planejado × diff real'")
+               rotulo + "seção obrigatória ausente: 'Diff planejado × diff real'")
         return
     planejado = real = None
     linha_arquivos = None
@@ -1419,14 +1455,14 @@ def regra_report_diff(rel, secs):
         linha_arquivos = n
         if len(celulas) < 3:
             achado("report-diff-planned-vs-real", rel,
-                   "linha %d: a linha 'arquivos' não tem os dois lados (planejado e real): %s"
+                   rotulo + "linha %d: a linha 'arquivos' não tem os dois lados (planejado e real): %s"
                    % (n, t))
             break
         planejado, real = celulas[1], celulas[2]
         break
     if linha_arquivos is None:
         achado("report-diff-planned-vs-real", rel,
-               "seção 'Diff planejado × diff real' (linha %d) sem a linha 'arquivos' com "
+               rotulo + "seção 'Diff planejado × diff real' (linha %d) sem a linha 'arquivos' com "
                "planejado e real" % s["linha"])
     else:
         for nome, valor in (("planejado", planejado), ("real", real)):
@@ -1434,17 +1470,17 @@ def regra_report_diff(rel, secs):
                 continue
             if eh_placeholder(valor):
                 achado("report-diff-planned-vs-real", rel,
-                       "linha %d: lado %s da linha 'arquivos' não preenchido: %s"
+                       rotulo + "linha %d: lado %s da linha 'arquivos' não preenchido: %s"
                        % (linha_arquivos, nome, valor or "(vazio)"))
             elif not re.match(r"^\d+$", desmarcar(valor)):
                 achado("report-diff-planned-vs-real", rel,
-                       "linha %d: lado %s da linha 'arquivos' não é contagem: %r"
+                       rotulo + "linha %d: lado %s da linha 'arquivos' não é contagem: %r"
                        % (linha_arquivos, nome, desmarcar(valor)))
 
     divs = campo_de_item(s["corpo"], "divergência", "divergencia")
     if not divs:
         achado("report-diff-planned-vs-real", rel,
-               "seção 'Diff planejado × diff real' (linha %d) sem a linha 'divergência'"
+               rotulo + "seção 'Diff planejado × diff real' (linha %d) sem a linha 'divergência'"
                % s["linha"])
         return
     for n, valor in divs:
@@ -1454,14 +1490,14 @@ def regra_report_diff(rel, secs):
                     and re.match(r"^\d+$", desmarcar(real)) \
                     and desmarcar(planejado) != desmarcar(real):
                 achado("report-diff-planned-vs-real", rel,
-                       "linha %d: divergência declarada 'nenhuma' mas planejado (%s) difere "
+                       rotulo + "linha %d: divergência declarada 'nenhuma' mas planejado (%s) difere "
                        "do real (%s)" % (n, desmarcar(planejado), desmarcar(real)))
             continue
         if eh_placeholder(valor) or len(bruto) < 12 or bruto in ("0", "false", "true",
                                                                 '""', "[]", "{}", "-",
                                                                 "null", "none"):
             achado("report-diff-planned-vs-real", rel,
-                   "linha %d: divergência com valor que NÃO dispensa a justificativa e NÃO "
+                   rotulo + "linha %d: divergência com valor que NÃO dispensa a justificativa e NÃO "
                    "é justificativa: %r — só a palavra literal 'nenhuma' dispensa; 0, "
                    "false, \"\", [] e {} são valores presentes e não dispensam"
                    % (n, bruto or "(vazio)"))
@@ -4552,9 +4588,14 @@ def avaliar_markdown_de_entrega(rel, ctx):
     nome = os.path.basename(rel)
     regra_template_no_na(rel, texto)
     regra_id_format(rel, texto)
-    if nome.startswith("implementation-report-"):
-        regra_report_baseline(rel, secs)
-        regra_report_diff(rel, secs)
+    if nome in (PLANNING_NOME, INTAKE_NOME):
+        # A verificação de cada task é uma seção `## Verificação — TASK-NNN`, no MESMO
+        # arquivo da tabela de fatias: planning.md a partir do Level 3, intake.md no Level 2.
+        # Não no review-record: ele só se completa em PREPARING_PR, e a verificação é
+        # escrita antes, task a task.
+        for rotulo, subs in secoes_de_verificacao(secs):
+            regra_report_baseline(rel, subs, rotulo)
+            regra_report_diff(rel, subs, rotulo)
     if nome == PLANNING_NOME:
         regra_spec_req_ids(rel, secs)
         regra_spec_ears_format(rel, secs)

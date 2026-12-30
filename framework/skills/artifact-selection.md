@@ -56,7 +56,7 @@ preenchida com `N/A`.
    - **Level 2** — **intake** (`.ai/templates/intake.md`) com nível, risco, critérios
      decisivos, a tabela `## Fatias` com arquivos permitidos em lista fechada, premissas e a
      lista (b);
-     relatório de implementação. Estado da entrega é **opcional**. As seções de evidência de
+     e a seção `Verificação` de cada task. Estado da entrega é **opcional**. As seções de evidência de
      discovery do intake são **deletadas**: em Level 2 o discovery é leve e vive na conversa.
    - **Level 3** — o de Level 2 mais: o **bloco de spec** de `.ai/templates/planning.md`,
      **estado da entrega** (obrigatório a partir deste nível) e, **somente se a mudança

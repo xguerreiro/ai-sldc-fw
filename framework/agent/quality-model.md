@@ -59,7 +59,7 @@ deliberadamente **assimétrica**:
 
 | Modo | O que é | Consequência no lint |
 |---|---|---|
-| `independent` | sessão ou sub-agente **novo**, sem receber o `implementation-report` do autor antes de formar julgamento próprio | exige **âncora** em `independence_evidence`; sem ela, **erro** |
+| `independent` | sessão ou sub-agente **novo**, sem receber a seção `Verificação` do autor antes de formar julgamento próprio | exige **âncora** em `independence_evidence`; sem ela, **erro** |
 | `self_reviewed` | modo **degradado**: mesma sessão que implementou. Válido quando não há mecanismo de sub-agente | **aviso**, sempre, e nenhuma flag o promove a erro |
 
 Sem a segunda metade dessa tabela, **declarar independência sai mais barato que declarar a

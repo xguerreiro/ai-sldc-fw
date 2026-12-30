@@ -220,7 +220,7 @@ nem uma previsão de quantidade de linhas: é uma avaliação de alcance, risco 
 | Nível | Quando se aplica | O que normalmente acontece |
 |---|---|---|
 | 1 | Mudança trivial, local e reversível, sem contrato | Implementação direta, verificação e resumo |
-| 2 | Mudança pequena em uma camada, com teste claro | Intake com a linha de fatia, implementação, verificação e relatório curto |
+| 2 | Mudança pequena em uma camada, com teste claro | Intake com a linha de fatia e a verificação, mais a implementação |
 | 3 | Duas camadas ou caso de uso novo | Clarificação, spec, contract check quando necessário e tasks fatiadas |
 | 4 | Workflow ou módulo novo; API + persistência + evento/scheduler | Tudo do nível 3, mais design, mapa, estratégia de PR e rollback quando operacional |
 | 5 | Segurança, auth, pagamento, dado sensível, compliance, migração produtiva ou concorrência crítica | Tudo do nível 4, mais revisão de risco e aprovação humana ancorada |
@@ -388,11 +388,10 @@ quais blocos de cada arquivo existem, e seção que não se aplica é **deletada
 
 | Artefato | Para que serve | Quando aparece |
 |---|---|---|
-| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas, a lista do que **não** foi gerado e, no Level 2, a tabela de fatias | Level 2 e acima |
-| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão), estratégia de PRs e a tabela de fatias, uma linha por task com os arquivos permitidos | Level 3 e acima, com os blocos que o nível exige |
+| `intake.md` | Nível, risco, gatilhos avaliados, evidências do discovery, premissas, a lista do que **não** foi gerado e, no Level 2, a tabela de fatias e a verificação de cada task | Level 2 e acima |
+| `planning.md` | Spec (requisitos e critérios testáveis), contrato (consumidores encontrados, antes/depois, compatibilidade), design (abordagem e alternativas), mapa (fases, dependências, checkpoints, conclusão), estratégia de PRs, a tabela de fatias (uma linha por task com os arquivos permitidos) e a verificação de cada task | Level 3 e acima, com os blocos que o nível exige |
 | `safety.md` | Revisão de risco com **veredito** e plano de rollback com a validação dele | Level 5 sempre; Level 4 quando a entrega é operacional |
 | `approvals.md` | O registro de cada checkpoint humano, **uma seção por gate** | quando um gate de `.ai/agent/human-gates.md` é obrigatório |
-| `implementation-report-*.md` | Registra o que foi implementado e como foi verificado | Level 2 e acima, um por task |
 | `review-record-*.md` | Descrição do PR, triagem da AI Review e análise humana do diff | um por PR |
 | `closeout.md` | Resultado, requisitos atendidos, follow-ups, riscos residuais, aprendizado proposto, conhecimento durável e a retenção aplicada | no fechamento |
 | `delivery-state.json` | Mantém a memória e a cadeia de estados da entrega | Level 3 e acima (obrigatório); opcional em Level 1 e 2 |
