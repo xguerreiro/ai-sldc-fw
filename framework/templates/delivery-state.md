@@ -45,7 +45,7 @@ parser escrito à mão.
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "updated_at": "<ISO 8601 UTC, ex: 2026-01-15T10:15:00Z>",
   "updated_by": "<agent-id ou user, opcional>",
   "id": "FEATURE-001",

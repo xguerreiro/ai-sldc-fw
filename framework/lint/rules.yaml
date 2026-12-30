@@ -802,7 +802,7 @@
     {
       "id": "state-schema-current",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Entrega ABERTA (final_status nulo ou fora do enum) exige a schema_version VIGENTE. Entrega closed ou frozen mantém a MINOR em que foi fechada e fica isenta das regras de contrato novo. NÃO EXISTE CONJUNTO DE VERSÕES ACEITAS — um conjunto cresce a cada bump e torna a tolerância permanente por acumulação; o eixo é o estado da entrega. schema_version ausente, fora de MAIOR.MENOR, ou abaixo do piso 1.0 é achado em qualquer caso.",
+      "check": "Entrega ABERTA (final_status nulo ou fora do enum) exige a schema_version VIGENTE. Entrega closed ou frozen mantém a MINOR em que foi fechada e fica isenta das regras de contrato novo. NÃO EXISTE CONJUNTO DE VERSÕES ACEITAS — um conjunto cresce a cada bump e torna a tolerância permanente por acumulação; o eixo é o estado da entrega. schema_version ausente, fora de MAIOR.MENOR, ou abaixo do piso 2.0 é achado em qualquer caso.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",

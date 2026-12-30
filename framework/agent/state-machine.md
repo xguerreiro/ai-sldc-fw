@@ -24,7 +24,7 @@ diff em `review-record-<PR-NNN>.md`.
 
 - `delivery-state.json` **não mudou**: as chaves de `artifacts{}` e os onze booleanos de
   `planning{}` são **semânticos**, não nomes de arquivo, e passaram a marcar **seção** em
-  vez de arquivo. `schema_version` continua `1.0`;
+  vez de arquivo;
 - cada gate continua sendo lido **por gate**, de `human_checkpoints{}`, item por item, com o
   campo `gate` de cada um. Consolidar os **registros** num arquivo não consolida as
   **decisões**, e nenhuma aprovação passa a valer por outra;

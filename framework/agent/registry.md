@@ -11,12 +11,8 @@ na tabela de delegação.
 
 Identificadores são sempre **inglês, ASCII, sem acento**. A prosa é PT-BR.
 
-**A `v2.0.0` não mudou nenhum enum e nenhum esquema de ID deste arquivo.** Ela consolidou os
-artefatos de entrega — 19 do diretório ativo de uma entrega Level 5 em 9 —, e o que mudou
-aqui é só **em qual arquivo** uma seção mora. Em particular, `schema_version` continua
-`1.0`: as chaves de `artifacts{}` e os booleanos de `planning{}` são **semânticos**, nunca
-foram nomes de arquivo, e passaram a marcar seção em vez de arquivo. Ver
-`docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
+As chaves de `artifacts{}` e os booleanos de `planning{}` são **semânticos**: marcam seção,
+nunca nome de arquivo.
 
 ## Esquemas de ID
 
@@ -85,7 +81,7 @@ verificada é melhor que o inverso, e o limite está dito em vez de fingido.
 
 ## `schema_version`
 
-**Versão vigente: `"1.0"`.**
+**Versão vigente: `"2.0"`.**
 
 **Não existe conjunto de versões aceitas.** O eixo da tolerância não é uma lista de
 versões; é o **estado da entrega**:
@@ -111,9 +107,9 @@ registry declarava piso `4.0`.
 
 ### Nota de piso
 
-`1.0` é o **piso** do framework. Não existe estado em formato anterior a `1.0` e não há
-script de migração para versões inexistentes. Qualquer `schema_version` menor que `1.0`
-é achado de erro, nunca candidato a migração.
+`2.0` é o **piso** do framework. Não existe estado em formato anterior a `2.0` que o
+framework aceite, e não há script de migração. Qualquer `schema_version` menor que `2.0` é
+achado de erro, nunca candidato a migração.
 
 ## Enums de propriedade deste registry
 

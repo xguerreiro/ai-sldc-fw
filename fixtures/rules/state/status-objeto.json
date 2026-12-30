@@ -18,7 +18,7 @@
   "next_action": "rodar a verificacao declarada da TASK-001",
   "open_questions": [],
   "risk": "low",
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "status": {},
   "tasks": {
     "TASK-001": {

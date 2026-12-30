@@ -267,7 +267,7 @@ echo "passo 6 — guard de entrega ativa, e _archive como não-entrega"
 mkdir -p "$TGT/.ai/deliveries/FEATURE-001"
 cat > "$TGT/.ai/deliveries/FEATURE-001/delivery-state.json" <<'JSON'
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "delivery_id": "FEATURE-001",
   "final_status": null
 }

@@ -82,20 +82,28 @@ citação de versão dentro de `framework/agent/` e `framework/skills/`.
 | Nível | Proposto |
 |---|---|
 | 1 | 0 |
-| 2 | **1** — relatório curto, ou só a descrição do PR; a revisão continua |
-| 3 | **3 fixos** — `planning` (fatias, respostas do usuário e aprovações como **linhas**), `delivery-state`, `review-record` |
-| 4/5 | **4–5 fixos** — os de 3 + `safety` + `approvals` quando o gate exigir âncora externa |
+| 2 | **1** — `intake.md` enxuto, do começo ao fim: classificação, a fatia e, no fim, baseline e resultado; a revisão continua |
+| 3 | **3 fixos durante a entrega** — `planning` (classificação, fatias, respostas do usuário e aprovações como **linhas**), `delivery-state`, `review-record` — **mais o `closeout` no fechamento** |
+| 4/5 | os de 3 + `safety` + `approvals` quando o gate exigir âncora externa |
 
-O task card vira uma linha do bloco de fatias do `planning.md`, com os `REQ` que a fatia fecha e
-os arquivos permitidos. O relatório de implementação vira a mensagem do commit da fatia mais uma
-seção do `review-record`. A seção `Artefatos não gerados` do `intake` deixa de existir: a
-ausência do arquivo é o estado correto de uma fase pulada.
+O task card vira uma linha da tabela `## Fatias`: a task, os `REQ` que ela fecha, os arquivos
+permitidos, o que fica fora de escopo e a verificação. A tabela mora no `planning.md` a partir do
+Level 3 e no `intake.md` no Level 2. As regras do task card passam a ler a linha.
+
+O relatório de implementação vira a mensagem do commit da fatia mais uma seção `Verificação` por
+task no `review-record`, com o baseline e o diff planejado contra o real. As duas regras do
+relatório mudam de alvo e continuam valendo.
+
+A partir do Level 3 o `intake` deixa de ser arquivo: classificação, premissas e consumidores
+externos entram no `planning.md`. A seção `Artefatos não gerados` deixa de existir em qualquer
+nível: a ausência do arquivo é o estado correto de uma fase pulada.
 
 ### Parte 4 — estado derivado da evidência
 
 Cada fatia termina num commit que nomeia a fatia e os `REQ` que fecha. O `delivery-state.json`
-guarda só o que o git não sabe: nível, gates, aprovações e follow-ups. O `closeout` vira a seção
-final do `delivery-state`. Retomar uma entrega passa a ser ler o estado mais o `git log`, e a
+guarda só o que o git não sabe: nível, gates, aprovações e follow-ups. O `closeout.md` **fica**:
+o estado é transitório e é apagado no fechamento, e o closeout é o resumo durável que vai para o
+`_archive/` no lugar do diretório da entrega. Retomar uma entrega passa a ser ler o estado mais o `git log`, e a
 regra de conflito é "commit é fato, nota é intenção".
 
 ### Parte 5 — revisor isolado com prompt fixo, e ataque ao plano por risco
@@ -164,7 +172,7 @@ adversarial inteira; os outros dez somam menos de 1 s. Por isso a S2 também par
 |---|---|---|---|
 | S1 | Remover o legado | 6 | encolhe tudo o que as outras fatias editam |
 | S2 | Medir e cortar o custo dos gates | 7 | toda fatia seguinte roda os gates várias vezes |
-| S3 | Artefatos fixos, estado derivado e `schema_version` `"2.0"` | 3, 4, 6 | muda schema, motor, templates e exemplares juntos |
+| S3 | Artefatos fixos, estado derivado e `schema_version` `"2.0"`, em quatro commits: S3a schema, S3b fatias, S3c verificação no `review-record`, S3d `intake` no `planning` | 3, 4, 6 | muda schema, motor, templates e exemplares juntos |
 | S4 | Revisor isolado e gatilho por risco | 5 | depende do `review-record` da S3 |
 | S5 | Núcleo e carregamento sob demanda | 1 | depende de saber quais arquivos sobraram |
 | S6 | Poda de prosa e check anti-versão | 2 | por último, sobre o texto final |
@@ -238,6 +246,10 @@ completos. As outras partes continuam.
 Aprovadas junto as três recomendações apresentadas com a proposta: manter só um modo de
 instalação, `schema_version` `"2.0"` como piso sem tolerância para versões anteriores, e revisor
 isolado a partir do Level 2 com o Level 1 de fora.
+
+As quatro decisões de forma da S3 (tabela `## Fatias` no `planning.md`, `intake.md` enxuto como
+artefato único do Level 2, `closeout.md` mantido, verificação como seção do `review-record`)
+foram escolhidas pelo mantenedor em 2026-12-30, nas opções recomendadas.
 
 A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
 

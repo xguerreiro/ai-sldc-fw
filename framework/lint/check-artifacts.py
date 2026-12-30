@@ -254,11 +254,11 @@ STATUS_DEBITO = "acknowledged_debt"
 # lugares declarando a versão e nenhum check confrontando-os é como uma versão vigente se
 # torna duas — foi o que aconteceu na origem: um arquivo exemplificava "3.1" e falava em
 # "aceita qualquer 3.x" enquanto o registry declarava piso "4.0".
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 
 # Piso do framework. Não existe estado em formato anterior e não há migração para versões
 # inexistentes: schema_version menor que o piso é achado, nunca candidato a migração.
-SCHEMA_PISO = (1, 0)
+SCHEMA_PISO = (2, 0)
 
 ESTADO_NOME = "delivery-state.json"
 ESTADO_BASE = "delivery-state"
