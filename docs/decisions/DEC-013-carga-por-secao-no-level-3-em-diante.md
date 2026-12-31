@@ -166,6 +166,34 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra antes/depois em
 `## Resultado das fatias`: palavras por intenção (`ctx.sh`), palavras por etapa e tempo dos
 gates.
 
+## Resultado das fatias
+
+Medido em 2026-12-31, nesta máquina (8 núcleos), com `wc -w` e `date +%s`. S1 e S2 rodaram
+em paralelo, cada uma numa sessão e num worktree próprios a partir de `09c9a9a`, e foram
+aplicadas juntas no `main`. "Antes" é o `HEAD` `eea4c3e`; "depois" é a árvore com as duas
+fatias.
+
+| Fatia | Medida | Antes | Depois |
+|---|---|---|---|
+| S1 | `framework/agent/delivery-router.md` | 4.379 | 4.075. Saiu a seção `Nível acima do instalado` (490); voltaram, em `Intenção não mapeada`, os parágrafos do substituto improvisado, por decisão do mantenedor ("mova o trecho do substituto improvisado em vez de apagar") |
+| S1 | `framework/templates/planning.md` | 3.051 | 2.975. Saiu a seção `Parada por nível acima do instalado` (75) |
+| S1 | seções `##` de `planning.md` · número na nota de uso | 45 · "43" | 44 · "44 seções `##`". O 43 contava `##` no commit `39fb139`; dois commits depois somaram duas seções sem atualizar a nota |
+| S1 | arquivos tocados | — | 7: `agent/delivery-router.md`, `skills/delivery-router.md`, `templates/planning.md`, `agent/operating-modes.md`, `docs/GUIA.md`, `docs/PROBLEMAS.md`, `docs/REFERENCIA.md` |
+| S2 | `framework/templates/delivery-state.md` | 4.925 | 2.076 (−58%) |
+| S2 | seção `Esqueleto`: JSON · prosa, só as linhas entre as cercas ```` ```json ```` e ```` ``` ```` | 210 · 4.065 | 210 · 1.491. O JSON é o mesmo byte a byte (`cmp`). O `## Contexto` dizia 217 · 4.052, por outro recorte das cercas |
+| S2 | justificativa sem registro em `CHANGELOG.md` ou `DEC-*` | — | 10 trechos (J1 a J10), guardados no `EVOLUTION.md`, *Histórico retirado do payload*; J9 e J10 com o registro incerto |
+| S1+S2 | L3, carregado ao longo do fluxo, global | 45.735 | 42.506 (−7,1%) |
+| S1+S2 | L4/5, global | 52.453 | 49.224 (−6,2%) |
+| S1+S2 | retomar · revisar PR, entrega L3+, global | 12.369 · 14.029 | 12.065 · 13.725 |
+| S1+S2 | piso por etapa de L3+ (núcleo + carga completa) | 11.489 | 11.185 |
+| S1+S2 | etapa de escrita do estado, L4/5 | 20.059 | 16.906 |
+| S1 | `checks/sanity-central.sh --delegated mutation`, no worktree | — | exit 0, 37 s |
+| S2 | o mesmo, no worktree | — | exit 0, 37 s |
+| S1+S2 | o mesmo, no `main` com as duas fatias, o `CHANGELOG.md` e o `EVOLUTION.md` | — | exit 0, 41 s |
+
+`checks/mutation.sh` completo: **não medido** nas fatias S1 e S2, que não tocam o motor nem o
+catálogo.
+
 ## Opções consideradas
 
 | Opção | Rejeitada porque |

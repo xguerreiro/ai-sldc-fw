@@ -143,11 +143,9 @@ arquivos do framework no **seu** repositório.
 fica em disco é um `CHK-NNN` com a **citação literal** das suas palavras e a **âncora
 externa** (issue, PR ou run verificável) nos níveis que a exigem.
 
-**Como distinguir desta parada a outra que se parece com ela:** se o artefato **existe e
-está pronto** e falta sua decisão, é gate pendente. Se o artefato **não existe nesta
-versão** do framework, é "nível acima do instalado", e aí não há o que responder — a decisão
-é conduzir fora do framework ou não conduzir. A tabela que separa as duas está em
-`.ai/agent/delivery-router.md`, seção "Parada por gate pendente".
+**Não existe parada por nível.** Se o artefato **existe e está pronto** e falta sua
+decisão, é gate pendente. A forma dessa parada está em `.ai/agent/delivery-router.md`,
+seção "Parada por gate pendente".
 
 **Gate em excesso também é defeito.** Abrir `CHK-NNN` numa correção de typo é borracha de
 carimbo, e gasta a atenção que o gate real vai precisar. Se um gate foi aberto sem gatilho,

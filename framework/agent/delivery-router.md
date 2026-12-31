@@ -430,69 +430,43 @@ Pare e proponha ao humano, em **uma** mensagem, exatamente estas três partes:
 executa a rota próxima "para adiantar" e não começa a investigar o repositório como se a
 rota já estivesse escolhida.
 
+**Não produza substituto improvisado**, nesta parada nem na de gate pendente. Não escreva um
+"mini contrato" no lugar do contract check, não registre uma "aprovação presumida" no lugar
+do checkpoint, não abra diretório de entrega no lugar do estado persistente. Artefato
+improvisado é pior que artefato ausente: ele ocupa o lugar do gate e some com o sinal de que
+o gate não rodou.
+
+**Substituto improvisado inclui o que você escreve no corpo da mensagem.** A parada **não**
+contém divisão da entrega em tasks, plano de implementação por arquivo, nem trecho de
+código — ainda que em prosa, ainda que rotulado como "o que seria feito". Fatiar a entrega
+é o trabalho de uma rota (task slicing formal): fatiar na mensagem de parada é executá-lo
+sem a fronteira, sem o orçamento de diff e sem a verificação por task, e entrega ao humano
+um plano com aparência de revisado que gate nenhum olhou. A parte 1 nomeia a **rota**; quem
+nomeia tasks já começou a planejar.
+
 **Por que esta seção existe.** "Dá uma geral no código quando puder" não é intenção de
 mudança: é um pedido sem fronteira, sem critério de aceite e sem fim. Encaixá-lo em
 "iniciar mudança" produz um agente varrendo o repositório, tocando o que achar ruim e
-chamando o resultado de entrega. O fallback converte ambiguidade em **decisão explícita do
-humano**, que é a única coisa que o framework pode verificar depois.
-
-## Nível acima do instalado
-
-**Não existe parada por nível nem por estágio.** Os cinco níveis e o ciclo de `NEW` a
-`DONE` têm caminho completo, com guard ativo em todas as arestas. O que interrompe uma
-entrega é o **gate** (ver "Parada por gate pendente", abaixo) ou a **dívida obrigatória sem
-âncora** (`BLOCKED_BY_REQUIRED_FOLLOW_UP`).
-
-A condição desta seção não é o nível: é **artefato ou gate que a classificação exige e o
-framework instalado não possui**, como num repositório filho com instalação antiga.
-Nesse caso, pare. A parada tem forma fixa:
-
-1. **Nomeie o nível** encontrado (por exemplo: "Level 4").
-2. **Nomeie o que falta**, pelo nome real, e diga que não existe no framework instalado —
-   por exemplo: closeout da entrega, follow-up obrigatório rastreado, retenção de artefato,
-   Gate 4 de aprendizado permanente.
-3. **Nomeie as etapas do caminho**, na ordem, pelo nome da etapa e do artefato que a
-   cobre — para o humano decidir conduzir a mudança fora do framework com os olhos
-   abertos. Etapa, não conteúdo de etapa.
-4. **Diga o que ficaria descoberto** se a mudança fosse feita agora, assim mesmo.
-5. **Nomeie as decisões que são do humano** — só as que mudam contrato, regra de negócio,
-   risco, rollout/rollback ou divisão da entrega.
-
-**Não produza substituto improvisado.** Não escreva um "mini contrato" no lugar do
-contract-check, não registre uma "aprovação presumida" no lugar do checkpoint, não abra
-diretório de entrega no lugar do estado persistente. Artefato improvisado é pior que
-artefato ausente: ele ocupa o lugar do gate e some com o sinal de que o gate não existe.
-
-**E substituto improvisado inclui o que você escreve no corpo da mensagem.** A parada
-**não** contém divisão da entrega em tasks, plano de implementação por arquivo, nem
-trecho de código — ainda que em prosa, ainda que rotulado como "o que seria feito".
-Fatiar a entrega é precisamente o artefato que falta (task slicing formal): fatiar na
-mensagem de parada é executá-lo sem a fronteira, sem o orçamento de diff e sem a
-verificação por task, e entrega ao humano um plano com aparência de revisado que gate
-nenhum olhou. O passo 3 nomeia **etapas**; quem nomeia tasks já começou a planejar.
-
-**Por que esta seção existe.** Encontrar etapa que o framework instalado **não cobre** →
-**o agente não improvisa**. Reporta ao humano o que encontrou, qual seria o caminho (que
-ainda não existe no framework instalado) e o que ficaria descoberto. Esta é a defesa que
-impede o framework de dar aparência de governança sobre o que ele não verifica — e ela não
-deixou de ser necessária quando o Level 4 ganhou caminho: mudou o que a dispara.
-
-A mensagem da parada **nomeia o que falta, pelo nome real**. "Não dá" sozinho não é parada
-útil: quem lê precisa saber **qual** artefato ou gate está ausente — pelo nome do artefato e
-do gate — para decidir se conduz aquela etapa fora do framework.
+chamando o resultado de entrega. Diante do que nenhuma rota cobre, **o agente não
+improvisa**: reporta ao humano o que encontrou, qual seria o caminho e o que ficaria
+descoberto. É a defesa que impede o framework de dar aparência de governança sobre o que
+ele não verifica. O fallback converte ambiguidade em **decisão explícita do humano**, que é
+a única coisa que o framework pode verificar depois.
 
 ## Parada por gate pendente
 
-É **outra** parada, e confundi-la com a de cima faz o agente reportar errado.
+**Não existe parada por nível nem por estágio.** Os cinco níveis e o ciclo de `NEW` a
+`DONE` têm caminho completo, com guard ativo em todas as arestas. O que interrompe uma
+entrega é o **gate** ou a **dívida obrigatória sem âncora** (`BLOCKED_BY_REQUIRED_FOLLOW_UP`).
 
-| | Nível acima do instalado | Gate pendente |
-|---|---|---|
-| Causa | o artefato **não existe** no framework instalado | o artefato existe e está **pronto**; falta a **decisão humana** |
-| Exemplo | Level 4 sem plano de rollback | Level 3 com contrato, `CHK-001` de Gate 1 em `pending` |
-| Estado da entrega | nenhum: a rota não chegou a abrir | `WAITING_HUMAN_CHECKPOINT`, com spec, contract check e o checkpoint aberto em disco |
-| O que reportar | o nível, o que falta no framework, o que ficaria descoberto | a **pergunta do Gate 1** que o contract check preparou, e quem precisa responder |
-| O que não fazer | produzir substituto improvisado | escrever `true` no campo para destravar |
-| Como sai | decisão humana de conduzir fora do framework | a resposta do humano, pela intenção **atualizar checkpoint** |
+| | Gate pendente |
+|---|---|
+| Causa | o artefato existe e está **pronto**; falta a **decisão humana** |
+| Exemplo | Level 3 com contrato, `CHK-001` de Gate 1 em `pending` |
+| Estado da entrega | `WAITING_HUMAN_CHECKPOINT`, com spec, contract check e o checkpoint aberto em disco |
+| O que reportar | a **pergunta do Gate 1** que o contract check preparou, e quem precisa responder |
+| O que não fazer | escrever `true` no campo para destravar |
+| Como sai | a resposta do humano, pela intenção **atualizar checkpoint** |
 
 Na parada por gate pendente, o trabalho de planejamento **foi feito e está em disco**: a
 spec, a classificação de compatibilidade e a lista de consumidores encontrados por busca

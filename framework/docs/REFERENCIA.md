@@ -112,12 +112,11 @@ do comando.
 sem aviso pelo próximo instalador, e a regra `no-framework-files-in-ai` acusa o caso em que
 ela é visível.
 
-## As três paradas, e como distingui-las
+## As duas paradas, e como distingui-las
 
 | Parada | Causa | Como sai |
 |---|---|---|
 | **gate pendente** | o artefato existe e está pronto; falta decisão humana | a resposta do humano, pela intenção "atualizar checkpoint" |
-| **nível acima do instalado** | o artefato **não existe** nesta versão | decisão humana de conduzir fora do framework |
 | **conflito entre fontes** | duas fontes da hierarquia discordam | o humano decide qual vale |
 
 ## A regra de ouro

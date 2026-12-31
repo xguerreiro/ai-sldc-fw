@@ -8,6 +8,28 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## Não publicado — rumo à v3.1.0
+
+Classificação: `compatível`
+
+**Do Level 3 em diante, o agente lê menos texto que não usa.** Decisão:
+`docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, com os números de antes e
+depois de cada fatia. Fatias S1 e S2 de cinco; S3 a S5 seguem abertas.
+
+### Compatível
+
+- **Removido o texto morto da parada "nível acima do instalado"** (S1). Saem a seção do
+  `agent/delivery-router.md` e a seção do `templates/planning.md` que a contradizia. A
+  proibição de produzir substituto improvisado (mini-contrato, aprovação presumida, estado
+  improvisado, plano de tasks no corpo da mensagem) foi para a seção `Intenção não mapeada` e
+  passa a valer também na parada por gate pendente. As referências em skill, modos e docs
+  foram ajustadas, e a nota de uso do `planning.md` passa a contar as 44 seções `##` reais. Um
+  `planning.md` que ainda tenha a seção removida não reprova em nenhum gate.
+- **O template do estado perde a justificativa e fica com a instrução** (S2).
+  `templates/delivery-state.md` vai de 4.925 para 2.076 palavras. O bloco JSON é o mesmo byte
+  a byte: nenhuma chave, enum ou regra muda. A justificativa sem outro registro foi para o
+  `EVOLUTION.md`, seção *Histórico retirado do payload*.
+
 ## v3.0.0 — 2026-12-30
 
 Classificação: `breaking`

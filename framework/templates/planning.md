@@ -13,8 +13,8 @@
 > **Esta nota de uso, e toda nota em citação (`>`) deste arquivo, é deletada no artefato
 > preenchido.**
 >
-> **O arquivo abre com o BLOCO DE CLASSIFICAÇÃO** — de `Nível e risco` a `Parada por nível
-> acima do instalado`. Do Level 3 em diante é ali que moram a classificação e a evidência do
+> **O arquivo abre com o BLOCO DE CLASSIFICAÇÃO** — de `Nível e risco` a `Resíduos
+> encontrados`. Do Level 3 em diante é ali que moram a classificação e a evidência do
 > discovery; no Level 2 as mesmas quatro primeiras seções vivem no `intake.md`, que é o único
 > artefato daquele nível. **Regra absoluta do bloco:** toda afirmação sobre o repositório cita
 > caminho de arquivo real.
@@ -22,8 +22,8 @@
 > **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
 > seções de classificação, de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
 > as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
-> preenche as 43 seções não é um Level 3 cuidadoso: é um Level 4 não classificado. Fonte
-> única dos níveis: `.ai/agent/level-policy.md`.
+> preenche as 44 seções `##` deste template não é um Level 3 cuidadoso: é um Level 4 não
+> classificado. Fonte única dos níveis: `.ai/agent/level-policy.md`.
 >
 > **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
 > `Requisitos funcionais`, `Requisitos não funcionais`, `Critérios de aceite`,
@@ -166,13 +166,6 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 ## Resíduos encontrados (OPCIONAL — obrigatória quando algo proibido foi encontrado, por exemplo um arquivo *.summary.md em .ai/context/)
 
 - `<caminho>` — <por que é resíduo> — <reportado a quem>
-
-## Parada por nível acima do instalado (OPCIONAL — obrigatória quando o nível é 3 ou mais, ou quando há contrato, schema, segurança, dado sensível ou operação crítica)
-
-- nível encontrado: `<3 | 4 | 5>`
-- o que falta nesta versão do framework instalada: <nomes reais dos artefatos e gates ausentes>
-- caminho que seria seguido se existissem: <uma frase>
-- o que fica descoberto se a mudança for feita assim mesmo: <uma frase>
 
 ## Objetivo e problema (OBRIGATÓRIA)
 

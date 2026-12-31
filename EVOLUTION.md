@@ -242,6 +242,26 @@ S6 já estava no `CHANGELOG.md` ou numa `DEC-*`, com uma exceção, registrada a
   com todas as seções de planejamento no mesmo buffer (texto que estava em
   `framework/agent/context-loading-policy.md`).
 
+### Justificativa retirada de `templates/delivery-state.md` (`DEC-013`, S2)
+
+A S2 deixou no template do estado só a instrução. A justificativa que já estava no
+`CHANGELOG.md` ou numa `DEC-*` foi apagada. A que não tinha outro registro, procurada por
+`grep` em `CHANGELOG.md` e `docs/decisions/`, está abaixo, resumida, com o campo a que se
+refere. J9 e J10 têm o registro incerto: a busca não confirmou nem descartou uma fonte.
+
+| # | Campo | Por que a regra é assim |
+|---|---|---|
+| J1 | `failing_tests` | é lista; número, string ou objeto é achado de forma (`state-form-comprehensible`) e não pode levantar exceção. Na origem, `"failing_tests": 42` levantava `TypeError` e descartava todos os achados já acumulados: exit code de falha, zero linhas impressas, e outra entrega do mesmo repositório perdia o diagnóstico dela |
+| J2 | `task_issue` | o claim de uma task é o assignee da issue, nunca um nome escrito em arquivo. Nome em arquivo é claim que duas sessões escrevem ao mesmo tempo sem conflito de merge visível; o assignee mora fora do repositório e tem um dono só |
+| J3 | `artifact_retention` | a regra cobra o fato (o arquivo existe antes da remoção), não a `strategy` declarada, que é a declaração mais fácil de escrever. É a mesma inversão de `cross_delivery_dependencies{}` |
+| J4 | `decisions[]` | a forma da lista (`state-form-comprehensible`) e a do id (`id-format`) são verificadas; a correspondência entre um `DEC-NNN` e um arquivo em `docs/decisions/` do repositório filho não é, porque o motor não conhece o layout de `docs/` do filho e inventar o caminho produziria ponteiro que não resolve |
+| J5 | lugar canônico do estado | a regra nasceu de um defeito medido: estado um nível mais fundo era invisível ao lint enquanto o instalador bloqueava por ele. O registro existente está só em `framework/lint/rules.yaml` |
+| J6 | `final_status` | a família `closed*` é conferida por prefixo, para que um valor novo não exija reescrever a regra. O enum ganhou, no closeout, `closed_with_required_follow_up_tracked`, que é da família, e `blocked_by_required_follow_up`, que não é fechamento: é a entrega parada até a dívida obrigatória ganhar âncora externa |
+| J7 | `design_doc_done` | é o único dos catorze campos de `planning` cujo escritor não é nomeável por caminho de arquivo, porque é gravado na mesma escrita de estado. Isso fica declarado em vez de preenchido com ponteiro para arquivo inexistente, defeito que sobrevive a releases porque nada confere links. O registro existente está só em `framework/lint/rules.yaml` |
+| J8 | `follow_ups` | status fora do enum conta como `open`: só `tracked`, `done` e `cancelled` tiram o follow-up da dívida aberta. Trocar a caixa de uma letra (`"Open"`) não pode ser a via que fecha a entrega com dívida obrigatória em pé. O `CHANGELOG.md` registra só o caso análogo dos checkpoints |
+| J9 | `prs` | omitir o bloco inteiro não isenta: entrega Level 4 ou 5 em fase de PR precisa de pelo menos um PR declarado, senão as regras que percorrem o bloco passam caladas |
+| J10 | `level` e `status` | o template os mostra como placeholder de enum (`"1\|2\|3\|4\|5"`). Uma instância que deixa o placeholder desliga em silêncio todas as regras por nível, e por isso existe `state-level-valid`: placeholder no artefato é achado, não valor |
+
 ## Comparação com `tlc-spec-lean` e `tlc-spec-driven` depois da `DEC-012`
 
 Medido em 2026-12-31, nesta máquina (8 núcleos), contra a tag `v2.0.0` (o "antes"), o `main`

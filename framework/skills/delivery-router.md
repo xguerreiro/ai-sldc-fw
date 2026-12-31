@@ -17,7 +17,7 @@ Converter a mensagem do usuário em **uma** etapa operacional com modo declarado
 - A mensagem do usuário.
 - `AGENTS.md` do repositório: o núcleo, com a tabela "intenção → arquivo a carregar".
 - `.ai/agent/delivery-router.md` (as rotas, a seção de segurança, o fallback e a parada por
-  nível acima do instalado), só nos casos da seção "Carga completa" do núcleo.
+  gate pendente), só nos casos da seção "Carga completa" do núcleo.
 
 Nada além disso é necessário para rotear. Abrir código antes de rotear é trabalho feito
 contra a rota errada.
@@ -39,8 +39,8 @@ contra a rota errada.
    `.ai/skills/change-classification.md`.
 7. **Aplique a bifurcação de segurança.** Level 1 ou 2 **e** sem contrato, schema,
    segurança, dado sensível ou operação crítica → siga enxuto. Qualquer outro caso → faça a
-   carga completa do núcleo e siga o caminho de planejamento do nível. Pare só se faltar
-   artefato ou gate no framework instalado (seção "Nível acima do instalado").
+   carga completa do núcleo e siga o caminho de planejamento do nível. Não existe parada por
+   nível: o que para a entrega é o gate (seção "Parada por gate pendente").
 8. **Entregue o controle** à skill da etapa, nomeando-a.
 
 ## Saída esperada
@@ -49,8 +49,8 @@ Uma das duas, nunca as duas:
 
 - **Rota aberta:** intenção identificada, modo declarado, skill da etapa nomeada, nível
   (quando a rota o exige) e a próxima ação concreta; ou
-- **Parada reportada:** o motivo da parada (intenção não mapeada, ou nível acima do
-  instalado) na forma exigida, terminando numa decisão do humano.
+- **Parada reportada:** o motivo da parada (intenção não mapeada) na forma exigida,
+  terminando numa decisão do humano.
 
 ## Limites
 
@@ -59,7 +59,8 @@ Uma das duas, nunca as duas:
   não deixar o agente violar.
 - Não classifica por conta própria: delega a `.ai/skills/change-classification.md`.
 - Não redeclara os níveis nem o orçamento de diff: a fonte é `.ai/agent/level-policy.md`.
-- Não improvisa artefato de nível que esta versão do framework não possui.
+- Não produz substituto improvisado de artefato ou gate, nem plano de tasks no corpo da
+  mensagem de parada (seção "Intenção não mapeada" de `.ai/agent/delivery-router.md`).
 - Não escolhe pelo humano no fallback de intenção não mapeada.
 - Não carrega skill por semelhança de texto — carregamento é propriedade do roteador e de
   `.ai/agent/context-loading-policy.md`.

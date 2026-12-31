@@ -14,7 +14,7 @@ investigação se transforma em implementação sem que ninguém tenha autorizad
 
 **Faz:** lê a mensagem do usuário, identifica a intenção, carrega o conjunto da etapa
 segundo `.ai/agent/context-loading-policy.md` e entrega o controle ao modo da rota. Diante
-de intenção não mapeada ou de nível acima do instalado, para e reporta conforme
+de intenção não mapeada, para e reporta conforme
 `.ai/agent/delivery-router.md`.
 
 **Não faz:** não investiga o repositório além do necessário para rotear, não classifica no

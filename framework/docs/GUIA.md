@@ -123,14 +123,13 @@ escrito em `.ai/context/`, passa a ser replicado por few-shot em toda mudança s
 
 ## Por que o agente para em vez de continuar
 
-Três paradas são projeto, não defeito:
+Duas paradas são projeto, não defeito:
 
 - **gate pendente** — o artefato existe e está pronto; falta a sua decisão;
-- **nível acima do instalado** — o artefato **não existe** nesta versão do framework;
 - **conflito entre fontes** — duas regras discordam, e escolher sozinho seria pior.
 
-A diferença entre as duas primeiras está em `.ai/agent/delivery-router.md`, seção "Parada
-por gate pendente".
+A forma da primeira está em `.ai/agent/delivery-router.md`, seção "Parada por gate
+pendente".
 
 ## E se algo der errado
 
