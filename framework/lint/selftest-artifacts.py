@@ -2425,6 +2425,12 @@ falsificante("ai-review-finding-probed/tabela-sem-linha", "ai-review-finding-pro
                                  "| Achado | Sonda | Resultado |\n|---|---|---|\n")),
              fragmento="tabela sem nenhuma linha de dado")
 
+falsificante("ai-review-finding-probed/linha-sem-o-achado", "ai-review-finding-probed",
+             com_ai_review(troca(AI_REVIEW_OK,
+                                 "| campanha sem tag devolve `null` em vez de lista vazia |",
+                                 "| — |")),
+             fragmento="com a célula do achado vazia")
+
 legitimo("ai-review-finding-probed/conforme", "ai-review-finding-probed",
          com_ai_review(AI_REVIEW_OK))
 
@@ -3212,6 +3218,12 @@ falsificante("spec-never-mechanism/prosa-fora-da-tabela", "spec-never-mechanism"
                             "duplicar o evento também não pode\n\n## Comportamento externo\n")),
              fragmento="fora da tabela")
 
+falsificante("spec-never-mechanism/item-sem-o-que-nao-pode", "spec-never-mechanism",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "| consumidor da forma anterior recebe o payload sem os campos "
+                            "antigos |", "| — |")),
+             fragmento="sem o que não pode acontecer")
+
 legitimo("spec-never-mechanism/conforme", "spec-never-mechanism",
          com_spec(PLANNING_SPEC_OK))
 
@@ -3236,6 +3248,18 @@ falsificante("spec-external-verified/executado-sem-comando", "spec-external-veri
                             "executado: `python3 -m pytest tests/test_broker.py -q`",
                             "executado: os testes")),
              fragmento="fora das formas")
+
+falsificante("spec-external-verified/secao-vazia", "spec-external-verified",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "| Comportamento | Como foi verificado |\n|---|---|\n"
+                            + SECAO_EXTERNO_OK + "\n", "")),
+             fragmento="VAZIA")
+
+falsificante("spec-external-verified/linha-sem-comportamento", "spec-external-verified",
+             com_spec(troca(PLANNING_SPEC_OK,
+                            "| o broker entrega o campo novo sem rejeitar a mensagem |",
+                            "| — |")),
+             fragmento="sem o comportamento")
 
 legitimo("spec-external-verified/conforme", "spec-external-verified",
          com_spec(PLANNING_SPEC_OK))
