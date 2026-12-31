@@ -16,6 +16,11 @@ Classificação: `compatível`
 `docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, com os números de antes e
 depois de cada fatia. Fatias S1 a S4 de cinco; a S5 segue aberta.
 
+**A régua de níveis passa a ser medida.** Decisão:
+`docs/decisions/DEC-014-regua-de-niveis-por-impacto.md`, aceita. Só a S1 dela entrou. A
+régua ainda não mudou: as definições por impacto (S3) esperam uma linha de base limpa, e a
+S2, a auditoria do nível inicial e final, foi juntada à S4.
+
 ### Compatível
 
 - **Removido o texto morto da parada "nível acima do instalado"** (S1). Saem a seção do
@@ -49,6 +54,34 @@ depois de cada fatia. Fatias S1 a S4 de cinco; a S5 segue aberta.
   diante, e a linha "iniciar mudança" dos dois stubs diz isso. O texto fixo de
   `approvals.md#Limites desta evidência` continua copiado no artefato, porque
   `skills/human-checkpoint.md` e os cenários H-12 e H-15 o pedem palavra por palavra.
+
+### Harness e gates do repositório central
+
+Nada aqui muda o payload instalado no repositório filho.
+
+- **Onze cenários de fronteira de nível** (`DEC-014`, S1). `harness/scenarios/H-35.md` a
+  `H-45.md` são os primeiros cenários em que o modelo escolhe o nível sozinho; nenhum dos 34
+  anteriores pedia isso. Sete são casos que a régua atual infla (endpoint de três camadas,
+  coluna nullable, correção de permissão, campo em evento existente, POST com retry, e-mail
+  na tela de admin, job noturno só de leitura). Quatro têm de continuar no L4 ou no L5.
+  Cada um traz o nível esperado pela régua da `DEC-014` e o nível que a régua atual dá. Os
+  cenários recebem a `level-policy` e a `change-classification`, além dos templates, e essa
+  exceção ao protocolo do harness está declarada.
+- **Forma de veredito `nivel` em `harness/run.sh`**. Ela lê o nível do `intake.md`, do
+  `planning.md` ou do `delivery-state.json` e compara com o esperado pelo exit code. Reprova
+  nível errado, artefato sem nível, linha ilegível e artefatos que divergem entre si.
+- **O veredito do harness deixa de aprovar artefato ausente.** As formas `lint` e `estado`
+  aprovavam saída vazia, artefato gravado fora de `.ai/deliveries/<id>/` e estado sem
+  `delivery-state.json`. Reaplicado sobre os 170 outputs da linha de base da `DEC-013`, S5
+  (Haiku, herdando o núcleo instalado), o automático foi de 28 para 7 de 34 cenários no
+  alvo, contra 9 de 34 na conferência do operador. Uma tabela no `run.sh` diz onde cada
+  artefato tem de ficar. H-13 passa a exigir o decision-log em `docs/decisions/` (o conteúdo
+  dele continua sem aferição), e H-32 desconta o arquivo que o repositório de teste já traz.
+- **`checks/harness-run-selftest.sh`, com 21 casos**, é o primeiro teste do `run.sh`. Ele
+  entra no `sanity-central.sh`, no CI e na lista de gates do `README.md`.
+- **`checks/selftest-source.sh` ignora `.claude/`** ao clonar e ao confrontar a árvore. Uma
+  sessão de agente mexendo num worktree durante a execução fazia a suíte acusar mutação na
+  árvore real. Uma mudança fora de `.claude/` durante a execução continua reprovando.
 
 ## v3.0.0 — 2026-12-30
 
