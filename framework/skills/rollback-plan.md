@@ -1,6 +1,6 @@
 ---
 skill: "rollback-plan"
-use_when: "Level 5 SEMPRE; em Level 4 quando houver scheduler, job, fila, evento, migração de dados, integração externa ou mudança de contrato em produção. Antes da implementação."
+use_when: "Level 5 sempre; em Level 4 quando houver scheduler, job, fila, evento, migração de dados, integração externa ou mudança de contrato em produção. Antes da implementação."
 loads: [".ai/templates/safety.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/safety.md"]
 avoid_loading: ["o diff", "código fonte", ".ai/examples/", "entregas que não são a ativa"]
 ---
@@ -42,7 +42,7 @@ A instância se chama **`rollback-plan.md`** e vive em
    do cache, o intervalo de poll — algo que se possa conferir.
 3. **Reverter, depois.** Passos numerados e **executáveis**, na ordem. E então as duas linhas
    que o artefato existe para forçar:
-   - **o que NÃO é revertido pelo deploy anterior** — dado migrado, mensagem publicada,
+   - **o que não é revertido pelo deploy anterior** — dado migrado, mensagem publicada,
      notificação enviada, cobrança feita. `nada` é resposta válida e precisa ser verdade;
    - a **compensação** para o que não volta. Sem compensação possível, diga isso: é um risco
      declarado, não um campo em branco.

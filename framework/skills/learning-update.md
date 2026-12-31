@@ -71,7 +71,7 @@ achados incidentais e nas premissas.
    a replicação do padrão que acabou de ser marcado. É a mesma exigência de
    `context-debt-alternative` sobre `.ai/context/`, e pela mesma razão.
 
-   **PROPOSTA requer confirmação humana.** Proposta **não confirmada** NÃO entra em
+   **Proposta requer confirmação humana.** Proposta **não confirmada** não entra em
    `.ai/context/` como débito: ela entra como `established`, ou não entra. A razão é a mesma
    do Gate 4: um padrão marcado `acknowledged_debt` passa a bloquear replicação em todo
    código novo daquele território, e quem o marcou foi quem acabou de trabalhar nele.

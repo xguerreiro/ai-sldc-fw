@@ -26,8 +26,8 @@ contra a rota errada.
 
 1. **Leia a mensagem como intenção, não como ordem de execução.** Identifique o verbo de
    intenção e o objeto da mudança.
-2. **Case a intenção** com uma das três rotas desta versão: *iniciar mudança*,
-   *implementar*, *verificar*. O casamento é por sentido, não por palavra exata.
+2. **Case a intenção** com uma das dez da tabela do núcleo (`AGENTS.md`). O casamento é
+   por sentido, não por palavra exata.
 3. **Se nenhuma rota casar:** aplique o **fallback obrigatório** de
    `.ai/agent/delivery-router.md` e **pare**. Uma mensagem, três partes: rota mais próxima e
    por quê; o que ficaria descoberto; a alternativa de tratar como intenção nova fora do
@@ -38,9 +38,9 @@ contra a rota errada.
 6. **Na rota "iniciar mudança", classifique antes de planejar**, com
    `.ai/skills/change-classification.md`.
 7. **Aplique a bifurcação de segurança.** Level 1 ou 2 **e** sem contrato, schema,
-   segurança, dado sensível ou operação crítica → siga enxuto. Qualquer outro caso → **pare**
-   e aplique a seção "Nível acima do instalado": nomeie o nível, nomeie o que falta nesta
-   versão instalada, descreva o caminho que existiria e diga o que ficaria descoberto.
+   segurança, dado sensível ou operação crítica → siga enxuto. Qualquer outro caso → faça a
+   carga completa do núcleo e siga o caminho de planejamento do nível. Pare só se faltar
+   artefato ou gate no framework instalado (seção "Nível acima do instalado").
 8. **Entregue o controle** à skill da etapa, nomeando-a.
 
 ## Saída esperada

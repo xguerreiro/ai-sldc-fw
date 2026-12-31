@@ -29,9 +29,8 @@ somente quando existir baseline capturado antes.
    - `captured_at` — o instante da captura, ISO 8601 UTC;
    - `failing_tests` — a **lista nominal** dos testes que já falham, nome por nome.
 
-   Este passo não é opcional e não é adiável para depois da implementação. Até a versão
-   anterior o baseline vivia em **prosa**, no resumo e no relatório; agora ele é campo, e
-   tem duas regras que o leem (`baseline-before-first-task` e
+   Este passo não é opcional e não é adiável para depois da implementação. O baseline é
+   campo, não prosa, e tem duas regras que o leem (`baseline-before-first-task` e
    `regression-against-baseline`).
 
    **A partir daqui, toda regressão é classificada por COMPARAÇÃO com essa lista, nunca

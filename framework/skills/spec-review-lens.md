@@ -65,7 +65,7 @@ o que muda se for falso?).
 3. **Para cada achado, escreva três coisas**: a **seção da spec** atacada, o achado em uma
    frase, e **o que mudaria na entrega** se ele fosse aceito. Achado sem a terceira parte é
    observação, não achado — quem lê não sabe se vale parar por ele.
-4. **Nomeie o que você NÃO conseguiu atacar.** Requisito cuja avaliação dependeria de ler o
+4. **Nomeie o que você não conseguiu atacar.** Requisito cuja avaliação dependeria de ler o
    código, ou de informação que a spec não traz, entra como **limite declarado** em vez de
    como silêncio. Silêncio é indistinguível de cobertura.
 5. **Grave `planning.spec_review_done = true`** quando a lista existir e tiver sido

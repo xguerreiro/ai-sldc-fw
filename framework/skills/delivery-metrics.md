@@ -92,8 +92,7 @@ As três são absolutas, e cada uma existe por uma razão que não é de estilo.
    tomada a partir de `metrics`. Métrica é insumo de conversa; gate é
    `.ai/agent/state-machine.md` e `.ai/agent/human-gates.md`.
 
-Ver `docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework, com a
-consequência negativa aceita: o relatório é menos "apresentável" e não serve para comparar
+Consequência negativa aceita: o relatório é menos "apresentável" e não serve para comparar
 times — deliberado.
 
 ## Limites
@@ -105,4 +104,4 @@ times — deliberado.
   (`.ai/commands/metrics-report.md`), que só os calcula com `n >= 10` no level. Abaixo
   disso, dado cru e a frase que o diz.
 - **Esta skill não exporta nada para fora do repositório.** Dashboard e série temporal não
-  existem nesta versão, e um número que sai do repositório deixa de ter o `sources` ao lado.
+  existem, e um número que sai do repositório deixa de ter o `sources` ao lado.

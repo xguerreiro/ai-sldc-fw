@@ -80,7 +80,7 @@ A instância se chama **`pr-strategy.md`** e vive em
   declara como ele foi revisado.
 - **Não decide merge.** A ordem de merge é um plano; o merge é o **Gate 3**, decisão humana
   registrada (`.ai/agent/human-gates.md`).
-- **`merge_order_position` não tem regra que o leia nesta versão.** Preenchê-lo não satisfaz
+- **`merge_order_position` não tem regra que o leia.** Preenchê-lo não satisfaz
   gate nenhum, e está declarado em `.ai/templates/delivery-state.md`. O que a ordem protege,
   ela protege por disciplina de quem conduz os merges — não por trava.
 - **Não reabre o fatiamento por conta própria.** Concluir que uma task deveria ser duas é um

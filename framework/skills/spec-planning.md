@@ -88,13 +88,11 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
 - **Não implementa código.** Nenhum arquivo fonte é aberto para escrita por esta skill.
   Modo Planner e modo Implementer não se misturam na mesma passada
   (`.ai/agent/operating-modes.md`).
-- **Para Level 3 a spec é o único artefato de planejamento.** Design doc, delivery map,
-  estratégia de PR, análise de risco e plano de rollback são Level 4 e acima, e **não
-  existem nesta versão instalada**.
+- **Para Level 3 a spec é o único bloco de planejamento.** Design, mapa da entrega,
+  estratégia de PR, revisão de risco e plano de rollback são Level 4 e acima, e são
+  **deletados** num Level 3.
 - **Não fatia a entrega em tasks.** Isso é `.ai/skills/task-slicing.md`, e fatiar aqui
   produziria divisão sem orçamento de diff e sem fronteira declarada.
 - **Não decide contrato.** Se a mudança toca borda pública, quem prepara a decisão é
   `.ai/skills/contract-check.md`, e quem decide é o humano no Gate 1.
-- **Não escreve `N/A`.** Seção opcional não aplicável é deletada. Na linhagem de origem,
-  dois cabeçalhos escritos fora do enum de status de seção fizeram uma execução Level 3
-  **fabricar** conteúdo numa seção que deveria ter sido deletada.
+- **Não escreve `N/A`.** Seção opcional não aplicável é deletada, nunca preenchida.

@@ -36,16 +36,14 @@ uma pergunta na conversa, ou uma premissa registrada em `assumptions`.
 | **Obrigatório quando** | a mudança toca **API pública**, **evento externo**, **schema de banco**, **integração externa**, ou é **visível para produto** |
 | **Pergunta** | **estamos construindo a coisa certa?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "1"`, a decisão, a **citação literal** de quem aprovou e a **âncora externa**; e `planning.gate1_approved = true` no estado |
-| **Mecanismo** | **nesta versão** (`.ai/skills/human-checkpoint.md`) |
+| **Mecanismo** | `.ai/skills/human-checkpoint.md` |
 
 É o gate que decide se o trabalho vale ser feito **como está descrito**, antes de existir
 código. O insumo é a spec e o contract check — não o diff, que ainda não existe.
 
-**Este é o único lugar do framework que escreve `planning.gate1_approved`.** O campo existe
-desde a versão anterior, o guard `PLANNING -> TASKING` o lê e a regra
-`planning-contract-gate` o cobra; antes desta versão **nada** o escrevia, e mudança de
-contrato ficava declaradamente parada na sala de espera. Escrevê-lo por qualquer outro
-caminho é o avaliado aprovando o próprio gate.
+**Este é o único lugar do framework que escreve `planning.gate1_approved`.** O guard
+`PLANNING -> TASKING` o lê e a regra `planning-contract-gate` o cobra. Escrevê-lo por
+qualquer outro caminho é o avaliado aprovando o próprio gate.
 
 ### Gate 2 — Decisão técnica
 
@@ -54,19 +52,17 @@ caminho é o avaliado aprovando o próprio gate.
 | **Obrigatório quando** | a mudança envolve **concorrência**, **scheduler**, **fila ou evento**, **migração de dados**, **autorização**, **consistência transacional** ou **rollback complexo** |
 | **Pergunta** | **a estratégia técnica é aceitável?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "2"`, a opção escolhida entre as opções nomeadas, a **citação literal** e a **âncora externa**; e, havendo decisão de arquitetura, um `DEC-NNN` em `docs/decisions/` do repositório |
-| **Mecanismo** | **nesta versão**, e com guard próprio (`.ai/skills/human-checkpoint.md` + o guard L4+ de `.ai/agent/state-machine.md`) |
+| **Mecanismo** | `.ai/skills/human-checkpoint.md` + o guard L4+ de `.ai/agent/state-machine.md` |
 
 É o gate do **como**, e existe porque a estratégia errada em concorrência, ordem de
 migração ou autorização não aparece no diff: aparece em produção, meses depois, como
 duplicidade, entidade presa em estado intermediário ou dado vazado para quem não devia
 vê-lo.
 
-**O Gate 2 ganhou mecanismo nesta versão, e o mecanismo é o guard de saída de `PLANNING` em
-Level 4 e acima.** Ele exige **todo checkpoint obrigatório em `approved` com
-`decision_quote` preenchido**, somado aos quatro booleanos de planejamento. O que estava
-aberto antes: uma entrega Level 4 de **scheduler sem mudança de contrato** chegava a código
-com o Gate 2 aberto, porque a única perna verificada na saída de `PLANNING` era a do Gate 1
-(`planning.has_contract_change`) — e scheduler novo não toca contrato nenhum.
+**O mecanismo do Gate 2 é o guard de saída de `PLANNING` em Level 4 e acima.** Ele exige
+**todo checkpoint obrigatório em `approved` com `decision_quote` preenchido**, somado aos
+booleanos de planejamento, e não só a perna do Gate 1: uma entrega de scheduler sem
+mudança de contrato não toca `planning.has_contract_change`.
 
 E em **Level 5** a exigência sobe de camada: `l5-approval-anchored` cobra pelo menos um
 checkpoint `approved` com `decision_quote` **e** `decision_ref`. Aprovação sem âncora não é
@@ -92,14 +88,13 @@ em vez de fingido como cobertura.
 | **Obrigatório quando** | **sempre**, antes de merge |
 | **Pergunta** | **a mudança preserva ou melhora a saúde do código?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "3"`, a decisão de merge, a **citação literal** e a **âncora externa** — o review do PR, que é âncora por natureza |
-| **Mecanismo** | **nesta versão** (`.ai/skills/human-checkpoint.md`, com o insumo de `.ai/skills/pr-review.md` e `.ai/skills/ai-review.md`) |
+| **Mecanismo** | `.ai/skills/human-checkpoint.md`, com o insumo de `.ai/skills/pr-review.md` e `.ai/skills/ai-review.md` |
 
-**O Gate 3 ganhou mecanismo nesta versão, e o mecanismo é o MESMO dos Gates 1 e 2**: a
-decisão de merge é decisão humana registrada, com citação literal e âncora. O que nasceu
-junto foi o **insumo** dela — `prs{}`, a descrição de PR, a revisão do diff e a AI Review
-com modo e `independence_evidence`. O guard
+**O mecanismo do Gate 3 é o mesmo dos Gates 1 e 2**: a decisão de merge é decisão humana
+registrada, com citação literal e âncora. O insumo dela é `prs{}`, a descrição de PR, a
+revisão do diff e a AI Review com modo e `independence_evidence`. O guard
 `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` exige o `CHK-NNN` com `gate: "3"` em
-`approved`, e as quatro arestas do estágio de PR saíram de `[pendente: F6]` para `[ativo]`.
+`approved`.
 
 A divisão que vale: **AI Review é triagem; PR Review é análise do diff; Human Review decide
 merge.** Agente não aprova o próprio PR, e revisão feita pelo mesmo agente que escreveu o
@@ -122,9 +117,9 @@ isto, e é correto: ela não mergeou.
 | **Obrigatório quando** | a entrega **revelou padrão reutilizável** — algo que vale virar regra do repositório, e não ficar só no histórico de uma entrega |
 | **Pergunta** | **isso deve virar regra do repositório?** |
 | **Fica registrado** | `CHK-NNN` com `gate: "4"`, a decisão e a **citação literal**; e, sendo `approved`, a regra escrita em `.ai/context/` ou no `AGENTS.md` |
-| **Mecanismo** | **nesta versão** (`.ai/skills/learning-update.md` + `.ai/skills/artifact-retention.md`) |
+| **Mecanismo** | `.ai/skills/learning-update.md` + `.ai/skills/artifact-retention.md` |
 
-**O Gate 4 ganhou mecanismo nesta versão, e o mecanismo tem duas metades.**
+**O mecanismo do Gate 4 tem duas metades.**
 
 A primeira é o **artefato**: `.ai/templates/closeout.md`, produzido por
 `.ai/skills/learning-update.md` no closeout. A seção final dele responde a pergunta do gate
@@ -135,7 +130,7 @@ quem escreve em `.ai/context/` e no `AGENTS.md` é `.ai/skills/artifact-retentio
 passo 2 da retenção, e **somente depois** da confirmação. A skill de learning update
 **propõe**; ela não promove.
 
-**Débito reconhecido é o caso mais perigoso, e é por isso que ele é PROPOSTA.** Marcar um
+**Débito reconhecido é o caso mais perigoso, e é por isso que ele é proposta.** Marcar um
 padrão como `acknowledged_debt` em `.ai/context/` **bloqueia replicação** em todo código
 novo daquele território — e quem o marcaria é quem acabou de trabalhar nele, com uma amostra
 de um. Proposta não confirmada entra como `established`, ou não entra.
@@ -153,26 +148,23 @@ resposta. O que **nenhuma** regra faz é exigir o `CHK-NNN` quando a resposta do
 `sim`: um learning update que responde `sim` e escreve `não aplicável` no checkpoint passa no
 lint. Fechar isso exigiria cruzar o texto do artefato com `human_checkpoints{}` por gate, e
 o gatilho seria uma string que o avaliado escolhe. O que mede isso é o **harness**, rodando
-um modelo de verdade contra o template — e os dois cenários de learning update desta versão
-existem por causa deste limite.
+um modelo de verdade contra o template.
 
-## Resumo por situação do mecanismo
+## Resumo
 
-| Gate | Obrigatório quando | Mecanismo |
-|---|---|---|
-| 1 — Escopo e contrato | API pública, evento externo, schema de banco, integração externa, mudança visível para produto | **nesta versão** |
-| 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo | **nesta versão**, com guard próprio em L4+ |
-| 3 — PR Review | sempre, antes de merge | **nesta versão** |
-| 4 — Learning | a entrega revelou padrão reutilizável | **nesta versão** |
+| Gate | Obrigatório quando |
+|---|---|
+| 1 — Escopo e contrato | API pública, evento externo, schema de banco, integração externa, mudança visível para produto |
+| 2 — Decisão técnica | concorrência, scheduler, fila/evento, migração de dados, autorização, consistência transacional, rollback complexo; guard próprio em L4+ |
+| 3 — PR Review | sempre, antes de merge |
+| 4 — Learning | a entrega revelou padrão reutilizável |
 
-**Os quatro gates têm mecanismo nesta versão, e nenhuma linha desta tabela aponta para fase
-futura.** A regra que a coluna servia continua valendo e é a razão de ela ficar: gate
-marcado com fase futura é gate **declarado e não implementado** — não o cite como
-satisfeito, não o emule e não registre `CHK-NNN` com aquele gate como se o mecanismo
+Os quatro gates têm mecanismo. Gate sem mecanismo no framework instalado é gate
+**declarado e não implementado** — não o cite como satisfeito, não o emule e não registre `CHK-NNN` com aquele gate como se o mecanismo
 existisse. O verificador aceita o valor no enum, e **aceitar o valor não é verificar o
 gate**.
 
-E a regra de altitude vale com mais força agora que o quarto gate abriu: **quatro gates é o
+E a regra de altitude: **quatro gates é o
 teto, não o piso**. O Gate 4 é obrigatório quando a entrega revelou padrão reutilizável — e
 a maioria das entregas não revela. Abrir um `CHK-NNN` de Gate 4 numa correção de typo é
 exatamente a borracha de carimbo que esta seção existe para evitar.

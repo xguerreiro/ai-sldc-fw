@@ -70,7 +70,7 @@ entrega fez, é arquivo morto.
    Copie o `closeout.md` para `_archive/` junto. O registro é dado estruturado; o closeout é
    o documento que uma pessoa lê.
 
-4. **Resolva os follow-ups obrigatórios — ou NÃO feche.** Para cada follow-up com
+4. **Resolva os follow-ups obrigatórios — ou não feche.** Para cada follow-up com
    `required_before_closeout: true`:
    - abra a issue (ou o item de backlog) e escreva o número em `backlog_ref`;
    - mude o `status` para `tracked`.

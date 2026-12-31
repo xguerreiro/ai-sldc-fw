@@ -243,6 +243,14 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S5 | mutação manual do check 12, que a `checks/mutation.sh` não cobre | — | 7/7 mortos (`>` → `>=`, `>` → `> teto + 1`, sem confronto de tabela, sem `isfile`, paridade frouxa, seção ausente ignorada, contagem por linha) |
 | S5 | instalação global de ponta a ponta (`install-global.sh` + `init-project.sh` num `HOME` temporário, tag local `v9.9.9`) | — | `CLAUDE.md` e `AGENTS.md` com 1.062 palavras, raiz absoluta, nenhum token restante e os 25 ponteiros resolvidos |
 | S5 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 12 · 10 · 2 · 6 · 1 · 8 · 1 s, todos exit 0 |
+| S6 | linhas com `vX.Y.Z` em `framework/agent/` e `framework/skills/` | 30 (todas em `agent/`) | 0 |
+| S6 | ênfase em caixa alta (`NÃO`, `NUNCA`, `SEMPRE`, `OBRIGATÓRIO`, `OBRIGATÓRIA`) em `agent/` e `skills/` | 44 | 11: 5 na linguagem dos guards da `state-machine.md`, 4 literais de seção ou de formato (`O que este PR NÃO garante`, `NÃO FAÇA`, `(OBRIGATÓRIA)`) e 2 na regra de que o agente nunca roda o instalador |
+| S6 | linhas com "nesta versão" ou "desta versão" · com "linhagem" ou "na origem" · com caminho `docs/decisions/DEC-*` | 56 · 11 · 10 | 0 · 0 · 0 |
+| S6 | palavras de `framework/agent/` · `framework/skills/` | 24.804 · 22.105 | 23.000 · 22.038 (−7,3% em `agent/`) |
+| S6 | carga completa, global (núcleo + `delivery-router` + `context-loading-policy` + `level-policy`) | 11.986 | 11.489 (1.068 + 4.379 + 3.334 + 2.708) |
+| S6 | check 13 do `validate-source.sh` (`selftest-source.sh`, passo 4e) | — | 5 asserções: 3 falsificantes (versão em `agent/`, a versão nomeada, versão em `skills/`) + 2 legítimas (versão em `templates/`, número sem prefixo `v`) |
+| S6 | mutação manual do check 13 | — | 7/7 mortos (alvo só `agent/`, só `skills/`, alvo com `templates/`, sem fronteira esquerda, `v` opcional, um dígito só, achado descartado) |
+| S6 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 11 · 10 · 2 · 6 · 1 · 9 · 1 s, todos exit 0 |
 
 ## Opções consideradas
 
@@ -376,6 +384,30 @@ Limite da S5: o critério de matar depende dos cenários de `harness/` e de
 `checks/anti-ceremony.sh`. Os dois exigem uma sessão de agente limpa por cenário e **não
 foram executados** nesta fatia. A parte 1 fica sem essa verificação de comportamento até
 alguém rodá-los.
+
+As três decisões de forma da S6 foram escolhidas pelo mantenedor em 2026-12-30, nas opções
+recomendadas, no diálogo de múltipla escolha da sessão que implementou a fatia:
+`Cirúrgica (Recommended)`, `Apagar o já registrado (Recommended)` e
+`vX.Y.Z em agent/ e skills/ (Recommended)`.
+
+1. A poda é cirúrgica: saem citação de versão, parágrafos e seções de histórico ("o que a
+   vX mudou", "linhagem de origem", "nesta versão", ponteiros para `docs/decisions/`) e a
+   caixa alta onde não há risco real. O negrito só caiu nos trechos editados. A alternativa
+   recusada era a forma literal da parte 2, com imperativo em todo o texto e negrito em uma
+   regra por seção (1.842 trechos em negrito em 296 seções). **A parte 2 fica, por isso,
+   cumprida pela metade no negrito**, por escolha do mantenedor.
+2. Histórico que já estava no `CHANGELOG.md` ou numa `DEC-*` foi apagado. O único trecho sem
+   registro (o custo de 54 linhas da etapa de spec antes da consolidação) foi para o
+   `EVOLUTION.md`, seção "Histórico retirado do payload".
+3. O check 13 reprova `vX.Y.Z` em `framework/agent/` e `framework/skills/`, sem lista de
+   exceção. O exemplo de gatilho com número de versão no roteador foi reescrito sem ele.
+
+A poda achou seis frases de regra que contradiziam o framework vigente, e elas foram
+corrigidas junto: `quality-model.md` e `operating-modes.md` diziam que o Gate 4 não tem
+mecanismo; as skills `delivery-router`, `context-discovery`, `spec-planning` e
+`scoped-implementation` mandavam parar ou não implementar a partir do Level 3, ou diziam
+que os blocos de Level 4 e 5 não existem. A skill `delivery-router` também falava em "três
+rotas", e são dez.
 
 A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
 

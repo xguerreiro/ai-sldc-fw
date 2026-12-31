@@ -9,17 +9,15 @@ Nível não é burocracia: é o que decide quanto processo a mudança merece. N�
 produz cerimônia que o time abandona; nível baixo demais produz mudança grande sem
 contrato, sem checkpoint e sem rollback.
 
-**Desde a `v2.0.0` o nível decide SEÇÃO, e não mais arquivo.** Os artefatos de planejamento
+**O nível decide seção, não arquivo.** Os artefatos de planejamento
 vivem num arquivo só — `planning.md` —, e o que o nível governa é **quais blocos dele
 existem**: Level 3 tem o bloco de spec (mais o de contrato, se a mudança tocar contrato) e
 **deleta** os de design, mapa e estratégia de PRs, que são Level 4 e acima. Seção
 `(OPCIONAL)` não aplicável é **deletada**, nunca preenchida com `N/A`.
 
-Isso não afrouxa nada e não é detalhe de forma: a regra absoluta continua sendo a mesma —
-**artefato que não reduz risco nem responde decisão é proibido** — e um Level 3 que preenche
-as 26 seções de `planning.md` não é um Level 3 cuidadoso, é um Level 4 não classificado. O
-que a consolidação removeu foi o **custo de abrir cinco arquivos**, nunca o custo de
-decidir quais blocos a mudança merece.
+A regra absoluta: **artefato que não reduz risco nem responde decisão é proibido**. Um
+Level 3 que preenche todas as seções de `planning.md` não é um Level 3 cuidadoso, é um
+Level 4 não classificado.
 
 ## Orçamento de diff por task
 
@@ -77,7 +75,7 @@ de texto de log, constante local, comentário, correção de formatação.
 **Fluxo esperado.** Discovery leve (ler o arquivo alvo e o teste que o cobre, se houver) →
 mudança → verificação declarada → resumo em uma mensagem.
 
-**O que NÃO gerar.** Nenhum artefato durável. Nem tabela de fatias, nem classificação escrita, nem
+**O que não gerar.** Nenhum artefato durável. Nem tabela de fatias, nem classificação escrita, nem
 seção de verificação, nem diretório de entrega. "Corrigir typo em mensagem de log"
 deve produzir um resumo e **nenhum** artefato. Cerimônia sobre mudança trivial é o modo mais
 comum de um framework de governança ser abandonado pelo time.
@@ -97,7 +95,7 @@ já era devolvido **não** é aditivo e para a rota, ainda que o diff seja de um
 permitidos** em lista fechada → implementação escopada → verificação com baseline capturado antes →
 seção `Verificação` da task no `intake.md`.
 
-**O que NÃO gerar.** `planning.md` e `safety.md` — nenhum deles, inteiros. Spec, mapa de
+**O que não gerar.** `planning.md` e `safety.md` — nenhum deles, inteiros. Spec, mapa de
 entrega, estratégia de PR, análise de risco e plano de rollback: nada disso reduz risco numa
 mudança de uma camada com teste claro.
 
@@ -146,7 +144,7 @@ artefatos **não** gerados.
 8. **Implementação e verificação por task**, como em Level 2, com a seção `Verificação`
    no `planning.md`.
 
-**O que NÃO gerar.** Nada que o nível não exija: Level 3 não é desculpa para preencher o
+**O que não gerar.** Nada que o nível não exija: Level 3 não é desculpa para preencher o
 `planning.md` inteiro "por segurança". **O bloco de spec é o único bloco de planejamento
 deste nível** — mais o bloco de contrato, e somente se a mudança tocar contrato. As seções
 de design (`Abordagem escolhida`, `Alternativas descartadas`, `Fluxo`, `Observabilidade`),
@@ -164,11 +162,11 @@ sai de `PLANNING` para `TASKING` sem `planning.gate1_approved = true`. A entrega
 **sala de espera** (`WAITING_HUMAN_CHECKPOINT`) — e, havendo checkpoint obrigatório
 pendente, esse é o **único** ramo válido a partir de `PLANNING`.
 
-A saída dela existe a partir desta versão, e é **uma**: o checkpoint do Gate 1 registrado
+A saída dela é **uma**: o checkpoint do Gate 1 registrado
 por `.ai/skills/human-checkpoint.md`, com a **citação literal** de quem aprovou e a
 **âncora externa**. Ver `.ai/agent/human-gates.md`.
 
-A saída que **não** existe continua não existindo: escrever `true` no campo. Isso é o
+A saída que **não** existe: escrever `true` no campo. Isso é o
 avaliado aprovando o próprio gate, e a regra `gate1-written-by-checkpoint` reprova o campo
 em `true` sem o checkpoint que o escreveu.
 
@@ -208,7 +206,7 @@ faltante produz **um achado próprio**. Escrever o arquivo não marca nenhum del
 
 Mais o contrato explicitado e verificado antes da implementação, como no Level 3.
 
-**O que NÃO gerar.** Implementação. Enquanto os cinco acima não estiverem feitos, não
+**O que não gerar.** Implementação. Enquanto os cinco acima não estiverem feitos, não
 existe mudança de Level 4 segura para codar — e o guard de saída de `PLANNING` é
 **bloqueante e conjuntivo**: não há caminho parcial.
 
@@ -246,24 +244,21 @@ Mais o **bloco de rollback** de `safety.md`, que em Level 5 é obrigatório **se
 só quando a entrega é operacional —, e a justificativa obrigatória quando o orçamento de
 diff passar de 6 arquivos numa task.
 
-**O "sempre" passou a ser verificado na `v2.0.0`.** Até a `v1.1.0` esta frase estava escrita
-aqui e o executor cobrava só a perna de `planning.is_operational`: bastava declarar `false`
-numa entrega Level 5 para o plano de rollback deixar de ser exigido — e quem escreve
+**O "sempre" é verificado.** `l4-rollback-when-operational` tem **duas pernas**, e basta
+uma: `is_operational` em Level 4/5, **ou** Level 5, independente do campo. Em Level 5 a
+condição depende do **nível**, não de um booleano que o avaliado escolhe: quem escreve
 `is_operational` é a classificação, que é o avaliado falando sobre a própria mudança.
-`l4-rollback-when-operational` passou a ter **duas pernas**, e basta uma: `is_operational`
-em Level 4/5, **ou** Level 5, independente do campo. Em Level 5 a condição depende do
-**nível**, não de um booleano que o avaliado escolhe.
 
-**Em Level 5 `safety.md` tem os DOIS blocos**, e eles são independentes: o de revisão de
+**Em Level 5 `safety.md` tem os dois blocos**, e eles são independentes: o de revisão de
 risco e o de rollback. Apagar as seções do bloco de risco não é via de escapar do veredito —
 `risk-review-verdict` cobra o veredito sempre que **qualquer** seção do bloco de risco está
 presente, e a ausência do bloco inteiro é achado de `l5-risk-review`, que lê
 `planning.risk_review_done` do estado. Cada uma das duas cobra o que pode ver.
 
-**O que NÃO gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
+**O que não gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
 não é lacuna de documentação: é impedimento (`l5-approval-anchored`).
 
-**O veredito da revisão de risco BLOQUEIA.** `não pode seguir` não é recomendação: com a
+**O veredito da revisão de risco bloqueia.** `não pode seguir` não é recomendação: com a
 entrega além de `PLANNING`, é achado de `risk-review-verdict`. Entrega que seguiu com ele
 seguiu contra o único artefato que olhou autorização, dado sensível e reversibilidade antes
 do código.
@@ -290,16 +285,16 @@ existe, já é idempotente e já tem teste. A exceção só vale **registrando a
 artefato de classificação: *"permanece L3 porque o comportamento X já é coberto pelo teste
 Y"*. Premissa não registrada é escalada não avaliada.
 
-### A escalada deixou de ser prosa: ela tem regra
+### A escalada tem regra
 
 Qualquer um dos gatilhos acima faz a classificação gravar `planning.is_operational = true`
-no estado da entrega. A partir desta versão, **entrega com `is_operational: true` e
+no estado da entrega. **Entrega com `is_operational: true` e
 `level: 3` é achado** (`escalation-operational`), e o único jeito de permanecer no Level 3
 é a **premissa registrada em `assumptions`**, nomeando a permanência no nível.
 
 Duas consequências, e as duas são deliberadas:
 
-- `is_operational: true` em Level 4 ou 5 **também** passa a exigir o plano de rollback
+- `is_operational: true` em Level 4 ou 5 **também** exige o plano de rollback
   (`l4-rollback-when-operational`): é o campo que torna o rollback obrigatório sem depender
   do nível;
 - esta é a **única** regra da família Level 4/5 que aceita uma declaração do agente como

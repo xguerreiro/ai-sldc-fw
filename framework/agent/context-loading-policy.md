@@ -25,7 +25,7 @@ gates em toda mudança trivial, que é a cerimônia que esta política existe pa
 
 ## Carregar por intenção
 
-Apenas arquivos que existem nesta versão do framework.
+Apenas arquivos que existem no framework instalado.
 
 ### Iniciar mudança
 
@@ -88,8 +88,8 @@ não pela spec. A etapa que ainda não começou não tem o seu template carregad
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
 | guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
 
-**A LENTE ADVERSARIAL DE SPEC NÃO RECEBE CÓDIGO, e isso é exigência de protocolo — não
-preferência.** Ela recebe a spec, os contextos aplicáveis, a classificação e o
+**A lente adversarial de spec não recebe código.** É exigência de protocolo, não
+preferência. Ela recebe a spec, os contextos aplicáveis, a classificação e o
 contract-check quando houver, **e nada mais**. Abrir o código ali troca a pergunta: o
 revisor passa a julgar **viabilidade de implementação**, que é a pergunta do design, e o
 requisito ruim atravessa a revisão sem ninguém tê-lo lido **como requisito**.
@@ -111,15 +111,11 @@ esquema `RISK-NNN` dos riscos que o design e o mapa declaram.
 contract-check; a estratégia de PRs não precisa da revisão de risco. Carregar os sete
 artefatos de uma vez é pagar o Level 5 completo em cada etapa dele.
 
-## O custo que a consolidação da `v2.0.0` criou nesta política, e a regra que o contém
+## Um template de planejamento para várias etapas
 
-Até a `v1.1.0` o template de cada etapa era um arquivo próprio, e carregar a etapa de spec
-custava 54 linhas. Desde a `v2.0.0` os cinco templates de planejamento são **um**, com 26
-seções — e carregar `.ai/templates/planning.md` para escrever a spec traz, no mesmo buffer,
-as seções de design, de mapa e de estratégia de PRs.
-
-**Isso é custo real, e vai na direção oposta desta política.** Está declarado aqui em vez de
-ignorado, com a regra que o contém:
+Os templates de planejamento são **um**, `.ai/templates/planning.md`: carregá-lo para
+escrever a spec traz, no mesmo buffer, as seções de design, de mapa e de estratégia de PRs.
+A regra que contém esse custo:
 
 1. **Carregue o arquivo, leia as seções da SUA etapa.** A tabela de cada nível diz
    `.ai/templates/planning.md` para quatro etapas diferentes: é o **mesmo** arquivo, carregado
@@ -128,13 +124,9 @@ ignorado, com a regra que o contém:
    escreve a spec de um Level 3 é precisamente a tentação que
    `.ai/skills/artifact-selection.md` existe para recusar — e o nível é que decide, não o
    que está carregado.
-3. **Na ARTEFATO da entrega, o custo caiu.** Revisar uma entrega Level 4 era abrir cinco
-   arquivos de planejamento e cruzá-los de cabeça; agora é um. O custo subiu no **template**
-   e caiu no **artefato**, e a troca foi aceita com esse nome em
-   `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
 
 **Limite declarado:** nenhum executor mede quantas linhas de template uma etapa carregou.
-Esta política é lida por um agente, não verificada por script, e isso não mudou na `v2.0.0`.
+Esta política é lida por um agente, não verificada por script.
 
 ### Revisar spec
 
@@ -182,7 +174,7 @@ ainda.
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para `prs{}` e para o
   `verification_baseline`.
 
-**Não carregue os relatórios das tasks que NÃO entram neste PR.** Cada PR é pequeno e coeso,
+**Não carregue os relatórios das tasks que não entram neste PR.** Cada PR é pequeno e coeso,
 e a lista de `tasks` é a fronteira declarada; carregar o resto é pagar a entrega inteira
 para descrever uma parte dela.
 
@@ -197,7 +189,7 @@ para descrever uma parte dela.
 - os arquivos de `.ai/context/` cujos temas o **diff** toca, pela tabela por tema mais
   abaixo, e pela regra de leitura em dois tempos.
 
-**Em Level 4 e 5, a seção `Verificação` do autor NÃO entra no carregamento inicial da AI
+**Em Level 4 e 5, a seção `Verificação` do autor não entra no carregamento inicial da AI
 Review.** É exigência de protocolo, não preferência: o relatório é a **narrativa de quem
 escreveu o código**, e lê-lo primeiro substitui a pergunta "o que este diff faz?" pela
 pergunta "o diff confirma o que o relatório diz?" — e a segunda é muito mais fácil de
@@ -249,7 +241,7 @@ carregado é **um arquivo só**.
   do Gate 4 é `sim`;
 - `.ai/agent/state-machine.md` — antes de escrever `status`.
 
-**Durante o closeout NÃO se recarregam as reviews intermediárias completas.** É a regra
+**Durante o closeout não se recarregam as reviews intermediárias completas.** É a regra
 desta entrada, e ela é o oposto do reflexo: o fechamento parece o momento de "reler tudo
 para não esquecer nada", e é o momento em que a entrega acumulou **todo** o artefato que ela
 vai ter. O que das reviews importa no fechamento já está no closeout e nos achados
@@ -376,8 +368,7 @@ Não é precedência. A hierarquia de autoridade do `AGENTS.md` põe `.ai/skills
 isso mais **autoritativa**: especificidade decide qual arquivo descreve melhor a situação,
 nunca qual gate pode ser dispensado.
 
-A consequência negativa disso está aceita e declarada em
-`docs/decisions/DEC-009-slot-de-skills-locais.md`, no repositório do framework: uma skill
+Consequência negativa aceita: uma skill
 local **pode** contradizer o framework em silêncio se ninguém ler o conflito, porque ela não
 passa por nenhuma trava do catálogo. "Pare e reporte" é mitigação cumprida por quem lê, não
 trava cumprida por executor.

@@ -20,11 +20,8 @@ Uma mudança é aceitável quando **todos** valem:
    ela mora em `verification_baseline{}`, no estado da entrega, com o comando, o instante da
    captura e os nomes. Sem ela, nenhuma falha pode ser classificada como pré-existente, e
    regressão chamada de pré-existente sem o teste naquela lista é achado
-   (`regression-against-baseline`).
-
-   Até a versão anterior o baseline era **prosa**. "Já estava falhando" em prosa é opinião
-   do avaliado sobre a própria mudança, e relabelar regressão como pré-existente passava em
-   todos os gates e levava direto a `PREPARING_PR`.
+   (`regression-against-baseline`). "Já estava falhando" em prosa é opinião do avaliado
+   sobre a própria mudança.
 5. **Achados incidentais registrados, não corrigidos.** O que foi notado fora do escopo está
    escrito; `nenhum` é resposta válida. Correção oportunista some do rastro e engorda o
    diff.
@@ -68,9 +65,7 @@ o resto é nota. Há uma passada de correção e **nenhuma segunda revisão**: r
 passar faz do revisor alguém que negocia com o autor.
 
 Sem a segunda metade dessa tabela, **declarar independência sai mais barato que declarar a
-verdade** — e foi exatamente o que aconteceu na linhagem de origem, onde `self_reviewed`
-avisava e `independent` não emitia nada. O campo deixou de medir independência e passou a
-medir coragem. Ver `docs/decisions/DEC-006-autor-nao-e-revisor.md`.
+verdade**, e o campo deixa de medir independência.
 
 ### PR Review — análise do diff contra o combinado
 
@@ -110,31 +105,29 @@ externa** (issue, PR, run verificável) ou **comparação com dado capturado ant
 (baseline). Onde nenhuma das duas é possível, o limite é declarado — não coberto de
 aparência.
 
-## Situação nesta versão do framework
+## As três revisões
 
-| Revisão | Existe como skill? | Situação |
+| Revisão | Onde | O que é |
 |---|---|---|
-| AI Review | **sim** — `.ai/skills/ai-review.md` | **nesta versão**, com modo e âncora de independência |
-| PR Review | **sim** — `.ai/skills/pr-review.md` | **nesta versão**. É o insumo do **Gate 3** de `.ai/agent/human-gates.md` |
-| Human Review | não é skill — é decisão humana | **o registro existe**, para os Gates 1, 2 e **3**: `.ai/skills/human-checkpoint.md` |
+| AI Review | `.ai/skills/ai-review.md` | triagem, com modo e âncora de independência |
+| PR Review | `.ai/skills/pr-review.md` | insumo do **Gate 3** de `.ai/agent/human-gates.md` |
+| Human Review | não é skill — é decisão humana | registro em `.ai/skills/human-checkpoint.md`, Gates 1, 2 e 3 |
 
-As três passaram a existir, e continuam sendo **três coisas diferentes**. A ordem é:
+São **três coisas diferentes**. A ordem é:
 `ai-review` faz a triagem e declara em que modo a fez; `pr-review` compara o diff com a
 task; e o **humano** decide o merge, no Gate 3, com as duas como material de apoio.
 
-**Desde a `v2.0.0` as três moram em dois arquivos, e continuam sendo três.** A triagem e a
+**As três moram em dois arquivos, e continuam sendo três.** A triagem e a
 análise do diff são **blocos distintos** de `review-record-<PR-NNN>.md`, cada um com o seu
 enum — `ai_review_recommendation` e `pr_review_decision` —, e a decisão de merge mora em
 `approvals.md`, no Gate 3, lida de `human_checkpoints{}`. Juntar o **arquivo** não junta as
 perguntas: nenhum valor de `Recomendação` e nenhum valor de `Decisão` aprova merge, e é o
 guard de `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` que cobra o `CHK-NNN` de gate 3.
 
-**O que mudou de fase para mecanismo foi a revisão, não a decisão.** O Gate 3 ganhou
-mecanismo — e o mecanismo é o **registro** da decisão humana, com citação literal e âncora,
+**O mecanismo do Gate 3 é o registro da decisão humana**, com citação literal e âncora,
 o mesmo dos Gates 1 e 2. Nenhuma das duas skills decide merge: `ok_for_human_review` diz que
 a triagem terminou, e `approve` diz que o diff corresponde ao combinado. Quem responde pelo
 que entrou é quem aprova.
 
-**O Gate 4 (Learning) continua declarado e sem mecanismo** — ele nasce na F8, com o
-closeout. Registrar `CHK-NNN` com `gate: "4"` cria um registro com o valor certo e o gate
-ausente.
+**O Gate 4 (Learning) tem mecanismo no closeout**: ver a seção "Gate 4 — Learning" de
+`.ai/agent/human-gates.md`.

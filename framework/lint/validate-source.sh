@@ -8,7 +8,7 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
-# 12 checks. TODOS correm SEMPRE.
+# 13 checks. TODOS correm SEMPRE.
 #
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
@@ -36,12 +36,12 @@ done
 ROOT="$(cd "$ROOT" && pwd -P)"
 
 # --only roda só os checks pedidos, para uma suíte que testa um check não pagar os outros.
-# Número fora de 1..12 é erro: um --only que não casa nada passaria sem rodar check algum.
+# Número fora de 1..13 é erro: um --only que não casa nada passaria sem rodar check algum.
 if [ -n "$ONLY" ]; then
   for n in $(echo "$ONLY" | tr ',' ' '); do
     case "$n" in
-      [1-9]|10|11|12) ;;
-      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 12)" >&2; exit 1 ;;
+      [1-9]|10|11|12|13) ;;
+      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 13)" >&2; exit 1 ;;
     esac
   done
 fi
@@ -1882,6 +1882,65 @@ print("  check 12: tabela de níveis igual à de %s, ponteiros existentes e %d s
       "nos dois modos" % (LEVEL_POLICY, len(SECOES_PARIDADE)))
 PYC12
 then echo "check 12 — PASS"; else echo "check 12 — FAIL"; FAIL=1; fi
+
+fi
+# =============================================================== check 13
+if quer 13; then
+# O RUNTIME NÃO CONTA A PRÓPRIA HISTÓRIA (DEC-012, parte 2). Nenhuma citação de versão
+# semântica (`vX.Y.Z`) em framework/agent/ e framework/skills/. Esses arquivos são instrução
+# para o agente no repositório filho; o que uma versão mudou é do CHANGELOG.md, das DEC-* e
+# do EVOLUTION.md. Versão citada no runtime envelhece sem nada acusar e ensina o agente a
+# raciocinar sobre o passado do framework em vez de seguir a regra vigente.
+#
+# Sem lista de exceção, por decisão registrada na DEC-012: um exemplo que precise de número
+# de versão é reescrito sem ele.
+#
+# LIMITE DECLARADO: o check casa só a forma `v<n>.<n>.<n>`. Frase de histórico sem número
+# ("desde a consolidação", "na linhagem de origem") está fora do alcance dele, e templates/,
+# commands/ e docs/ estão fora do alvo.
+if python3 - "$ROOT" <<'PYC13'
+import os
+import re
+import sys
+
+root = sys.argv[1]
+ALVOS = ("framework/agent", "framework/skills")
+RE_VERSAO = re.compile(r"(?<![A-Za-z0-9_.-])v[0-9]+\.[0-9]+\.[0-9]+")
+achados = []
+arquivos = 0
+
+for alvo in ALVOS:
+    base = os.path.join(root, alvo)
+    if not os.path.isdir(base):
+        achados.append("13: %s ausente (fail-closed)" % alvo)
+        continue
+    for atual, dirs, nomes in os.walk(base):
+        dirs[:] = sorted(dirs)
+        for nome in sorted(nomes):
+            abs_p = os.path.join(atual, nome)
+            rel = os.path.relpath(abs_p, root).replace(os.sep, "/")
+            try:
+                texto = open(abs_p, encoding="utf-8").read()
+            except (OSError, UnicodeDecodeError):
+                # Não-UTF-8 é achado do check 7b; aqui não conta como varrido.
+                continue
+            arquivos += 1
+            for n, linha in enumerate(texto.splitlines(), 1):
+                for v in RE_VERSAO.findall(linha):
+                    achados.append("13: %s:%d cita a versão %r. Histórico de versão é do "
+                                   "CHANGELOG.md, das DEC-* e do EVOLUTION.md, não do "
+                                   "runtime" % (rel, n, v))
+
+if arquivos == 0 and not achados:
+    achados.append("13: nenhum arquivo varrido em %s (fail-closed)" % " e ".join(ALVOS))
+for a in achados:
+    print("  check 13: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 13: %d arquivos de %s varridos, nenhuma citação de versão"
+      % (arquivos, " e ".join(ALVOS)))
+PYC13
+then echo "check 13 — PASS"; else echo "check 13 — FAIL"; FAIL=1; fi
 
 fi
 # =============================================================== veredito

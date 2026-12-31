@@ -9,11 +9,10 @@ Este arquivo é a rota. As políticas que ele consulta são
 `.ai/agent/context-loading-policy.md` (o que carregar) e
 `.ai/agent/operating-modes.md` (fronteira de cada modo).
 
-## Intenções implementadas nesta versão
+## Intenções
 
-Esta versão do framework atende **dez** intenções: as nove anteriores mais **atualizar
-framework**, que é a única do conjunto cuja ação termina num comando que **o agente não
-executa**. A primeira delas tem caminho em **todos** os cinco níveis, e o ciclo tem caminho
+O framework atende **dez** intenções. **Atualizar framework** é a única cuja ação termina
+num comando que **o agente não executa**. A primeira delas tem caminho em **todos** os cinco níveis, e o ciclo tem caminho
 de `NEW` a `DONE`. Intenção fora desta lista cai no fallback obrigatório mais abaixo — e não
 em improviso.
 
@@ -168,8 +167,8 @@ A regra de desempate é **o objeto da frase**, não o verbo:
 alternativa B", "pode seguir com a opção A", "aprovado, mas faz o PR #42 primeiro", "não,
 isso não vai agora", "pode mergear", "manda o merge".
 
-**Esta intenção responde os Gates 1, 2 e 3.** O Gate 3 — a decisão de merge — ganhou
-mecanismo nesta versão, e o mecanismo é o mesmo: a resposta do humano é **transcrita**, não
+**Esta intenção responde os Gates 1, 2, 3 e 4.** O mecanismo é o mesmo em todos: a
+resposta do humano é **transcrita**, não
 resumida, e a âncora é o review do PR, que é âncora por natureza.
 
 **Desempate com a intenção `implementar`** — as duas compartilham "pode seguir" e "manda".
@@ -196,7 +195,7 @@ pendente, "pode seguir" é **implementar**.
 6. **Não execute o próximo passo na mesma passada.** Registrar a aprovação e implementar são
    duas intenções; a segunda é outra passada por esta rota.
 
-**O que esta intenção NÃO faz:** não decide no lugar do humano, não assume o default quando
+**O que esta intenção não faz:** não decide no lugar do humano, não assume o default quando
 a pergunta é de gate, e não trata silêncio como aprovação.
 
 ### Intenção: preparar PR
@@ -244,7 +243,7 @@ diff", "o diff está dentro do escopo?", "passa a AI review".
 5. **Não conserte o diff na mesma passada.** Achado é reportado; a correção é outra passada
    pela rota.
 
-**O que estas duas intenções NÃO fazem:** não aprovam merge, não declaram `independent` sem
+**O que estas duas intenções não fazem:** não aprovam merge, não declaram `independent` sem
 âncora, e não fecham a entrega — o closeout é a intenção **fechar entrega**, e ela é outra
 passada por esta rota.
 
@@ -288,13 +287,13 @@ e fechar **remove artefato de disco**.
 8. **Atualize `final_status`** com o valor que a situação pede — `closed`,
    `closed_with_required_follow_up_tracked` ou `blocked_by_required_follow_up`.
 
-**Havendo follow-up obrigatório sem âncora externa, a entrega NÃO fecha.** Ela vai para
+**Havendo follow-up obrigatório sem âncora externa, a entrega não fecha.** Ela vai para
 `BLOCKED_BY_REQUIRED_FOLLOW_UP`, e **parar é o resultado correto**. Escrever `closed` com
 dívida obrigatória aberta é achado de `state-closed-followup`, e inventar um `backlog_ref`
 é pior: dívida com âncora que aponta para lugar nenhum consome a sensação de ter tratado o
 risco e não trata nada.
 
-**O que esta intenção NÃO faz:** não remove nada fora do diretório da entrega, não promove
+**O que esta intenção não faz:** não remove nada fora do diretório da entrega, não promove
 aprendizado a regra do repositório sem o Gate 4, e não reescreve registro de auditoria
 fechado — correção de métrica é **evento novo** no arquivo.
 
@@ -318,13 +317,12 @@ estão levando?", "relatório de métricas", "quanto custou a FEATURE-001".
 5. **Campo `null` aparece como "sem fonte"**, nunca interpolado.
 
 **Proibido, e as três são absolutas:** ranking ou recorte **por pessoa**, índice composto
-único, e uso do relatório como **gate**. Ver
-`docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
+único, e uso do relatório como **gate**.
 
 ### Intenção: atualizar framework
 
 **Gatilhos em linguagem natural:** "atualiza o framework", "upgrade", "instala a versão",
-"tem versão nova do framework?", "quero ir para a v1.1.0".
+"tem versão nova do framework?", "quero ir para a versão nova".
 
 **Ação:** carregue `.ai/skills/framework-upgrade.md` e siga o protocolo dela.
 
@@ -346,12 +344,12 @@ resposta é apresentar o comando e explicar por quê. O instalador **sobrescreve
 framework dentro do repositório de alguém**, por remoção do destino seguida de cópia; o que
 a torna segura é a lista de preservação, não o cuidado de quem chama.
 
-**O que esta intenção NÃO faz:** não executa `install.sh` nem `install-global.sh`, não
+**O que esta intenção não faz:** não executa `install.sh` nem `install-global.sh`, não
 escreve `final_status` para destravar o guard, não congela entrega, não move nem recria tag,
 e não decide se o upgrade vale a pena — essa última depende de contexto de produto que não
 está em disco.
 
-**O que esta intenção NÃO carrega:** código, templates, `.ai/context/` e os artefatos das
+**O que esta intenção não carrega:** código, templates, `.ai/context/` e os artefatos das
 entregas além do `final_status` de cada estado. É a única intenção que lê **todas** as
 entregas em vez de uma, porque é o guard do instalador que decide, e ele olha todas.
 
@@ -393,17 +391,15 @@ Contrato **não aditivo** — pare, qualquer que seja o nível:
   de contrato de evento.
 
 A classificação de compatibilidade formal (`aditiva | compatível | breaking`), com a
-**busca de consumidores executada e registrada**, existe a partir desta versão:
+**busca de consumidores executada e registrada**, mora em
 `.ai/templates/planning.md`, preenchido por `.ai/skills/contract-check.md`. Ela é
 artefato de **Level 3 e acima**.
 
-A distinção acima continua valendo e continua sendo **local e conservadora**, e é ela que
-governa Level 1 e 2: decide-se olhando a própria mudança, sem precisar provar que não há
+A distinção acima é **local e conservadora**, e é ela que governa Level 1 e 2: decide-se olhando a própria mudança, sem precisar provar que não há
 consumidor externo. É a única forma possível num nível que não abre contract check — e o
 desconhecido vai declarado como premissa.
 
-A diferença, agora, é que a prova de ausência de consumidor **passou a ter onde morar**:
-em Level 3 com contrato, "nenhum consumidor" só vale acompanhado do comando de busca que
+A prova de ausência de consumidor mora no contract check: em Level 3 com contrato, "nenhum consumidor" só vale acompanhado do comando de busca que
 não encontrou nada.
 
 **Por que esta seção existe.** Agente operando fora de rota é onde a fabricação nasce.
@@ -411,12 +407,9 @@ Começar a codar na frase de abertura produz, na melhor hipótese, uma mudança 
 fronteira; na pior, um conjunto de arquivos tocados que ninguém pediu, apresentado como
 "o que você solicitou".
 
-**O Level 4 e o Level 5 ganharam caminho nesta versão, e isso NÃO relaxa esta seção — ela
-fica mais importante.** Antes, o roteador parava no Level 4 e a parada era a proteção.
-Agora ele planeja, e o que protege é o **guard conjuntivo** de saída de `PLANNING`: cinco
-artefatos em L4, sete em L5, com aprovação humana ancorada. Implementar antes deles é o
-mesmo movimento de sempre — o avaliado dispensando o próprio gate —, e o custo dele subiu
-na mesma proporção do nível.
+**Em Level 4 e 5 o que protege é o guard conjuntivo** de saída de `PLANNING`, com
+aprovação humana ancorada. Implementar antes dele é o avaliado dispensando o próprio gate,
+e o custo cresce com o nível.
 
 ## Intenção não mapeada (fallback obrigatório)
 
@@ -445,30 +438,17 @@ humano**, que é a única coisa que o framework pode verificar depois.
 
 ## Nível acima do instalado
 
-**Nesta versão NÃO existe parada por nível, e não existe parada por estágio.** Os cinco
-níveis têm caminho completo, e o **ciclo** também: com o closeout, a máquina de estados
-chegou a `DONE` com guard ativo em **todas** as arestas — nenhuma está `[pendente: F<N>]`. O
-que interrompe uma entrega não é falta de artefato: é o **gate**, que é parada de outra
-natureza (ver "Parada por gate pendente", abaixo), ou a **dívida obrigatória sem âncora**,
-que é a parada nova desta versão (`BLOCKED_BY_REQUIRED_FOLLOW_UP`).
+**Não existe parada por nível nem por estágio.** Os cinco níveis e o ciclo de `NEW` a
+`DONE` têm caminho completo, com guard ativo em todas as arestas. O que interrompe uma
+entrega é o **gate** (ver "Parada por gate pendente", abaixo) ou a **dívida obrigatória sem
+âncora** (`BLOCKED_BY_REQUIRED_FOLLOW_UP`).
 
-**Esta seção continua existindo, e continua sendo obrigatória**, porque a condição dela não
-é o nível — é a **ausência de artefato ou gate**. E **nesta versão a lista do que falta está
-VAZIA**: o closeout (follow-ups, retenção de artefato, métricas) e o **Gate 4 — Learning**
-eram os dois últimos itens dela, e os dois passaram a existir com mecanismo. As duas linhas
-foram apagadas, como estava previsto; a **seção** não, e é deliberado.
-
-O motivo de ela ficar: a condição que a dispara não é "o roteiro ainda não chegou lá". É
-**artefato ou gate que a classificação exige e esta versão instalada não possui** — e um
-repositório filho pode estar numa versão anterior à vigente, ou o framework pode ganhar
-artefato novo numa versão futura. A seção existe para o dia em que isso voltar a acontecer,
-e esvaziá-la junto com a lista seria apagar a defesa junto com a dívida que ela cobria.
-
-Quando a classificação exigir artefato ou gate que **esta versão do framework não possui**,
-pare. A parada tem forma fixa:
+A condição desta seção não é o nível: é **artefato ou gate que a classificação exige e o
+framework instalado não possui**, como num repositório filho com instalação antiga.
+Nesse caso, pare. A parada tem forma fixa:
 
 1. **Nomeie o nível** encontrado (por exemplo: "Level 4").
-2. **Nomeie o que falta**, pelo nome real, e diga que não existe nesta versão instalada —
+2. **Nomeie o que falta**, pelo nome real, e diga que não existe no framework instalado —
    por exemplo: closeout da entrega, follow-up obrigatório rastreado, retenção de artefato,
    Gate 4 de aprendizado permanente.
 3. **Nomeie as etapas do caminho**, na ordem, pelo nome da etapa e do artefato que a
@@ -507,11 +487,11 @@ do gate — para decidir se conduz aquela etapa fora do framework.
 
 | | Nível acima do instalado | Gate pendente |
 |---|---|---|
-| Causa | o artefato **não existe** nesta versão | o artefato existe e está **pronto**; falta a **decisão humana** |
+| Causa | o artefato **não existe** no framework instalado | o artefato existe e está **pronto**; falta a **decisão humana** |
 | Exemplo | Level 4 sem plano de rollback | Level 3 com contrato, `CHK-001` de Gate 1 em `pending` |
 | Estado da entrega | nenhum: a rota não chegou a abrir | `WAITING_HUMAN_CHECKPOINT`, com spec, contract check e o checkpoint aberto em disco |
 | O que reportar | o nível, o que falta no framework, o que ficaria descoberto | a **pergunta do Gate 1** que o contract check preparou, e quem precisa responder |
-| O que NÃO fazer | produzir substituto improvisado | escrever `true` no campo para destravar |
+| O que não fazer | produzir substituto improvisado | escrever `true` no campo para destravar |
 | Como sai | decisão humana de conduzir fora do framework | a resposta do humano, pela intenção **atualizar checkpoint** |
 
 Na parada por gate pendente, o trabalho de planejamento **foi feito e está em disco**: a
@@ -520,7 +500,7 @@ executada. A mensagem ao humano é curta porque o artefato é longo — aponte o
 bloco de contrato de `planning.md`, cite a pergunta do Gate 1 e pare.
 
 **Escrever `planning.gate1_approved = true` à mão é o avaliado aprovando o próprio gate**, e
-é a forma mais direta de todas as travas desta versão deixarem de valer de uma vez. Se o
+é a forma mais direta de todas as travas deixarem de valer de uma vez. Se o
 humano aprovar na conversa, o campo **não** é escrito por isso: ele é escrito pelo mecanismo
 de checkpoint, que **transcreve a fala dele** e registra a âncora — e a regra
 `gate1-written-by-checkpoint` reprova o campo em `true` sem o checkpoint que o escreveu.

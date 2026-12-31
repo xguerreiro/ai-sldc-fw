@@ -2,7 +2,7 @@
 skill: "pr-preparation"
 use_when: "Quando todas as tasks de um PR estão em done e a entrega vai de PREPARING_PR para REVIEWING_PR: montar a descrição revisável do PR a partir das tasks, dos relatórios e do contract check."
 loads: [".ai/templates/review-record.md", "as linhas de fatia das tasks incluídas", "as seções Verificação das tasks incluídas, no planning.md", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
-avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "os relatórios de tasks que NÃO entram neste PR"]
+avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "os relatórios de tasks que não entram neste PR"]
 ---
 
 # Skill: pr preparation
@@ -19,7 +19,7 @@ e é **invisível ao lint** — artefato presente com governança ausente.
 
 O estado do PR mora em `prs{}`, no `delivery-state.json`.
 
-## Esta skill NÃO revisa
+## Esta skill não revisa
 
 Ela **monta**. Quem compara o diff com a task é `.ai/skills/pr-review.md`; quem faz triagem
 ampla é `.ai/skills/ai-review.md`; quem decide o merge é o humano, no Gate 3.

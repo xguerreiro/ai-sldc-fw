@@ -36,46 +36,37 @@ status; requisito removido mantém o número e some do escopo. Reciclar número 
 rastro: um `REQ-007` que significou duas coisas em momentos diferentes torna qualquer
 auditoria de cobertura inconclusiva.
 
-A regra vale **inclusive contra o próprio roteiro do framework**, e já foi exercida
-**quatro vezes**: o roteiro da `v0.6.0` pedia a decisão de aprovação verificável como
-`DEC-004`, número ocupado desde a `v0.5.0`, e ela nasceu como `DEC-005`; o roteiro da
-`v0.7.0` pediu a decisão de autor-não-é-revisor como `DEC-005`, número que a própria
-`v0.6.0` acabara de ocupar, e ela nasceu como `DEC-006`; o roteiro da `v0.8.0` pediu a
-decisão do preço do nível crítico como `DEC-006`, ocupado pela `v0.7.0`, e ela nasceu como
-`DEC-007`; o roteiro da `v0.9.0` pediu a decisão de que métrica mede entrega como
-`DEC-007`, ocupado pela `v0.8.0`, e ela nasceu como `DEC-008`. Nos quatro casos a nota de
-numeração está no próprio arquivo. Número pedido por quem não sabia que ele estava ocupado continua ocupado —
-e o formato do decision-log (`.ai/templates/decision-log.md`) diz o que fazer quando uma
+A regra vale **inclusive contra um roteiro ou plano** que peça um número já ocupado: número
+pedido por quem não sabia que ele estava ocupado continua ocupado, e a decisão nasce com o
+próximo livre e uma nota de numeração no próprio arquivo. O formato do decision-log (`.ai/templates/decision-log.md`) diz o que fazer quando uma
 decisão substitui outra: muda de status e **aponta a substituta**, nunca é apagada.
 
 Os demais prefixos também não são reutilizados dentro do escopo de unicidade da própria
 entrega.
 
-A unicidade de `REQ-` dentro da entrega deixou de ser só regra escrita: ela é **verificada**
+A unicidade de `REQ-` dentro da entrega é **verificada**
 por `spec-req-ids` sobre `.ai/deliveries/<delivery-id>/planning.md`, e o fechamento
 requisito ↔ task por `spec-traceability`. Esquema de ID sem executor é esquema que o
 primeiro artefato apressado contradiz.
 
-**`FU-` passou a ter uso real nesta versão.** Ele é a chave de `follow_ups{}` no estado da
+**`FU-`** é a chave de `follow_ups{}` no estado da
 entrega e a coluna `FU` do closeout, e tem **quatro** regras que o leem. A **forma** do id é
 verificada por `id-format`, como todos os outros prefixos; o que torna o follow-up diferente
 de `RISK-` é que o conteúdo dele também é verificado — `backlog_ref` tem de apontar para
 issue **existente** quando o follow-up é obrigatório.
 
-**`DEC-` passou a ter uso real no estado nesta versão**, pela lista `decisions[]`. A forma do
+**`DEC-`** aparece no estado pela lista `decisions[]`. A forma do
 id é verificada por `id-format`; a correspondência entre o id e um arquivo em
 `docs/decisions/` do repositório **filho** não é — e o limite está declarado em
 `.ai/templates/delivery-state.md`, seção `decisions[]`. No repositório do **framework** essa
 correspondência é verificada, pelo check 7 de `validate-source.sh`.
 
-**`RISK-` passou a ter uso real na `v0.8.0`**, e o uso é declarativo: ele nomeia o risco na
-seção `Riscos da entrega` de `.ai/templates/planning.md` e na lista `risks[]` do estado. Até
-a `v1.1.0` ele era escrito em DUAS tabelas — `Riscos de projeto` do design doc e
-`Riscos da entrega` do mapa —, e o mesmo `RISK-NNN` podia aparecer nas duas com mitigações
-diferentes sem nada acusar; a `v2.0.0` as fundiu numa só, com coluna de fase. A **forma** do id é
+**`RISK-`** tem uso declarativo: nomeia o risco na seção `Riscos da entrega` de
+`.ai/templates/planning.md`, uma tabela só com coluna de fase, e na lista `risks[]` do
+estado. A **forma** do id é
 verificada por `id-format`, como todos os outros prefixos; o que **não** existe é regra que
 cobre a correspondência entre o `RISK-NNN` citado num artefato e a entrada de `risks[]` —
-`risks[]` é campo sem leitor nesta versão, e isso está declarado em
+`risks[]` é campo sem leitor, e isso está declarado em
 `.ai/templates/delivery-state.md`. Esquema de ID com forma verificada e semântica não
 verificada é melhor que o inverso, e o limite está dito em vez de fingido.
 
@@ -101,9 +92,7 @@ automático** no repositório central (check 1 de `validate-source.sh`):
 3. a linha **Versão vigente** deste arquivo.
 
 Qualquer divergência entre eles reprova o gate. Lugares declarando a versão e nenhum check
-confrontando-os é como uma versão vigente se torna duas — e na origem virou três, com um
-arquivo da fundação exemplificando `3.1` e falando em "aceita qualquer 3.x" enquanto este
-registry declarava piso `4.0`.
+confrontando-os é como uma versão vigente se torna duas.
 
 ### Nota de piso
 
@@ -151,7 +140,7 @@ Estado de **fechamento** da entrega, no campo `final_status` do
 | `blocked_by_required_follow_up` | entrega **parada** no closeout: existe follow-up obrigatório que ainda não ganhou âncora externa. **Não** é fechamento |
 | `frozen` | entrega **congelada**: encerrada sem conclusão, guardada por auditoria |
 
-A família `closed*` tem **dois** membros nesta versão: `closed` e
+A família `closed*` tem **dois** membros: `closed` e
 `closed_with_required_follow_up_tracked`. A verificação da família é feita **por prefixo**,
 e foi por isso que o segundo membro entrou sem que nenhuma regra fosse reescrita.
 
@@ -170,8 +159,8 @@ entrega acabou de escrever.
 **presente e obrigatória**: campo ausente que dispensaria um gate nunca dispensa.
 
 **Regra de valor desconhecido.** Valor fora deste enum é achado de erro **e não concede
-isenção nenhuma**. Só os valores do enum concedem. Na origem bastava escrever qualquer
-coisa no campo para a entrega se declarar fora do alcance das travas.
+isenção nenhuma**. Só os valores do enum concedem: escrever qualquer coisa no campo não
+põe a entrega fora do alcance das travas.
 
 **Regra de coerência.** `final_status` no enum exige `status` **terminal**: `DONE`,
 `CLOSEOUT`, `MERGED_OR_ACCEPTED` ou `BLOCKED*`. Entrega que declara fechamento com
@@ -192,17 +181,15 @@ sempre, num sub-agente novo com o prompt fixo de `.ai/skills/ai-review.md`. `nul
 numa entrega Level 2+ em fase de PR, é achado de `ai-review-mode-required` — ausência não é "não houve revisão";
 é revisão sem dizer quem a fez.
 
-**A assimetria das duas consequências é deliberada**, e é a correção central desta versão:
+**A assimetria das duas consequências é deliberada**:
 
 | Situação | Consequência |
 |---|---|
 | `independent` **sem** `independence_evidence` | **erro** |
 | `self_reviewed` | **aviso**, sempre, em toda ocorrência, inclusive L1/L2 — e **não** promovido por `--severity erro` |
 
-Na linhagem de origem era o contrário na prática: `self_reviewed` emitia aviso e
-`independent` não emitia nada. **O modo honesto custava mais que o modo falso**, e o campo
-passou a medir coragem em vez de independência. Ver
-`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework.
+Sem ela o modo honesto custaria mais que o modo falso, e o campo mediria coragem em vez
+de independência.
 
 **Regra de valor desconhecido.** Valor fora deste enum é achado **e conta como
 `independent`** para a regra de evidência: trocar a caixa de uma letra (`"Independent"`)
@@ -218,9 +205,8 @@ Recomendação registrada na seção "Recomendação" do `review-record-<PR-NNN>
 | `request_changes` | há achado que deve ser tratado antes de o humano gastar atenção |
 | `needs_human_judgment` | a triagem encontrou algo que ela **não** pode decidir — risco de produto, arquitetura ou segurança |
 
-**É UM único valor.** Dois valores na linha é achado de `enum-ai-review`: na origem a
-regra só verificava pertinência, e `approve / request_changes` passava — quem lê não sabe
-qual dos dois vale.
+**É um único valor.** Dois valores na linha, como `approve / request_changes`, é achado de
+`enum-ai-review`: quem lê não sabe qual dos dois vale.
 
 **AI Review é triagem, e nenhum destes valores aprova merge.** `ok_for_human_review` diz
 que a triagem terminou, não que a mudança é aceitável.
@@ -252,8 +238,7 @@ O eixo da tolerância é o **estado da entrega**, nunca a idade do schema:
 | `closed` ou `frozen` | a MINOR em que foi fechada | **isenta** |
 
 **Não existe conjunto de versões aceitas.** Um conjunto cresce a cada bump e torna a
-tolerância permanente por acumulação. Ver
-`docs/decisions/DEC-003-estado-json-e-tolerancia.md` no repositório do framework.
+tolerância permanente por acumulação.
 
 ### Classes de isenção de regra
 
@@ -268,13 +253,12 @@ classes de isenção, e só a essas duas:
 **Regra de ausência.** Regra sem classe de isenção declarada é `integridade`. É o default
 fail-closed: regra que esquece de se declarar **não** ganha isenção de graça.
 
-**Ordem de validação, não negociável.** `status` e `level` são validados **ANTES** de
-qualquer avaliação de isenção. Na origem, com `final_status: frozen`, um `status: "LIXO"` e
-um `level: 99` passavam — o campo que concede isenção era lido antes dos campos que dizem
-se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
-vez, com o `status` ainda em `IMPLEMENTING_TASK`.
+**Ordem de validação, não negociável.** `status` e `level` são validados **antes** de
+qualquer avaliação de isenção. Se o campo que concede isenção fosse lido primeiro,
+`final_status: frozen` com `status: "LIXO"` e `level: 99` passaria, e um único campo
+silenciaria várias travas com a entrega ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **treze**: `planning-contract-gate`,
+As regras de classe `progressao` são **treze**: `planning-contract-gate`,
 `task-requirements-link`, `slice-row-exists`, `checkpoint-required-approved`,
 `waiting-room-transition`, `ai-review-mode-required`, `baseline-before-first-task`,
 `l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-risk-review`,
@@ -309,8 +293,7 @@ fechou. Por isso `l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-ri
 `escalation-operational`, `delivery-map-parallel-disjoint`, `cross-delivery-conflict` e
 `task-issue-multidev` são `integridade`.
 
-A família do **closeout** é a primeira que **não** se divide: as **dez** regras desta versão
-são `integridade`, todas. O motivo é que nenhuma delas existe para impedir avanço — a
+A família do **closeout** **não** se divide: as **dez** regras são `integridade`, todas. O motivo é que nenhuma delas existe para impedir avanço — a
 entrega já parou. Elas existem para impedir que o **rastro do fechamento** seja fabricado:
 dívida obrigatória declarada fechada, âncora apontando para issue inexistente, artefato
 removido antes de o registro existir, número de métrica sem fonte, arquivo morto reescrito
@@ -330,9 +313,7 @@ o gate silenciaria e o tipo não teria dono.
 ## Enums com proprietário delegado
 
 Conceitos cujo vocabulário pertence a outro arquivo. Este registry **não** redeclara os
-valores: aponta o dono. Linha marcada `— criado na F<N>` descreve um arquivo que **ainda
-não existe** nesta versão do framework; a atribuição de fase é previsão do roteiro, não
-contrato.
+valores: aponta o dono.
 
 | Conceito | Arquivo proprietário | Situação |
 |---|---|---|
@@ -355,19 +336,11 @@ contrato.
 | veredito da revisão de risco (`pode seguir \| pode seguir com as ações listadas \| não pode seguir`) | `.ai/templates/safety.md` (seção Veredito) | vigente |
 | situação de artefato de planejamento (`artifacts.*`) | esqueleto JSON de `.ai/templates/delivery-state.md` | vigente |
 
-**Nenhuma linha desta tabela está marcada `— nasce com o campo` ou `— criado na F<N>` nesta
-versão.** A marca existia para vocabulário que não existia em lugar nenhum — nem aqui, nem
-no esqueleto —, e ela cobria `follow_ups.*.status` e a classificação de retenção. Os dois
-chegaram **junto com os seus campos e com as regras que os leem**, e a marca saiu com eles.
-A regra que a marca servia continua valendo: campo no schema sem regra que o leia é campo
-que o agente preenche sem consequência.
-
-**O status de checkpoint saiu dessa condição na `v0.6.0`, o status de PR na `v0.7.0`, e os
-três enums do closeout nesta versão:** os campos `follow_ups{}` e `artifact_retention{}`
-passaram a existir no esqueleto e passaram a ter regra que os lê — quatro, somando
-`state-closed-followup`, `followup-tracked-ref`, `backlog-ref-verifiable` e
-`retention-order` —, então `follow_ups.*.status`, `follow_ups.*.priority` e
-`artifact_retention.strategy` passaram a ser **vigentes**. Como todos os outros, eles são
+Campo no schema sem regra que o leia é campo que o agente preenche sem consequência; por
+isso todo enum desta tabela tem regra que o lê. Os três do closeout —
+`follow_ups.*.status`, `follow_ups.*.priority` e `artifact_retention.strategy` — são lidos
+por `state-closed-followup`, `followup-tracked-ref`, `backlog-ref-verifiable` e
+`retention-order`. Como todos os outros, eles são
 lidos **do esqueleto JSON do template** com `json.loads`, nunca redeclarados aqui. As
 constantes `CHECKPOINT_STATUS_ENUM`, `PR_STATUS_ENUM`, `FOLLOWUP_STATUS_ENUM`,
 `FOLLOWUP_PRIORITY_ENUM` e `RETENTION_STRATEGY_ENUM` do verificador são confrontadas com o
@@ -393,12 +366,10 @@ Pela mesma lógica, `regressions_detected[].type` e `.resolution` ficam com o **
 o esqueleto declara a lista **vazia**, então não há enum a extrair com `json.loads`, e o
 vocabulário mora na seção que descreve a entrada.
 
-Duas regras de higiene para esta tabela, ambas vindas de defeito real em framework
-anterior:
+Duas regras de higiene para esta tabela:
 
-1. **Nunca aponte para arquivo inexistente sem a marca `— criado na F<N>`.** Referência
-   silenciosa para arquivo que nunca existiu sobrevive a releases porque nada checa
-   links.
+1. **Nunca aponte para arquivo inexistente.** Referência silenciosa para arquivo que nunca
+   existiu sobrevive a releases porque nada checa links.
 2. **Nunca descreva um formato que não é o real.** Delegar um enum para "o bloco YAML do
    template" quando o template é JSON produz um ponteiro que não resolve. Dado
    estruturado neste framework é **JSON**, lido com `json.load`.

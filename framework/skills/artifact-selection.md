@@ -88,7 +88,7 @@ preenchida com `N/A`.
    - **Level 5** — o de Level 4 mais o **bloco de revisão de risco** de
      `.ai/templates/safety.md`, mais o bloco de rollback **sempre**, mais **aprovação
      humana ancorada** (citação literal **e** âncora externa no registro de aprovação).
-3. **Monte a lista (b) — o que NÃO SERÁ gerado, com o motivo em uma linha cada.** Esta
+3. **Monte a lista (b) — o que **não** será gerado, com o motivo em uma linha cada.** Esta
    lista é obrigatória e é o que torna a skill auditável. Ela **não** tem seção em disco: a
    ausência do arquivo ou da seção é o estado correto de uma fase pulada. Ela vive no relato
    ao humano (passo 6) e, quando há estado, nos `not_required` de `artifacts` (passo 5).

@@ -39,8 +39,8 @@ cada afirmação ancorada em caminho de arquivo real.
    tem consumidor externo — não achei chamador no repositório" vale mais que uma afirmação
    confiante sem evidência.
 7. **Dimensione o esforço pelo nível esperado.** Level 1 e 2: discovery **leve**, resultado
-   no corpo da conversa, **sem artefato durável**. Level 3+: a parada do roteador vem antes
-   do artefato, nesta versão do framework.
+   no corpo da conversa, **sem artefato durável**. Level 3+: o discovery alimenta o
+   bloco de classificação do `planning.md`.
 
 ## Saída esperada
 

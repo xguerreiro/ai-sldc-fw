@@ -78,6 +78,6 @@ de task.
 - Não corrige achado incidental, por trivial que seja, sem autorização explícita.
 - Não amplia a lista de arquivos permitidos por iniciativa própria.
 - Não refatora "de passagem" nem reformata arquivo que a mudança só precisava ler.
-- Não implementa Level 3 ou mais nesta versão do framework: a rota para antes.
+- Não implementa Level 3 ou mais sem os gates do nível aprovados.
 - Não declara verificação verde por leitura da saída — o resultado é o exit code.
 - Não inventa número: contagem de arquivos e de testes é medida, nunca estimada.

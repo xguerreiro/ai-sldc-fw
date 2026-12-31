@@ -8,7 +8,7 @@ Em qualquer momento há **um** modo ativo. Trocar de modo é explícito e dito e
 *"saindo de Planner, entrando em Implementer"*. Troca silenciosa de modo é como uma
 investigação se transforma em implementação sem que ninguém tenha autorizado.
 
-## Modos ativos nesta versão
+## Modos
 
 ### Router
 
@@ -31,16 +31,11 @@ testáveis e comando de verificação executável.
 que começa a editar arquivo produz plano ajustado ao que já foi escrito, e o plano deixa de
 ser um compromisso verificável — passa a ser a descrição do que aconteceu.
 
-**Limite desta versão:** nenhum por nível. O Planner atende **os cinco níveis** — a
-`v0.5.0` lhe deu o planejamento de Level 3 (spec, contract check, fatiamento, seleção de
-artefatos) e a `v0.8.0` o de Level 4 e 5 (lente adversarial de spec, design doc, mapa da
-entrega, estratégia de PRs, revisão de risco e plano de rollback). A frase que dizia "atende
-Level 1 e 2, e o Router para antes de chegar aqui" **deixou de valer**, e o que para uma
-entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
+**Alcance:** os cinco níveis. O que para uma entrega de Level 3 a 5 é o **gate**, não a
+ausência de artefato.
 
-**O que o Planner NÃO atende continua nomeado:** o **closeout** da entrega — follow-ups,
-retenção de artefato e métricas — é do **Learning Curator**, que entrou na `v0.9.0`. A
-fronteira é a mesma de sempre e não afrouxou por os dois existirem: o Planner declara a
+**O que o Planner não atende:** o **closeout** da entrega — follow-ups, retenção de
+artefato e métricas — é do **Learning Curator**. O Planner declara a
 fronteira **antes** do código, e o Learning Curator decide o que do rastro da execução
 sobrevive **depois** do merge. Planner que fecha entrega está decidindo retenção sobre
 artefato que ele mesmo pediu.
@@ -85,11 +80,10 @@ e **não parafraseia**: "o usuário aprovou" não é a fala do humano — é o r
 sobre o avaliador. Não reapresenta a mesma decisão com outras palavras depois de uma
 rejeição: `rejected` leva a `BLOCKED`, não a nova rodada de convencimento.
 
-**Limite desta versão:** atende os Gates **1, 2 e 3**. O Gate 3 entrou na `v0.7.0` e reusa
-este mesmo mecanismo — a decisão de merge é decisão humana como as outras duas, e o guard
-`WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` exige o `CHK-NNN` com `gate: "3"` aprovado. O
-Gate 4 (Learning) segue declarado em `.ai/agent/human-gates.md` e **sem mecanismo** —
-registrar `CHK-NNN` com `gate: "4"` cria um registro com o valor certo e o gate ausente.
+**Alcance:** os quatro gates. O Gate 3 usa este mesmo mecanismo — a decisão de merge é
+decisão humana como as outras, e o guard `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` exige
+o `CHK-NNN` com `gate: "3"` aprovado. O Gate 4 é registrado aqui quando a resposta do
+closeout é `sim` (`.ai/agent/human-gates.md`).
 
 **Por que é um modo próprio, e não um passo do Planner.** Quem pede a aprovação não pode ser
 quem a concede, e modos existem exatamente para separar essas quatro coisas. Um Planner que
@@ -150,31 +144,11 @@ razão é que a remoção é irreversível e o registro é a única coisa que so
 um resultado, e **parar é o resultado correto** — inventar um `backlog_ref` é a dívida
 decorativa que `backlog-ref-verifiable` existe para acusar.
 
-**Não mede pessoa, e não usa a métrica como gate.** Ver
-`docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
+**Não mede pessoa, e não usa a métrica como gate.**
 
-## Modos de fases posteriores
+## Modo ausente
 
-Declarados aqui para que a ausência seja **conhecida**, e não descoberta no meio de uma
-mudança:
-
-| Modo | Entra na fase | O que trará |
-|---|---|---|
-| — | — | **esta tabela está VAZIA nesta versão** |
-
-O **Planner completo** entrou na `v0.5.0` (spec, contract check, task slicing formal,
-artifact selection), o **Human Checkpoint Manager** na `v0.6.0`, o **PR Assistant** e o
-**PR Reviewer** na `v0.7.0`, e o **Learning Curator** na `v0.9.0` — closeout, retenção de
-artefato e métricas da entrega. Os cinco saíram desta tabela porque saíram do futuro.
-
-**A tabela fica, vazia, e isso é deliberado.** O que ela declara não é "o roteiro ainda não
-chegou lá": é **modo que esta versão instalada não possui**. Um repositório filho pode estar
-numa versão anterior à vigente, e o framework pode ganhar modo novo numa versão futura.
-Apagar a tabela junto com a última linha dela seria apagar a defesa junto com a dívida que
-ela cobria.
-
-E a regra dela continua valendo com a mesma força: enquanto um modo não existir, **nenhum
-modo ativo o emula**. Implementer não faz revisão de PR; Verifier não decide merge; Planner
+**Nenhum modo emula outro**, nem um que o framework instalado não possua. Implementer não faz revisão de PR; Verifier não decide merge; Planner
 não registra aprovação humana; o Human Checkpoint Manager não decide merge só porque sabe
 registrar decisão; e o **Learning Curator não promove aprendizado a regra do repositório
 sozinho** — essa é a pergunta do Gate 4, e ela é humana. Emular modo ausente é produzir a

@@ -67,8 +67,7 @@ chutar o nível e depois justificá-lo.
    errado.
 6. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue direto; Level 3, 4
    e 5 seguem para o caminho de planejamento do seu nível, conforme
-   `.ai/agent/delivery-router.md`. **A parada por nível deixou de existir nesta versão** —
-   o que para uma entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
+   `.ai/agent/delivery-router.md`. **Não existe parada por nível** — o que para uma entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
 
 ## Saída esperada
 

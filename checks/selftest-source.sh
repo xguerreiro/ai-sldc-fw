@@ -5,7 +5,7 @@
 #
 # POR QUE ESTE EXECUTOR EXISTE. O `selftest-artifacts.py` é a suíte adversarial do MOTOR:
 # ele monta artefatos num temp e confronta `check-artifacts.py`. Os checks do repositório
-# CENTRAL — os 12 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
+# CENTRAL — os 13 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
 # passos de `sanity-central.sh` — nunca tiveram suíte nenhuma. A consequência foi medida:
 # o achado nº 1 da F3 (catálogo lido com `json.load` puro, chave duplicada resolvida em
 # silêncio) ficou ABERTO da F3 à v1.0.0 com a justificativa, escrita no HANDOFF, de que
@@ -435,6 +435,44 @@ assert_reprova "check 12 reprova o núcleo sem a seção de carga completa" \
   "núcleo sem a seção '## Carga completa: quando ler o roteador e as políticas'" \
   bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
 
+# ------------------------------------------------------------------ passo 4e
+# CHECK 13: nenhuma citação de versão em framework/agent/ e framework/skills/ (DEC-012,
+# parte 2). Um falsificante por diretório-alvo, para que encolher o alvo a um só deles
+# reprove a suíte; um legítimo fora do alvo (templates/), para que alargar o alvo também
+# reprove; e um legítimo de fronteira, `schema_version` sem prefixo `v`, que não é versão
+# do framework.
+echo "passo 4e — check 13: citação de versão no runtime"
+
+caso13() {
+  local nome="$1" arquivo="$2" linha="$3"
+  CLONE13="$TMP/check13-$nome"
+  clonar "$CLONE13"
+  printf '\n%s\n' "$linha" >> "$CLONE13/$arquivo"
+}
+
+caso13 agent "framework/agent/registry.md" "Desde a v9.8.7 o registry tem esta regra."
+assert_reprova "check 13 acusa versão em framework/agent/" \
+  "framework/agent/registry.md:" \
+  bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
+assert_reprova "check 13 nomeia a versão acusada" \
+  "cita a versão 'v9.8.7'" \
+  bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
+
+caso13 skills "framework/skills/verification.md" "O passo 3 entrou na v10.0.12."
+assert_reprova "check 13 acusa versão em framework/skills/" \
+  "framework/skills/verification.md:" \
+  bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
+
+caso13 template "framework/templates/intake.md" "Template revisto na v9.8.7."
+assert_checks_passam "check 13 não acusa versão fora do alvo (templates/)" \
+  "check 13 — PASS" \
+  bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
+
+caso13 schema "framework/agent/registry.md" 'O estado declara `schema_version` "2.0.1" e o id Nv1.2.3.'
+assert_checks_passam "check 13 não acusa número sem o prefixo v em fronteira" \
+  "check 13 — PASS" \
+  bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
+
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
 echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
@@ -451,7 +489,9 @@ echo "               validate-source.sh · check 3 de check-examples.sh · o con
 echo "               a fronteira esquerda do prefixo de source no check 10 (passo 4c), nas duas"
 echo "               metades: caminho de source acusado e instalação global não acusada ·"
 echo "               o check 12 inteiro (passo 4d): teto nos dois lados da fronteira, tabela de"
-echo "               níveis, ponteiros, paridade entre os modos e seção ausente"
+echo "               níveis, ponteiros, paridade entre os modos e seção ausente ·"
+echo "               o check 13 inteiro (passo 4e): versão em agent/ e em skills/ acusada,"
+echo "               versão em templates/ e número sem prefixo v não acusados"
 echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
 echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
 echo "               sanity-central por caso arrastaria os gates inteiros para dentro"

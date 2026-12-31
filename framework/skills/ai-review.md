@@ -86,8 +86,7 @@ Diff:
 | `independent` **sem** `independence_evidence` | **erro** |
 | `self_reviewed` | **aviso**, sempre — e nenhuma flag o promove a erro |
 
-Sem a segunda metade, declarar independência sairia mais barato que declarar a verdade
-(`docs/decisions/DEC-006-autor-nao-e-revisor.md` no repositório do framework).
+Sem a segunda metade, declarar independência sairia mais barato que declarar a verdade.
 
 ## Saída esperada
 

@@ -14,24 +14,18 @@ dois está em "Retomada", abaixo.
 Este arquivo responde a duas perguntas, e só a essas duas: **quais são os estados** e
 **o que tem de ser verdade antes de sair de um deles**.
 
-## O que a consolidação da `v2.0.0` mudou nos guards, e o que ela NÃO mudou
+## Onde os guards leem em disco
 
-A `v2.0.0` consolidou 19 artefatos de uma entrega Level 5 em 9. Para este arquivo isso
-mudou **uma** coisa: o **nome do arquivo** que alguns guards exigem em disco. O bloco de
-spec passou a morar em `planning.md`, o de rollback e o de revisão de risco em `safety.md`,
+O bloco de spec mora em `planning.md`, o de rollback e o de revisão de risco em `safety.md`,
 o registro de cada checkpoint em `approvals.md`, e descrição de PR, triagem e análise do
 diff em `review-record-<PR-NNN>.md`.
 
-**Nenhuma pré-condição foi removida, relaxada ou fundida.** Em particular:
-
-- `delivery-state.json` **não mudou**: as chaves de `artifacts{}` e os onze booleanos de
-  `planning{}` são **semânticos**, não nomes de arquivo, e passaram a marcar **seção** em
-  vez de arquivo;
-- cada gate continua sendo lido **por gate**, de `human_checkpoints{}`, item por item, com o
-  campo `gate` de cada um. Consolidar os **registros** num arquivo não consolida as
-  **decisões**, e nenhuma aprovação passa a valer por outra;
-- o veredito da revisão de risco continua **bloqueante**, e o plano de rollback continua
-  **obrigatório sempre** em Level 5.
+- As chaves de `artifacts{}` e os booleanos de `planning{}` são semânticos: marcam
+  **seção**, não arquivo.
+- Cada gate é lido **por gate**, de `human_checkpoints{}`, item por item, pelo campo
+  `gate`. Registros no mesmo arquivo não fundem decisões: nenhuma aprovação vale por outra.
+- O veredito da revisão de risco é bloqueante, e o plano de rollback é obrigatório sempre
+  em Level 5.
 
 ## Estados
 
@@ -70,9 +64,7 @@ Cada aresta carrega a sua pré-condição e um marcador de situação:
   existe**, e a fase que a fecha está nomeada.
 
 **Nunca** trate `[pendente]` como se fosse `[ativo]`. Guard anunciado como ativo e
-verificado por ninguém é a classe de defeito que este framework existe para não ter: na
-v7.0.0 da linhagem de origem havia **7** regras `severity: erro` sem nenhum executor,
-apresentando-se como gate.
+verificado por ninguém é a classe de defeito que este framework existe para não ter.
 
 ```text
 NEW -> DISCOVERY                                                     [ativo]
@@ -90,7 +82,7 @@ CLASSIFIED -> PLANNING | READY_FOR_IMPLEMENTATION                    [ativo]
 PLANNING -> WAITING_HUMAN_CHECKPOINT                                 [ativo]
     guard: existe checkpoint obrigatório com status = pending
            E spec de planejamento concluída (artifacts.spec = done E planning.md em
-            disco, ou o legado spec.md numa entrega anterior à v2.0.0)
+            disco)
            E planning.clarification_done = true
            E SE planning.has_contract_change = true: planning.contract_check_done = true
            [EXCLUSIVO: havendo checkpoint obrigatório pendente, este é o ÚNICO ramo válido
@@ -211,8 +203,7 @@ MERGED_OR_ACCEPTED -> READY_FOR_IMPLEMENTATION                       [ativo]
 MERGED_OR_ACCEPTED -> CLOSEOUT                                       [ativo]
     guard: todas as tasks da entrega em done E todos os PRs declarados em merged E
            o bloco follow_ups{} declarado — vazio é declaração válida, ausente não é
-           [a conjunção inteira passou a ser verificável nesta versão, porque a segunda
-            metade (follow-ups levantados) ganhou o campo que a carrega. `follow_ups: {}`
+           [`follow_ups: {}`
             é a declaração "levantei e não encontrei nenhum"; a AUSÊNCIA do bloco é a
             ausência do levantamento, e ausência que dispensaria um gate conta como
             presente e obrigatória]
@@ -230,8 +221,7 @@ CLOSEOUT -> DONE | BLOCKED_BY_REQUIRED_FOLLOW_UP                     [ativo]
 BLOCKED_BY_REQUIRED_FOLLOW_UP -> CLOSEOUT                            [ativo]
     guard: todo follow-up obrigatório em `tracked` com backlog_ref preenchido E, com `gh`
            disponível, apontando para issue EXISTENTE
-           [a condição de saída é verificável, e é a correção central desta versão.
-            `tracked` com backlog_ref vazio ou placeholder é achado de
+           [`tracked` com backlog_ref vazio ou placeholder é achado de
             followup-tracked-ref; `tracked` com backlog_ref apontando issue inexistente é
             achado de backlog-ref-verifiable, cujo executor é a camada 2b de
             .ai/metrics/verify.sh. SEM `gh` a camada não "passa": ela se declara NÃO
@@ -275,10 +265,8 @@ Quem aprova, o que fica registrado e por que `decision_ref` vale mais que
 
 ## O estágio de PR, e as duas autoavaliações que ele fecha
 
-O caminho de `VERIFYING_TASK` até `MERGED_OR_ACCEPTED` existia como rótulo nas versões
-anteriores: as quatro arestas estavam `[pendente: F6]`, e **nenhum modo ativo as emulava**.
-Elas entraram nesta versão, e entraram fechando as duas autoavaliações que eram o caminho
-mais curto para o merge.
+As quatro arestas de `VERIFYING_TASK` até `MERGED_OR_ACCEPTED` fecham as duas
+autoavaliações que são o caminho mais curto para o merge.
 
 **A primeira é "autor == revisor".** Uma AI Review feita na mesma sessão que implementou
 herda todas as premissas do autor, inclusive as erradas — ela não revisa, relê. O guard de
@@ -290,8 +278,8 @@ herda todas as premissas do autor, inclusive as erradas — ela não revisa, rel
 
 Sem a segunda metade, declarar independência sai mais barato que declarar a verdade.
 
-**A segunda é "já estava falhando".** Relabelar uma regressão como pré-existente passava em
-todos os gates e levava direto a `PREPARING_PR`. O guard de `VERIFYING_TASK ->
+**A segunda é "já estava falhando".** Relabelar uma regressão como pré-existente leva
+direto a `PREPARING_PR` se nada a confronta. O guard de `VERIFYING_TASK ->
 PREPARING_PR` lê `regressions_detected`, que o agente escreve sobre si mesmo — e o que o
 ancora é `verification_baseline`, capturado na árvore limpa **antes da primeira task**.
 `type: preexisting` só vale para teste presente naquela lista.
@@ -301,14 +289,13 @@ existia antes** (baseline) ou **com algo que mora fora** (âncora).
 
 ## O estágio de fechamento, e a dívida decorativa que ele fecha
 
-O caminho de `MERGED_OR_ACCEPTED` até `DONE` existia como rótulo nas versões anteriores: as
-quatro arestas estavam `[pendente: F8]`, e **nenhum modo ativo as emulava**. Elas entraram
-nesta versão, e entraram fechando a saída mais barata que restava.
+As quatro arestas de `MERGED_OR_ACCEPTED` até `DONE` fecham a saída mais barata: a
+dívida decorativa.
 
-**A saída era a dívida decorativa.** Um follow-up com `backlog_ref: "#42"` apontando para
+**A dívida decorativa.** Um follow-up com `backlog_ref: "#42"` apontando para
 issue inexistente é **pior que nenhum follow-up**: ele consome a sensação de ter tratado o
 risco e não trata nada. O caminho mais curto para `DONE` sempre foi anotar a dívida e
-seguir, e a anotação satisfazia qualquer verificação que só olhasse se o campo estava
+seguir, e a anotação satisfaz qualquer verificação que só olhe se o campo está
 preenchido.
 
 A correção tem duas camadas, e as duas são necessárias:
@@ -319,12 +306,8 @@ A correção tem duas camadas, e as duas são necessárias:
   de `.ai/metrics/verify.sh`. É a única das duas que distingue dívida rastreada de dívida
   escrita.
 
-**E sem `gh` a segunda camada NÃO passa calada.** Ela se declara **não executada**, nomeia
-o que deixou de verificar, e a regra cai para **aviso** naquela execução. Na linhagem de
-origem a regra correspondente é `severity: erro` com `executado_por` nomeando um script
-cuja camada é **código morto** — faz `grep` em sintaxe YAML sobre um arquivo JSON, nunca
-casa, nunca acusa. É a mesma doença que este framework existe para não ter, sobrevivendo
-dentro do próprio verificador.
+**E sem `gh` a segunda camada não passa calada.** Ela se declara **não executada**, nomeia
+o que deixou de verificar, e a regra cai para **aviso** naquela execução.
 
 **A ordem da retenção também é guard, não convenção.** Nada é removido antes de o
 permanente estar consolidado e o registro de auditoria **gravado**: `retention-order` acusa
@@ -334,8 +317,7 @@ registro é a única coisa que sobrevive a ela.
 
 ## O preço do Level 4 e 5, e por que ele é conjuntivo
 
-As duas arestas de saída de `PLANNING` ganharam nesta versão os guards de **L4+** e **L5**,
-e os dois são **bloqueantes e conjuntivos**: L4 exige os três artefatos de planejamento
+As duas arestas de saída de `PLANNING` têm os guards de **L4+** e **L5**, e os dois são **bloqueantes e conjuntivos**: L4 exige os três artefatos de planejamento
 (design, mapa, estratégia de PR) mais o rollback quando a entrega é
 operacional; L5 exige tudo isso mais a revisão de risco mais **aprovação humana ancorada**.
 Não há caminho parcial, e isso é deliberado.
@@ -345,17 +327,15 @@ risco é **desconto**. Toda vez que um artefato de L4/L5 é pulado "porque dá n
 nível virou Level 3 com nome maior — e o que o Level 4 tem a mais do que o 3 é exatamente a
 classe de defeito que não aparece no teste do caminho feliz.
 
-**O que estava aberto antes desta versão, e fechou:** uma entrega Level 4 de **scheduler sem
-mudança de contrato** chegava a código com o Gate 2 aberto. A única perna verificada na saída
-de `PLANNING` era a do Gate 1 (`planning.has_contract_change`), e scheduler novo não toca
-contrato nenhum. O guard L4+ exige **todo checkpoint obrigatório aprovado com citação**, o
-que dá mecanismo ao Gate 2 de `.ai/agent/human-gates.md`.
+**O guard L4+ exige todo checkpoint obrigatório aprovado com citação**, e não só o Gate 1.
+Uma entrega Level 4 de scheduler sem mudança de contrato não toca `planning.has_contract_change`
+e chegaria a código com o Gate 2 aberto; este guard dá mecanismo ao Gate 2 de
+`.ai/agent/human-gates.md`.
 
 **E a ordem também é guard, não convenção.** Com porta de mão única aberta — contrato,
 schema, dependência nova ou escrita em terceiro —, a lente adversarial de spec roda **antes**
 do Gate 1, em qualquer nível: `spec-lens-before-gate1` acusa a entrega cujo Gate 1 está
-aprovado com `planning.spec_review_done` ainda pendente. O motivo é de custo, e é o único argumento de
-que esta fase precisa — **requisito ruim que passa custa a entrega inteira; código ruim que
+aprovado com `planning.spec_review_done` ainda pendente. O motivo é de custo: **requisito ruim que passa custa a entrega inteira; código ruim que
 passa custa um PR.**
 
 **A escalada por operação é a única perna com escape, e o escape é auditável.** Uma entrega
@@ -483,8 +463,5 @@ Este arquivo **não** exemplifica `schema_version`. A versão vigente tem **um**
 declarado — `.ai/agent/registry.md` — e é confrontada por check automático com a constante
 do verificador e com o esqueleto do template.
 
-A razão é um defeito medido: na origem este mesmo arquivo exemplificava uma versão de
-schema e falava em "aceita qualquer 3.x", enquanto o registry declarava piso `4.0` — **três
-valores para um campo, em dois arquivos da fundação**, e nenhum check confrontando-os. Um
-exemplo com valor divergente do vigente não é ilustração: é uma segunda fonte de verdade,
-e é sempre a cópia no exemplo que fica velha.
+Um exemplo com valor divergente do vigente não é ilustração: é uma segunda fonte de
+verdade, e é sempre a cópia no exemplo que fica velha.

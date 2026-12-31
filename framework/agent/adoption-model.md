@@ -18,13 +18,13 @@ data que chega sem ninguém ter colhido nada.
 - `.ai/agent/level-policy.md` como fonte única do nível e do orçamento de diff;
 - `.ai/lint/validate.sh --install-check` rodando ao final de cada instalação.
 
-**O que NÃO ativar ainda:** nada de `.ai/deliveries/`. Level 1 e 2 não exigem estado, e o
+**O que não ativar ainda:** nada de `.ai/deliveries/`. Level 1 e 2 não exigem estado, e o
 time precisa primeiro sentir que **mudança pequena continua pequena**.
 
 **O sinal de que a fase pegou:** uma correção de typo produz um resumo e **nenhum**
 artefato, e ninguém reclama de cerimônia.
 
-**O sinal de que ela NÃO pegou:** diretório de entrega nascendo para mudança trivial. O
+**O sinal de que ela não pegou:** diretório de entrega nascendo para mudança trivial. O
 conserto é na classificação, não no roteiro.
 
 ## Fase 2 — Contexto local com evidência
@@ -54,7 +54,7 @@ justificar uma escolha, e os caminhos existem.
   escopo antes do trabalho, e o merge depois dele;
 - `.ai/lint/validate.sh` em modo completo no CI do repositório.
 
-**O que NÃO ativar ainda:** Level 4 e 5 completos. Lente adversarial de spec, design, mapa
+**O que não ativar ainda:** Level 4 e 5 completos. Lente adversarial de spec, design, mapa
 da entrega, estratégia de PRs e revisão de risco custam caro e só se pagam quando o time já
 tem entrega Level 3 rodando sem atrito.
 
@@ -90,8 +90,7 @@ correto quando há dívida obrigatória sem âncora.
 **Essas métricas medem adoção do processo, nunca pessoas, e nunca são gate.**
 
 É a mesma regra do relatório de métricas de entrega, e ela tem três proibições absolutas:
-**ranking ou recorte por pessoa**, **índice composto único**, e **uso como gate**. Ver
-`docs/decisions/DEC-008-metrica-mede-entrega.md` no repositório do framework.
+**ranking ou recorte por pessoa**, **índice composto único**, e **uso como gate**.
 
 A consequência negativa está aceita e declarada: o conjunto é menos "apresentável" e **não
 serve para comparar times**. Um índice único de adoção seria mais fácil de mostrar numa
@@ -113,6 +112,5 @@ Regressão é normal e tem um conserto só: **voltar uma fase e nomear o que nã
 passa a existir só no papel.
 
 O defeito é presumido **no framework** até prova em contrário: template ambíguo, regra
-inverificável, gate sem gatilho claro. A linhagem de origem errou na direção oposta — tratou
-reprovação como limitação de quem usava — e gastou duas releases ensinando a contornar um
-template que estava errado.
+inverificável, gate sem gatilho claro. Tratar reprovação como limitação de quem usa ensina
+a contornar um template que está errado.
