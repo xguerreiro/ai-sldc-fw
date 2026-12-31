@@ -298,6 +298,39 @@ diz o que a sessão que mediu fez com o `- nível:`, nem quais booleanos zerou n
 de seções de Level 4 e 5 que `artifact-above-level` procura é constante do motor
 (`PLANNING_SECOES_L45`), e nenhum check a confronta com o template.
 
+### Fatia C
+
+| Fatia | Antes | Depois |
+|---|---|---|
+| C | P0 exit 0, nenhum achado. P5b exit 0, nenhum. P6 exit 0, nenhum. P5b-aberta exit 0, nenhum. Selftest do motor: 639 casos, 83 regras, PASS | P0 exit 0, nenhum achado. **P6 exit 1**: `checkpoint-waiver-coherent`. **P5b-aberta exit 1**: `checkpoint-required-approved` e `spec-lens-before-gate1`. P5b (fechada) exit 0, por desenho. Selftest do motor: 663 casos, 84 regras, PASS. Exemplar L4 e exemplar conforme em `--severity erro`: 0 achados |
+
+**Fatia C (2026-12-31, nesta máquina, worktree a partir de `3e73860`).** As sondas foram
+reproduzidas com as mesmas mutações do script da sessão que mediu, numa cópia do exemplar
+fora do repositório, com
+`python3 -I framework/lint/check-artifacts.py --root <cópia> --severity erro --gh ausente --json`.
+
+- **Item 8:** segunda perna em `spec-lens-before-gate1`, com **piso de Level 3**. Escolha do
+  mantenedor, citação literal: `Sim, aplique e integre`. As portas são fail-closed, e sem o
+  piso toda entrega L1/L2 pós-PLANNING sem `planning{}` virava achado. A primeira versão, sem
+  piso, reprovou o `exemplar-conforme` (L2 em `VERIFYING_TASK`) e quatro gates do sanity, pelo
+  critério de matar. Com o piso, a porta ausente continua aberta. Um L2 que toca schema ou
+  contrato sobe para L3, pela Q2. A perna da ordem fica sem piso.
+- **Item 9:** perna (c) em `checkpoint-required-approved`. Com `has_schema_change` ou
+  `writes_third_party` em `true`, exige um checkpoint de gate `"1"`.
+- **Item 10:** perna (d) na mesma regra. Em L4+ com `is_operational: true`, exige gate `"2"` em
+  `approved` com `decision_quote`. `limite_declarado_checkpoint_gate_2` foi reescrito para o
+  caso `false`.
+- **Item 11:** regra nova `checkpoint-waiver-coherent`, `contrato_novo`, erro, classe
+  `integridade`.
+- **A P5b é medida com a entrega reaberta** (`final_status: null`, sonda `P5b-aberta`). O
+  exemplar é uma entrega fechada (`final_status: closed_with_required_follow_up_tracked`). As
+  pernas dos itens 8, 9 e 10 ficam em regras de classe `progressao`, pela doutrina de
+  `classe_isencao` em `rules.yaml`, e essa classe silencia em entrega com `final_status` no
+  enum. Por isso a P5b com a entrega fechada fica em exit 0 **por desenho**. A P6 reprova
+  fechada, porque o item 11 é `integridade`.
+- Gates que falhavam na primeira versão, rodados sobre esta: `framework/lint/validate-source.sh` PASS, `framework/lint/check-examples.sh` PASS, `checks/selftest-source.sh` PASS e `checks/harness-run-selftest.sh` PASS (21 casos). O `sanity-central.sh`
+  completo roda uma vez, sobre o resultado integrado de A, B e C.
+
 ## Opções consideradas
 
 | Opção | Rejeitada, por ora, porque |

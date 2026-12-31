@@ -1428,15 +1428,20 @@ for rotulo, valor in (("inteiro-zero", 0), ("string-false", "false"),
                  espera=[("checkpoint-required-approved", "obrigatório é o DEFAULT"),
                          ("state-form-comprehensible", "COERÇÃO NÃO DISPENSA")])
 
+# As três portas do Gate 1 FECHADAS: com alguma delas aberta, a mesma dispensa é
+# contradição, e é achado de checkpoint-waiver-coherent (DEC-015, item 11).
 legitimo("checkpoint-required-approved/obrigatorio-false-booleano-dispensa",
          "checkpoint-required-approved",
          com_estado(estado_l3(chk(obrigatorio=False, status="pending",
                                   decision_quote=None, decision_ref=None),
                               planning={"clarification_done": True,
-                                        "has_contract_change": True,
-                                        "contract_check_done": True,
+                                        "has_contract_change": False,
+                                        "has_schema_change": False,
+                                        "writes_third_party": False,
+                                        "contract_check_done": False,
                                         "gate1_approved": False})),
-         proibidas=["checkpoint-required-approved", "waiting-room-transition"])
+         proibidas=["checkpoint-required-approved", "waiting-room-transition",
+                    "checkpoint-waiver-coherent"])
 
 legitimo("checkpoint-required-approved/conforme", "checkpoint-required-approved",
          com_estado(estado_l3()))
@@ -1450,6 +1455,92 @@ legitimo("checkpoint-required-approved/sem-mudanca-de-contrato-nao-exige-bloco",
                                         "contract_check_done": False,
                                         "gate1_approved": False})),
          proibidas=["checkpoint-required-approved", "waiting-room-transition"])
+
+# DEC-015, item 9: o Gate 1 segue a lista de human-gates.md. Schema e escrita em terceiro
+# exigem checkpoint de gate "1" declarado, como contrato — e um checkpoint de OUTRO gate não
+# conta como o Gate 1.
+for porta in ("has_schema_change", "writes_third_party"):
+    falsificante("checkpoint-required-approved/%s-exige-gate-1" % porta.replace("_", "-"),
+                 "checkpoint-required-approved",
+                 com_estado(estado_l3(chk(gate="2"), planning={
+                     "clarification_done": True, "has_contract_change": False,
+                     "has_schema_change": False, "has_new_dependency": False,
+                     "writes_third_party": False, porta: True,
+                     "contract_check_done": False, "gate1_approved": False,
+                     "spec_review_done": True})),
+                 fragmento='planning.%s = true e NENHUM checkpoint de gate "1"' % porta)
+
+falsificante("checkpoint-required-approved/schema-com-bloco-omitido",
+             "checkpoint-required-approved",
+             com_estado(estado_l3(sem_checkpoints=True, planning={
+                 "clarification_done": True, "has_contract_change": False,
+                 "has_schema_change": True, "contract_check_done": False,
+                 "gate1_approved": False, "spec_review_done": True})),
+             fragmento='NENHUM checkpoint de gate "1"')
+
+legitimo("checkpoint-required-approved/schema-com-gate-1-declarado",
+         "checkpoint-required-approved",
+         com_estado(estado_l3(planning={
+             "clarification_done": True, "has_contract_change": False,
+             "has_schema_change": True, "has_new_dependency": False,
+             "writes_third_party": True, "contract_check_done": False,
+             "gate1_approved": True, "spec_review_done": True})),
+         proibidas=["checkpoint-required-approved"])
+
+# ------------------------------------------------------- checkpoint-waiver-coherent
+# DEC-015, item 11: `obrigatorio: false` é a dispensa escrita pelo avaliado, e ela não pode
+# contradizer o gatilho que o próprio estado declara.
+for porta in ("has_contract_change", "has_schema_change", "writes_third_party"):
+    falsificante("checkpoint-waiver-coherent/gate-1-com-%s" % porta.replace("_", "-"),
+                 "checkpoint-waiver-coherent",
+                 com_estado(estado_l3(chk(obrigatorio=False), planning={
+                     "clarification_done": True, "has_contract_change": False,
+                     "has_schema_change": False, "has_new_dependency": False,
+                     "writes_third_party": False, porta: True,
+                     "contract_check_done": True, "gate1_approved": True,
+                     "spec_review_done": True})),
+                 fragmento="planning.%s = true" % porta)
+
+falsificante("checkpoint-waiver-coherent/gate-3-sempre", "checkpoint-waiver-coherent",
+             com_estado(estado_l3(chk(gate="3", obrigatorio=False))),
+             fragmento="Gate 3 (PR Review) é obrigatório SEMPRE")
+
+falsificante("checkpoint-waiver-coherent/gate-3-antes-de-planning",
+             "checkpoint-waiver-coherent",
+             com_estado(estado_l3(chk(gate="3", obrigatorio=False, status="pending",
+                                      decision_quote=None, decision_ref=None),
+                                  status="WAITING_HUMAN_CHECKPOINT",
+                                  transitions=CADEIA_SALA[:-1])),
+             fragmento="Gate 3 (PR Review) é obrigatório SEMPRE")
+
+# INTEGRIDADE: a entrega fechada não se isenta da trava que julga a dispensa dela.
+falsificante("checkpoint-waiver-coherent/entrega-fechada-nao-isenta",
+             "checkpoint-waiver-coherent",
+             com_estado(estado_l3(chk(obrigatorio=False), final_status="closed",
+                                  status="DONE", transitions=_CADEIA_ATE_DONE)),
+             fragmento="planning.has_contract_change = true")
+
+# Coerção não é dispensa, então não é contradição: o tipo é de state-form-comprehensible.
+legitimo("checkpoint-waiver-coherent/coercao-nao-e-dispensa", "checkpoint-waiver-coherent",
+         com_estado(estado_l3(chk(obrigatorio="false"))),
+         proibidas=["checkpoint-waiver-coherent"])
+
+legitimo("checkpoint-waiver-coherent/gate-1-sem-porta-aberta",
+         "checkpoint-waiver-coherent",
+         com_estado(estado_l3(chk(obrigatorio=False, status="pending",
+                                  decision_quote=None, decision_ref=None),
+                              planning={"clarification_done": True,
+                                        "has_contract_change": False,
+                                        "has_schema_change": False,
+                                        "has_new_dependency": True,
+                                        "writes_third_party": False,
+                                        "contract_check_done": False,
+                                        "gate1_approved": False,
+                                        "spec_review_done": True})),
+         proibidas=["checkpoint-waiver-coherent"])
+
+legitimo("checkpoint-waiver-coherent/conforme", "checkpoint-waiver-coherent",
+         com_estado(estado_l3()))
 
 # ------------------------------------------------------- checkpoint-decision-quote
 falsificante("checkpoint-decision-quote/aprovado-sem-citacao-em-l3",
@@ -2924,6 +3015,93 @@ legitimo("spec-lens-before-gate1/gate-1-ainda-pendente", "spec-lens-before-gate1
              planning=plan(spec_review_done=False, gate1_approved=False),
              checkpoint=chk(status="pending", decision_quote=None, decision_ref=None,
                             decision=None))))
+
+# DEC-015, item 8: a lente NÃO depende do Gate 1. Sem a segunda perna, não declarar o
+# Gate 1 desligava a lente junto.
+falsificante("spec-lens-before-gate1/sem-gate-1-nao-dispensa-a-lente",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(sem_checkpoints=True, planning=plan(
+                 has_contract_change=False, has_schema_change=True,
+                 gate1_approved=False, spec_review_done=False))),
+             fragmento="SEM Gate 1 aprovado")
+
+falsificante("spec-lens-before-gate1/gate-1-rejeitado-nao-dispensa-a-lente",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(planning=plan(gate1_approved=False,
+                                                 spec_review_done=False),
+                                   checkpoint=chk(status="rejected"))),
+             fragmento="SEM Gate 1 aprovado")
+
+def _sem_planning(level):
+    """Estado Level 4 conforme, rebaixado para `level`, sem checkpoint e sem planning{}."""
+    dados = json.loads(estado_l45(sem_checkpoints=True, level=level))
+    dados.pop("planning", None)
+    return json.dumps(dados, ensure_ascii=False, indent=2) + "\n"
+
+
+# PISO DE LEVEL 3 na segunda perna: um L2 pós-PLANNING sem bloco planning{} (portas
+# ausentes, que contariam como abertas) é conforme. O mesmo estado em L3 reprova.
+legitimo("spec-lens-before-gate1/l2-pos-planning-sem-planning-passa",
+         "spec-lens-before-gate1",
+         com_estado(_sem_planning(level=2)),
+         proibidas=["spec-lens-before-gate1"])
+
+falsificante("spec-lens-before-gate1/l3-pos-planning-sem-planning-reprova",
+             "spec-lens-before-gate1",
+             com_estado(_sem_planning(level=3)),
+             fragmento="has_schema_change = ausente")
+
+legitimo("spec-lens-before-gate1/sem-gate-1-com-lente-feita", "spec-lens-before-gate1",
+         com_estado(estado_l45(sem_checkpoints=True, planning=plan(
+             has_contract_change=False, has_schema_change=True,
+             gate1_approved=False, spec_review_done=True))),
+         proibidas=["spec-lens-before-gate1"])
+
+# ----------------------------------- checkpoint-required-approved: o gatilho do Gate 2
+# DEC-015, item 10: Level 4+ com is_operational = true exige checkpoint de gate "2" em
+# approved com decision_quote. Sem campo novo: usa o booleano que o L4 já escreve.
+CHK_GATE_2 = {"title": "estrategia de exclusao do disparo", "gate": "2",
+              "obrigatorio": True, "status": "approved", "decision": "A",
+              "decision_quote": "vai na A", "decision_ref": ANCORA_OK}
+PLANNING_L4_OPERACIONAL = plan(is_operational=True, rollback_plan_done=True)
+
+falsificante("checkpoint-required-approved/l4-operacional-sem-gate-2",
+             "checkpoint-required-approved",
+             com_estado(estado_l45(planning=PLANNING_L4_OPERACIONAL)),
+             fragmento='sem NENHUM checkpoint de gate "2" em approved')
+
+falsificante("checkpoint-required-approved/l4-operacional-gate-2-sem-citacao",
+             "checkpoint-required-approved",
+             com_estado(estado_l45(planning=PLANNING_L4_OPERACIONAL, human_checkpoints={
+                 "CHK-001": dict(CHK_OK),
+                 "CHK-002": dict(CHK_GATE_2, decision_quote="")})),
+             fragmento="checkpoints de gate 2: CHK-002")
+
+legitimo("checkpoint-required-approved/l4-operacional-com-gate-2",
+         "checkpoint-required-approved",
+         com_estado(estado_l45(planning=PLANNING_L4_OPERACIONAL, human_checkpoints={
+             "CHK-001": dict(CHK_OK), "CHK-002": dict(CHK_GATE_2)})),
+         proibidas=["checkpoint-required-approved"])
+
+legitimo("checkpoint-required-approved/l4-nao-operacional-nao-exige-gate-2",
+         "checkpoint-required-approved",
+         com_estado(estado_l45()),
+         proibidas=["checkpoint-required-approved"])
+
+falsificante("checkpoint-waiver-coherent/gate-2-com-is-operational",
+             "checkpoint-waiver-coherent",
+             com_estado(estado_l45(planning=PLANNING_L4_OPERACIONAL, human_checkpoints={
+                 "CHK-001": dict(CHK_OK),
+                 "CHK-002": dict(CHK_GATE_2, obrigatorio=False)})),
+             fragmento="Gate 2 é obrigatório com planning.is_operational = true")
+
+legitimo("checkpoint-waiver-coherent/gate-2-sem-is-operational",
+         "checkpoint-waiver-coherent",
+         com_estado(estado_l45(human_checkpoints={
+             "CHK-001": dict(CHK_OK),
+             "CHK-002": dict(CHK_GATE_2, obrigatorio=False, status="pending",
+                             decision_quote=None, decision_ref=None)})),
+         proibidas=["checkpoint-waiver-coherent"])
 
 # ---------------------------------------------------------------- escalation-operational
 falsificante("escalation-operational/level-3-operacional-sem-premissa",

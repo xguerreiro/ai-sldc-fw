@@ -93,6 +93,7 @@ RULES = {
     "checkpoint-decision-ref": "contrato_novo",
     "waiting-room-transition": "contrato_novo",
     "gate1-written-by-checkpoint": "contrato_novo",
+    "checkpoint-waiver-coherent": "contrato_novo",
     "pr-status-enum": "contrato_novo",
     "state-pr-reference": "contrato_novo",
     "ai-review-mode-required": "contrato_novo",
@@ -191,6 +192,11 @@ RULES_ISENCAO = {
     "checkpoint-quote-paraphrase": "integridade",
     "checkpoint-decision-ref": "integridade",
     "gate1-written-by-checkpoint": "integridade",
+    # A dispensa que contradiz o gatilho declarado é o avaliado escrevendo `obrigatorio:
+    # false` contra o próprio risco. Não deixa de ser contradição porque a entrega fechou —
+    # e, se fosse `progressao`, a entrega fechada se isentaria da trava que julga a dispensa
+    # dela (DEC-015, item 11).
+    "checkpoint-waiver-coherent": "integridade",
     # A família do PR se divide pela MESMA linha. Entrega congelada não avança, então o
     # gate de AI Review, o cruzamento do DoR com o card e a exigência de baseline silenciam
     # nela. Já modo fora do enum, independência declarada sem âncora e regressão chamada de
@@ -475,6 +481,19 @@ CHECKPOINT_REJEITADO = "rejected"
 # de planning{}, e por isso o único com regra que o liga ao checkpoint.
 GATE_ESCOPO = "1"
 
+# Gate de decisão técnica e Gate de PR Review (.ai/agent/human-gates.md). O Gate 2 ganhou
+# gatilho verificável na DEC-015 (item 10): `planning.is_operational = true` em Level 4 ou
+# mais. O Gate 3 é obrigatório SEMPRE, e por isso nunca admite `obrigatorio: false`.
+GATE_DECISAO_TECNICA = "2"
+GATE_PR_REVIEW = "3"
+
+# As portas que tornam o Gate 1 obrigatório, pela lista de human-gates.md: contrato, schema
+# e integração externa (DEC-015, item 9, Q1 respondida: estender a regra, não estreitar o
+# texto). `has_new_dependency` é porta de mão única da LENTE, mas não está na lista do Gate 1.
+# ESTRITO: só o booleano true obriga o gate. Campo ausente ou em coerção não abre esta
+# perna — o tipo é de state-form-comprehensible, e a porta aberta por ausência é da lente.
+PORTAS_DO_GATE_1 = ("has_contract_change", "has_schema_change", "writes_third_party")
+
 # Níveis em que cada camada de evidência passa a ser exigida.
 NIVEL_EVIDENCIA = 3        # decision_quote e decision_ref começam a morder
 NIVEL_ANCORA_SEMPRE = 5    # decision_ref é ERRO mesmo sem `gh` disponível
@@ -583,6 +602,7 @@ AI_REVIEW_VAZIO_VALIDO = ("nenhum", "nenhuma")
 # guards desta família são BLOQUEANTES e CONJUNTIVOS: não há caminho parcial.
 NIVEL_L4 = 4               # l4-planning-artifacts, l4-rollback-when-operational
 NIVEL_L5 = 5               # l5-risk-review, l5-approval-anchored
+NIVEL_LENTE_SEM_GATE = 3   # segunda perna de spec-lens-before-gate1 (DEC-015, item 8)
 
 # Os TRÊS booleanos de planejamento que o Level 4 exige, na ordem do fluxo. A lente de
 # spec NÃO está aqui: ela é exigida pela porta de mão única (spec-lens-before-gate1), em
@@ -3306,19 +3326,57 @@ def regra_checkpoint_required_approved(rel, dados):
     Duas pernas, com gatilhos diferentes:
       a) todo checkpoint DECLARADO como obrigatório está approved;
       b) havendo planning.has_contract_change = true, existe >=1 checkpoint declarado — e
-         omitir o bloco human_checkpoints inteiro NÃO dispensa o gate.
+         omitir o bloco human_checkpoints inteiro NÃO dispensa o gate;
+      c) havendo planning.has_schema_change ou planning.writes_third_party = true, existe
+         >=1 checkpoint de gate "1" declarado (DEC-015, item 9: o Gate 1 segue a lista de
+         human-gates.md, que inclui schema e integração externa);
+      d) em Level 4 ou mais com planning.is_operational = true, existe >=1 checkpoint de
+         gate "2" em approved com decision_quote utilizável (DEC-015, item 10: o Gate 2
+         ganha gatilho verificável, sem campo novo).
     WAITING_HUMAN_CHECKPOINT está FORA do conjunto pós-PLANNING: é a sala de espera do
     próprio gate, e acusá-la ali transformaria o lugar certo de esperar em achado."""
     status = dados.get("status")
     if not isinstance(status, str) or status not in STATUS_POS_PLANNING:
         return
     itens = _itens_de_checkpoint(dados)
-    if _verdadeiro_estrito(_planning_de(dados).get("has_contract_change")) and not itens:
+    planning = _planning_de(dados)
+    perna_b = _verdadeiro_estrito(planning.get("has_contract_change")) and not itens
+    if perna_b:
         achado("checkpoint-required-approved", rel,
                "status %r (pós-PLANNING) com planning.has_contract_change = true e NENHUM "
                "checkpoint declarado em human_checkpoints: o Gate 1 é obrigatório para "
                "mudança de contrato, e OMITIR O BLOCO NÃO DISPENSA O GATE — ausência de "
                "bloco é ausência de checkpoint, nunca 'não era necessário'" % status)
+    portas_gate1 = [c for c in ("has_schema_change", "writes_third_party")
+                    if _verdadeiro_estrito(planning.get(c))]
+    tem_gate1 = any(item.get("gate") == GATE_ESCOPO for _cid, item in itens)
+    # Sem perna_b: o bloco inteiro omitido já foi acusado acima, e o segundo achado sobre a
+    # mesma ausência não diria nada novo.
+    if portas_gate1 and not tem_gate1 and not perna_b:
+        achado("checkpoint-required-approved", rel,
+               "status %r (pós-PLANNING) com %s e NENHUM checkpoint de gate \"1\" "
+               "declarado: o Gate 1 é obrigatório também para schema e integração externa "
+               "(human-gates.md), não só para contrato — e omitir o checkpoint não dispensa "
+               "o gate" % (status, " e ".join("planning.%s = true" % c
+                                              for c in portas_gate1)))
+    nivel = _nivel_inteiro(dados)
+    if (nivel is not None and nivel >= NIVEL_L4
+            and _verdadeiro_estrito(planning.get("is_operational"))):
+        gate2 = [(cid, item) for cid, item in itens
+                 if item.get("gate") == GATE_DECISAO_TECNICA]
+        satisfeito = any(
+            _status_de_checkpoint(item)[0] == "aprovado"
+            and isinstance(item.get("decision_quote"), str)
+            and not eh_placeholder(item["decision_quote"])
+            for _cid, item in gate2)
+        if not satisfeito:
+            achado("checkpoint-required-approved", rel,
+                   "entrega Level %d com status %r (pós-PLANNING) e planning.is_operational "
+                   "= true sem NENHUM checkpoint de gate \"2\" em approved com "
+                   "decision_quote (checkpoints de gate 2: %s): scheduler, fila, migração e "
+                   "integração externa exigem a decisão técnica aprovada por humano antes de "
+                   "a entrega avançar"
+                   % (nivel, status, ", ".join(cid for cid, _i in gate2) or "nenhum"))
     for cid, item in itens:
         if not _obrigatorio(item):
             continue
@@ -3330,6 +3388,40 @@ def regra_checkpoint_required_approved(rel, dados):
                "(pós-PLANNING): obrigatório não aprovado não deixa a entrega avançar, e "
                "obrigatório é o DEFAULT — dispensar exige obrigatorio: false booleano e "
                "explícito" % (cid, valor, status))
+
+
+def regra_checkpoint_waiver_coherent(rel, dados):
+    """`obrigatorio: false` não contradiz o gatilho declarado (DEC-015, item 11).
+
+    A dispensa é escrita pelo avaliado, e sem esta regra ela desligava qualquer checkpoint:
+      * gate "1" com alguma de PORTAS_DO_GATE_1 em true — o Gate 1 é obrigatório ali;
+      * gate "2" com planning.is_operational = true — o Gate 2 é obrigatório ali;
+      * gate "3" sempre — a decisão de merge é humana, e o Gate 3 não tem dispensa.
+    Só o booleano False é dispensa (`_obrigatorio`); coerção já é achado de
+    state-form-comprehensible e não é dispensa, então não é contradição. Sem piso de nível
+    e sem piso de status: a contradição existe no instante em que é escrita."""
+    planning = _planning_de(dados)
+    for cid, item in _itens_de_checkpoint(dados):
+        if item.get("obrigatorio") is not False:
+            continue
+        gate = item.get("gate")
+        motivo = None
+        if gate == GATE_ESCOPO:
+            portas = [c for c in PORTAS_DO_GATE_1 if _verdadeiro_estrito(planning.get(c))]
+            if portas:
+                motivo = ("o Gate 1 é obrigatório com %s"
+                          % " e ".join("planning.%s = true" % c for c in portas))
+        elif gate == GATE_DECISAO_TECNICA:
+            if _verdadeiro_estrito(planning.get("is_operational")):
+                motivo = "o Gate 2 é obrigatório com planning.is_operational = true"
+        elif gate == GATE_PR_REVIEW:
+            motivo = "o Gate 3 (PR Review) é obrigatório SEMPRE e não tem dispensa"
+        if motivo is None:
+            continue
+        achado("checkpoint-waiver-coherent", rel,
+               "checkpoint %s de gate %r declara obrigatorio: false, e %s: a dispensa "
+               "escrita pelo avaliado contradiz o gatilho que o próprio estado declara"
+               % (cid, gate, motivo))
 
 
 def regra_checkpoint_decision_quote(rel, dados):
@@ -3924,7 +4016,18 @@ def regra_spec_lens_before_gate1(rel, dados):
     CONJUNÇÃO — gate já aprovado E lente ainda não feita não pode ter acontecido na ordem
     certa. A integridade da cadeia de `transitions` é de .ai/metrics/verify.sh, e a
     visita à sala de espera é de waiting-room-transition: nenhuma das duas é
-    reimplementada aqui."""
+    reimplementada aqui.
+
+    SEGUNDA PERNA (DEC-015, item 8): a lente não depende do Gate 1. Porta aberta e entrega
+    pós-PLANNING com spec_review_done diferente de true é achado, haja ou não Gate 1 —
+    sem ela, NÃO declarar o Gate 1 desligava a lente junto. Quando a perna da ordem já
+    acusou, esta não repete o achado.
+
+    PISO DE LEVEL 3 NA SEGUNDA PERNA, e só nela: as portas são fail-closed (ausência conta
+    como aberta), e sem piso toda entrega L1/L2 pós-PLANNING sem bloco planning{} seria
+    achado — o exemplar conforme L2 inclusive. Dentro do piso a porta ausente continua
+    aberta. Um L2 que toca schema ou contrato não fica no L2: sobe para L3 (DEC-015, Q2), e
+    aí a perna morde. A perna da ORDEM continua sem piso."""
     planning = _planning_de(dados)
     if _verdadeiro_estrito(planning.get("spec_review_done")):
         return
@@ -3935,6 +4038,17 @@ def regra_spec_lens_before_gate1(rel, dados):
                  if item.get("gate") == GATE_ESCOPO
                  and _status_de_checkpoint(item)[0] == "aprovado"]
     if not aprovados:
+        nivel = _nivel_inteiro(dados)
+        if (nivel is not None and nivel >= NIVEL_LENTE_SEM_GATE
+                and _em_pos_planning(dados)):
+            achado("spec-lens-before-gate1", rel,
+                   "entrega com porta de mão única aberta (%s) está em %r (pós-PLANNING) "
+                   "com planning.spec_review_done = %s e SEM Gate 1 aprovado: a lente "
+                   "adversarial de spec é exigida pela porta, não pelo gate — não declarar "
+                   "o Gate 1 não dispensa a lente"
+                   % (", ".join("%s = %s" % (c, _descreve_porta(planning, c))
+                                for c in portas),
+                      dados.get("status"), _descreve_valor(planning, "spec_review_done")))
         return
     achado("spec-lens-before-gate1", rel,
            "entrega com porta de mão única aberta (%s) tem o Gate 1 APROVADO (%s) e "
@@ -5006,6 +5120,7 @@ def avaliar_estado(rel, ext):
     # regras de evidência em silêncio.
     regra_checkpoint_status_enum(rel, dados)
     regra_checkpoint_required_approved(rel, dados)
+    regra_checkpoint_waiver_coherent(rel, dados)
     regra_checkpoint_decision_quote(rel, dados)
     regra_checkpoint_quote_paraphrase(rel, dados)
     regra_checkpoint_decision_ref(rel, dados)
