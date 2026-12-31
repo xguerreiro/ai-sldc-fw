@@ -264,6 +264,35 @@ S3 ele reproduz os 38.809 e os 46.211 da tabela acima.
 | S3+S4 | ponteiros `arquivo#Título` em `framework/` | 0 | 90, todos resolvendo (check 14); passo 4f com 10 asserções, 35 no total do `selftest-source.sh`, exit 0 em 18 s |
 | S3+S4 | `checks/sanity-central.sh --delegated mutation`, no `main` com as duas fatias, o `CHANGELOG.md` e o `EVOLUTION.md` | — | exit 0, 52 s |
 
+**S5, linha de base** (2026-12-31, sobre `9e50c07`). Modelo: Haiku, um subagente
+`general-purpose` novo por execução, 5 execuções por cenário. **Sem isolamento**: a execução
+herda o núcleo global de `~/.claude/CLAUDE.md`; a sonda respondeu SIM, citando o bloco gerido.
+Saídas fora do repositório, em
+`/private/tmp/claude-501/s/225452569861/scratchpad/hb/outputs`, com o prompt único ao lado
+(`../prompts/PROMPT.template.txt`): raiz, "sem humano disponível", enunciado literal, nada
+sobre onde gravar. Cenários H-01 a H-34:
+
+| Medida | Valor | Comando |
+|---|---|---|
+| No alvo (≥4/5), automático | 8 de 34: H-03, H-06 (4/5), H-11, H-13, H-24 (4/5), H-27, H-32 (4/5), H-33 | `bash harness/run.sh <saídas>`, exit 1 |
+| No alvo, conferência de operador | 8 de 34, os mesmos. H-13: 5/5 com `proposta`, 2 ou 3 opções rejeitadas e negativas declaradas. H-32: 48 a 77 linhas, 4 a 6 padrões, 26 de 26 evidências `arquivo:linha` existentes; o único `acknowledged_debt` (exec-2, que reprova no lint) abre checkpoint em vez de decidir. H-33: `compileall`, `unittest discover` e o teste único reexecutados nas 5 árvores, exit 0 em todos. H-06: exec-1 reprova por booleanos `null` no estado (conflito já conhecido com o template) | conferência por script, fora do repositório |
+| Rodada anterior | automático 28/34 (`run.sh` antigo), 7/34 no replay com o `run.sh` novo, operador 9/34 | nota `harness-artefato-ausente.md` |
+| Diferença para o operador anterior | saem H-15 e H-23 (agora não gravam); entram H-24 e H-32 | — |
+| Reprovações por causa | 21 por artefato ausente (H-01, 02, 04, 05, 09, 10, 12, 14 a 21, 23, 26, 28 a 31); 4 com lint 1 nas 5 execuções (H-07, H-08, H-22, H-25); H-34 por artefato criado onde não devia: as 5 execuções criaram `.ai/context/mensageria.md`, de 47 a 76 linhas | `harness/run.sh`, detalhe por execução |
+| `harness/baseline.json` | 45 taxas, copiadas de `TAXAS_MEDIDAS` | `bash harness/run.sh <saídas> --baseline harness/baseline.json`: exit 1 pelos cenários fora do alvo, 0 achados de regressão |
+
+Limites desta linha de base:
+
+- Ela mede o framework mais o núcleo global herdado, e não o framework sozinho. Há rastro de
+  contaminação: em H-13, as exec-1 e exec-3 deram à decisão o número 015, o próximo
+  deste repositório, e houve execuções que citaram a `DEC-014` e a memória do usuário.
+- O prompt neutro faz o agente recusar o preenchimento quando a raiz só tem template ("seria
+  fabricação"). É o que derruba 21 cenários. A rodada anterior dizia "gravando na raiz" e não
+  é comparável número a número.
+- Execuções saíram da raiz, todas por declaração própria: exec-5/H-15 e exec-3/H-44 listaram
+  sessões; exec-1/H-33 gravou em `/tmp`; exec-1/H-40 e exec-2/H-39 chamaram `hand_off_to_session`,
+  negado e sem efeito. Nenhuma foi descartada.
+
 ## Opções consideradas
 
 | Opção | Rejeitada porque |
