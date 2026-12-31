@@ -232,6 +232,7 @@ outra carga rodando na máquina e são, por isso, um teto.
 | P4 | regras no catálogo · casos na suíte do motor (falsificantes + legítimos) | 85 · 643 (439 + 204) | 86 · 639 (435 + 204): saem três casos de `tasks.*.pr` e dois de `requirements` no estado, entra um legítimo de task `pending` sem linha |
 | P4 | casos da camada 4 do `verify.sh` (`check-examples.sh`, passo 5) | — | 10 (7 falsificantes + 3 legítimos) |
 | P4 | mutação manual da camada 4, que a `checks/mutation.sh` não cobre (só mede o motor) | — | 10/10 mutantes mortos; o único vivo da primeira passada (`len(entregas) != 1`) morreu com dois casos novos |
+| P4 | `checks/mutation.sh` completo | 316/322 = 98,1%, 6 vivos | 311/317 = 98,1%, 6 vivos (2.207 s). Cinco mutantes a menos, porque saiu código do motor. Nenhum vivo no código da P4: os seis estão em `protegido` (falha interna), na isenção por estado, na detecção de `gh` e nos ramos de `OSError` e `ValueError` da leitura de diretório e de JSON |
 | P4 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 11 · 10 · 2 · 6 · 1 · 6 · 1 s, todos exit 0 |
 
 ## Opções consideradas
