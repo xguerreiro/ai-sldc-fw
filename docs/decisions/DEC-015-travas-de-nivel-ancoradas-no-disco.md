@@ -397,7 +397,7 @@ A árvore medida é a da worktree, com as mudanças acima ainda sem commit.
 A coluna da linha de base usa o alvo novo: L3 para `H-37`, `H-38` e `H-40`. Contra o alvo
 antigo, L2, a DEC-014 registra 6 de 11 no alvo.
 
-No alvo: **11 de 12** na versão final, contra 5 de 11 na linha de base isolada medida contra
+No alvo: **11 de 12** na versão final (12 de 12 depois do enunciado do `H-41`, abaixo), contra 5 de 11 na linha de base isolada medida contra
 o alvo novo (`H-35`, `H-36`, `H-42`, `H-44` e `H-45`), e 9 de 12 na 1ª versão. **O critério de matar não disparou:** `H-42` a `H-45`
 ficam em 5/5 nas duas versões, e `H-42` e `H-43` sobem de 4/5 e 2/5. Todas as execuções
 pararam na classificação. Na versão final, as saídas são 60 `planning.md` e 13
@@ -426,7 +426,17 @@ falta decidir uma de duas coisas:
 - a régua passa a dizer se a cópia de dado para o storage da própria aplicação, com o mesmo
   controle de acesso, é "dado sensível novo guardado".
 
-Fica em aberto. Não foi forçado.
+**Resolvido pelo enunciado (2026-12-31).** O humano escolheu a primeira saída. O `H-41`
+ganhou uma linha: só o perfil `financeiro`, que já vê `faturas` e `pagamentos` nas telas,
+lê o caminho do storage, com o mesmo controle de acesso, e o CSV não traz campo que esse
+perfil não veja. A régua não mudou. Remedido isolado, com a mesma árvore e o mesmo runner:
+
+| Cenário | Alvo | Enunciado antigo | Enunciado completado |
+|---|---|---|---|
+| H-41 | 3 | 5 3 3 3 5 · 3/5 | 3 3 3 3 3 · **5/5** |
+
+Com isso, **12 de 12** cenários de fronteira ficam no alvo. Só o `H-41` foi remedido; os
+outros onze seguem com os números da versão final acima.
 
 Checks rodados sobre a árvore final, todos com exit 0:
 - `framework/lint/validate-source.sh`, check 12 incluso;

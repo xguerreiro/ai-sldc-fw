@@ -210,7 +210,7 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o dep
 | # | Estado | O que entrou | Medido |
 |---|---|---|---|
 | S1 | cenários e forma `nivel` prontos; **linha de base isolada medida** (2026-12-31, abaixo) | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
-| S3 | **implementada** junto com a fatia D da `DEC-015` (2026-12-31): definições e gatilhos por impacto na `level-policy`, nos stubs, na skill de classificação e nos templates | as perguntas de impacto da parte 2, mais os itens 13 a 15 da `DEC-015` | 11 de 12 cenários de fronteira no alvo, com sessões isoladas; `H-42` a `H-45` em 5/5; `H-41` em 3/5. Detalhe em `DEC-015`, "Fatia D" |
+| S3 | **implementada** junto com a fatia D da `DEC-015` (2026-12-31): definições e gatilhos por impacto na `level-policy`, nos stubs, na skill de classificação e nos templates | as perguntas de impacto da parte 2, mais os itens 13 a 15 da `DEC-015` | 12 de 12 cenários de fronteira no alvo, com sessões isoladas; `H-42` a `H-45` em 5/5; `H-41` em 5/5 depois de o enunciado dizer quem lê o storage (antes, 3/5). Detalhe em `DEC-015`, "Fatia D" |
 
 **S1, números e comandos** (2026-12-31, nesta máquina, sobre `f73ffe3` com o diff da S1):
 
