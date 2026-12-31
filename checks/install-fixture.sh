@@ -158,6 +158,7 @@ assert_file "AGENTS.md"
 assert_grep "AGENTS.md" "<!-- aisldc:managed:start -->" "AGENTS.md tem o marcador de abertura"
 assert_grep "AGENTS.md" "<!-- aisldc:managed:end -->"   "AGENTS.md tem o marcador de fechamento"
 assert_grep "AGENTS.md" "Hierarquia de autoridade"      "AGENTS.md criado a partir do stub"
+assert_grep "AGENTS.md" "## Intenção → arquivo a carregar" "AGENTS.md traz o núcleo (DEC-012, parte 1)"
 assert_nogrep "AGENTS.md" "<nome-do-repositorio>"       "placeholder do nome do repositório substituído"
 assert_grep "AGENTS.md" "<3 frases:"                    "placeholders das seções locais preservados"
 

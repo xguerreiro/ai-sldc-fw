@@ -8,7 +8,7 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
-# 11 checks. TODOS correm SEMPRE.
+# 12 checks. TODOS correm SEMPRE.
 #
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
@@ -36,12 +36,12 @@ done
 ROOT="$(cd "$ROOT" && pwd -P)"
 
 # --only roda só os checks pedidos, para uma suíte que testa um check não pagar os outros.
-# Número fora de 1..11 é erro: um --only que não casa nada passaria sem rodar check algum.
+# Número fora de 1..12 é erro: um --only que não casa nada passaria sem rodar check algum.
 if [ -n "$ONLY" ]; then
   for n in $(echo "$ONLY" | tr ',' ' '); do
     case "$n" in
-      [1-9]|10|11) ;;
-      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 11)" >&2; exit 1 ;;
+      [1-9]|10|11|12) ;;
+      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 12)" >&2; exit 1 ;;
     esac
   done
 fi
@@ -1748,6 +1748,140 @@ print("  check 11: chaves do catálogo, internos dos executores e enums de templ
       "markdown NÃO são aferidos (dois limites declarados no cabeçalho do check)")
 PYC11
 then echo "check 11 — PASS"; else echo "check 11 — FAIL"; FAIL=1; fi
+
+fi
+# =============================================================== check 12
+if quer 12; then
+# NÚCLEO AUTOSSUFICIENTE (DEC-012, parte 1). O bloco gerido dos dois stubs
+# (stubs/AGENTS.stub.md, por repositório, e stubs/AGENTS.global.stub.md, global) é a única
+# parte do framework carregada sempre. Quatro asserções, sobre os dois stubs:
+#
+#   a. TETO: no máximo NUCLEO_TETO_PALAVRAS palavras entre os marcadores (exclusive), contadas
+#      como `wc -w` conta: sequências separadas por espaço em branco. Núcleo que cresce sem
+#      teto volta a ser o carregamento por reflexo que a DEC-012 tirou.
+#   b. TABELA DE NÍVEIS: as linhas da tabela de níveis do núcleo são IGUAIS às de
+#      framework/agent/level-policy.md, que é a dona. A cópia existe para o Level 1 e 2 não
+#      lerem a política inteira; cópia sem confronto drifta.
+#   c. PONTEIROS: todo caminho `agent/…`, `skills/…`, `templates/…` ou `commands/…` citado no
+#      núcleo existe em framework/. Linha de intenção que aponta para lugar nenhum é rota
+#      quebrada que só aparece no repositório filho.
+#   d. PARIDADE DE MODO: as seções de níveis, de intenções e de carga completa são idênticas
+#      nos dois stubs. Os dois modos de instalação governam igual; o que varia é o
+#      cabeçalho e a raiz dos caminhos, declarada uma vez fora dessas seções.
+#
+# LIMITE DECLARADO: o check afere o stub, não o arquivo instalado. Que o instalador copia o
+# bloco sem alterar é asserção de checks/install-fixture.sh (por repositório); a troca do
+# token da raiz no modo global troca uma palavra por uma palavra e não muda a contagem.
+if python3 - "$ROOT" <<'PYC12'
+import os
+import re
+import sys
+
+root = sys.argv[1]
+NUCLEO_TETO_PALAVRAS = 1500
+START = "<!-- aisldc" ":managed:start -->"
+END = "<!-- aisldc" ":managed:end -->"
+STUBS = ("stubs/AGENTS.stub.md", "stubs/AGENTS.global.stub.md")
+LEVEL_POLICY = "framework/agent/level-policy.md"
+CABECALHO_TABELA = "| Level | Quando | Orçamento de diff por task |"
+SECOES_PARIDADE = ("## Níveis e orçamento de diff", "## Intenção → arquivo a carregar",
+                   "## Carga completa: quando ler o roteador e as políticas")
+RE_PONTEIRO = re.compile(r"`((?:agent|skills|templates|commands)/[A-Za-z0-9_.-]+\.md)`")
+achados = []
+
+
+def ler(rel):
+    try:
+        return open(os.path.join(root, rel), encoding="utf-8").read()
+    except (OSError, UnicodeDecodeError) as exc:
+        achados.append("12: %s ilegível (%s), fail-closed" % (rel, exc.__class__.__name__))
+        return None
+
+
+def tabela(texto):
+    """Linhas da tabela que começa no cabeçalho de níveis, até a primeira não-tabela."""
+    linhas = texto.splitlines()
+    for i, l in enumerate(linhas):
+        if l.strip() == CABECALHO_TABELA:
+            fim = i
+            while fim < len(linhas) and linhas[fim].startswith("|"):
+                fim += 1
+            return [x.rstrip() for x in linhas[i:fim]]
+    return None
+
+
+def secao(bloco, titulo):
+    linhas = bloco.splitlines()
+    for i, l in enumerate(linhas):
+        if l.rstrip() == titulo:
+            fim = i + 1
+            while fim < len(linhas) and not linhas[fim].startswith("## "):
+                fim += 1
+            return "\n".join(x.rstrip() for x in linhas[i:fim]).strip()
+    return None
+
+
+dona = ler(LEVEL_POLICY)
+tabela_dona = tabela(dona) if dona is not None else None
+if dona is not None and tabela_dona is None:
+    achados.append("12: %s sem a tabela de níveis (%r), fail-closed"
+                   % (LEVEL_POLICY, CABECALHO_TABELA))
+
+blocos = {}
+for rel in STUBS:
+    texto = ler(rel)
+    if texto is None:
+        continue
+    s_i, e_i = texto.find(START), texto.find(END)
+    if s_i == -1 or e_i == -1 or e_i < s_i:
+        achados.append("12: %s sem bloco gerido íntegro (marcadores ausentes ou fora de "
+                       "ordem)" % rel)
+        continue
+    bloco = texto[s_i + len(START):e_i]
+    blocos[rel] = bloco
+
+    palavras = len(bloco.split())
+    if palavras > NUCLEO_TETO_PALAVRAS:
+        achados.append("12: %s: núcleo com %d palavras, acima do teto de %d palavras. O "
+                       "conserto é mover regra para o arquivo que a intenção carrega, "
+                       "nunca subir o teto" % (rel, palavras, NUCLEO_TETO_PALAVRAS))
+    print("  check 12: %s: núcleo com %d palavras (teto %d)"
+          % (rel, palavras, NUCLEO_TETO_PALAVRAS))
+
+    copia = tabela(bloco)
+    if copia is None:
+        achados.append("12: %s: núcleo sem a tabela de níveis (%r)" % (rel, CABECALHO_TABELA))
+    elif tabela_dona is not None and copia != tabela_dona:
+        achados.append("12: %s: tabela de níveis diverge de %s, que é a dona dela"
+                       % (rel, LEVEL_POLICY))
+
+    ponteiros = sorted(set(RE_PONTEIRO.findall(bloco)))
+    if not ponteiros:
+        achados.append("12: %s: núcleo sem nenhum caminho de arquivo a carregar" % rel)
+    for ptr in ponteiros:
+        if not os.path.isfile(os.path.join(root, "framework", ptr)):
+            achados.append("12: %s: núcleo aponta para arquivo inexistente: %s" % (rel, ptr))
+
+for titulo in SECOES_PARIDADE:
+    vistos = {}
+    for rel, bloco in blocos.items():
+        corpo = secao(bloco, titulo)
+        if corpo is None:
+            achados.append("12: %s: núcleo sem a seção %r" % (rel, titulo))
+        else:
+            vistos[rel] = corpo
+    if len(vistos) == len(STUBS) and len(set(vistos.values())) != 1:
+        achados.append("12: a seção %r difere entre os dois modos de instalação (%s)"
+                       % (titulo, " x ".join(STUBS)))
+
+for a in achados:
+    print("  check 12: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 12: tabela de níveis igual à de %s, ponteiros existentes e %d seções iguais "
+      "nos dois modos" % (LEVEL_POLICY, len(SECOES_PARIDADE)))
+PYC12
+then echo "check 12 — PASS"; else echo "check 12 — FAIL"; FAIL=1; fi
 
 fi
 # =============================================================== veredito

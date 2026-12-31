@@ -9,12 +9,14 @@ esta política diz o que ler para executá-la.
 
 ## Sempre carregar
 
-Quatro arquivos, em qualquer intenção:
+Um arquivo, em qualquer intenção: o **núcleo**, que é o bloco gerido do `AGENTS.md`. Ele
+traz as regras invariantes, a tabela de níveis com o orçamento de diff e a tabela "intenção
+→ arquivo a carregar".
 
-- `AGENTS.md` — regimento do repositório, hierarquia de autoridade, comandos verificados;
-- `.ai/agent/delivery-router.md` — a rota;
-- `.ai/agent/context-loading-policy.md` — esta política;
-- `.ai/agent/level-policy.md` — níveis e orçamento de diff.
+`.ai/agent/delivery-router.md`, esta política e `.ai/agent/level-policy.md` completos entram
+só nos casos da seção "Carga completa" do núcleo: Level 3 ou mais; contrato, schema,
+segurança, dado sensível ou operação crítica em qualquer nível; etapa que abre ou responde
+gate; intenção não mapeada.
 
 `.ai/agent/human-gates.md` **não** entra nessa lista, e a omissão é deliberada: ele é
 carregado nas etapas que **abrem ou respondem** checkpoint, porque é lá que a condição de

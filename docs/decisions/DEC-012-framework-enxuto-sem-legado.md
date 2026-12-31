@@ -234,6 +234,15 @@ outra carga rodando na máquina e são, por isso, um teto.
 | P4 | mutação manual da camada 4, que a `checks/mutation.sh` não cobre (só mede o motor) | — | 10/10 mutantes mortos; o único vivo da primeira passada (`len(entregas) != 1`) morreu com dois casos novos |
 | P4 | `checks/mutation.sh` completo | 316/322 = 98,1%, 6 vivos | 311/317 = 98,1%, 6 vivos (2.207 s). Cinco mutantes a menos, porque saiu código do motor. Nenhum vivo no código da P4: os seis estão em `protegido` (falha interna), na isenção por estado, na detecção de `gh` e nos ramos de `OSError` e `ValueError` da leitura de diretório e de JSON |
 | P4 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 11 · 10 · 2 · 6 · 1 · 6 · 1 s, todos exit 0 |
+| S5 | bloco gerido, `wc -w` do trecho entre os marcadores inclusive: por repositório · global | 484 · 629 | 867 · 1.068 (o check 12 conta sem as linhas de marcador: 861 · 1.062) |
+| S5 | carregado em **qualquer** intenção, global (bloco + `delivery-router` + `context-loading-policy` + `level-policy`) | 11.475 (629 + 4.648 + 3.415 + 2.783) | 1.068, só o núcleo (−90,7%) |
+| S5 | o mesmo, por repositório | 11.330 | 867 (−92,3%) |
+| S5 | "iniciar mudança" em Level 1 e 2 sem gatilho de carga completa, global (+ `context-discovery`, `change-classification`, `artifact-selection`, `quality-model`) | 15.435 (11.475 + 3.960) | 5.068 (1.068 + 4.000) |
+| S5 | carga completa (Level 3+, contrato/schema/segurança, gate, intenção não mapeada), global | 11.475 | 11.986: o núcleo mais os três arquivos, que só deixaram de ser reflexo e ganharam 72 palavras de ajuste. O núcleo repete a tabela de níveis, por isso este caso fica 511 palavras mais caro |
+| S5 | check 12 do `validate-source.sh` (`selftest-source.sh`, passo 4d) | — | 7 casos: 6 falsificantes (teto 1.501 por repositório, teto 1.501 global, tabela divergente, ponteiro inexistente, paridade entre modos, seção ausente) + 1 legítimo (exatamente 1.500); a árvore real também passa |
+| S5 | mutação manual do check 12, que a `checks/mutation.sh` não cobre | — | 7/7 mortos (`>` → `>=`, `>` → `> teto + 1`, sem confronto de tabela, sem `isfile`, paridade frouxa, seção ausente ignorada, contagem por linha) |
+| S5 | instalação global de ponta a ponta (`install-global.sh` + `init-project.sh` num `HOME` temporário, tag local `v9.9.9`) | — | `CLAUDE.md` e `AGENTS.md` com 1.062 palavras, raiz absoluta, nenhum token restante e os 25 ponteiros resolvidos |
+| S5 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 12 · 10 · 2 · 6 · 1 · 8 · 1 s, todos exit 0 |
 
 ## Opções consideradas
 
@@ -337,6 +346,36 @@ evidência. Por isso a regra é aviso e `--severity erro` não a promove.
 Limite encontrado na S4 e declarado em `limite_declarado_prompt_fixo`: um resumo do autor
 escrito **dentro** da vaga do pedido literal passa no lint, porque a vaga aceita qualquer
 texto. A regra afere o prompt registrado, não o enviado.
+
+As quatro decisões de forma da S5 foram escolhidas pelo mantenedor em 2026-12-30, nas opções
+recomendadas, no diálogo de múltipla escolha da sessão que implementou a fatia:
+`Cópia confrontada (Recommended)`, `L3+, gate, fallback (Recommended)`,
+`Remover do núcleo (Recommended)` e `Só deixam de ser reflexo (Recommended)`.
+
+1. `level-policy.md` continua dono da tabela de níveis e do orçamento de diff. O núcleo leva
+   uma cópia, e o check 12 reprova quando as linhas divergem. A alternativa recusada fazia do
+   núcleo a fonte e obrigava a reescrever as referências de "fonte única" das skills.
+2. Os três arquivos completos entram quando o nível é 3 ou mais; quando há contrato, schema,
+   segurança, dado sensível ou operação crítica, em qualquer nível; quando a etapa abre ou
+   responde gate; e quando a intenção não está mapeada. A alternativa recusada era o texto
+   literal da parte 1 (só Level 3+ ou gate).
+3. Sai do núcleo por repositório o parágrafo que mandava não planejar nem implementar a
+   partir do Level 3. Ele contradizia a seção "Nível acima do instalado" do roteador, que
+   diz que esta versão não tem parada por nível, e pela hierarquia o `AGENTS.md` vencia o
+   roteador. O stub global já não tinha esse parágrafo.
+4. Os três arquivos não encolhem na S5. Mudaram só a seção "Sempre carregar" da
+   `context-loading-policy.md`, a nota de dona da tabela no `level-policy.md` e o `loads:`
+   das skills que os carregavam em Level 1 e 2 (`delivery-router`, `change-classification`,
+   `context-discovery`, `artifact-selection`, `scoped-implementation` e `task-slicing`). A
+   poda é da S6.
+
+Forma do check, sem pergunta: check 12 do `validate-source.sh`, `len(texto.split())` (a
+contagem do `wc -w`) entre os marcadores dos dois stubs, teto em `NUCLEO_TETO_PALAVRAS`.
+
+Limite da S5: o critério de matar depende dos cenários de `harness/` e de
+`checks/anti-ceremony.sh`. Os dois exigem uma sessão de agente limpa por cenário e **não
+foram executados** nesta fatia. A parte 1 fica sem essa verificação de comportamento até
+alguém rodá-los.
 
 A primeira foi revertida depois, antes de qualquer código (ver `## Decisão proposta`, parte 6):
 

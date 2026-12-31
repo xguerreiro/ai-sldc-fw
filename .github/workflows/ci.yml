@@ -64,7 +64,7 @@ jobs:
 
       # O check 6 roda a suíte adversarial do motor inteira, com os fixtures de disco
       # obrigatórios: um passo separado para ela seria a mesma execução duas vezes.
-      - name: validate-source (11 checks, inclui a suíte adversarial no check 6)
+      - name: validate-source (12 checks, inclui a suíte adversarial no check 6)
         run: bash framework/lint/validate-source.sh
 
       - name: agregador de mutation morde (20 casos, < 1 s)

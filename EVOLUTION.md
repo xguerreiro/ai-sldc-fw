@@ -25,7 +25,7 @@ não-gate.
 
 | # | Passo | Executor | Como o resultado é lido |
 |---|---|---|---|
-| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**11 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/selftest-source.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
+| 1 | Gates locais verdes | `framework/lint/validate-source.sh` (**12 checks**), `framework/lint/selftest-artifacts.py`, `framework/lint/check-examples.sh`, `checks/selftest-source.sh`, `checks/mutation.sh`, `checks/install-fixture.sh`, `checks/walking-skeleton.sh` — **todos invocados por `checks/sanity-central.sh`**, que é o executor de aptidão do repositório central | exit code, nunca inspeção visual |
 | 2 | Toda mudança tem entrada no `CHANGELOG.md`, classificada `aditiva \| compatível \| breaking` | check 7 de `validate-source.sh` (7a) | entrada sem classificação é **achado**: ausência não é "não é breaking" |
 | 3 | Entrada `breaking` exige incremento do **MAIOR** | check 7 de `validate-source.sh` (7a) | exit code |
 | 4 | `LATEST` == topo do `CHANGELOG.md` == **tag git anotada** | check 4 de `validate-source.sh` | exit code; tag leve é FAIL |

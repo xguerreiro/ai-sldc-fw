@@ -1,7 +1,8 @@
 # Level policy — níveis de mudança e orçamento de diff
 
 > **Fonte única** dos níveis (1 a 5) e do orçamento de diff por task.
-> Nenhum outro arquivo do framework redeclara estes números: `.ai/agent/delivery-router.md`,
+> A única cópia é a do núcleo (bloco gerido do `AGENTS.md`), confrontada com esta tabela pelo
+> repositório do framework. Nenhum outro arquivo redeclara estes números: `.ai/agent/delivery-router.md`,
 > `.ai/skills/change-classification.md` e os templates **referenciam** esta tabela.
 
 Nível não é burocracia: é o que decide quanto processo a mudança merece. Nível alto demais
@@ -31,7 +32,7 @@ decidir quais blocos a mudança merece.
 | 5 | segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica | até 10, justificativa obrigatória acima de 6 |
 
 Esta tabela é a **fonte única**: *nenhum outro arquivo redeclara estes números — apenas
-referencia esta tabela*.
+referencia esta tabela*. A cópia do núcleo é confrontada com ela e não é fonte.
 
 ### O orçamento é alerta, não regra cega
 

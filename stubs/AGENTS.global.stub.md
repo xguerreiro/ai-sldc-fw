@@ -19,25 +19,72 @@
 
 ## Regra principal
 
+Este bloco é o **núcleo**: a única parte do framework carregada sempre. Ele vale mesmo que
+nenhum outro arquivo seja lido. Os caminhos `agent/`, `skills/`, `templates/` e `commands/`
+deste bloco são relativos a `<aisldc-global-root>/`; `.ai/` é deste repositório.
+
 Quando o usuário declarar intenção de mudança — "implemente", "crie", "adicione",
 "corrija", "refatore", "revise o PR", "continue a feature" — não execute cegamente:
 
-1. **Roteie pela intenção** antes de abrir arquivo:
-   `<aisldc-global-root>/agent/delivery-router.md`.
-2. **Carregue contexto seletivamente**:
-   `<aisldc-global-root>/agent/context-loading-policy.md`. Contexto inteiro carregado por
-   reflexo é ruído.
-3. **Classifique tamanho e risco antes de planejar**:
-   `<aisldc-global-root>/agent/level-policy.md` é a fonte única dos níveis e do orçamento
-   de diff.
+1. **Roteie pela intenção** antes de abrir arquivo, pela tabela "Intenção → arquivo a
+   carregar" abaixo.
+2. **Carregue contexto seletivamente**: só o que a linha da intenção nomeia. Contexto
+   inteiro carregado por reflexo é ruído.
+3. **Classifique tamanho e risco antes de planejar**, pela tabela de níveis abaixo.
 4. **Pergunte apenas as lacunas** que mudam contrato, regra de negócio, risco,
    rollout/rollback ou divisão do trabalho.
 5. **Implemente somente quando o nível e os checkpoints permitirem.**
 
 O carregamento de `<aisldc-global-root>/skills/` e de `.ai/skills/local/` é propriedade
-**exclusiva** do roteador e da política de carregamento. **Nunca** registre nenhum dos dois
-como diretório de skills auto-descobríveis de um agente: descoberta autônoma carrega skill
-fora da intenção roteada e desliga a governança sem deixar rastro.
+**exclusiva** deste núcleo, do roteador e da política de carregamento. **Nunca** registre
+nenhum dos dois como diretório de skills auto-descobríveis de um agente: descoberta autônoma
+carrega skill fora da intenção roteada e desliga a governança sem deixar rastro.
+
+## Níveis e orçamento de diff
+
+Cópia da tabela de `agent/level-policy.md`, que é a dona dela. O orçamento conta arquivos
+tocados por task e é alerta: estourou, quebre a task ou registre a justificativa na seção
+`Verificação` da task.
+
+| Level | Quando | Orçamento de diff por task |
+|---|---|---|
+| 1 | trivial, local, reversível, sem contrato | até 3 arquivos |
+| 2 | pequeno, uma camada, teste claro | até 5 |
+| 3 | atravessa duas camadas ou caso de uso novo | até 10 |
+| 4 | workflow/módulo novo; API + persistência + evento/scheduler | até 10 |
+| 5 | segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica | até 10, justificativa obrigatória acima de 6 |
+
+## Intenção → arquivo a carregar
+
+Carregue a linha da intenção e nada mais.
+
+| Intenção | Carregar |
+|---|---|
+| iniciar mudança | `skills/context-discovery.md`, `skills/change-classification.md`, `skills/artifact-selection.md`, `agent/quality-model.md`; `templates/intake.md` só no Level 2 |
+| retomar entrega | `skills/resume-delivery.md`, o `delivery-state.json` da entrega e no máximo um artefato: o que `next_action` aponta |
+| implementar | `skills/scoped-implementation.md`, `skills/verification.md`, a linha de fatia corrente |
+| verificar | `skills/verification.md` e a seção "Comandos do repositório" deste arquivo |
+| atualizar checkpoint | `skills/human-checkpoint.md`, `templates/approvals.md`, `agent/state-machine.md` |
+| preparar PR | `skills/pr-preparation.md`, `templates/review-record.md`, as linhas de fatia e as seções `Verificação` das tasks do PR |
+| revisar PR | `skills/ai-review.md`, `skills/pr-review.md`, `templates/review-record.md` e o diff |
+| fechar entrega | `skills/artifact-retention.md`, `skills/learning-update.md`, `templates/closeout.md`, `agent/state-machine.md` |
+| gerar relatório de métricas | `commands/metrics-report.md`, `skills/delivery-metrics.md` e só os `.ai/deliveries/_archive/*-audit.json` |
+| atualizar framework | `skills/framework-upgrade.md` e o lock de instalação; o agente não executa o instalador |
+
+## Carga completa: quando ler o roteador e as políticas
+
+`agent/delivery-router.md`, `agent/context-loading-policy.md` e `agent/level-policy.md`
+completos **não** são lidos por reflexo. Leia os três quando:
+
+- a classificação der **Level 3 ou mais**;
+- a mudança tocar contrato, schema, segurança, dado sensível ou operação crítica, em
+  qualquer nível;
+- a etapa abrir ou responder um gate humano (leia também `agent/human-gates.md`);
+- a intenção não estiver na tabela acima: aplique a seção "Intenção não mapeada" do
+  roteador, que termina numa pergunta ao humano.
+
+Dúvida entre dois níveis: leia a seção "Dúvida entre dois níveis" de `agent/level-policy.md`.
+Fora desses casos, Level 1 e 2 seguem só com este núcleo e a linha da intenção.
 
 ## Hierarquia de autoridade
 

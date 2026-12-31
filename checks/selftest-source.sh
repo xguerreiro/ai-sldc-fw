@@ -5,7 +5,7 @@
 #
 # POR QUE ESTE EXECUTOR EXISTE. O `selftest-artifacts.py` é a suíte adversarial do MOTOR:
 # ele monta artefatos num temp e confronta `check-artifacts.py`. Os checks do repositório
-# CENTRAL — os 11 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
+# CENTRAL — os 12 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
 # passos de `sanity-central.sh` — nunca tiveram suíte nenhuma. A consequência foi medida:
 # o achado nº 1 da F3 (catálogo lido com `json.load` puro, chave duplicada resolvida em
 # silêncio) ficou ABERTO da F3 à v1.0.0 com a justificativa, escrita no HANDOFF, de que
@@ -333,6 +333,108 @@ assert_checks_passam "check 10 não acusa o caminho da instalação global" \
   "check 10 — PASS" \
   bash "$CLONE_C10_OK/framework/lint/validate-source.sh" --root "$CLONE_C10_OK" --only 10
 
+# ------------------------------------------------------------------ passo 4d
+# CHECK 12: o núcleo (DEC-012, parte 1). Cada asserção do check tem caso falsificante, e o
+# teto tem os dois lados da fronteira: 1.500 palavras passa, 1.501 reprova. Sem o caso de
+# 1.500, um teto apertado para `>=` passaria na suíte e reprovaria o núcleo legítimo no limite.
+echo "passo 4d — check 12: teto, tabela de níveis, ponteiros e paridade do núcleo"
+
+# fixture12 <clone> <modo>: muta o clone. Modos:
+#   teto-repo:N | teto-global:N  completa o bloco gerido do stub até N palavras
+#   tabela-dona                  muda o orçamento do Level 2 só no level-policy.md
+#   ponteiro                     troca um caminho do núcleo por inexistente, nos dois stubs
+#   paridade                     muda uma linha de intenção só no stub global
+#   secao                        tira o título da seção de carga completa do stub por-repo
+fixture12() {
+  python3 - "$1" "$2" <<'PY'
+import os, sys
+raiz, modo = sys.argv[1], sys.argv[2]
+REPO = os.path.join(raiz, "stubs/AGENTS.stub.md")
+GLOBAL = os.path.join(raiz, "stubs/AGENTS.global.stub.md")
+END = "<!-- aisldc" ":managed:end -->"
+START = "<!-- aisldc" ":managed:start -->"
+
+def ler(p):
+    return open(p, encoding="utf-8").read()
+
+def gravar(p, t):
+    open(p, "w", encoding="utf-8").write(t)
+
+def trocar(p, a, b):
+    t = ler(p)
+    if t.count(a) != 1:
+        sys.exit("fixture12: esperado 1 ocorrência de %r em %s" % (a, p))
+    gravar(p, t.replace(a, b))
+
+if modo.startswith("teto-"):
+    alvo, n = modo[len("teto-"):].split(":")
+    p = REPO if alvo == "repo" else GLOBAL
+    t = ler(p)
+    s_i, e_i = t.find(START), t.find(END)
+    falta = int(n) - len(t[s_i + len(START):e_i].split())
+    if falta <= 0:
+        sys.exit("fixture12: o núcleo já tem %s palavras ou mais" % n)
+    gravar(p, t[:e_i] + " ".join(["enchimento"] * falta) + "\n" + t[e_i:])
+elif modo == "tabela-dona":
+    trocar(os.path.join(raiz, "framework/agent/level-policy.md"),
+           "| 2 | pequeno, uma camada, teste claro | até 5 |",
+           "| 2 | pequeno, uma camada, teste claro | até 6 |")
+elif modo == "ponteiro":
+    for p in (REPO, GLOBAL):
+        trocar(p, "`skills/resume-delivery.md`", "`skills/resume-delivry.md`")
+elif modo == "paridade":
+    trocar(GLOBAL, "a linha de fatia corrente |", "a linha de fatia corrente e o diff |")
+elif modo == "secao":
+    trocar(REPO, "## Carga completa: quando ler o roteador e as políticas\n",
+           "## Carga completa\n")
+else:
+    sys.exit("fixture12: modo desconhecido: %s" % modo)
+PY
+}
+
+caso12() {
+  local nome="$1" modo="$2"
+  local clone="$TMP/check12-$nome"
+  clonar "$clone"
+  fixture12 "$clone" "$modo" || falha "fixture12 $modo falhou"
+  CLONE12="$clone"
+}
+
+caso12 teto-limite "teto-repo:1500"
+assert_checks_passam "check 12 aceita o núcleo com exatamente 1500 palavras" \
+  "check 12 — PASS" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 teto-repo "teto-repo:1501"
+assert_reprova "check 12 reprova o núcleo por-repo com 1501 palavras" \
+  "stubs/AGENTS.stub.md: núcleo com 1501 palavras, acima do teto de 1500" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 teto-global "teto-global:1501"
+assert_reprova "check 12 reprova o núcleo global com 1501 palavras" \
+  "stubs/AGENTS.global.stub.md: núcleo com 1501 palavras, acima do teto de 1500" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 tabela "tabela-dona"
+assert_reprova "check 12 reprova a cópia da tabela de níveis divergente da dona" \
+  "tabela de níveis diverge de framework/agent/level-policy.md" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 ponteiro "ponteiro"
+assert_reprova "check 12 reprova o núcleo que aponta para arquivo inexistente" \
+  "núcleo aponta para arquivo inexistente: skills/resume-delivry.md" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 paridade "paridade"
+assert_reprova "check 12 reprova intenções diferentes entre os dois modos" \
+  "difere entre os dois modos de instalação" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 secao "secao"
+assert_reprova "check 12 reprova o núcleo sem a seção de carga completa" \
+  "núcleo sem a seção '## Carga completa: quando ler o roteador e as políticas'" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
 echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
@@ -347,12 +449,14 @@ echo "    COBERTURA DECLARADA desta suíte:"
 echo "      coberto: checks/catalog-reader.py (6 eixos) · check 5 e 11b de"
 echo "               validate-source.sh · check 3 de check-examples.sh · o confronto do prompt fixo no check 1 ·"
 echo "               a fronteira esquerda do prefixo de source no check 10 (passo 4c), nas duas"
-echo "               metades: caminho de source acusado e instalação global não acusada"
+echo "               metades: caminho de source acusado e instalação global não acusada ·"
+echo "               o check 12 inteiro (passo 4d): teto nos dois lados da fronteira, tabela de"
+echo "               níveis, ponteiros, paridade entre os modos e seção ausente"
 echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
 echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
 echo "               sanity-central por caso arrastaria os gates inteiros para dentro"
 echo "               desta suíte. Confronto estrutural é piso, não contrato completo."
-echo "      NÃO coberto: o resto dos checks 1 e 10 e os outros 7 checks de validate-source.sh, os passos 1 e 3-6 de"
+echo "      NÃO coberto: o resto dos checks 1 e 10 e os outros 7 checks de validate-source.sh (2, 3, 4, 6, 7, 8, 9), os passos 1 e 3-6 de"
 echo "               sanity-central.sh, walking-skeleton.sh, install-fixture.sh,"
 echo "               anti-ceremony.sh e mutation.sh."
 
