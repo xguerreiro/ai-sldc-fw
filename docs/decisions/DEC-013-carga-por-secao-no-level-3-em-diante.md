@@ -1,12 +1,9 @@
 # DEC-013 — carga por seção do Level 3 em diante, e o fim do texto morto
 
-- **Status:** `proposta` — **não aceita**. A seção `## Aprovação` está vazia por isso.
+- **Status:** `aceita`
 - **Data:** 2026-12-31
 - **Versão que a implementaria:** `v3.1.0`
 - **Nível de mudança:** `normal` em todas as partes (ver `## Nível de mudança, por parte`)
-
-> **Esta decisão não foi tomada.** Enquanto o `## Status` disser `proposta`, nada aqui é
-> citável como contrato, e nenhuma skill, regra ou template referencia este arquivo.
 
 ## Contexto
 
@@ -223,4 +220,10 @@ decisão: sem a linha de base, não há como saber se um cenário "passava antes
 
 ## Aprovação
 
-_(vazia — a decisão não foi tomada)_
+- Quem: xguerreiro
+- Quando: 2026-12-31T12:33:05Z
+- Citação literal: `implemente as melhorias em novas sessoes`
+
+As fatias S1 e S2 começaram em paralelo, cada uma numa sessão e num worktree próprios, com
+arquivos disjuntos. S3 a S5 ficam para depois do merge de S1 e S2: S3 toca o router (como S1)
+e os stubs (como S5), e a S5 tem como pré-condição os cenários de `harness/`.

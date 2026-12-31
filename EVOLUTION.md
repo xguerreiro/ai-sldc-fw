@@ -340,4 +340,4 @@ roteador; o L2 do framework foi mapeado no caminho com plano do lean, cujo corte
 - Uma execução de cada gate, com carga média de 1,6 a 2,6 na máquina.
 
 Os cortes que esta medição justifica estão em
-`docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, em `proposta`.
+`docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, aceita em 2026-12-31.
