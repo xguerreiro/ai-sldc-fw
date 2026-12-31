@@ -445,7 +445,11 @@ Checks rodados sobre a árvore final, todos com exit 0:
 - `checks/harness-run-selftest.sh`;
 - `framework/lint/selftest-artifacts.py`.
 
-O `checks/sanity-central.sh` completo não rodou nesta fatia.
+O `checks/sanity-central.sh` completo rodou depois, sobre o `main` em `1948991` (fatia D
+mais o enunciado do `H-41`), em 2026-12-31: **APTO A PUBLICAR**, 2 passos, 0 reprovações,
+0 delegados. Os oito gates do passo 1 passaram, `mutation.sh` e `install-fixture.sh`
+inclusos, e o passo 2 contou 92 regras com executor em disco. O 2e passa porque `LATEST`,
+topo do `CHANGELOG` e tag seguem em `v3.0.0`: as fatias ainda não entraram em versão.
 
 Limites:
 - A fatia toca 18 arquivos, acima do orçamento de 10 por task do L3 e do L4. A régua mora
