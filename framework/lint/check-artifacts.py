@@ -116,6 +116,9 @@ RULES = {
     "risk-review-verdict": "contrato_novo",
     "spec-lens-before-gate1": "contrato_novo",
     "escalation-operational": "contrato_novo",
+    "state-required-from-planning": "contrato_novo",
+    "level-artifact-coherent": "contrato_novo",
+    "artifact-above-level": "portada_aviso",
     "delivery-map-parallel-disjoint": "portada_aviso",
     "cross-delivery-conflict": "portada_aviso",
     "task-issue-multidev": "portada_aviso",
@@ -225,6 +228,13 @@ RULES_ISENCAO = {
     "delivery-map-parallel-disjoint": "integridade",
     "cross-delivery-conflict": "integridade",
     "task-issue-multidev": "integridade",
+    # As TRÊS regras do nível lido do disco (DEC-015, parte 2) são `integridade`: estado
+    # ausente onde o planning.md existe, nível do estado contra o do artefato, e artefato
+    # acima do nível. Nenhuma existe para impedir avanço; existem para que rebaixar o nível
+    # ou omitir o estado não desligue em silêncio as travas que o nível liga.
+    "state-required-from-planning": "integridade",
+    "level-artifact-coherent": "integridade",
+    "artifact-above-level": "integridade",
     # A família do CLOSEOUT é a primeira que NÃO se divide: as DEZ regras da família são
     # `integridade`, todas — as OITO deste motor, abaixo, mais as DUAS cujo executor é o
     # verify.sh (backlog-ref-verifiable e archive-immutable). O motivo é que nenhuma delas
@@ -624,7 +634,29 @@ TASK_FORMAS_BOOLEANO = ("contains_breaking_change",)
 # regra afere a PRESENÇA da premissa que nomeia a permanência no nível, nunca a validade
 # dela. Ver limite_declarado_escalada_premissa em rules.yaml.
 PREMISSA_PERMANENCIA = ("permanece",)
-PREMISSA_NIVEL_3 = ("level 3", "l3", "nivel 3")
+# O nível nomeado é o nível em que a entrega FICOU: `%d` recebe o `level` do estado.
+PREMISSA_NIVEL = ("level %d", "l%d", "nivel %d")
+# A escalada morde ABAIXO deste nível: é o nível para onde os gatilhos sobem a entrega.
+NIVEL_ESCALADA = 4
+
+# O nível também se lê do ARTEFATO (DEC-015, parte 2): o item `- nível:` da seção
+# `Nível e risco`, no planning.md a partir do Level 3 e no intake.md no Level 2. Sem
+# delivery-state.json, é dele que o motor tira o nível; com estado, os dois têm de concordar.
+SECAO_NIVEL = ("nível e risco", "nivel e risco")
+CAMPO_NIVEL = ("nível", "nivel")
+
+# Artefato acima do nível classificado. O L2 não tem planning.md nem safety.md
+# (.ai/agent/level-policy.md); o L3 não tem nenhuma seção que o template marca
+# "obrigatória em Level 4 e 5". A lista é a desses títulos em templates/planning.md, já
+# normalizados como titulo_normalizado os devolve.
+NIVEL_SEM_PLANNING = 2
+NIVEL_SEM_BLOCOS_L45 = 3
+ARTEFATOS_ACIMA_DO_L2 = (PLANNING_NOME, SAFETY_NOME)
+PLANNING_SECOES_L45 = (
+    "abordagem escolhida", "alternativas descartadas", "fluxo", "observabilidade",
+    "fases", "checkpoints", "estratégia de verificação", "critério de conclusão",
+    "prs planejados e ordem de merge", "compatibilidade entre prs", "riscos da entrega",
+)
 
 # Forma mínima de uma âncora de claim em `tasks.*.task_issue`: o claim é o ASSIGNEE DA
 # ISSUE, e uma issue tem número. Nome de pessoa escrito em arquivo não tem, e é exatamente
@@ -3864,48 +3896,52 @@ def _descreve_porta(planning, campo):
     return repr(planning[campo]) if planning[campo] is not True else "true"
 
 
-def _premissa_de_permanencia(dados):
+def _premissa_de_permanencia(dados, nivel):
     """True quando `assumptions` traz a premissa da EXCEÇÃO de escalada.
 
     LISTA FECHADA, como a blocklist de paráfrase: a regra afere a PRESENÇA de uma premissa
-    que nomeia a permanência no Level 3, nunca a validade dela. O escape existe para não
+    que nomeia a permanência no nível em que a entrega ficou, nunca a validade dela. O escape existe para não
     impedir a exceção legítima — filtro simples sobre comportamento já coberto e testado —
     e é AUDITÁVEL justamente por morar em `assumptions`."""
     premissas = dados.get("assumptions")
     if not isinstance(premissas, list):
         return False
+    termos_de_nivel = tuple(t % nivel for t in PREMISSA_NIVEL)
     for item in premissas:
         if not isinstance(item, str):
             continue
         texto = _normaliza_citacao(item)
         if not any(t in texto for t in PREMISSA_PERMANENCIA):
             continue
-        if any(t in texto for t in PREMISSA_NIVEL_3):
+        if any(t in texto for t in termos_de_nivel):
             return True
     return False
 
 
 def regra_escalation_operational(rel, dados):
-    """Entrega com is_operational = true e level = 3 é achado, salvo premissa registrada.
+    """Entrega com is_operational = true abaixo do Level 4 é achado, salvo premissa.
 
     A escalada por operação é a parte da classificação que não é contagem de arquivos:
     scheduler novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade,
     entidade presa em estado intermediário, migração sensível e rollback operacional sobem
-    o Level 3 para 4. Esta é a ÚNICA regra desta família que aceita uma declaração do
+    a entrega para o Level 4, de qualquer nível abaixo dele: classificar como Level 2 não
+    desliga a escalada. Esta é a ÚNICA regra desta família que aceita uma declaração do
     agente como escape, e isso é deliberado: a alternativa seria impedir a exceção
     legítima."""
     if not _verdadeiro_estrito(_planning_de(dados).get("is_operational")):
         return
-    if _nivel_inteiro(dados) != 3:
+    nivel = _nivel_inteiro(dados)
+    if nivel not in LEVEIS_VALIDOS or nivel >= NIVEL_ESCALADA:
         return
-    if _premissa_de_permanencia(dados):
+    if _premissa_de_permanencia(dados, nivel):
         return
     achado("escalation-operational", rel,
-           "entrega declara planning.is_operational = true e PERMANECE level 3 sem "
-           "premissa registrada em assumptions: a escalada por operação sobe o Level 3 "
-           "para 4, e a exceção (filtro simples sobre comportamento já coberto e testado) "
-           "exige a premissa escrita, nomeando a permanência no Level 3 — premissa não "
-           "registrada é escalada não avaliada")
+           "entrega declara planning.is_operational = true e PERMANECE level %d sem "
+           "premissa registrada em assumptions: a escalada por operação sobe a entrega "
+           "para o Level %d, e a exceção (filtro simples sobre comportamento já coberto e "
+           "testado) exige a premissa escrita, nomeando a permanência no Level %d — "
+           "premissa não registrada é escalada não avaliada"
+           % (nivel, NIVEL_ESCALADA, nivel))
 
 
 def regra_task_issue_multidev(rel, dados):
@@ -4956,6 +4992,42 @@ def avaliar_fatias(rel_dir, ctx):
         regra_slice_verification(rel, tid, n, celulas)
 
 
+RE_NIVEL_DO_ARTEFATO = re.compile(r"^([1-5])(?![0-9])")
+
+
+def nivel_do_artefato(rel):
+    """(linha, nível) do `- nível:` na seção `Nível e risco` do artefato, ou None.
+
+    Placeholder do template (`<1 | 2 | 3 | 4 | 5>`), valor fora de 1 a 5 e seção ausente
+    devolvem None: o motor não adivinha nível, e a ausência do item é achado de forma do
+    template, não desta leitura."""
+    secs = _secoes_de(rel)
+    if secs is None:
+        return None
+    sec = secao_por_titulo(secs, *SECAO_NIVEL)
+    if sec is None:
+        return None
+    for n, valor in campo_de_item(sec["corpo"], *CAMPO_NIVEL):
+        m = RE_NIVEL_DO_ARTEFATO.match(sem_enfase(desmarcar(valor)))
+        if m:
+            return n, int(m.group(1))
+        return None
+    return None
+
+
+def niveis_dos_artefatos(rel_dir):
+    """[(rel, linha, nível)] do planning.md e do intake.md em disco, nessa ordem."""
+    out = []
+    for nome in (PLANNING_NOME, INTAKE_NOME):
+        rel = artefato_em_disco(rel_dir, nome)
+        if rel is None:
+            continue
+        lido = nivel_do_artefato(rel)
+        if lido is not None:
+            out.append((rel, lido[0], lido[1]))
+    return out
+
+
 def contexto_de_entrega(rel_dir):
     """Os fatos que as regras de planejamento cruzam. Montado UMA vez por entrega."""
     ctx = CONTEXTO_ENTREGA.setdefault(rel_dir, {})
@@ -4974,7 +5046,14 @@ def contexto_de_entrega(rel_dir):
         tasks = estado.get("tasks")
         if isinstance(tasks, dict):
             tasks_do_estado = set(tasks)
+    niveis = niveis_dos_artefatos(rel_dir)
+    if not isinstance(estado, dict) and niveis:
+        # Sem estado, o nível vem do ARTEFATO de classificação: o planning.md quando existe,
+        # senão o intake.md. Com estado, o nível é o do estado, e a discordância é achado
+        # de level-artifact-coherent.
+        nivel = niveis[0][2]
     existe, reqs = reqs_da_spec_em_disco(rel_dir)
+    ctx["niveis_artefato"] = niveis
     ctx["level"] = nivel
     ctx["status"] = status
     ctx["fatias"] = fatias
@@ -4984,6 +5063,81 @@ def contexto_de_entrega(rel_dir):
     ctx["spec_existe"] = existe
     ctx["spec_reqs"] = reqs
     return ctx
+
+
+def regra_state_required_from_planning(rel_dir):
+    """planning.md em disco sem delivery-state.json na mesma entrega é achado.
+
+    Decidível sem saber o nível: o planning.md só existe do Level 3 em diante, e do Level 3
+    em diante o estado é obrigatório. É o que impede que omitir o estado desligue, em
+    silêncio, todas as regras que leem o nível, os gates e os booleanos do planejamento."""
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
+    if rel is None:
+        return
+    if os.path.isfile(abs_de(rel_dir + "/" + ESTADO_NOME)):
+        return
+    achado("state-required-from-planning", rel,
+           "planning.md em disco sem %s em %s: o planning.md só existe do Level 3 em "
+           "diante, e do Level 3 em diante o estado é obrigatório — sem ele, nenhuma regra "
+           "de nível, gate ou planejamento alcança esta entrega" % (ESTADO_NOME, rel_dir))
+
+
+def regra_level_artifact_coherent(rel_dir, ctx):
+    """O `level` do estado e o `- nível:` do artefato de classificação concordam."""
+    estado = ctx.get("estado")
+    if not isinstance(estado, dict):
+        return
+    nivel = _nivel_inteiro(estado)
+    if nivel not in LEVEIS_VALIDOS:
+        return  # level inválido já é achado de state-level-valid
+    for rel, n, do_artefato in ctx.get("niveis_artefato", ()):
+        if do_artefato != nivel:
+            achado("level-artifact-coherent", rel,
+                   "linha %d: o artefato declara nível %d e %s declara level %d: duas "
+                   "classificações para uma entrega é classificação nenhuma, e as regras "
+                   "leem a do estado" % (n, do_artefato, ESTADO_NOME, nivel))
+
+
+def regra_artifact_above_level(rel_dir, ctx):
+    """Artefato acima do nível classificado: planning.md ou safety.md num Level 1 ou 2, e
+    seção que o template marca "obrigatória em Level 4 e 5" num Level 3.
+
+    Nasce em aviso (portada_aviso): uma entrega reclassificada para baixo pode ter sobra
+    legítima do nível de cima enquanto a descida não termina."""
+    nivel = ctx.get("level")
+    if nivel not in LEVEIS_VALIDOS:
+        return
+    if nivel <= NIVEL_SEM_PLANNING:
+        for nome in ARTEFATOS_ACIMA_DO_L2:
+            rel = artefato_em_disco(rel_dir, nome)
+            if rel is not None:
+                achado("artifact-above-level", rel,
+                       "%s em disco numa entrega Level %d: o artefato só existe do Level 3 "
+                       "em diante — ou o nível está abaixo do que a mudança é, ou o "
+                       "artefato é sobra de reclassificação a apagar" % (nome, nivel))
+        return
+    if nivel != NIVEL_SEM_BLOCOS_L45:
+        return
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
+    if rel is None:
+        return
+    secs = _secoes_de(rel)
+    if secs is None:
+        return
+    acima = [s for s in secs if s["titulo_norm"] in PLANNING_SECOES_L45]
+    if acima:
+        achado("artifact-above-level", rel,
+               "linha %d: entrega Level 3 com seção que o template marca \"obrigatória "
+               "em Level 4 e 5\": %s — ou o nível está abaixo do que a mudança é, ou os "
+               "blocos são sobra de reclassificação a apagar"
+               % (acima[0]["linha"], ", ".join("'%s'" % s["titulo"] for s in acima)))
+
+
+def avaliar_nivel_da_entrega(rel_dir, ctx):
+    """As três regras do nível lido do disco, sob um `protegido` só."""
+    regra_state_required_from_planning(rel_dir)
+    regra_level_artifact_coherent(rel_dir, ctx)
+    regra_artifact_above_level(rel_dir, ctx)
 
 
 def avaliar_tasks_paralelas(rel_dir, ctx):
@@ -5115,6 +5269,8 @@ def avaliar(root):
                   regra="planning-contract-gate")
         protegido("fatias da entrega", rel_dir, avaliar_fatias, rel_dir, ctx,
                   regra="slice-allowed-files")
+        protegido("nível da entrega", rel_dir, avaliar_nivel_da_entrega, rel_dir, ctx,
+                  regra="level-artifact-coherent")
         protegido("tasks paralelas da entrega", rel_dir, avaliar_tasks_paralelas,
                   rel_dir, ctx, regra="tasks-parallel-disjoint")
         protegido("mapa da entrega", rel_dir, avaliar_mapa_da_entrega, rel_dir, ctx,

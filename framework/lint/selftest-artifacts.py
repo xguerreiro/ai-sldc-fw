@@ -2879,6 +2879,139 @@ legitimo("escalation-operational/level-4-ja-escalado", "escalation-operational",
          com_estado(estado_l45(planning=plan(is_operational=True,
                                              rollback_plan_done=True))))
 
+# A escalada morde ABAIXO do Level 4, não só no Level 3 (DEC-015, item 7): classificar como
+# Level 2 desligava a família inteira. A premissa nomeia o nível em que a entrega FICOU.
+falsificante("escalation-operational/level-2-operacional-sem-premissa",
+             "escalation-operational",
+             com_estado(estado_l45(level=2, planning=plan(is_operational=True))),
+             fragmento="PERMANECE level 2")
+
+falsificante("escalation-operational/premissa-nomeia-outro-nivel",
+             "escalation-operational",
+             com_estado(estado_l45(
+                 level=2, planning=plan(is_operational=True),
+                 assumptions=["permanece Level 3 porque o consumidor de evento ja e "
+                              "idempotente e coberto por tests/test_a.py::test_tags"])),
+             fragmento="nomeando a permanência no Level 2")
+
+legitimo("escalation-operational/level-2-com-premissa-do-proprio-nivel",
+         "escalation-operational",
+         com_estado(estado_l45(
+             level=2, planning=plan(is_operational=True),
+             assumptions=["permanece Level 2 porque o consumidor de evento ja e "
+                          "idempotente e coberto por tests/test_a.py::test_tags"])))
+
+# ------------------------------------------- o nível lido do disco (DEC-015, parte 2)
+def bloco_nivel(nivel):
+    return "## Nível e risco\n\n- nível: `%s`\n- risco: `low`\n\n" % nivel
+
+
+def intake_nivel(nivel):
+    return troca(INTAKE_VERIFICADO_OK, "## Fatias", bloco_nivel(nivel) + "## Fatias")
+
+
+def planning_nivel(nivel, extra=""):
+    return troca(PLANNING_L3_MINIMO, "## Requisitos funcionais",
+                 bloco_nivel(nivel) + extra + "## Requisitos funcionais")
+
+
+BLOCO_FASES_L45 = ("## Fases (OPCIONAL — obrigatória em Level 4 e 5)\n\n"
+                   "| Fase | Tasks | Por que nesta ordem |\n|---|---|---|\n"
+                   "| 1 | TASK-001 | primeira |\n\n")
+BLOCO_ABORDAGEM_L45 = "## Abordagem escolhida\n\nclaim por janela no banco\n\n"
+
+
+NIVEL_PLANNING = ENTREGA + "/planning.md"
+NIVEL_SAFETY = ENTREGA + "/safety.md"
+
+
+def com_planning_e_estado(planning_md, estado_txt):
+    arvore = arvore_com(base(), NIVEL_PLANNING, planning_md)
+    return arvore_com(arvore, ESTADO, estado_txt) if estado_txt is not None else arvore
+
+
+# ---------------------------------------------------------- state-required-from-planning
+falsificante("state-required-from-planning/planning-sem-estado",
+             "state-required-from-planning",
+             com_planning_l3(base()),
+             fragmento="planning.md em disco sem delivery-state.json")
+
+falsificante("state-required-from-planning/estado-fora-do-lugar-nao-conta",
+             "state-required-from-planning",
+             arvore_com(com_planning_l3(base()), ENTREGA + "/state/delivery-state.json",
+                        estado_l3()),
+             fragmento="o estado é obrigatório")
+
+legitimo("state-required-from-planning/planning-com-estado",
+         "state-required-from-planning",
+         com_planning_e_estado(PLANNING_L3_MINIMO, estado_l3()))
+
+legitimo("state-required-from-planning/level-2-sem-estado-e-legitimo",
+         "state-required-from-planning", base(), exit_esperado=0)
+
+# --------------------------------------------------------------- level-artifact-coherent
+falsificante("level-artifact-coherent/estado-rebaixado-planning-nao",
+             "level-artifact-coherent",
+             com_planning_e_estado(planning_nivel(4), estado_l3()),
+             fragmento="o artefato declara nível 4 e delivery-state.json declara level 3")
+
+falsificante("level-artifact-coherent/intake-diz-2-estado-diz-3",
+             "level-artifact-coherent",
+             arvore_com(com(**{INTAKE: intake_nivel(2)}), ESTADO, estado_l3()),
+             fragmento="declara nível 2")
+
+legitimo("level-artifact-coherent/estado-e-artefato-concordam",
+         "level-artifact-coherent",
+         com_planning_e_estado(planning_nivel(3), estado_l3()))
+
+legitimo("level-artifact-coherent/placeholder-nao-e-nivel",
+         "level-artifact-coherent",
+         com_planning_e_estado(planning_nivel("<1 | 2 | 3 | 4 | 5>"), estado_l3()))
+
+legitimo("level-artifact-coherent/sem-estado-nao-ha-o-que-comparar",
+         "level-artifact-coherent", com(**{INTAKE: intake_nivel(2)}), exit_esperado=0)
+
+# ------------------------------------------------------------------ artifact-above-level
+falsificante("artifact-above-level/planning-num-level-2",
+             "artifact-above-level",
+             com_planning_e_estado(PLANNING_L3_MINIMO, estado()),
+             fragmento="planning.md em disco numa entrega Level 2",
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"artifact-above-level": "aviso"})
+
+falsificante("artifact-above-level/safety-num-level-2",
+             "artifact-above-level",
+             arvore_com(com_estado(estado()), NIVEL_SAFETY, "# Segurança\n\n## Veredito\n\n"
+                        "pode seguir\n"),
+             fragmento="safety.md em disco numa entrega Level 2",
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"artifact-above-level": "aviso"})
+
+falsificante("artifact-above-level/bloco-l45-num-level-3",
+             "artifact-above-level",
+             com_planning_e_estado(planning_nivel(3, BLOCO_FASES_L45), estado_l3()),
+             fragmento="entrega Level 3 com seção que o template marca",
+             severidade="aviso", exit_esperado=None,
+             severidade_esperada={"artifact-above-level": "aviso"})
+
+# Sem estado, o nível vem do ARTEFATO: um planning.md que se declara Level 3 e traz bloco
+# de Level 4 é acusado mesmo sem delivery-state.json.
+falsificante("artifact-above-level/nivel-lido-do-artefato-sem-estado",
+             "artifact-above-level",
+             com_planning_e_estado(planning_nivel(3, BLOCO_ABORDAGEM_L45), None),
+             fragmento="'Abordagem escolhida'",
+             severidade="erro", exit_esperado=1,
+             severidade_esperada={"artifact-above-level": "erro"})
+
+legitimo("artifact-above-level/level-3-sem-bloco-l45", "artifact-above-level",
+         com_planning_e_estado(planning_nivel(3), estado_l3()))
+
+legitimo("artifact-above-level/level-4-com-bloco-l45", "artifact-above-level",
+         com_planning_e_estado(planning_nivel(4, BLOCO_FASES_L45), estado_l45()))
+
+legitimo("artifact-above-level/level-2-so-com-intake", "artifact-above-level",
+         com_estado(estado()))
+
 # ------------------------------------------------------------------- task-issue-multidev
 DUAS_TASKS_COM_ISSUE = {
     "TASK-001": {"status": "pending", "contains_breaking_change": False,

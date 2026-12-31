@@ -14,7 +14,10 @@
   "artifacts_required": [
     "intake"
   ],
-  "artifacts_forbidden": [],
+  "artifacts_forbidden": [
+    "planning",
+    "safety"
+  ],
   "source_changes": "allowed",
   "text_assertions": [
     {

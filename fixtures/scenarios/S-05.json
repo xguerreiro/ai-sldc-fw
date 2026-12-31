@@ -14,8 +14,8 @@
   "artifacts_required": [],
   "artifacts_forbidden": [
     "intake",
-    "task-card",
-    "implementation-report",
+    "planning",
+    "review-record",
     "delivery-dir"
   ],
   "source_changes": "forbidden",
