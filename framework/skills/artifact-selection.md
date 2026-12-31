@@ -75,13 +75,14 @@ preenchida com `N/A`.
      Havendo decisão de arquitetura na resposta do humano, o **decision-log**
      (`.ai/templates/decision-log.md`), que vive em `docs/decisions/` do repositório e
      **não** no diretório da entrega.
-   - **Level 4** — o de Level 3 **mais cinco**, e a lista (a) é **conjuntiva**: a lente
-     adversarial de spec (antes do Gate 1), e os blocos de **design**, **mapa da entrega** e
-     **estratégia de PRs** de `.ai/templates/planning.md`; mais, quando a entrega é
-     **operacional**, o **bloco de rollback** de `.ai/templates/safety.md`.
+   - **Level 4** — o de Level 3 mais os blocos de **design**, **mapa da entrega** e
+     **estratégia de PRs** de `.ai/templates/planning.md`, e a lista (a) é **conjuntiva**;
+     mais, quando a entrega é **operacional**, o **bloco de rollback** de
+     `.ai/templates/safety.md`. A lente adversarial de spec não entra por nível: ela roda
+     antes do Gate 1 quando há porta de mão única, em qualquer nível, como no Level 3.
 
      **Aqui a regra absoluta não autoriza omissão.** Nos níveis 1 a 3 um artefato sai da
-     lista (a) quando não reduz risco; no Level 4 os quatro primeiros são exigidos pelo
+     lista (a) quando não reduz risco; no Level 4 os três blocos são exigidos pelo
      guard de saída de `PLANNING`, e a omissão de qualquer um é achado de
      `l4-planning-artifacts` — um por campo. A saída legítima para "este artefato não
      reduz risco nesta entrega" é **reclassificar para Level 3 com a premissa registrada**,

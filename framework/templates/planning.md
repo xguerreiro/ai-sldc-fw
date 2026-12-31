@@ -161,7 +161,10 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 
 - `<DEC-NNN>` — <relação em uma frase> — `<caminho/do/arquivo.md>`
 
-## Exceção de escalada (OPCIONAL — obrigatória quando um L3 permaneceu L3 por ser filtro simples sobre comportamento já coberto e testado)
+## Exceção de escalada (OPCIONAL — obrigatória quando a entrega ficou abaixo de L4 com gatilho de escalada já coberto e testado)
+
+> A premissa que `escalation-operational` lê mora em `assumptions` do estado da entrega, e
+> não aqui. Esta seção é a explicação para quem revisa: registre a premissa nos dois lugares.
 
 - comportamento já coberto: <qual>
 - teste que o cobre: `<caminho/do/teste.ext>`

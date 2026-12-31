@@ -42,8 +42,9 @@ caminho principal.
   depois, consumidores encontrados **por busca executada e registrada**, e classificação
   `aditiva | compatível | breaking`.
 - **Não implementa nada.** Modo Planner e modo Implementer não se misturam na mesma passada.
-- **Para em Level 4 ou 5**, nomeando o nível e os artefatos que faltam nesta versão
-  instalada. Não produz substituto improvisado, nem em disco nem no corpo da mensagem.
+- **Em Level 4 ou 5 não para**: não existe parada por nível (`.ai/agent/delivery-router.md`).
+  O planejamento segue em `plan-l4`, que soma os blocos de design, mapa e estratégia de PRs
+  e, quando a entrega é operacional, o rollback.
 
 ## Onde isto para, e como sai de lá
 

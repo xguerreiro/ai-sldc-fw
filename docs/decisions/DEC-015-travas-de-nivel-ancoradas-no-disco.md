@@ -462,6 +462,37 @@ Limites:
   `outputs-d2` e `logs-d2`, fora do repositório.
 - Tokens não medidos.
 
+### Fatia E
+
+Itens 17 a 23, só texto. Nenhuma regra, nenhum campo e nenhum executor mudaram.
+
+| Item | Onde | O que mudou |
+|---|---|---|
+| 17 | `level-policy`, "Level 3" e "Level 4"; `artifact-selection`; nota na `DEC-007` e na `DEC-014` | "três booleanos": `design_doc_done`, `delivery_map_done` e `pr_strategy_done`, como em `PLANNING_CAMPOS_L4`. A lente grava `spec_review_done`, que `spec-lens-before-gate1` cobra pelo risco, em qualquer nível. As duas DEC ganham nota e não se reescrevem |
+| 18 | `artifact-selection`, Level 4 | a lente sai da lista conjuntiva do L4 e passa a rodar por porta de mão única, como no L3 |
+| 19 | `commands/plan-delivery.md` | "Para em Level 4 ou 5" vira "não para": o planejamento segue em `plan-l4` |
+| 20 | `templates/delivery-state.md` | o PR declarado vale do Level 2 em diante, como `state-pr-reference` aplica |
+| 21 | `templates/planning.md`, `Exceção de escalada`; `level-policy`, "Exceção" | a premissa que `escalation-operational` lê mora em `assumptions`; a seção é a explicação para quem revisa. O título da seção acompanha a exceção ampliada na fatia D (qualquer gatilho já coberto e testado, e não só filtro simples) |
+| 22 | exemplar L4, `planning.md` | premissa de por que a entrega é L4 e não L5, com o impacto se for falsa, e a linha `por que não é L5` nos critérios decisivos |
+| 23 | `level-policy`, "O orçamento é alerta" | limite declarado: nenhum executor confere o orçamento. A regra de aviso sobre `Diff planejado × diff real` continua só em `## Opções consideradas` |
+
+**Fora da lista, declarado:** `commands/plan-l4.md` ainda descrevia o L4, o L5 e os gatilhos
+com a régua antiga. Passou a usar as definições da fatia D e a apontar para a lista de
+gatilhos da `level-policy`, em vez de repeti-la.
+
+Ficaram de fora, de propósito:
+- os comentários de `selftest-artifacts.py` que falam em "quatro booleanos" descrevem
+  fixture que põe os quatro em `true`, a lente inclusa, e estão certos sobre o que testam;
+- a linha `Proibição de artefato no L2` de `### Divergências entre fontes`
+  (`S-02.json` com `artifacts_forbidden` vazio) não é item da parte 5, e segue em aberto.
+
+Checks rodados sobre a árvore da fatia, todos com exit 0: `framework/lint/validate-source.sh`,
+check 12 incluso; `framework/lint/check-examples.sh`; `checks/selftest-source.sh`;
+`checks/harness-run-selftest.sh`; `framework/lint/selftest-artifacts.py` (PASS, 0 falhas).
+O `checks/sanity-central.sh` completo, sobre a mesma árvore: **APTO A PUBLICAR**, 0
+reprovações, 0 delegados, 92 regras.
+A fatia toca 10 arquivos: 7 do framework, o exemplar incluso, e 3 decisões (as duas notas e este registro).
+
 ## Opções consideradas
 
 | Opção | Rejeitada, por ora, porque |

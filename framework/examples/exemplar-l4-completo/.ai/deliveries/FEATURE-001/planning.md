@@ -18,6 +18,7 @@
 - assincronia: ciclo de 60 segundos, com retentativa — é o gatilho que trouxe o Level 4
 - incerteza: o comportamento do provedor sob retentativa não é documentado, e por isso a
   idempotência é resolvida deste lado
+- por que não é L5: ver a premissa de nível em `## Premissas`
 
 ## Gatilhos de escalada avaliados
 
@@ -72,6 +73,12 @@
 
 ## Premissas
 
+- a entrega fica em L4, e não em L5, porque não muda quem pode o quê: o disparo manual usa
+  o papel que já existe; o endereço de destino não ganha leitor novo e só sai mascarado em
+  log; a migração cria tabela nova, sem reescrita de linha, e volta com drop; e o pior caso
+  da concorrência é um disparo de campanha duplicado, que o claim evita e que não move
+  dinheiro nem dado sensível — se falsa, impacto: a entrega precisa da revisão de risco e da
+  aprovação ancorada do L5
 - a tabela de claim aceita escrita concorrente com restrição de unicidade na chave — se
   falsa, impacto: dois workers registram o mesmo claim e o disparo duplica
 

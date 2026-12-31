@@ -246,7 +246,8 @@ Um objeto por PR da entrega, com a chave no esquema `PR-NNN` do registry.
   nível.
 - As regras de AI Review disparam pela fase da **entrega** (`REVIEWING_PR` e além), nunca
   pelo `status` do PR.
-- Entrega Level 4 ou 5 em fase de PR declara pelo menos um PR; omitir o bloco não isenta.
+- Entrega Level 2 em diante em fase de PR declara pelo menos um PR; omitir o bloco não
+  isenta (`state-pr-reference`).
 - `title` e `merge_order_position` não têm regra que os leia: preenchê-los não satisfaz
   gate.
 

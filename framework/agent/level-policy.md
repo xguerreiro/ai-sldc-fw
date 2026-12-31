@@ -34,6 +34,10 @@ referencia esta tabela*. A cópia do núcleo é confrontada com ela e não é fo
 
 ### O orçamento é alerta, não regra cega
 
+**Limite declarado:** nenhum executor confere o orçamento. Nenhuma regra do catálogo conta
+arquivos tocados nem lê a justificativa do estouro; o número é alerta para quem planeja e
+para quem revisa, e não é citável como gate.
+
 O orçamento conta **arquivos tocados por task**, não por entrega. Exceder não é proibido —
 é sinal. Diante de um estouro há exatamente duas saídas legítimas:
 
@@ -180,7 +184,7 @@ estratégia de PRs são **Level 4 e acima**, e em Level 3 elas são **deletadas*
 `safety.md` não existe neste nível.
 
 Existir no template não é autorização para preencher: o nível é que decide, e um Level 3 que
-preenche os quatro blocos não é um Level 3 cuidadoso, é um Level 4 não classificado. A
+preenche os três blocos do Level 4 não é um Level 3 cuidadoso, é um Level 4 não classificado. A
 consolidação torna essa confusão **mais barata de cometer**, e é por isso que esta regra
 ficou mais explícita em vez de menos.
 
@@ -232,9 +236,12 @@ cinco etapas**, e a ordem não é sugestão:
    em `true`, pela definição de "A escalada tem regra". Grava `planning.is_operational` e
    `planning.rollback_plan_done`.
 
-Os quatro primeiros são **blocos do mesmo arquivo**, e isso é o oposto de um desconto: o
-guard de saída de `PLANNING` lê **quatro booleanos distintos** do estado, e cada campo
-faltante produz **um achado próprio**. Escrever o arquivo não marca nenhum deles.
+As etapas 2 a 4 são **blocos do mesmo arquivo**, e isso é o oposto de um desconto: o
+guard de saída de `PLANNING` lê **três booleanos distintos** do estado — `design_doc_done`,
+`delivery_map_done` e `pr_strategy_done` —, e cada campo faltante produz **um achado
+próprio**. A lente da etapa 1 não é um deles: `planning.spec_review_done` é cobrado pelo
+risco, quando há porta de mão única, em qualquer nível (`spec-lens-before-gate1`), e
+não pelo nível. Escrever o arquivo não marca nenhum deles.
 
 Mais o contrato explicitado e verificado antes da implementação, como no Level 3.
 
@@ -244,13 +251,13 @@ existe mudança de Level 4 segura para codar — e o guard de saída de `PLANNIN
 
 **E `planning.md` existir em disco não satisfaz nenhuma das cinco etapas.** O guard lê o
 estado, campo por campo; o arquivo é onde o conteúdo mora, não a declaração de que ele
-existe. Um `planning.md` com os quatro blocos vazios e os quatro booleanos em `true` é a
+existe. Um `planning.md` com os três blocos vazios e os três booleanos em `true` é a
 fabricação que esta seção existe para nomear. Quem a acusa é `planning-flag-has-section`:
 cada booleano em `true` exige as seções do bloco que ele declara, presentes e preenchidas
 no `planning.md`, com um achado por seção faltante.
 
 **Onde o Level 4 para, e como ele passa.** O guard `PLANNING -> TASKING` em L4+ exige os
-quatro booleanos de planejamento **e** todo checkpoint obrigatório aprovado com citação
+três booleanos de planejamento **e** todo checkpoint obrigatório aprovado com citação
 literal — é o **Gate 2** ganhando mecanismo (`.ai/agent/human-gates.md`). Cada campo
 faltante produz **um achado próprio**, nomeando qual: `l4-planning-artifacts` não emite
 achado agregado, porque achado que não diz o que fazer não é consertado.
@@ -340,9 +347,11 @@ cujo conserto em produção depende de operação, não de deploy.
 abaixo de Level 4. Exemplos: a escrita que usa um mecanismo de idempotência que já existe e
 já tem teste, ou a condição de exclusão nova num consumidor de evento que já existe, já é
 idempotente e já tem teste. A exceção só vale **registrando a
-premissa** no artefato de classificação, nomeando o nível em que a entrega ficou:
-*"permanece L3 porque o comportamento X já é coberto pelo teste Y"*. Premissa não registrada
-é escalada não avaliada.
+premissa em `assumptions`** do estado da entrega, nomeando o nível em que a entrega ficou:
+*"permanece L3 porque o comportamento X já é coberto pelo teste Y"*. É a única fonte que
+`escalation-operational` lê; a seção `Exceção de escalada` do `planning.md` é a explicação
+para quem revisa, e não substitui a premissa. Premissa não registrada é escalada não
+avaliada.
 
 ### A escalada tem regra
 

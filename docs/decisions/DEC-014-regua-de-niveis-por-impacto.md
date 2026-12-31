@@ -72,6 +72,10 @@ São seis defeitos:
 Os +21,5% são só o texto lido. O custo maior do L4 é o que se escreve: quatro booleanos a
 mais no guard de saída de `PLANNING`, cada um com o seu bloco.
 
+> **Nota (DEC-015, item 17):** são três no guard — `design_doc_done`, `delivery_map_done` e
+> `pr_strategy_done`. A lente de spec é cobrada pelo risco, e não pelo nível. O texto acima
+> fica como foi aprovado.
+
 ### O que já está certo, e esta decisão estende
 
 A lente de spec dispara por porta de mão única, o rollback por `is_operational` e o Gate 1

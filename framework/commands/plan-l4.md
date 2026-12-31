@@ -5,14 +5,13 @@
 
 ## Quando usar
 
-Quando a classificação deu **Level 4** — workflow ou módulo novo, ou mudança que combina API
-+ persistência + evento/scheduler — ou **Level 5** — segurança, auth, pagamento, dado
-sensível, compliance, migração produtiva, concorrência crítica.
+Quando a classificação deu **Level 4** — mais de um módulo, workflow com estado durável,
+várias fases ou PRs, ou gatilho de escalada — ou **Level 5** — muda quem pode o quê,
+pagamento, dado sensível novo exposto, compliance, migração sem volta, concorrência com
+efeito irreversível. A definição de cada nível mora em `.ai/agent/level-policy.md`.
 
-E também quando a classificação deu Level 3 e a **escalada por operação** mordeu: scheduler
-novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade, entidade que pode
-ficar presa em estado intermediário, migração sensível ou necessidade de rollback
-operacional. Nesse caso o nível **sobe para 4**, e permanecer no 3 exige a premissa
+E também quando a classificação deu Level 3 e a **escalada por operação** mordeu, por
+qualquer gatilho da lista de `.ai/agent/level-policy.md`, "Escalada por operação". Nesse caso o nível **sobe para 4**, e permanecer no 3 exige a premissa
 registrada (`.ai/agent/level-policy.md`, "Escalada por operação").
 
 Para Level 3, use `plan-delivery`. Para Level 1 ou 2, use `start-change`: os artefatos deste

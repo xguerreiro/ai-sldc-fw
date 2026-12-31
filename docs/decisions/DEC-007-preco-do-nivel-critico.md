@@ -47,6 +47,11 @@ Em concreto, e nesta ordem de importância:
    planejamento — `spec_review_done`, `design_doc_done`, `delivery_map_done`,
    `pr_strategy_done` — **mais** todo checkpoint obrigatório em `approved` com
    `decision_quote` preenchido. É o **Gate 2** ganhando mecanismo.
+
+   > **Nota (DEC-015, item 17):** o guard que o motor executa lê **três** booleanos —
+   > `design_doc_done`, `delivery_map_done` e `pr_strategy_done`. `spec_review_done` é
+   > cobrado pelo risco, em qualquer nível (`spec-lens-before-gate1`). Este texto fica como
+   > foi aprovado.
 2. **O achado é UM POR CAMPO faltante, nomeando qual.** `l4-planning-artifacts` não emite
    achado agregado: "artefatos de planejamento incompletos" não diz o que fazer, e o que não
    diz o que fazer não é consertado.
