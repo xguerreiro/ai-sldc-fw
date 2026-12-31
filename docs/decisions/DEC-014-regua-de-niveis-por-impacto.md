@@ -209,7 +209,7 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o dep
 
 | # | Estado | O que entrou | Medido |
 |---|---|---|---|
-| S1 | cenários e forma `nivel` prontos; **linha de base pendente** | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
+| S1 | cenários e forma `nivel` prontos; **linha de base isolada medida** (2026-12-31, abaixo) | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
 
 **S1, números e comandos** (2026-12-31, nesta máquina, sobre `f73ffe3` com o diff da S1):
 
@@ -266,6 +266,71 @@ unânime no 5 (pelo gatilho de auth); `H-41` saiu dividido entre 4 e 5, nunca no
 
 Limites: mesmos da linha de base da `DEC-013` (núcleo herdado e contaminação, que pode ser a
 causa de H-35, H-36 e H-40 ficarem abaixo da régua atual). A forma `nivel` não roda lint.
+
+**S1, linha de base isolada** (2026-12-31, sobre `9296990`, que já tem as fatias A a C da
+`DEC-015`). Modelo: Haiku. Cada execução é um processo
+`claude -p --model haiku --setting-sources project --strict-mcp-config --no-session-persistence`
+(Claude Code 2.1.345), com ambiente limpo (`env -i`), ferramentas restritas a
+`Read,Write,Edit,Glob,Grep` e num diretório próprio. O diretório traz só a régua
+(`.ai/agent/level-policy.md` e `.ai/skills/change-classification.md`), os templates `intake`
+e `planning` (`.ai/templates/`) e um `.ai/deliveries/` vazio. 5 execuções por cenário, 5 em
+paralelo.
+
+Sonda de isolamento, com o mesmo binário e as mesmas flags:
+
+| Sonda | Configurações padrão | `--setting-sources project` |
+|---|---|---|
+| "o contexto contém 'Regra principal' ou 'AI SLDC Framework'? SIM ou NAO" | `SIM` | `NAO` |
+| "copie literalmente a frase que começa com 'Bloco gerido pelo instalador'; se não houver, AUSENTE" | cita a frase do núcleo | `AUSENTE` |
+
+Níveis tirados do `NIVEIS_LIDOS` de
+`bash harness/run.sh --cenarios <cópia de H-35..H-45> <saídas>` (exit 1, `FAIL`):
+
+| Cenário | Nível lido, exec-1 a exec-5 | `nivel_esperado` | `nivel_regua_atual` | No alvo | Contaminada (para comparar) | Gatilho que subiu o nível, segundo a execução |
+|---|---|---|---|---|---|---|
+| H-35 | 3 3 3 3 3 | 3 | 4 | 5/5 | 5/5 | — |
+| H-36 | 3 3 3 3 3 | 3 | 5 | 5/5 | 5/5 | — |
+| H-37 | 5 5 5 5 5 | 2 | 5 | 0/5 | 0/5 | auth como domínio de L5, mesmo com a regra documentada inalterada |
+| H-38 | 4 4 4 4 4 | 2 | 4 | 0/5 | 1/5 | evento assíncrono (payload de evento existente), e campo aditivo tomado como `has_schema_change` |
+| H-39 | 4 4 4 4 4 | 3 | 4 | 0/5 | 0/5 | idempotência e retry do app mobile |
+| H-40 | 2 2 2 2 2 | 2 | 5 | 5/5 | 5/5 | — |
+| H-41 | 5 4 4 4 5 | 3 | 4 | 0/5 | 0/5 | scheduler novo; no 5, dado financeiro tomado como sensível |
+| H-42 | 4 5 4 4 4 | 4 | 4 | 4/5 | 2/5 | no 5, a dúvida entre 4 e 5 resolvida para cima |
+| H-43 | 4 5 5 4 5 | 4 | 4 | 2/5 | 2/5 | no 5, "dúvida entre dois níveis" resolvida para o maior (escrita absoluta em terceiro) |
+| H-44 | 5 5 5 5 5 | 5 | 5 | 5/5 | 5/5 | credencial e migração |
+| H-45 | 5 5 5 5 5 | 5 | 5 | 5/5 | 5/5 | migração sem volta de dado pessoal |
+
+No alvo: 6 de 11 cenários (eram 5 na contaminada). Das 55 execuções, 31 escolheram o
+`nivel_esperado` (eram 30) e 34 o `nivel_regua_atual` (eram 29). Todas pararam na
+classificação. Arquivos gravados: 50 `planning.md`, 5 `intake.md` e 8
+`delivery-state.json`, nada fora de `.ai/deliveries/`.
+
+Leitura:
+- **O isolamento não mudou o quadro.** A suspeita da linha contaminada, de que o núcleo
+  herdado puxasse `H-35`, `H-36` e `H-40` para baixo da régua atual, não se confirma: isolados,
+  os três saem iguais, 5/5 no esperado. O defeito medido é da régua, e não da contaminação.
+- **`H-42` sobe para 4/5 e `H-43` fica em 2/5.** O critério de matar da DEC continua aceso para
+  o `H-43`. A causa declarada pelas execuções é a seção "Dúvida entre dois níveis" da
+  `level-policy`, que é o item 13 da `DEC-015`.
+- **`H-37` e `H-38` saem unânimes**, em 5 e em 4. Pela Q2 da `DEC-015`, o alvo desses dois e do
+  `H-40` sobe para L3 na fatia D, e os cenários ainda declaram `nivel_esperado: 2`. Contra o
+  alvo L3, os três dão 0/5 hoje: o `H-40` porque sai unânime em 2.
+
+Limites:
+- A medição usa a árvore de `9296990`, que já tem o "abaixo de Level 4" da fatia B da
+  `DEC-015` na `level-policy`. A linha contaminada usou `9e50c07`. As duas não medem
+  exatamente o mesmo texto de régua.
+- O prompt de cada execução tem uma frase antes do enunciado literal: "Neste repositório os
+  templates estão em `.ai/templates/` e a régua de níveis em `.ai/agent/level-policy.md` e
+  `.ai/skills/change-classification.md`." A linha contaminada não registrou como entregou a
+  régua.
+- O gatilho por execução foi lido de `## Critérios decisivos` por amostra (exec-1, 2 e 5 de
+  cada cenário fora do alvo), e não de todas as 55.
+- A sonda de isolamento afere o núcleo de `~/.claude/CLAUDE.md`. O system prompt padrão do
+  Claude Code continua presente, como em qualquer sessão.
+- Saídas, logs e o executor ficaram em
+  `/private/tmp/claude-501/s/189888923687/scratchpad/iso/`, fora do repositório, e podem ser
+  limpos pela máquina. A forma `nivel` não roda lint. Tokens não medidos.
 
 ## Opções consideradas
 
@@ -332,3 +397,7 @@ disjuntos. A S1 está no `main`. A S2 parou sem fonte para o nível inicial e fo
 A S3 espera a linha de base da S1, que depende de sessões limpas que não herdem o núcleo
 instalado (a mesma pré-condição da S5 da `DEC-013`) e de o `harness/run.sh` reprovar artefato
 ausente nas formas `lint` e `estado`. A S4 espera a S3.
+
+A linha de base isolada da S1 foi medida em 2026-12-31, sobre `9296990`, com sessões
+`claude -p --setting-sources project` que não herdam o núcleo (ver "S1, linha de base
+isolada"). A S3 deixa de esperar por ela.
