@@ -380,8 +380,8 @@ if modo.startswith("teto-"):
     gravar(p, t[:e_i] + " ".join(["enchimento"] * falta) + "\n" + t[e_i:])
 elif modo == "tabela-dona":
     trocar(os.path.join(raiz, "framework/agent/level-policy.md"),
-           "| 2 | pequeno, uma camada, teste claro | até 5 |",
-           "| 2 | pequeno, uma camada, teste claro | até 6 |")
+           "| 2 | pequeno, uma camada, com teste da mudança; sem schema, auth, dado sensível nem contrato não aditivo | até 5 |",
+           "| 2 | pequeno, uma camada, com teste da mudança; sem schema, auth, dado sensível nem contrato não aditivo | até 6 |")
 elif modo == "ponteiro":
     for p in (REPO, GLOBAL):
         trocar(p, "`skills/resume-delivery.md`", "`skills/resume-delivry.md`")

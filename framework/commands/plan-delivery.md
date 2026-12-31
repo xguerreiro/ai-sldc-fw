@@ -5,7 +5,8 @@
 
 ## Quando usar
 
-Quando a mudança **atravessa duas camadas** ou **introduz caso de uso novo** — isto é,
+Quando a mudança **introduz caso de uso novo**, **atravessa várias camadas num módulo** ou
+é pequena mas **toca schema, auth, dado sensível ou contrato** — isto é,
 quando a classificação deu Level 3 — e você quer o planejamento antes de qualquer código.
 
 Para mudança Level 1 ou 2, use `start-change`: planejar ali produz artefato que não reduz

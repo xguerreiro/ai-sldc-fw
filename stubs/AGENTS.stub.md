@@ -38,10 +38,10 @@ tocados por task e é alerta: estourou, quebre a task ou registre a justificativ
 | Level | Quando | Orçamento de diff por task |
 |---|---|---|
 | 1 | trivial, local, reversível, sem contrato | até 3 arquivos |
-| 2 | pequeno, uma camada, teste claro | até 5 |
-| 3 | atravessa duas camadas ou caso de uso novo | até 10 |
-| 4 | workflow/módulo novo; API + persistência + evento/scheduler | até 10 |
-| 5 | segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica | até 10, justificativa obrigatória acima de 6 |
+| 2 | pequeno, uma camada, com teste da mudança; sem schema, auth, dado sensível nem contrato não aditivo | até 5 |
+| 3 | caso de uso novo, várias camadas num módulo, sem teste possível, ou pequeno que toca schema, auth, dado sensível ou contrato | até 10 |
+| 4 | mais de um módulo, workflow com estado durável, várias fases ou PRs, ou gatilho de escalada | até 10 |
+| 5 | muda quem pode o quê, pagamento, dado sensível novo exposto, compliance, migração sem volta, concorrência com efeito irreversível | até 10, justificativa obrigatória acima de 6 |
 
 ## Intenção → arquivo a carregar
 

@@ -24,10 +24,10 @@ Level 4 não classificado.
 | Level | Quando | Orçamento de diff por task |
 |---|---|---|
 | 1 | trivial, local, reversível, sem contrato | até 3 arquivos |
-| 2 | pequeno, uma camada, teste claro | até 5 |
-| 3 | atravessa duas camadas ou caso de uso novo | até 10 |
-| 4 | workflow/módulo novo; API + persistência + evento/scheduler | até 10 |
-| 5 | segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica | até 10, justificativa obrigatória acima de 6 |
+| 2 | pequeno, uma camada, com teste da mudança; sem schema, auth, dado sensível nem contrato não aditivo | até 5 |
+| 3 | caso de uso novo, várias camadas num módulo, sem teste possível, ou pequeno que toca schema, auth, dado sensível ou contrato | até 10 |
+| 4 | mais de um módulo, workflow com estado durável, várias fases ou PRs, ou gatilho de escalada | até 10 |
+| 5 | muda quem pode o quê, pagamento, dado sensível novo exposto, compliance, migração sem volta, concorrência com efeito irreversível | até 10, justificativa obrigatória acima de 6 |
 
 Esta tabela é a **fonte única**: *nenhum outro arquivo redeclara estes números — apenas
 referencia esta tabela*. A cópia do núcleo é confrontada com ela e não é fonte.
@@ -86,6 +86,26 @@ comum de um framework de governança ser abandonado pelo time.
 opcional num DTO de resposta, validação adicional num ponto só, um caso novo num mapeamento
 existente.
 
+**Teste claro** é teste que cobre a mudança, já existente ou criado na própria task. Mudança
+de uma camada que **não admite teste** não é Level 2: é Level 3, dito com todas as letras
+(`DEC-015`, item 14). Sem teste, a verificação do Level 2 não tem o que rodar.
+
+**O Level 2 não toca** schema, autenticação ou autorização, dado sensível nem contrato não
+aditivo. Mudança pequena que toca algum deles é **Level 3**, mesmo numa camada só, e mesmo
+quando não muda o risco que faria dela Level 5. "Tocar" é mais largo que "mudar o risco":
+
+- **dado sensível:** a mudança passa a mostrar, gravar, registrar ou transmitir dado sensível
+  ou pessoal, ainda que ao mesmo papel que já o vê em outro lugar. Isso é Level 3; só a
+  exposição **nova** é Level 5;
+- **contrato de evento** (payload, nome do evento, fila) **nunca** é puramente aditivo, nem
+  com campo opcional: o produtor não vê quem desserializa. Campo opcional novo em evento
+  existente é Level 3, e o contract check do Level 3 classifica a mudança. O campo opcional
+  puramente aditivo do Level 2 é o da **resposta** de uma rota.
+
+O Level 3 dá spec e gate sem o pacote do Level 4, e é o que o roteador já exige para seguir
+direto (`.ai/agent/delivery-router.md`, passo 5 e "Implemente direto somente"). A régua diz a
+mesma coisa (`DEC-015`, Q2).
+
 O campo opcional em resposta é contrato **puramente aditivo**, e por isso a rota de Level 2
 segue em vez de parar — ver "O que conta como contrato puramente aditivo" em
 `.ai/agent/delivery-router.md`. Remoção, renomeação, mudança de tipo ou de semântica no que
@@ -111,7 +131,14 @@ artefatos **não** gerados.
 
 ## Level 3
 
-**Quando usar.** A mudança atravessa **duas** camadas ou introduz caso de uso novo.
+**Quando usar.** Qualquer um destes, sem gatilho de escalada presente fora da exceção:
+
+- caso de uso novo;
+- mudança dentro de **um** módulo que atravessa mais de uma camada (entrada, domínio,
+  persistência), com quantas camadas internas houver;
+- mudança de uma camada que **não admite teste** (ver Level 2);
+- mudança pequena que toca schema, autenticação ou autorização, dado sensível ou contrato
+  não aditivo, sem mudar o risco que a levaria ao Level 5.
 
 **Fluxo esperado.** Este é o fluxo real, e o roteador o executa:
 
@@ -172,8 +199,13 @@ em `true` sem o checkpoint que o escreveu.
 
 ## Level 4
 
-**Quando usar.** Workflow ou módulo novo; mudança que combina API + persistência +
-evento/scheduler.
+**Quando usar.** Qualquer um destes:
+
+- mudança de código em **mais de um** módulo;
+- workflow com estado durável;
+- entrega em várias fases ou em vários PRs;
+- a combinação API + persistência + evento ou scheduler, com **as três** presentes;
+- qualquer gatilho da escalada por operação (ver "Escalada por operação").
 
 **Fluxo esperado.** Este é o fluxo real, e o roteador o executa. É o de Level 3 **mais
 cinco etapas**, e a ordem não é sugestão:
@@ -196,9 +228,9 @@ cinco etapas**, e a ordem não é sugestão:
    um revisável sozinho, e a ordem de merge **com motivo**. Grava
    `planning.pr_strategy_done`.
 5. **Bloco de rollback** em `.ai/templates/safety.md` (`.ai/skills/rollback-plan.md`),
-   **obrigatório quando a entrega é operacional** — scheduler, job, fila, evento, migração
-   de dados, integração externa ou mudança de contrato em produção. Grava
-   `planning.is_operational` e `planning.rollback_plan_done`.
+   **obrigatório quando a entrega é operacional**, isto é, com `planning.is_operational`
+   em `true`, pela definição de "A escalada tem regra". Grava `planning.is_operational` e
+   `planning.rollback_plan_done`.
 
 Os quatro primeiros são **blocos do mesmo arquivo**, e isso é o oposto de um desconto: o
 guard de saída de `PLANNING` lê **quatro booleanos distintos** do estado, e cada campo
@@ -229,8 +261,21 @@ declarar o nível 4 e entregar o processo do 3.
 
 ## Level 5
 
-**Quando usar.** Segurança, auth, pagamento, dado sensível, compliance, migração produtiva,
-concorrência crítica.
+**Quando usar.** A mudança **muda o risco** num destes domínios. Tocar o domínio não basta:
+
+- **segurança e auth:** muda **quem pode fazer o quê**, pela regra documentada, ou **como se
+  prova quem é quem**. Fazer o código cumprir a regra que já está documentada não muda quem
+  pode: é Level 3 se nada mais o subir;
+- **pagamento;**
+- **dado sensível:** dado sensível **novo** exposto, guardado ou transmitido, ou exposto a
+  quem não o via. Mostrar ao mesmo papel o dado que ele já vê não é dado sensível novo;
+- **compliance;**
+- **migração sem volta:** destrutiva, com lock em tabela grande, ou que não cabe em
+  expand/contract. A migração reversível com dado a transformar ou lock curto é "migração
+  sensível", gatilho de Level 4, e a coluna nova nullable sem default não é nenhuma das duas;
+- **concorrência crítica:** falha de concorrência que produz efeito **irreversível** em
+  dinheiro, credencial ou dado sensível. Claim, lock, idempotência e ordem de mensagens fora
+  desses domínios são gatilho de Level 4, e não Level 5 (`DEC-015`, item 13).
 
 **Fluxo esperado.** O de Level 4 mais **duas** exigências, e as duas são bloqueantes:
 
@@ -272,25 +317,40 @@ do código.
 Classificação não é só contagem de arquivos e camadas. Uma entrega abaixo de Level 4 **sobe
 para Level 4** quando a mudança envolve qualquer um destes gatilhos:
 
-- scheduler novo;
-- claim, lock ou idempotência;
-- evento assíncrono;
-- risco de duplicidade;
-- entidade que pode ficar presa em estado intermediário;
-- migração sensível;
-- necessidade de rollback operacional.
+- **scheduler novo que escreve** estado de negócio ou dispara efeito externo. Gravar a
+  própria saída de forma idempotente (o relatório que o job sobrescreve a cada execução) não
+  é escrever; o scheduler que só lê fica no nível da estrutura;
+- **claim, lock ou idempotência** que a mudança implementa;
+- **evento novo ou consumidor novo**. Campo novo em evento existente não dispara: é contrato,
+  e vai para o contract check;
+- **escrita não idempotente** que retry, fila ou reprocessamento podem repetir;
+- **entidade que pode ficar presa** em estado intermediário;
+- **migração sensível**: reversível, mas com dado a transformar (backfill, conversão) ou com
+  lock que bloqueia escrita por tempo perceptível (reescrita de tabela, índice sem
+  construção concorrente em tabela grande). Coluna nova nullable e sem default não é
+  migração sensível: o lock é instantâneo e nenhum dado muda;
+- **rollback que exige ação manual além de um redeploy**: dado a corrigir, mensagem a
+  reenviar, efeito externo a compensar. Desligar o agendamento ou o consumidor junto com o
+  redeploy não conta.
 
 A razão é única: todos eles produzem defeito que **não aparece no teste do caminho feliz** e
 cujo conserto em produção depende de operação, não de deploy.
 
-**Exceção.** Filtro simples sobre comportamento **já coberto e testado** pode permanecer
-abaixo de Level 4 — por exemplo, acrescentar uma condição de exclusão num consumidor de
-evento que já existe, já é idempotente e já tem teste. A exceção só vale **registrando a
+**Exceção.** Gatilho **já coberto e testado** no comportamento existente pode permanecer
+abaixo de Level 4. Exemplos: a escrita que usa um mecanismo de idempotência que já existe e
+já tem teste, ou a condição de exclusão nova num consumidor de evento que já existe, já é
+idempotente e já tem teste. A exceção só vale **registrando a
 premissa** no artefato de classificação, nomeando o nível em que a entrega ficou:
 *"permanece L3 porque o comportamento X já é coberto pelo teste Y"*. Premissa não registrada
 é escalada não avaliada.
 
 ### A escalada tem regra
+
+**`planning.is_operational` tem uma definição só, e é esta:** `true` quando qualquer
+gatilho da lista acima está presente, inclusive quando a exceção o mantém abaixo de Level 4.
+`false` quando nenhum está. `.ai/skills/rollback-plan.md`, `.ai/agent/human-gates.md` e o
+passo 5 do Level 4 referenciam esta definição, e nenhum deles a redeclara (`DEC-015`,
+item 15).
 
 Qualquer um dos gatilhos acima faz a classificação gravar `planning.is_operational = true`
 no estado da entrega. **Entrega com `is_operational: true` e `level` abaixo de 4 é
@@ -315,3 +375,9 @@ de verificação.
 
 Assuma o **maior** e registre a premissa. O custo de processo a mais numa mudança pequena é
 visível e corrigível; o custo de processo a menos numa mudança grande aparece em produção.
+
+**Dúvida é fato desconhecido**, e não pergunta respondida. Quando o pedido ou o discovery
+responde a pergunta que separa os dois níveis (a mudança muda quem pode fazer o quê? o dado
+sensível é novo? a migração tem volta? a falha de concorrência é irreversível em dinheiro,
+credencial ou dado sensível?), não há dúvida: vale o nível que a resposta dá. Subir com a
+resposta na mão é inflar o nível, e não prudência.

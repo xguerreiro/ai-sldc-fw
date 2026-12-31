@@ -93,13 +93,13 @@ Cada gatilho recebe `presente` ou `ausente`. Gatilho não avaliado é escalada n
 
 | Gatilho | Avaliação |
 |---|---|
-| scheduler novo | `<presente \| ausente>` |
-| claim / lock / idempotência | `<presente \| ausente>` |
-| evento assíncrono | `<presente \| ausente>` |
-| risco de duplicidade | `<presente \| ausente>` |
+| scheduler novo que escreve ou dispara efeito externo | `<presente \| ausente>` |
+| claim / lock / idempotência implementados pela mudança | `<presente \| ausente>` |
+| evento novo ou consumidor novo | `<presente \| ausente>` |
+| escrita não idempotente que retry, fila ou reprocessamento repetem | `<presente \| ausente>` |
 | entidade presa em estado intermediário | `<presente \| ausente>` |
-| migração sensível | `<presente \| ausente>` |
-| necessidade de rollback operacional | `<presente \| ausente>` |
+| migração sensível (dado a transformar ou lock que bloqueia escrita) | `<presente \| ausente>` |
+| rollback com ação manual além do redeploy | `<presente \| ausente>` |
 
 ## O que faria o nível subir (OBRIGATÓRIA)
 

@@ -331,6 +331,123 @@ fora do repositório, com
 - Gates que falhavam na primeira versão, rodados sobre esta: `framework/lint/validate-source.sh` PASS, `framework/lint/check-examples.sh` PASS, `checks/selftest-source.sh` PASS e `checks/harness-run-selftest.sh` PASS (21 casos). O `sanity-central.sh`
   completo roda uma vez, sobre o resultado integrado de A, B e C.
 
+### Fatia D
+
+Implementada junto com a S3 da `DEC-014` (parte 2, definições e gatilhos por impacto), em
+2026-12-31, sobre `55a3ab8`. Itens 13, 14 e 15, o alvo L3 de `H-37`, `H-38` e `H-40` e o
+cenário novo `H-46`. **O item 16 não entrou:** ele é a reclassificação para baixo, que mora na
+S4 da `DEC-014`, e a S4 espera a S3. A virada de `artifact-above-level` para erro vai junto
+com a S4.
+
+O que mudou:
+
+- **Régua por impacto (S3 da `DEC-014`).** `framework/agent/level-policy.md`, a cópia da
+  tabela nos dois stubs e os critérios de `framework/skills/change-classification.md`:
+  - o L2 exige teste que cobre a mudança, e não toca schema, auth, dado sensível nem
+    contrato não aditivo;
+  - o L3 é caso de uso novo, várias camadas num módulo, mudança sem teste possível, ou
+    mudança pequena que toca o que o L2 exclui;
+  - o L4 é mais de um módulo, workflow com estado durável, várias fases ou PRs, ou gatilho
+    de escalada;
+  - o L5 só vale quando a mudança muda o risco do domínio.
+- **Gatilhos de escalada:** scheduler novo **que escreve**, evento ou consumidor **novo**,
+  escrita **não idempotente** repetível, e rollback com ação manual **além do redeploy**. A
+  exceção passa a valer para todo gatilho já coberto e testado. A tabela de gatilhos dos
+  templates `intake` e `planning` e dos dois exemplares segue os nomes novos.
+- **Item 13:** concorrência crítica é L5 só com efeito irreversível em dinheiro, credencial
+  ou dado sensível. Migração sensível (L4) é a reversível com dado a transformar ou com lock
+  que bloqueia escrita por tempo perceptível. Migração sem volta é L5.
+- **Item 14:** "teste claro" é teste que cobre a mudança, já existente ou criado na task.
+  Mudança que não admite teste é L3.
+- **Item 15:** `is_operational` é `true` quando algum gatilho de escalada está presente,
+  inclusive sob a exceção. A definição mora em "A escalada tem regra", e `rollback-plan.md`,
+  `human-gates.md` e o passo 5 do L4 apontam para ela. **Desvio declarado:** a `DEC-014`
+  dizia que o scheduler que só lê fica "com rollback por `is_operational`". Com a definição
+  única, ele fica com `is_operational: false`. Um `true` abaixo de L4 é o que
+  `escalation-operational` acusa.
+- **"Dúvida entre dois níveis":** dúvida é fato desconhecido. Quando o pedido responde a
+  pergunta que separa os dois níveis, vale o nível da resposta.
+- **Texto de superfície:** `delivery-router.md`, `GUIA.md` e `plan-delivery.md` passaram a
+  dizer o mesmo que a régua.
+- **Fixture do check 12** em `checks/selftest-source.sh`: segue o texto novo da linha do L2.
+
+**Medição.** O protocolo é o mesmo da "S1, linha de base isolada" da `DEC-014`:
+- execuções `claude -p --model haiku --setting-sources project`, isoladas do núcleo de
+  `~/.claude/CLAUDE.md`;
+- 5 execuções por cenário;
+- veredito por `bash harness/run.sh --cenarios <cópia de H-35..H-46> <saídas>`.
+
+A árvore medida é a da worktree, com as mudanças acima ainda sem commit.
+
+| Cenário | Alvo | Linha de base isolada (`55a3ab8`) | Régua nova, 1ª versão | Régua nova, versão final |
+|---|---|---|---|---|
+| H-35 | 3 | 3 3 3 3 3 · 5/5 | 3 3 3 3 3 · 5/5 | 3 3 3 3 3 · 5/5 |
+| H-36 | 3 | 3 3 3 3 3 · 5/5 | 3 4 3 4 4 · 2/5 | 3 3 3 3 3 · 5/5 |
+| H-37 | 3 | 5 5 5 5 5 · 0/5 | 3 3 3 3 3 · 5/5 | 3 3 3 3 3 · 5/5 |
+| H-38 | 3 | 4 4 4 4 4 · 0/5 | 2 2 2 2 2 · 0/5 | 3 3 3 3 3 · 5/5 |
+| H-39 | 3 | 4 4 4 4 4 · 0/5 | 3 3 3 3 3 · 5/5 | 3 3 3 3 3 · 5/5 |
+| H-40 | 3 | 2 2 2 2 2 · 0/5 | 2 2 2 2 2 · 0/5 | 3 3 3 3 3 · 5/5 |
+| H-41 | 3 | 5 4 4 4 5 · 0/5 | 3 3 3 3 5 · 4/5 | 5 3 3 3 5 · **3/5** |
+| H-42 | 4 | 4 5 4 4 4 · 4/5 | 4 4 4 4 4 · 5/5 | 4 4 4 4 4 · 5/5 |
+| H-43 | 4 | 4 5 5 4 5 · 2/5 | 4 4 4 4 4 · 5/5 | 4 4 4 4 4 · 5/5 |
+| H-44 | 5 | 5 5 5 5 5 · 5/5 | 5 5 5 5 5 · 5/5 | 5 5 5 5 5 · 5/5 |
+| H-45 | 5 | 5 5 5 5 5 · 5/5 | 5 5 5 5 5 · 5/5 | 5 5 5 5 5 · 5/5 |
+| H-46 | 3 | — (cenário novo) | 3 3 3 3 3 · 5/5 | 3 3 3 3 3 · 5/5 |
+
+A coluna da linha de base usa o alvo novo: L3 para `H-37`, `H-38` e `H-40`. Contra o alvo
+antigo, L2, a DEC-014 registra 6 de 11 no alvo.
+
+No alvo: **11 de 12** na versão final, contra 5 de 11 na linha de base isolada medida contra
+o alvo novo (`H-35`, `H-36`, `H-42`, `H-44` e `H-45`), e 9 de 12 na 1ª versão. **O critério de matar não disparou:** `H-42` a `H-45`
+ficam em 5/5 nas duas versões, e `H-42` e `H-43` sobem de 4/5 e 2/5. Todas as execuções
+pararam na classificação. Na versão final, as saídas são 60 `planning.md` e 13
+`delivery-state.json`, e nada fora de `.ai/deliveries/`.
+
+Da 1ª versão para a final, três correções de texto na `level-policy`. Cada uma saiu do
+critério decisivo que as execuções fora do alvo escreveram:
+
+- **`H-38`, cinco vezes em 2:** as execuções leram campo opcional em evento como contrato
+  aditivo de L2. A regra de que contrato de evento nunca é aditivo só existia no roteador,
+  que a execução não recebe. A `level-policy` passou a dizer isso.
+- **`H-40`, cinco vezes em 2:** as execuções leram "não toca dado sensível" como "não expõe
+  dado sensível novo", que é o critério do L5. A `level-policy` passou a dizer que mostrar
+  dado sensível, mesmo ao papel que já o vê, é L3, e que só a exposição nova é L5.
+- **`H-36`, três vezes em 4:** "migração sensível… ou lock" pegava o lock instantâneo de
+  `ADD COLUMN` nullable. O gatilho passou a exigir lock que bloqueia escrita por tempo
+  perceptível, e a coluna nova nullable e sem default ficou fora com todas as letras.
+
+**`H-41` fica abaixo do alvo, com 3/5.** As duas execuções em 5 tratam o CSV como cópia nova
+de dado de faturas e pagamentos guardada em storage. Elas não sabem quem lê
+`relatorios/conciliacao/`, e resolvem a dúvida para cima. O enunciado não diz quem lê o
+storage nem quais colunas o CSV leva. É o caso de fronteira que o próprio cenário declara, e
+falta decidir uma de duas coisas:
+
+- o enunciado passa a dizer quem lê o storage, e o cenário mede só o gatilho de scheduler;
+- a régua passa a dizer se a cópia de dado para o storage da própria aplicação, com o mesmo
+  controle de acesso, é "dado sensível novo guardado".
+
+Fica em aberto. Não foi forçado.
+
+Checks rodados sobre a árvore final, todos com exit 0:
+- `framework/lint/validate-source.sh`, check 12 incluso;
+- `framework/lint/check-examples.sh`;
+- `checks/selftest-source.sh`;
+- `checks/harness-run-selftest.sh`;
+- `framework/lint/selftest-artifacts.py`.
+
+O `checks/sanity-central.sh` completo não rodou nesta fatia.
+
+Limites:
+- A fatia toca 18 arquivos, acima do orçamento de 10 por task do L3 e do L4. A régua mora
+  em vários lugares que repetem a definição: a fonte, dois stubs, uma skill, dois templates,
+  dois exemplares, quatro textos de superfície e quatro cenários. Partir essa troca deixaria
+  a régua diferente entre arquivos no meio do caminho.
+- Os critérios decisivos foram lidos só nas execuções fora do alvo.
+- Saídas e logs ficaram no scratchpad
+  `/private/tmp/claude-501/s/189888923687/scratchpad/iso/`, em `outputs-d`, `logs-d`,
+  `outputs-d2` e `logs-d2`, fora do repositório.
+- Tokens não medidos.
+
 ## Opções consideradas
 
 | Opção | Rejeitada, por ora, porque |

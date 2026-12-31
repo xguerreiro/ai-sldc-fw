@@ -24,13 +24,13 @@
 
 | Gatilho | Avaliação |
 |---|---|
-| scheduler novo | `ausente` |
-| claim / lock / idempotência | `ausente` |
-| evento assíncrono | `ausente` |
-| risco de duplicidade | `ausente` |
+| scheduler novo que escreve ou dispara efeito externo | `ausente` |
+| claim / lock / idempotência implementados pela mudança | `ausente` |
+| evento novo ou consumidor novo | `ausente` |
+| escrita não idempotente que retry, fila ou reprocessamento repetem | `ausente` |
 | entidade presa em estado intermediário | `ausente` |
-| migração sensível | `ausente` |
-| necessidade de rollback operacional | `ausente` |
+| migração sensível (dado a transformar ou lock que bloqueia escrita) | `ausente` |
+| rollback com ação manual além do redeploy | `ausente` |
 
 ## O que faria o nível subir
 

@@ -69,8 +69,8 @@ checkpoint `approved` com `decision_quote` **e** `decision_ref`. Aprovação sem
 conferível por terceiro, e nesse nível isso não é negociável.
 
 **Limite declarado, e ele continua.** A **condição de obrigatoriedade** do Gate 2 não é
-verificável por regra de lint: `planning.is_operational` passou a existir e a cobrir
-scheduler, fila, migração e integração externa, mas quem o **escreve** é a classificação
+verificável por regra de lint: `planning.is_operational` passou a existir, com a definição
+única de `.ai/agent/level-policy.md` ("A escalada tem regra"), mas quem o **escreve** é a classificação
 (`.ai/skills/change-classification.md`), que é o avaliado falando sobre a própria mudança.
 O que o verificador cobra é a **consequência** — checkpoint declarado obrigatório tem de
 estar aprovado antes de a entrega sair da sala de espera, e entrega operacional tem de ter

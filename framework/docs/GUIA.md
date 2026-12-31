@@ -58,7 +58,7 @@ sonda confirmou; o resto é nota. Há uma passada de correção e nenhuma segund
 `independent` sem âncora verificável é **erro**; `self_reviewed` é **aviso** — declarar a
 verdade nunca custa mais que declarar independência que não houve.
 
-### Level 3 — atravessa duas camadas, ou caso de uso novo
+### Level 3 — caso de uso novo, várias camadas num módulo, ou mudança pequena que toca schema, auth, dado sensível ou contrato
 
 **O que esperar:** o planejamento aparece, **em etapas** — clarificação, spec, contract
 check se a mudança tocar contrato, fatiamento em tasks. O estado da entrega passa a ser
@@ -75,12 +75,12 @@ que passa custa a **entrega inteira** e código ruim que passa custa **um PR**. 
 também `Nunca pode acontecer` e `Comportamento externo`; uma linha `assumido` ali bloqueia a
 aprovação.
 
-### Level 4 — workflow ou módulo novo; API + persistência + evento ou scheduler
+### Level 4 — mais de um módulo, workflow com estado durável, várias fases ou PRs, ou gatilho de escalada
 
 **O que esperar:** tudo do Level 3, mais design curto, mapa da entrega, estratégia de PRs e
 plano de rollback quando a entrega é operacional.
 
-### Level 5 — segurança, auth, pagamento, dado sensível, compliance, migração produtiva, concorrência crítica
+### Level 5 — a mudança muda o risco: quem pode o quê, pagamento, dado sensível novo, compliance, migração sem volta, concorrência irreversível
 
 **O que esperar:** tudo do Level 4, mais a **revisão de risco** e a aprovação humana
 **ancorada** — id de issue, PR ou run verificável, não paráfrase.
@@ -92,9 +92,11 @@ o que fica velho.
 
 ## A escalada acontece por operação, não por tamanho
 
-Um Level 3 **sobe** para 4 se envolver scheduler novo, claim/lock/idempotência, evento
-assíncrono, risco de duplicidade, entidade presa em estado intermediário, migração sensível
-ou necessidade de rollback operacional. Nada disso é sobre quantas linhas mudam.
+Uma entrega abaixo de Level 4 **sobe** para 4 se envolver scheduler novo que escreve,
+claim/lock/idempotência, evento ou consumidor novo, escrita não idempotente que retry
+repete, entidade presa em estado intermediário, migração sensível ou rollback que exige ação
+manual além do redeploy. Nada disso é sobre quantas linhas mudam. A lista com as definições
+está em `.ai/agent/level-policy.md`, seção "Escalada por operação".
 
 ## Como a entrega termina
 

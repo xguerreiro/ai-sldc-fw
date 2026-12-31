@@ -32,16 +32,20 @@ chutar o nível e depois justificá-lo.
    - **contrato** — alguma borda pública muda (assinatura, endpoint, payload, evento,
      retorno)? Há consumidor fora do módulo?
    - **schema** — há mudança de dado persistido ou de formato trocado entre sistemas?
-   - **segurança** — auth, autorização, segredo, dado sensível, compliance;
-   - **migração** — há migração, e ela é sensível ou produtiva?
+   - **segurança** — a mudança muda **quem pode fazer o quê**, ou **como se prova quem é
+     quem**? Expõe, guarda ou transmite dado sensível **novo**, ou o mostra a quem não o via?
+     Tocar auth ou dado pessoal sem mudar nada disso não é Level 5;
+   - **migração** — há migração? Ela tem volta (expand/contract, sem destruir dado nem
+     travar tabela grande)?
    - **assincronia** — evento, fila, scheduler, concorrência;
    - **risco** — o que acontece se isto estiver errado em produção, e quão reversível é;
    - **incerteza** — quantos desconhecidos relevantes restaram do discovery.
-2. **Atribua o nível** usando a tabela de `.ai/agent/level-policy.md`.
-3. **Avalie a escalada por operação**, gatilho por gatilho (scheduler novo; claim/lock/
-   idempotência; evento assíncrono; risco de duplicidade; entidade presa em estado
-   intermediário; migração sensível; necessidade de rollback operacional). Registre cada um
-   como *presente* ou *ausente* — gatilho não avaliado é escalada não avaliada.
+2. **Atribua o nível** usando a tabela e as seções de nível de `.ai/agent/level-policy.md`.
+   As perguntas do passo 1 decidem o nível pelo **impacto**, e não pela presença do domínio:
+   "toca auth", "tem migração" e "tem evento" não são critérios decisivos.
+3. **Avalie a escalada por operação**, gatilho por gatilho, pela lista de
+   `.ai/agent/level-policy.md`, seção "Escalada por operação". Registre cada um como
+   *presente* ou *ausente* — gatilho não avaliado é escalada não avaliada.
 
    **Havendo qualquer gatilho presente, grave `planning.is_operational = true`** no estado
    da entrega, e **suba o nível para 4**. O campo é lido por duas regras:
@@ -49,7 +53,7 @@ chutar o nível e depois justificá-lo.
    `escalation-operational`, que acusa a entrega que declara `true` e **permanece** abaixo
    de Level 4.
 
-   Para a exceção — filtro simples sobre comportamento já coberto e testado — registre a
+   Para a exceção — gatilho já coberto e testado no comportamento existente — registre a
    premissa em `assumptions`, **nomeando o nível em que a entrega ficou**: é ela que a regra
    procura, e premissa não registrada é escalada não avaliada.
 
@@ -60,7 +64,9 @@ chutar o nível e depois justificá-lo.
    `true`, ou ausente, dispara a lente de spec antes do Gate 1, em qualquer nível
    (`spec-lens-before-gate1`).
 4. **Em dúvida entre dois níveis, assuma o maior** e **registre a premissa** que levaria ao
-   menor. A dúvida resolvida para baixo em silêncio é o jeito mais barato de transformar
+   menor. Dúvida é fato desconhecido: quando o pedido ou o discovery responde a pergunta que
+   separa os dois níveis, vale o nível da resposta (`.ai/agent/level-policy.md`, "Dúvida
+   entre dois níveis"). A dúvida resolvida para baixo em silêncio é o jeito mais barato de transformar
    Level 4 em Level 2.
 5. **Confira o orçamento de diff** do nível atribuído contra a lista de arquivos do
    discovery. Estouro previsto já na classificação é sinal de quebra de task, não de nível

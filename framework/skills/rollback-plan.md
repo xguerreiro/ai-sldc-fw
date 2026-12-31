@@ -50,7 +50,8 @@ A instância se chama **`rollback-plan.md`** e vive em
    script de reversão (ou `não existe`), e qual perda de dado é possível. Não havendo
    migração, **delete a seção**.
 5. **Grave `planning.is_operational` e `planning.rollback_plan_done`** no estado.
-   `is_operational: true` é o que torna este plano **obrigatório** em Level 4 — a regra é
+   `is_operational` segue a definição única de `.ai/agent/level-policy.md`, seção "A
+   escalada tem regra". `is_operational: true` é o que torna este plano **obrigatório** em Level 4 — a regra é
    `l4-rollback-when-operational` — e permanecer em Level 3 com ele em `true` é achado de
    `escalation-operational`, salvo premissa registrada.
 6. **A seção "Validação do rollback" fica EM BRANCO até o rollback ser exercitado.** Isto é a

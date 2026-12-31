@@ -94,9 +94,10 @@ em improviso.
 
      Veredito `não pode seguir` na revisão de risco **bloqueia**: não é recomendação, e
      seguir com ele é achado de `risk-review-verdict`.
-   - **Escalada por operação, em qualquer nível:** scheduler novo, claim/lock/idempotência,
-     evento assíncrono, risco de duplicidade, entidade presa em estado intermediário,
-     migração sensível ou necessidade de rollback operacional gravam
+   - **Escalada por operação, em qualquer nível:** os gatilhos de
+     `.ai/agent/level-policy.md`, seção "Escalada por operação" (scheduler novo que escreve,
+     claim/lock/idempotência, evento ou consumidor novo, escrita não idempotente repetível,
+     entidade presa em estado intermediário, migração sensível, rollback com ação manual) gravam
      `planning.is_operational = true` e **sobem para Level 4 a entrega que está abaixo
      dele**. Permanecer abaixo de Level 4 exige a **premissa registrada** em `assumptions`,
      nomeando o nível em que a entrega ficou (`escalation-operational`).
