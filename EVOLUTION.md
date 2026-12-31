@@ -180,6 +180,41 @@ de quando.
 | Enums de propriedade de template markdown em inglês ASCII (`aditiva \| compatível \| breaking`, o veredito da revisão de risco, `baixo \| médio \| alto`, `permanente \| arquivo morto \| transitório`) | evidência, colhida em entrega real, de que a forma acentuada produziu não-conformidade. Eles são **prosa escrita à mão por humano** dentro de um artefato em PT-BR, e o motor já aceita a forma sem acento |
 | Ensinar o check 7b a reconhecer subárvore de repositório fictício em `framework/examples/` | um segundo exemplar precisar de decision log com id que **não** exista na raiz. Hoje a coincidência de número é deliberada e está declarada em `framework/examples/README.md` |
 | Executor para "o comando do `AGENTS.md` foi realmente executado" | hoje `# verificado: ok` é afirmação do agente sobre o próprio trabalho, conferida pelo operador do harness (`H-33`). O gatilho é um mecanismo que capture a saída da execução de forma que o artefato possa citá-la como âncora |
+| Governança de contrato entre repositórios — ver `docs/decisions/DEC-011-contrato-versionado-e-breaking-cruzado-proibido.md`, em `proposta` | a **primeira mudança de contrato real** com consumidor em repositório distinto. O que retém o item é a **ausência do caso real**, não a do mecanismo: a proposta vigente roda inteira em um repositório só, sem fixture de duas árvores e sem CI cruzada — a primeira redação, que exigia as duas, está rejeitada na própria decisão. E o item **morre** se o time consolidar os repositórios ou publicar o contrato com resolução de dependência fail-closed na CI de cada consumidor |
+
+### Por que o item multi-repo governa o CONTRATO, e não a topologia
+
+O item acima está escrito como **governança do contrato** em vez de plano que atravessa
+repositórios, e a forma é parte do gatilho — não detalhe de redação.
+
+A razão de não existir nível acima da entrega é a mesma que faz o passo 5 deste ritual ser
+declarado sem executor em vez de listado junto com os outros: **a unidade de governança é a
+coisa que tem botão de merge.** PR mergeia em um repositório. Um nível acima da entrega —
+"programa", "épico", estado global — seria unidade de governança sem botão de merge, e
+portanto com gates que ninguém consegue impor, mais um estado que diverge do estado das
+entregas sem nada acusando. A entrega ser local ao repositório não é limitação a corrigir; é
+o que mantém cada gate imponível.
+
+Vale junto a separação que a proposta trata como regra de desenho: **o framework governa, o
+harness escalona.** O framework emite restrição legível por um escalonador — arquivos
+disjuntos, versão de contrato adotada, follow-up obrigatório de remoção. Ele não cria agente
+e não possui fila. Framework que também escalona ganha opinião sobre infraestrutura e morre
+junto com ela.
+
+E o item ataca a **ordem**, não a detecção, por um motivo confrontado no próprio repositório:
+`framework/skills/contract-check.md` e `framework/skills/breaking-change-detection.md`
+declaram que não cobrem consumidor em outro repositório, e a consequência é que
+`contract-consumers-evidence` fica **verde** sobre busca executada no repositório errado —
+ela exige o comando, e não diz nada sobre o escopo dele. A seção `## Consumidores externos` de
+`framework/templates/planning.md`, que existe para conter isso, **não é lida por nenhuma das 86
+regras**: é instrução sem executor. Declarar o limite não é cobri-lo.
+
+A primeira redação da `DEC-011` tentava **verificar** a aresta entre repositórios, e por isso
+exigia fixture com duas árvores e CI com os dois checkouts. Está rejeitada na própria
+decisão, com o motivo: o caminho mais barato e mais forte é tornar a ordem irrelevante —
+expand/contract, com a remoção cobrada como follow-up obrigatório pelos mecanismos que já
+existem (`state-closed-followup`, `followup-tracked-ref`, `backlog-ref-verifiable`) — em vez
+de construir aparato para medir o estrago depois que ele acontece.
 
 ## Defesa primária contra release quebrado
 
