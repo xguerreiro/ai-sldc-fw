@@ -1,0 +1,259 @@
+# DEC-014 — a régua de níveis mede impacto, e o nível se reavalia depois da spec
+
+- **Status:** `proposta`
+- **Data:** 2026-12-31
+- **Versão que a implementaria:** `v3.2.0`, ou `v3.1.0` se sair na mesma release da
+  `DEC-013`; isso se decide na release
+- **Nível de mudança:** varia por parte (ver `## Nível de mudança, por parte`)
+
+> **Esta decisão não foi tomada.** É uma proposta. Nada aqui vale até a seção `## Aprovação`
+> ter quem aprovou, quando e a citação literal.
+
+## Contexto
+
+A classificação atribui um nível de 1 a 5, e o nível traz um pacote inteiro de artefatos. O
+Level 4 tem quatro blocos de planejamento com guard conjuntivo (`DEC-007`), e o Level 5 tem
+o pacote do 4 mais a revisão de risco, a aprovação ancorada e o rollback sempre. A régua
+funciona assim (`agent/level-policy.md`, `skills/change-classification.md`):
+
+- **L1 a L3 se definem pela estrutura.** O L3 é a mudança que "atravessa **duas** camadas"
+  ou cria um caso de uso novo.
+- **O L4 se define por estrutura e por operação.** Entram "workflow/módulo novo; API +
+  persistência + evento/scheduler" e mais 7 gatilhos de escalada; basta um.
+- **O L5 se define pelo domínio:** segurança, auth, pagamento, dado sensível, compliance,
+  migração produtiva e concorrência crítica.
+- **O nível é o máximo dos critérios,** sem compensação. Na dúvida entre dois níveis, vale o
+  maior, e nada manda reavaliar depois.
+
+### Onde a régua infla o nível
+
+Leitura do texto atual, ao pé da letra, sobre mudanças comuns. **Não é execução de agente**:
+nenhum cenário mede isso hoje (ver `### Medições`).
+
+| Mudança | Nível pela régua atual | O que decide |
+|---|---|---|
+| Endpoint GET novo: controller → service → repositório, tabela existente | L4 | São três camadas, e o L3 diz "duas"; a frase do L4 se lê como "API + persistência"; a dúvida vai para cima |
+| Coluna nullable nova e campo novo na resposta | L5 | Toda migração que roda em produção é "migração produtiva" |
+| Corrigir a checagem de permissão em 1 arquivo, com teste | L5 | "auth/autorização": o pacote do L4 (design, mapa, estratégia de PRs para um PR só) mais a revisão de risco |
+| Campo novo publicado num evento que já existe | L4 | O gatilho "evento assíncrono" dispara; a exceção só cobre "filtro simples" em consumidor |
+| POST de criação, com retry do cliente | L4 | "risco de duplicidade" vale para quase toda escrita |
+| Mostrar o e-mail do usuário numa tela de admin | L5 | "dado sensível" |
+| Job noturno novo, só leitura, que gera relatório | L4 | "scheduler novo" |
+
+São seis defeitos:
+
+1. **Tamanho e risco moram no mesmo eixo.** O L5 é um domínio, mas obriga o pacote do L4,
+   que é um pacote de tamanho. Na correção de permissão de 1 arquivo, mapa e estratégia de
+   PRs não reduzem risco nenhum, o que contraria a regra da própria `level-policy`: artefato
+   que não reduz risco nem responde decisão é proibido.
+2. **O critério é tocar o domínio, não mudar o risco.** "Toca auth" não é "muda quem pode
+   fazer o quê"; "toca entidade com dado pessoal" não é "expõe, guarda ou transmite dado
+   sensível novo"; "tem migração" não é "a migração não se desfaz".
+3. **Os gatilhos operacionais são largos demais.** "Risco de duplicidade" cobre toda
+   escrita; "evento assíncrono" não separa evento novo de campo novo em evento existente;
+   "necessidade de rollback operacional" é circular, porque toda mudança em produção tem
+   rollback. A exceção (filtro simples em consumidor já testado) é estreita demais para
+   compensar.
+4. **O L3 tem um buraco.** "Duas camadas" deixa de fora o caso de uso mais comum, que tem
+   três (entrada, domínio, persistência). E "API + persistência + evento/scheduler" não diz
+   que é conjuntivo.
+5. **O desempate não tem volta.** "Assuma o maior" vale na classificação, quando se sabe
+   menos. Depois da spec, quando se sabe mais, não existe reavaliação: o escape de
+   reclassificar, que a `DEC-007` nomeia, existe só como escape, e não como etapa.
+6. **A régua não tem calibração.** Nenhum cenário mede se o agente escolhe o nível certo, e
+   o registro de auditoria guarda só o nível final.
+
+### Medições (2026-12-31, nesta máquina, `main` em `09218c7`)
+
+| Medida | Valor | Comando |
+|---|---|---|
+| Regras do catálogo presas a flag de risco, e não ao nível | 5 de 86: `planning-contract-gate`, `checkpoint-required-approved`, `l4-rollback-when-operational`, `spec-lens-before-gate1`, `escalation-operational` | `python3 -I` com `json.load` sobre `framework/lint/rules.yaml`, filtrando por `has_contract_change`, `has_schema_change` e `is_operational` |
+| Cenários de `harness/` que pedem ao modelo para escolher o nível | 0 de 34 | `grep -n -i -E 'classifique\|atribua o nível\|qual nível\|escolha o nível\|nível esperado\|nível correto' harness/scenarios/*.md` |
+| Cenários que já trazem o nível pronto no enunciado | 21 de 34 | `grep -c -i -E 'level [1-5]\|nível [1-5]' harness/scenarios/*.md` |
+| Texto lido ao longo do fluxo, global: L3 · L4/5 | 38.171 · 46.388 (+21,5%) | `scratchpad/scripts/sec.py` (método da `DEC-013`, *Resultado das fatias*) |
+
+Os +21,5% são só o texto lido. O custo maior do L4 é o que se escreve: quatro booleanos a
+mais no guard de saída de `PLANNING`, cada um com o seu bloco.
+
+### O que já está certo, e esta decisão estende
+
+A lente de spec dispara por porta de mão única, o rollback por `is_operational` e o Gate 1
+por `has_contract_change`, em qualquer nível. São controles presos ao **risco**, e não ao
+nível. As 5 regras acima são, na prática, o segundo eixo que falta. O problema é que o L4 e o
+L5 continuam trazendo o pacote inteiro por cima delas.
+
+### O que a prática de mercado diz (referência geral, não medida aqui)
+
+- Rigor proporcional ao risco, separado do tamanho: o ITIL classifica por impacto e
+  probabilidade e pré-aprova a mudança padrão; o teste baseado em risco põe controle onde o
+  risco está.
+- O `tlc-spec-driven` dimensiona por tamanho e ambiguidade (Small, Medium, Large, Complex),
+  sem domínio. O `tlc-spec-lean` não tem nível: o risco entra como porta de mão única e
+  "nunca pode acontecer", que disparam controles específicos.
+- Reversibilidade pesa mais que domínio: migração expand/contract e mudança atrás de feature
+  flag são portas de mão dupla, mesmo em domínio sensível.
+- Aprovação pesada sobre mudança pequena reduz vazão sem ganho de estabilidade (pesquisa do
+  DORA). Processo de L4 em mudança de L3 faz o time contornar o framework, o modo de falha
+  que a `level-policy` já cita.
+
+## Decisão proposta
+
+Três partes, todas compatíveis. Nenhuma remove gate, guard conjuntivo, skill de risco ou
+regra do catálogo. A separação em dois eixos fica fora (ver `## Opções consideradas`) até a
+parte 1 medir.
+
+**Esta decisão não é desconto sobre o crítico** (`DEC-007`). O pacote do L4 e do L5 não
+muda, e o guard continua conjuntivo. O que muda é a pergunta que põe uma mudança nesses
+níveis: de "toca o domínio?" para "muda o risco?".
+
+### Parte 1 — calibrar antes de mudar
+
+- **Cenários de fronteira em `harness/`**, em que o modelo **escolhe** o nível a partir de
+  um enunciado sem nível. Cada cenário traz o nível esperado e o motivo. Os casos cobrem os
+  dois lados:
+  - os sete da tabela do `## Contexto`, que a régua atual infla;
+  - quatro que **têm de continuar** no L4 ou no L5: scheduler de campanhas com retentativa
+    (L4), consumidor novo de fila que escreve em sistema de terceiro (L4), troca do
+    algoritmo de hash de senha (L5) e migração que remove coluna com dado (L5).
+- **Forma de veredito `nivel` em `harness/run.sh`**: lê o nível do artefato de classificação
+  (`- nível:` do `intake.md` ou do `planning.md`, ou `level` do `delivery-state.json`) e
+  compara com o esperado, pelo exit code.
+- **O registro de auditoria passa a guardar o nível inicial, o final e cada
+  reclassificação**, com o motivo. Sem isso, nenhum ajuste futuro da régua tem número.
+
+**Pré-condição:** a mesma da S5 da `DEC-013`. Cada execução precisa ser uma sessão limpa que
+não herde o núcleo instalado em `~/.claude/CLAUDE.md`. Até isso existir, a parte 1 escreve os
+cenários e a forma `nivel`, mas não tem linha de base.
+
+### Parte 2 — definições e gatilhos como perguntas de impacto
+
+Em `agent/level-policy.md` (a fonte única), na cópia do núcleo nos dois stubs (check 12) e
+nos critérios de `skills/change-classification.md` e do bloco de classificação do
+`templates/planning.md`:
+
+- **L3:** caso de uso novo, ou mudança dentro de **um** módulo, com quantas camadas internas
+  houver (entrada, domínio, persistência).
+- **L4:** mais de um módulo, workflow com estado durável, ou entrega em várias fases ou PRs.
+  A combinação "API + persistência + evento/scheduler" passa a dizer que exige **as três**.
+- **Gatilhos de escalada:**
+
+  | Hoje | Proposto |
+  |---|---|
+  | evento assíncrono | evento novo ou consumidor novo; campo novo em evento existente não dispara |
+  | risco de duplicidade | escrita **não idempotente** que retry, fila ou reprocessamento podem repetir |
+  | necessidade de rollback operacional | rollback que exige ação manual além de um redeploy (dado a corrigir, mensagem a reenviar, job a parar) |
+  | scheduler novo | scheduler novo que **escreve** ou dispara efeito externo; o que só lê fica no nível da estrutura, com rollback por `is_operational` |
+  | claim, lock ou idempotência; entidade presa em estado intermediário; migração sensível | sem mudança |
+
+- **Domínios do L5:**
+
+  | Hoje | Proposto |
+  |---|---|
+  | segurança, auth | muda **quem pode fazer o quê**, ou como se prova quem é quem |
+  | dado sensível | dado sensível **novo** exposto, guardado ou transmitido, ou exposto a quem não via |
+  | migração produtiva | migração **sem volta**: destrutiva, com lock em tabela grande, ou que não cabe em expand/contract |
+  | pagamento, compliance, concorrência crítica | sem mudança |
+
+- **A exceção de escalada** deixa de ser só "filtro simples" e passa a valer para toda
+  mudança cujo gatilho já está **coberto e testado** no comportamento existente, com a mesma
+  premissa registrada em `assumptions` que `escalation-operational` procura.
+
+### Parte 3 — desempate em dois tempos
+
+- **Na classificação**, "assuma o maior" continua valendo.
+- **No fim da spec, antes do Gate 1**, entra a seção `## Reclassificação após a spec` no
+  `templates/planning.md` (OBRIGATÓRIA do L3 em diante). Ela diz se o nível se mantém, sobe
+  ou desce, com o motivo em uma frase por critério que mudou. Descer exige a premissa em
+  `assumptions` e fica visível no Gate 1.
+- Descer de L4 para L3 depois de algum bloco de L4 escrito apaga os blocos (seção não
+  aplicável é deletada) e o booleano correspondente volta a `false`. Não há L4 parcial.
+
+## O que esta decisão NÃO propõe
+
+- Separar tamanho e risco em dois eixos e aposentar o nível 5. Fica em `## Opções
+  consideradas`, para depois da parte 1.
+- Afrouxar o guard conjuntivo do L4 ou o do L5, ou tornar opcional a aprovação ancorada.
+- Mudar o schema do estado da entrega. A parte 1 muda o registro de auditoria, e não o
+  estado.
+- Mudar o orçamento de diff por nível.
+
+## Nível de mudança, por parte
+
+| Parte | Nível | Por quê |
+|---|---|---|
+| 1, cenários e forma `nivel` | `normal` | cenários e executor do harness, fora do payload do agente |
+| 1, auditoria | `fundacional-aditivo` | campos novos no `audit-record`, com `audit_schema_version` incrementado; nada que um registro anterior escreveu deixa de ser lido |
+| 2 | `normal` | muda a definição da fonte única e a cópia do núcleo; o check 12 continua confrontando as duas |
+| 3 | `normal` | seção nova no template; nenhuma chave nova no estado |
+
+Bump **MENOR**.
+
+## Fatias, uma por PR, nesta ordem
+
+| # | Fatia | Partes | Por que nesta posição |
+|---|---|---|---|
+| S1 | Cenários de fronteira e forma `nivel` | 1 | sem eles, as fatias seguintes não têm como provar que acertaram |
+| S2 | Auditoria com nível inicial, final e reclassificações | 1 | começa a juntar dados de entrega real já antes da mudança da régua |
+| S3 | Definições e gatilhos por impacto | 2 | o ajuste da régua, medido contra a linha de base da S1 |
+| S4 | Reclassificação após a spec | 3 | depende da régua nova para ter o que reavaliar |
+
+Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o depois em
+`## Resultado das fatias`.
+
+## Opções consideradas
+
+| Opção | Rejeitada, por ora, porque |
+|---|---|
+| Dois eixos: nível só de tamanho (L1 a L4) e perfis de risco que somam controles (segurança, operacional, contrato, porta de mão única, migração sem volta); o L5 deixa de existir | é a correção estrutural, mas é `fundacional` (MAIOR): muda o enum de `level`, o guard do L5 e o schema do estado. Só faz sentido com a linha de base da parte 1 mostrando que as partes 2 e 3 não bastam |
+| Manter o L5 e dar a ele o pacote do nível de tamanho mais os controles de segurança, e não sempre o do L4 | caminho intermediário viável; fica para depois da parte 1, porque muda o guard da `DEC-007` |
+| Só reescrever o texto, sem cenários de fronteira | troca uma régua sem medida por outra sem medida |
+| Pontuação numérica (impacto × probabilidade, soma de pesos) | dá aparência de precisão a um julgamento, e o agente ajusta pesos para chegar ao nível que quer |
+| Deixar o agente decidir sem gatilho, só pelo julgamento | o avaliado classificando a si mesmo sem trava; é o desconto que a `DEC-007` fecha |
+
+## Consequências
+
+Positivas:
+- Mudança comum de um módulo deixa de cair no L4 por leitura literal.
+- Correção pequena de segurança deixa de exigir mapa e estratégia de PRs (com a parte 2,
+  ela sai do L5 quando não muda quem pode fazer o quê).
+- O framework passa a medir a própria régua.
+
+Negativas aceitas:
+- **Risco de classificar para baixo demais.** O agente avalia a própria mudança quando
+  responde às perguntas de impacto. Mitigação: os cenários de fronteira que têm de continuar
+  no L4 e no L5 são critério de matar, e descer de nível exige premissa visível no Gate 1.
+- Perguntas de impacto pedem mais discovery do que perguntas de presença ("isto se desfaz?"
+  custa mais que "tem migração?").
+- A parte 1 depende do mesmo isolamento que trava a S5 da `DEC-013`.
+
+## Como a decisão seria verificada
+
+- **Calibração:** os cenários de fronteira rodam antes da S3 e depois dela, com a forma
+  `nivel`, pelo protocolo do `harness/README.md` (5 execuções, alvo ≥ 4/5).
+- **Sem regressão:** os 34 cenários atuais continuam no alvo depois da S3 e da S4.
+- **Auditoria:** `audit-record-schema` aceita os campos novos e reprova
+  reclassificação sem motivo, com casos falsificantes no `selftest`.
+- **Núcleo:** o check 12 continua verde depois da S3, com o teto de 1.500 palavras.
+
+## Critério de matar
+
+- Se, depois da S3, algum dos quatro cenários que têm de continuar no L4 ou no L5 cair abaixo
+  de 4/5 por ter sido classificado para baixo, a parte 2 é revertida no gatilho ou domínio
+  que causou a queda.
+- Se, depois da S3, menos da metade dos sete casos inflados passar a cair no nível esperado,
+  a parte 2 não resolveu o problema, e a opção de dois eixos entra em avaliação.
+- Se, depois da S4, a reclassificação para baixo aparecer em entrega real sem premissa
+  registrada, a S4 é revertida.
+
+## Limites declarados
+
+- A tabela de casos inflados é leitura do texto, e não execução de agente. A parte 1 existe
+  para medir isso.
+- Não há dado de entrega real sobre a distribuição dos níveis. O excesso de classificação é
+  inferido do texto.
+- As referências de mercado são conhecimento geral, não medidas nesta decisão.
+- Tokens não medidos (`tiktoken` ausente na máquina da medição).
+
+## Aprovação
+
+_(vazia — a decisão não foi tomada)_
