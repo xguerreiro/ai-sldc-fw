@@ -46,11 +46,11 @@ chutar o nível e depois justificá-lo.
    **Havendo qualquer gatilho presente, grave `planning.is_operational = true`** no estado
    da entrega, e **suba o nível para 4**. O campo é lido por duas regras:
    `l4-rollback-when-operational`, que passa a exigir o plano de rollback, e
-   `escalation-operational`, que acusa a entrega que declara `true` e **permanece** em
-   Level 3.
+   `escalation-operational`, que acusa a entrega que declara `true` e **permanece** abaixo
+   de Level 4.
 
    Para a exceção — filtro simples sobre comportamento já coberto e testado — registre a
-   premissa em `assumptions`, **nomeando a permanência no Level 3**: é ela que a regra
+   premissa em `assumptions`, **nomeando o nível em que a entrega ficou**: é ela que a regra
    procura, e premissa não registrada é escalada não avaliada.
 
    **Grave as portas de mão única**, uma a uma, com o booleano: `planning.has_schema_change`

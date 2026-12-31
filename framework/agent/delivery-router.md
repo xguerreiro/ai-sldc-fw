@@ -97,8 +97,9 @@ em improviso.
    - **Escalada por operação, em qualquer nível:** scheduler novo, claim/lock/idempotência,
      evento assíncrono, risco de duplicidade, entidade presa em estado intermediário,
      migração sensível ou necessidade de rollback operacional gravam
-     `planning.is_operational = true` e **sobem o Level 3 para 4**. Permanecer no Level 3
-     exige a **premissa registrada** em `assumptions` (`escalation-operational`).
+     `planning.is_operational = true` e **sobem para Level 4 a entrega que está abaixo
+     dele**. Permanecer abaixo de Level 4 exige a **premissa registrada** em `assumptions`,
+     nomeando o nível em que a entrega ficou (`escalation-operational`).
 
 ### Intenção: retomar entrega
 

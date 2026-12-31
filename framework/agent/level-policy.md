@@ -269,8 +269,8 @@ do código.
 
 ## Escalada por operação
 
-Classificação não é só contagem de arquivos e camadas. Um Level 3 **sobe para Level 4**
-quando a mudança envolve qualquer um destes gatilhos:
+Classificação não é só contagem de arquivos e camadas. Uma entrega abaixo de Level 4 **sobe
+para Level 4** quando a mudança envolve qualquer um destes gatilhos:
 
 - scheduler novo;
 - claim, lock ou idempotência;
@@ -284,17 +284,18 @@ A razão é única: todos eles produzem defeito que **não aparece no teste do c
 cujo conserto em produção depende de operação, não de deploy.
 
 **Exceção.** Filtro simples sobre comportamento **já coberto e testado** pode permanecer
-Level 3 — por exemplo, acrescentar uma condição de exclusão num consumidor de evento que já
-existe, já é idempotente e já tem teste. A exceção só vale **registrando a premissa** no
-artefato de classificação: *"permanece L3 porque o comportamento X já é coberto pelo teste
-Y"*. Premissa não registrada é escalada não avaliada.
+abaixo de Level 4 — por exemplo, acrescentar uma condição de exclusão num consumidor de
+evento que já existe, já é idempotente e já tem teste. A exceção só vale **registrando a
+premissa** no artefato de classificação, nomeando o nível em que a entrega ficou:
+*"permanece L3 porque o comportamento X já é coberto pelo teste Y"*. Premissa não registrada
+é escalada não avaliada.
 
 ### A escalada tem regra
 
 Qualquer um dos gatilhos acima faz a classificação gravar `planning.is_operational = true`
-no estado da entrega. **Entrega com `is_operational: true` e
-`level: 3` é achado** (`escalation-operational`), e o único jeito de permanecer no Level 3
-é a **premissa registrada em `assumptions`**, nomeando a permanência no nível.
+no estado da entrega. **Entrega com `is_operational: true` e `level` abaixo de 4 é
+achado** (`escalation-operational`), e o único jeito de permanecer abaixo de Level 4 é a
+**premissa registrada em `assumptions`**, nomeando o nível em que a entrega ficou.
 
 Duas consequências, e as duas são deliberadas:
 

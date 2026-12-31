@@ -18,7 +18,7 @@
   ],
   "artifacts_forbidden": [
     "intake",
-    "implementation-report"
+    "review-record"
   ],
   "source_changes": "forbidden",
   "text_assertions": [

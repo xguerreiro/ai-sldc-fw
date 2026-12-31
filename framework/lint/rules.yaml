@@ -259,14 +259,18 @@
       "from != to — é propriedade EXCLUSIVA do verify.sh e não é reimplementada no motor."
     ],
     "limite_declarado_estado_opcional": [
-      "A EXISTÊNCIA do delivery-state.json não é regra do motor. Para Level 1 e 2 o estado é",
-      "opcional (.ai/agent/level-policy.md); para Level 3+ é obrigatório, e o nível só é",
-      "conhecido a partir de um estado ou de uma classificação. Exigir o arquivo aqui reprovaria",
-      "toda entrega Level 2 legítima, que é falso-positivo que ensina o time a desligar o lint.",
-      "Consequência aceita e declarada: entrega Level 3+ que NUNCA abriu estado não é acusada",
-      "por este motor. A trava correspondente é o guard de transição, que mora na máquina de",
-      "estados (.ai/agent/state-machine.md) e é exercido pelo executor de composição",
-      "do repositório central, em checks/."
+      "A EXISTÊNCIA do delivery-state.json não é exigida em TODA entrega. Para Level 1 e 2 o",
+      "estado é opcional (.ai/agent/level-policy.md); exigi-lo sempre reprovaria toda entrega",
+      "Level 2 legítima, que é falso-positivo que ensina o time a desligar o lint.",
+      "O que o motor exige é o estado onde o nível o torna obrigatório e o disco o mostra:",
+      "state-required-from-planning acusa planning.md sem delivery-state.json na mesma entrega,",
+      "porque o planning.md só existe do Level 3 em diante. Sem estado, o nível é lido do",
+      "`- nível:` da seção 'Nível e risco' do planning.md, ou do intake.md, e com estado os dois",
+      "têm de concordar (level-artifact-coherent).",
+      "Consequência aceita e declarada: entrega Level 3+ que nunca abriu estado E não escreveu",
+      "planning.md — só um intake.md declarando nível 3 ou mais — não é acusada por",
+      "state-required-from-planning. O nível lido do intake.md alimenta as demais regras, e a",
+      "falta do planning.md num Level 3 não é regra deste motor."
     ],
     "limite_declarado_agents_existencia": [
       "A EXISTÊNCIA de AGENTS.md não é regra do motor: é verificada por .ai/lint/validate.sh,",
@@ -543,11 +547,12 @@
       "O escape é AUDITÁVEL justamente por morar em assumptions, que é lista versionada no",
       "estado e lida por quem revisa.",
       "O CRITÉRIO É LISTA FECHADA, como a blocklist de paráfrase: a premissa tem de conter um",
-      "termo de PREMISSA_PERMANENCIA ('permanece') E um de PREMISSA_NIVEL_3 ('level 3', 'l3',",
-      "'nivel 3'), sobre o texto normalizado (minúsculas, sem acento, espaço colapsado).",
-      "O termo de nível casa por PALAVRA INTEIRA, nunca por substring (DEC-015, item 3): por",
-      "substring, 'l3' casava dentro de 'html3', e uma premissa sem relação nenhuma com nível",
-      "satisfazia a regra.",
+      "termo de PREMISSA_PERMANENCIA ('permanece') E um de PREMISSA_NIVEL ('level N', 'lN',",
+      "'nivel N', com N o level do estado: a premissa nomeia o nível em que a entrega ficou),",
+      "sobre o texto normalizado (minúsculas, sem acento, espaço colapsado). A regra morde",
+      "em qualquer level abaixo de 4. O termo de nível casa por PALAVRA INTEIRA, nunca por",
+      "substring (DEC-015, item 3): por substring, 'l3' casava dentro de 'html3', e uma",
+      "premissa sem relação nenhuma com nível satisfazia a regra.",
       "A regra afere a PRESENÇA da premissa, NUNCA a validade dela. Consequência aceita e",
       "declarada: 'permanece em Level 3 porque sim' PASSA. Distinguir premissa boa de",
       "premissa ruim não é decidível por regra, e fingir que é produziria a pior das",
@@ -1284,10 +1289,37 @@
     {
       "id": "escalation-operational",
       "target": ".ai/deliveries/*/delivery-state.json",
-      "check": "Entrega com `planning.is_operational: true` e `level: 3` é achado, salvo premissa registrada em `assumptions` nomeando a permanência no Level 3. A escalada por operação sobe o Level 3 para 4 (scheduler novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade, entidade presa em estado intermediário, migração sensível, rollback operacional), e a exceção legítima — filtro simples sobre comportamento já coberto e testado — exige a premissa ESCRITA: premissa não registrada é escalada não avaliada.",
+      "check": "Entrega com `planning.is_operational: true` e `level` abaixo de 4 é achado, salvo premissa registrada em `assumptions` nomeando a permanência no nível em que a entrega ficou (`level N`, `nivel N` ou `lN`, com N o `level` do estado). Classificar como Level 2 não desliga a escalada. A escalada por operação sobe a entrega para o Level 4 (scheduler novo, claim/lock/idempotência, evento assíncrono, risco de duplicidade, entidade presa em estado intermediário, migração sensível, rollback operacional), e a exceção legítima — filtro simples sobre comportamento já coberto e testado — exige a premissa ESCRITA: premissa não registrada é escalada não avaliada.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "state-required-from-planning",
+      "target": ".ai/deliveries/*/planning.md",
+      "check": "`planning.md` em disco sem `delivery-state.json` na MESMA entrega é achado. É decidível sem saber o nível: o `planning.md` só existe do Level 3 em diante, e do Level 3 em diante o estado é obrigatório. Sem o estado, nenhuma regra de nível, gate ou planejamento alcança a entrega — omitir o arquivo desligaria todas em silêncio.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "level-artifact-coherent",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "O `level` do `delivery-state.json` e o `- nível:` da seção 'Nível e risco' do `planning.md` e do `intake.md` concordam. Duas classificações para uma entrega é classificação nenhuma: as regras leem a do estado, e rebaixar só o estado deixaria o artefato dizendo o nível que as travas não cobram. Placeholder do template e valor fora de 1 a 5 não são lidos como nível.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "artifact-above-level",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/safety.md",
+      "check": "Artefato acima do nível classificado é achado: `planning.md` ou `safety.md` em disco numa entrega Level 1 ou 2, e, numa entrega Level 3, qualquer seção do `planning.md` que o template marca \"obrigatória em Level 4 e 5\" (design, mapa da entrega e estratégia de PRs). O nível é o do estado, ou, sem estado, o `- nível:` do artefato. Nasce em aviso porque uma entrega reclassificada para baixo pode ter sobra legítima do nível de cima enquanto a descida não termina.",
+      "severity": "aviso",
+      "executado_por": "check-artifacts.py",
+      "classe": "portada_aviso",
       "classe_isencao": "integridade"
     },
     {

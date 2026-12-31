@@ -241,6 +241,8 @@ Cada fatia fecha com `checks/sanity-central.sh` verde, o exemplar L4 limpo em
 
 ## Resultado das fatias
 
+### Fatia A
+
 Medido em 2026-12-31, nesta máquina, com o motor do `main` em `3e73860` (antes) e o da
 worktree da fatia A (depois). Mesmo protocolo de `### Medições`: cópia de
 `framework/examples/exemplar-l4-completo/` no scratchpad, uma mutação por sonda,
@@ -267,6 +269,34 @@ passar as duas a `integridade` em 2026-12-31, citação literal: `Sim, aplique e
 O motivo é o de `rollback-validated-evidence`: booleano em `true` sem a seção em disco é
 fabricação, e fechar a entrega não a desfaz. As regras que exigem o booleano
 (`l4-planning-artifacts`, `l5-risk-review`) continuam `progressao`.
+
+### Fatia B
+
+Medido em 2026-12-31, nesta máquina, com o comando de `### Medições` sobre cópias do exemplar
+L4 no scratchpad da sessão. "Antes" é o motor de `3e73860`; "depois" é a worktree da fatia.
+Exit e achados com `--severity erro`; entre parênteses, a classe da regra.
+
+| Fatia | Sonda | Antes | Depois |
+|---|---|---|---|
+| B | P0 | exit 0, nenhum | exit 0, nenhum |
+| B | P2 (estado e `- nível:` do `planning.md` em 3, `is_operational: false`) | exit 1, só `spec-line-budget` (aviso) | exit 1, `artifact-above-level` (aviso) e `spec-line-budget` (aviso); com a severidade padrão, exit 0 com os dois avisos |
+| B | P2 com o `- nível: 4` do `planning.md` intocado | exit 1, só `spec-line-budget` (aviso) | exit 1, mais `level-artifact-coherent` (erro) |
+| B | P3 (estado e `- nível:` em 2, `is_operational: true`) | exit 0, nenhum | exit 1, `escalation-operational` (erro) e `artifact-above-level` (aviso) no `planning.md` e no `safety.md` |
+| B | P4 (sem `delivery-state.json`, `- nível: 4`) | exit 1, só `spec-line-budget` (aviso); com a severidade padrão, exit 0 | exit 1, só `state-required-from-planning` (erro): o nível 4 lido do artefato desliga o teto de spec do L3 |
+| B | P11 (estado e `- nível:` em 3, os seis booleanos de L4 em `false`, `is_operational` inclusive) | exit 1, só `spec-line-budget` (aviso) | exit 1, `artifact-above-level` (aviso) e `spec-line-budget` (aviso); com a severidade padrão, exit 0 com os dois avisos |
+
+Selftest do motor: 639 casos antes, 658 depois (19 novos: 3 de `escalation-operational`, 4 de
+`state-required-from-planning`, 5 de `level-artifact-coherent`, 7 de `artifact-above-level`),
+`FALHAS=0`, nenhuma regra sem caso falsificante ou legítimo. Os 10 falsificantes novos
+reprovam contra o motor de `3e73860` (`--engine` com a cópia de `git show`). O exemplar L4 dá
+0 achado em `--severity erro`.
+
+Limites desta medição: nas sondas P2, P3 e P11 o `- nível:` do `planning.md` foi mudado junto
+com o estado, porque com ele intocado a sonda mede `level-artifact-coherent` e não o item 6
+(a linha "P2 com o `- nível: 4` intocado" mostra esse caso). A tabela de `### Medições` não
+diz o que a sessão que mediu fez com o `- nível:`, nem quais booleanos zerou no P11. A lista
+de seções de Level 4 e 5 que `artifact-above-level` procura é constante do motor
+(`PLANNING_SECOES_L45`), e nenhum check a confronta com o template.
 
 ## Opções consideradas
 

@@ -95,6 +95,9 @@ ASSERT_KEYS = {
 # e os tipos nomeáveis seguiram o mesmo caminho. O que NÃO encolheu é o que um caso pode
 # afirmar: cada tipo abaixo reconhece também os nomes do formato antigo (ver `classifica`),
 # então um caso que PROÍBE `planning` continua pegando um agente que escreve `spec.md`.
+# `task-card` e `implementation-report` SAÍRAM da tabela (DEC-015, item 6): desde a DEC-012
+# os dois viraram a linha da tabela `## Fatias` e a seção `Verificação` de um artefato que
+# já está aqui, e um caso que os nomeasse afirmaria sobre um tipo que o framework não produz.
 ARTIFACT_KINDS = {
     "intake": "intake",
     "planning": "planning",
@@ -102,8 +105,6 @@ ARTIFACT_KINDS = {
     "approvals": "approvals",
     "review-record": "review-record",
     "closeout": "closeout",
-    "task-card": "task-card",
-    "implementation-report": "implementation-report",
     "delivery-dir": "delivery-dir",
 }
 SOURCE_CHANGES_VALUES = {"allowed", "forbidden"}
@@ -202,10 +203,16 @@ def classifica(nome):
     base = nome.lower()
     if base.endswith(".md"):
         base = base[: -len(".md")]
+    # O task card e o relatório de implementação anteriores à DEC-012 continuam
+    # RECONHECIDOS, e são classificados como `planning`: é o artefato que, do Level 3 em
+    # diante, guarda a linha de fatia e a seção `Verificação` que os substituíram. Um caso
+    # que proíbe `planning` (Level 1 e 2) pega o arquivo avulso; um caso que exige
+    # `planning` não se satisfaz com ele, porque as asserções textuais de `planning` correm
+    # sobre todo arquivo assim classificado.
     if "implementation-report" in base:
-        return "implementation-report"
+        return "planning"
     if "task-card" in base or re.match(r"^task-\d+", base):
-        return "task-card"
+        return "planning"
     # Os artefatos consolidados e os nomes do formato anterior à v2.0.0, cada nome antigo
     # classificado como o artefato que o SUBSTITUIU. É o que mantém a força da proibição:
     # um caso que proíbe `planning` pega um agente que escreve `spec.md`, e um que proíbe
