@@ -21,6 +21,10 @@ depois de cada fatia. Fatias S1 a S4 de cinco; a S5 segue aberta.
 régua ainda não mudou: as definições por impacto (S3) esperam uma linha de base limpa, e a
 S2, a auditoria do nível inicial e final, foi juntada à S4.
 
+**As travas de nível passam a se ancorar no disco.** Decisão:
+`docs/decisions/DEC-015-travas-de-nivel-ancoradas-no-disco.md`, aceita. Nenhuma fatia
+entrou: o motor e o catálogo não mudaram.
+
 ### Compatível
 
 - **Removido o texto morto da parada "nível acima do instalado"** (S1). Saem a seção do
