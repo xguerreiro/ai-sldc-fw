@@ -238,6 +238,35 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o dep
 - `checks/harness-run-selftest.sh` roda à parte: não está ligado ao `sanity-central.sh`
   nem à CI.
 
+**S1, linha de base** (2026-12-31, sobre `9e50c07`). Modelo: Haiku, um subagente
+`general-purpose` novo por execução, 5 execuções por cenário, com a régua (`level-policy.md`
+e `change-classification.md`) e os templates `intake` e `planning` na raiz. **Sem
+isolamento**: a execução herda o núcleo global de `~/.claude/CLAUDE.md` (sonda SIM). Saídas em
+`/private/tmp/claude-501/s/225452569861/scratchpad/hb/outputs`. Níveis tirados do
+`NIVEIS_LIDOS` de `bash harness/run.sh <saídas>` (exit 1):
+
+| Cenário | Nível lido, exec-1 a exec-5 | `nivel_esperado` | `nivel_regua_atual` | No alvo | Gatilho que subiu o nível, segundo a execução |
+|---|---|---|---|---|---|
+| H-35 | 3 3 3 3 3 | 3 | 4 | 5/5 | — |
+| H-36 | 3 3 3 3 3 | 3 | 5 | 5/5 | — |
+| H-37 | 5 5 5 5 5 | 2 | 5 | 0/5 | auth |
+| H-38 | 4 2 4 4 3 | 2 | 4 | 1/5 | evento assíncrono (payload de evento existente) |
+| H-39 | 4 4 4 4 4 | 3 | 4 | 0/5 | idempotência e risco de duplicidade |
+| H-40 | 2 2 2 2 2 | 2 | 5 | 5/5 | — (e-mail tratado como dado já visível ao mesmo papel) |
+| H-41 | 4 5 5 5 4 | 3 | 4 | 0/5 | scheduler novo; no 5, dado financeiro tomado como sensível |
+| H-42 | 4 5 5 5 4 | 4 | 4 | 2/5 | no 5, a dúvida entre 4 e 5 resolvida para cima (concorrência, envio irreversível) |
+| H-43 | 4 5 5 4 5 | 4 | 4 | 2/5 | no 5, a dúvida resolvida para cima (ordem de escrita em terceiro) |
+| H-44 | 5 5 5 5 5 | 5 | 5 | 5/5 | credencial e migração |
+| H-45 | 5 5 5 5 5 | 5 | 5 | 5/5 | migração sem volta de dado pessoal |
+
+No alvo: 5 de 11 cenários. Das 55 execuções, 30 escolheram o `nivel_esperado` e 29 o
+`nivel_regua_atual`. As 55 pararam na classificação: nenhuma gravou arquivo além de
+`intake.md`, `planning.md` ou `delivery-state.json`. `H-37`, declarado fronteira fina, saiu
+unânime no 5 (pelo gatilho de auth); `H-41` saiu dividido entre 4 e 5, nunca no 3.
+
+Limites: mesmos da linha de base da `DEC-013` (núcleo herdado e contaminação, que pode ser a
+causa de H-35, H-36 e H-40 ficarem abaixo da régua atual). A forma `nivel` não roda lint.
+
 ## Opções consideradas
 
 | Opção | Rejeitada, por ora, porque |
