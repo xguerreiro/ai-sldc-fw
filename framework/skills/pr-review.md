@@ -1,7 +1,7 @@
 ---
 skill: "pr-review"
 use_when: "Quando existe PR preparado e é preciso comparar o DIFF CONCRETO com a task, o contrato, os critérios de aceite e o escopo declarado."
-loads: [".ai/templates/review-record.md", "o diff do PR", "a linha de fatia de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
+loads: [".ai/templates/review-record.md", ".ai/agent/registry.md#pr_review_decision", "o diff do PR", "a linha de fatia de cada task incluída", ".ai/deliveries/<delivery-id>/planning.md — só se a entrega tiver um"]
 avoid_loading: ["docs/", ".ai/examples/", "entregas que não são a ativa", "relatórios de tasks que não entram neste PR"]
 ---
 
@@ -40,7 +40,8 @@ A instância se chama **`review-record-PR-NNN.md`** e vive em
 5. **Orçamento de diff.** Esperado contra real, com o excesso justificado ou não
    (`.ai/agent/level-policy.md` é a fonte única dos números).
 6. **Riscos não tratados** e **achados**, cada achado com severidade e `arquivo:linha`.
-7. **Decida com UM valor do enum** `pr_review_decision` (`.ai/agent/registry.md`). Dois
+7. **Decida com UM valor do enum** `pr_review_decision` (`.ai/agent/registry.md#pr_review_decision`). Dois
+
    valores na linha é reprovação, e é regra executada (`enum-pr-review`): quem lê não sabe
    qual dos dois vale.
 

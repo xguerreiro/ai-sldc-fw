@@ -49,7 +49,7 @@ Carregue a linha da intenção e nada mais.
 
 | Intenção | Carregar |
 |---|---|
-| iniciar mudança | `skills/context-discovery.md`, `skills/change-classification.md`, `skills/artifact-selection.md`, `agent/quality-model.md`; `templates/intake.md` só no Level 2 |
+| iniciar mudança | `skills/context-discovery.md`, `skills/change-classification.md`; depois da classificação, do Level 2 em diante, `skills/artifact-selection.md` e `agent/quality-model.md` (Level 1 não gera artefato); `templates/intake.md` só no Level 2 |
 | retomar entrega | `skills/resume-delivery.md`, o `delivery-state.json` da entrega e no máximo um artefato: o que `next_action` aponta |
 | implementar | `skills/scoped-implementation.md`, `skills/verification.md`, a linha de fatia corrente |
 | verificar | `skills/verification.md` e a seção "Comandos do repositório" deste arquivo |

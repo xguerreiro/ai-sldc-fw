@@ -1,7 +1,7 @@
 ---
 skill: "human-checkpoint"
 use_when: "Quando um dos gates de .ai/agent/human-gates.md é obrigatório e a decisão é do humano: abrir o checkpoint, apresentá-lo, e registrar a resposta com as palavras literais de quem decidiu."
-loads: [".ai/templates/approvals.md", ".ai/agent/human-gates.md", ".ai/agent/state-machine.md", ".ai/templates/delivery-state.md"]
+loads: [".ai/templates/approvals.md", ".ai/agent/human-gates.md#Regra de altitude — obrigatória", ".ai/agent/human-gates.md#Resumo", ".ai/agent/human-gates.md#O que nenhum gate faz", "a seção do gate da vez em .ai/agent/human-gates.md, e só ela", ".ai/agent/state-machine.md#Onde os guards leem em disco", ".ai/agent/state-machine.md#Transições e guards", ".ai/agent/state-machine.md#Regra de transição", ".ai/agent/state-machine.md#A sala de espera do checkpoint", ".ai/templates/delivery-state.md"]
 avoid_loading: ["o código fonte", ".ai/examples/", "docs/", "entregas que não são a ativa", "templates de implementação"]
 ---
 
@@ -36,7 +36,8 @@ não a edite, não a resuma e não a apague.
 
 ## Entrada mínima
 
-- O gate que está sendo acionado, pelo número, conforme `.ai/agent/human-gates.md`.
+- O gate que está sendo acionado, pelo número, e a seção dele em `.ai/agent/human-gates.md`
+  (`.ai/agent/context-loading-policy.md#Carga por seção`).
 - A decisão pedida, em **uma** frase.
 - Os artefatos que o humano precisa ler para decidir — caminhos, nunca o conteúdo colado.
 - O estado da entrega, para saber o nível e o id do próximo `CHK-NNN`.
@@ -68,7 +69,8 @@ não a edite, não a resuma e não a apague.
    "Citação literal" e "Âncora externa".
 
 4. **Transicionar.** Saia da sala de espera **só** quando o guard permitir
-   (`.ai/agent/state-machine.md`, aresta `WAITING_HUMAN_CHECKPOINT -> TASKING`): todos os
+   (`.ai/agent/state-machine.md#Transições e guards`, aresta `WAITING_HUMAN_CHECKPOINT -> TASKING`): todos os
+
    obrigatórios em `approved`, com citação em Level 3+, e com âncora externa em Level 5 ou
    quando o repositório tem `gh`.
 

@@ -1,7 +1,7 @@
 ---
 skill: "delivery-map"
 use_when: "Level 4 e 5, depois da spec e do design e ANTES do fatiamento. A entrega tem mais de uma fase observável, ou tasks que podem rodar em paralelo."
-loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md"]
+loads: [".ai/templates/planning.md#Fases", ".ai/templates/planning.md#Checkpoints", ".ai/templates/planning.md#Estratégia de verificação", ".ai/templates/planning.md#Critério de conclusão", ".ai/templates/planning.md#Riscos da entrega", ".ai/templates/planning.md#Tasks paralelas", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md#Resumo"]
 avoid_loading: ["código fonte", "relatórios de implementação", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
@@ -43,7 +43,8 @@ A instância se chama **`delivery-map.md`** e vive em
    **Não havendo task simultânea, DELETE a seção.** Seção opcional não aplicável é deletada,
    nunca preenchida com um grupo de uma task só.
 4. **Posicione os checkpoints ANTES da fase que eles destravam**, com o gate correspondente
-   de `.ai/agent/human-gates.md` e a obrigatoriedade explícita. Checkpoint depois da fase que
+   de `.ai/agent/human-gates.md#Resumo` e a obrigatoriedade explícita.
+ Checkpoint depois da fase que
    ele deveria aprovar é registro, não gate.
 5. **Declare a estratégia de verificação em COMANDO**, nos dois níveis: por task e da entrega
    inteira. "rodar os testes" não é comando. E aponte onde o **baseline** foi capturado — em

@@ -1,7 +1,7 @@
 ---
 skill: "spec-planning"
 use_when: "Modo Planner de uma entrega Level 3, depois da clarificação e antes de qualquer task. Não é usada em Level 1 nem Level 2: nesses níveis a spec é artefato que não reduz risco."
-loads: [".ai/templates/planning.md", ".ai/agent/level-policy.md", ".ai/agent/registry.md"]
+loads: [".ai/templates/planning.md — o bloco comum, de .ai/templates/planning.md#Nível e risco a .ai/templates/planning.md#Verificação — TASK-<NNN>", ".ai/agent/level-policy.md", ".ai/agent/registry.md#Esquemas de ID"]
 avoid_loading: ["código fonte do repositório", "templates de implementação", ".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 
@@ -38,7 +38,8 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
    Level 4 ele existe, e a spec continua não sendo ele.
 2. **Derive os requisitos funcionais**, um por linha, cada um com um **`REQ-NNN` único na
    entrega**. `REQ-001`–`REQ-099` é funcional; `REQ-100`+ é não funcional
-   (`.ai/agent/registry.md`). **`REQ-` nunca é reutilizado**: requisito removido mantém o
+   (`.ai/agent/registry.md#Esquemas de ID`). **`REQ-` nunca é reutilizado**
+: requisito removido mantém o
    número e sai do escopo.
 3. **Escreva cada requisito em EARS**, um dos cinco padrões, com o texto começando
    literalmente por uma destas formas:

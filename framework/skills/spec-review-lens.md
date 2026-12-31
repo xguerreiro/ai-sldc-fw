@@ -1,7 +1,8 @@
 ---
 skill: "spec-review-lens"
 use_when: "Quando há porta de mão única — contrato, schema, dependência nova ou escrita em terceiro —, em qualquer nível, ANTES do checkpoint do Gate 1, e a cada revisão da spec até o Gate 1 aprovar."
-loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/registry.md"]
+loads: [".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/registry.md#Esquemas de ID"]
+
 avoid_loading: ["código fonte", "a opinião de outra revisão", "design doc", "a tabela de fatias", ".ai/examples/", "docs/"]
 ---
 

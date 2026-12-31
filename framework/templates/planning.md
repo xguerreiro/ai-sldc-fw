@@ -25,6 +25,10 @@
 > preenche as 44 seções `##` deste template não é um Level 3 cuidadoso: é um Level 4 não
 > classificado. Fonte única dos níveis: `.ai/agent/level-policy.md`.
 >
+> **O mesmo gatilho decide o que se LÊ deste template**: seção de contrato só com contrato,
+> seção de Level 4 e 5 só em Level 4 e 5. Qual etapa lê qual seção:
+> `.ai/agent/context-loading-policy.md`. O artefato não muda.
+>
 > **Teto de 40 linhas para o BLOCO DE SPEC** — as seções `Objetivo e problema`,
 > `Requisitos funcionais`, `Requisitos não funcionais`, `Critérios de aceite`,
 > `Fora de escopo` e `Rastreabilidade`, somadas. Spec que não cabe em 40 linhas é sinal de

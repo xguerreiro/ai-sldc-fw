@@ -1,7 +1,8 @@
 ---
 skill: "learning-update"
 use_when: "No closeout, depois da verificação final e antes da retenção. Obrigatória em Level 3 e acima; opcional abaixo — e `nenhum` é a resposta esperada na maioria das entregas."
-loads: [".ai/templates/closeout.md", ".ai/deliveries/<delivery-id>/delivery-state.json"]
+loads: [".ai/templates/closeout.md", ".ai/agent/registry.md#context_pattern_status", ".ai/deliveries/<delivery-id>/delivery-state.json"]
+
 avoid_loading: ["reviews intermediárias completas", "o diff", "entregas que não são a que está fechando", ".ai/context/ inteiro"]
 ---
 

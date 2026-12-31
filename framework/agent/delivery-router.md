@@ -33,7 +33,8 @@ em improviso.
    **contrato, regra de negócio, risco, rollout/rollback ou divisão do trabalho**. Pergunta
    cuja resposta não muda nenhuma dessas cinco coisas é ruído: decida com o que já existe no
    repositório e registre a premissa.
-4. **Seleção de artefatos.** Aplique `.ai/skills/artifact-selection.md` e emita **duas**
+4. **Seleção de artefatos**, do Level 2 em diante (Level 1 não gera artefato e não carrega
+   a skill). Aplique `.ai/skills/artifact-selection.md` e emita **duas**
    listas: o que será gerado e o que foi **deliberadamente não gerado**, com o motivo de
    cada omissão em uma linha. A segunda lista não é opcional — ausência silenciosa de
    artefato não é decisão registrada.
@@ -51,7 +52,7 @@ em improviso.
         `planning.contract_check_done`;
      4. **fatiamento** (`.ai/skills/task-slicing.md`) — grava `artifacts.task_slicing`.
 
-     **O guard de saída de `PLANNING` vale integralmente** (`.ai/agent/state-machine.md`).
+     **O guard de saída de `PLANNING` vale integralmente** (`.ai/agent/state-machine.md#Transições e guards`).
      Havendo mudança de contrato, a entrega vai para `WAITING_HUMAN_CHECKPOINT` — e esse é
      o **único** ramo válido enquanto houver checkpoint obrigatório pendente. Abra o
      checkpoint do **Gate 1** com `.ai/skills/human-checkpoint.md`, apresente a decisão ao
@@ -80,10 +81,10 @@ em improviso.
         `planning.rollback_plan_done`.
 
      **O guard de saída de `PLANNING` em L4+ é bloqueante e CONJUNTIVO**
-     (`.ai/agent/state-machine.md`): os três booleanos de planejamento **e** todo
+     (`.ai/agent/state-machine.md#O preço do Level 4 e 5, e por que ele é conjuntivo`): os três booleanos de planejamento **e** todo
      checkpoint obrigatório aprovado com citação literal. Não há caminho parcial, e cada
      campo faltante produz um achado próprio. Abra o checkpoint do **Gate 2**
-     (`.ai/agent/human-gates.md`) quando a mudança envolver concorrência, scheduler, fila,
+     (`.ai/agent/human-gates.md#Gate 2 — Decisão técnica`) quando a mudança envolver concorrência, scheduler, fila,
      migração, autorização, consistência transacional ou rollback complexo — e **pare**.
    - **Level 5:** o caminho do Level 4 **mais** a revisão de risco
      (`.ai/skills/risk-review.md`), que roda **antes** da aprovação humana e **antes** de
@@ -125,7 +126,7 @@ A regra de desempate é **o objeto da frase**, não o verbo:
    máximo, o único artefato que `next_action` aponta.
 2. **Não re-planeje e não transicione.** Retomar é um ato de leitura. Se o próximo passo
    implica mudar `status`, o guard da aresta vale integralmente
-   (`.ai/agent/state-machine.md`), e guard marcado `[pendente: F<N>]` não é guard
+   (`.ai/agent/state-machine.md#Transições e guards`), e guard marcado `[pendente: F<N>]` não é guard
    satisfeito.
 3. **Reporte** onde parou e o próximo passo **literal** do `next_action`.
 4. **Execute só depois.** Realizar o próximo passo é **outra** passada por esta rota, com a
@@ -189,7 +190,7 @@ pendente, "pode seguir" é **implementar**.
    descartada, e nunca é normalizada para "aprovado".
 4. **Atualize o estado e o artefato**, e o decision-log quando houver decisão de
    arquitetura (`.ai/templates/decision-log.md`, `DEC-NNN` nunca reutilizado).
-5. **Transicione só se o guard permitir** (`.ai/agent/state-machine.md`, aresta
+5. **Transicione só se o guard permitir** (`.ai/agent/state-machine.md#Transições e guards`, aresta
    `WAITING_HUMAN_CHECKPOINT -> TASKING`). Rejeição leva a `BLOCKED`, e **não** a nova
    tentativa de convencimento.
 6. **Não execute o próximo passo na mesma passada.** Registrar a aprovação e implementar são
@@ -208,7 +209,7 @@ a pergunta é de gate, e não trata silêncio como aprovação.
 1. **Confira o pré-requisito, sem contorná-lo.** Todas as tasks que entram no PR em `done`,
    `verification_baseline` capturado e **nenhuma** regressão sem resolução. O guard de
    `VERIFYING_TASK -> PREPARING_PR` vale integralmente
-   (`.ai/agent/state-machine.md`).
+   (`.ai/agent/state-machine.md#Transições e guards`).
 2. **Aplique `.ai/skills/pr-preparation.md`.** Declare `PR-NNN` em `prs{}` e monte a
    descrição a partir de `.ai/templates/review-record.md`.
 3. **Preencha "O que este PR NÃO garante".** Vazia é reprovação, e é regra executada. Todo
@@ -238,7 +239,7 @@ diff", "o diff está dentro do escopo?", "passa a AI review".
    evidência no diff, contrato, testes, orçamento, riscos e achados. Decida com **um** valor
    do enum.
 4. **Apresente ao humano, e pare.** O merge é o **Gate 3**
-   (`.ai/agent/human-gates.md`), e é decisão humana registrada pela intenção **atualizar
+   (`.ai/agent/human-gates.md#Gate 3 — PR Review`), e é decisão humana registrada pela intenção **atualizar
    checkpoint** — com `gate: "3"`, citação literal e âncora.
 5. **Não conserte o diff na mesma passada.** Achado é reportado; a correção é outra passada
    pela rota.
@@ -262,7 +263,7 @@ e fechar **remove artefato de disco**.
 
 1. **Confira tasks e PRs, sem contorná-los.** Todas as tasks em `done`, todos os PRs
    declarados em `merged` ou `closed`, e o bloco `follow_ups{}` declarado. O guard de
-   `MERGED_OR_ACCEPTED -> CLOSEOUT` vale integralmente (`.ai/agent/state-machine.md`), e
+   `MERGED_OR_ACCEPTED -> CLOSEOUT` vale integralmente (`.ai/agent/state-machine.md#Transições e guards`), e
    `follow_ups: {}` é a declaração "levantei e não encontrei nenhum" — a **ausência** do
    bloco é a ausência do levantamento.
 2. **Confira os riscos residuais e a verificação final.** Rode o comando de verificação
@@ -274,7 +275,8 @@ e fechar **remove artefato de disco**.
 4. **Gere o learning update** (`.ai/skills/learning-update.md`). **`nenhum` é a resposta
    mais comum e é legítima** — o teste é "isto muda o que a próxima entrega faz?". Débito
    reconhecido é **proposta** e requer confirmação humana; respondendo `sim` ao Gate 4, abra
-   o checkpoint (`.ai/agent/human-gates.md`) e **pare**.
+   o checkpoint (`.ai/agent/human-gates.md#Gate 4 — Learning`) e **pare**.
+
 5. **Aplique a retenção** (`.ai/skills/artifact-retention.md`): classifique **cada**
    artefato em permanente, arquivo morto ou transitório.
 6. **Consolide o conhecimento durável** — `docs/decisions/`, `.ai/context/`, `AGENTS.md` — e

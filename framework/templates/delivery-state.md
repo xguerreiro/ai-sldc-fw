@@ -173,7 +173,7 @@ discordam, vale o commit**: corrija o estado a partir dele.
 ### `final_status`
 
 Deixe `null` enquanto a entrega está aberta. Ao fechar, escreva um valor do enum
-`delivery_final_status` de `.ai/agent/registry.md`. Com follow-up
+`delivery_final_status` de `.ai/agent/registry.md#delivery_final_status`. Com follow-up
 `required_before_closeout: true` em `open`, escreva `blocked_by_required_follow_up`, nunca
 `closed`.
 
@@ -319,7 +319,7 @@ Um objeto por follow-up, com a chave no esquema `FU-NNN` do registry.
 | `priority`, `title`, `source` | quem levanta o follow-up (a revisão, o checkpoint, o relatório) |
 
 - `source` registra a origem da obrigatoriedade: `approve_with_required_follow_up` da
-  revisão de PR (`.ai/agent/registry.md`, enum `pr_review_decision`), aprovação condicional
+  revisão de PR (`.ai/agent/registry.md#pr_review_decision`), aprovação condicional
   de checkpoint ou achado incidental do relatório de task.
 - `required_before_closeout` tem default `true`: dispense só com `false` booleano e
   explícito.
@@ -361,7 +361,8 @@ filho.
 7. Task só vai para `done` **depois** do commit da fatia, que nomeia a entrega, a task e os
    REQ que fecha. Commit é fato, nota é intenção.
 
-Estas sete regras são idênticas às de `.ai/agent/state-machine.md`: quem escreve o estado
+Estas sete regras são idênticas às de `.ai/agent/state-machine.md#Regras de escrita do estado`: quem escreve o estado
+
 lê um dos dois arquivos, nunca os dois.
 
 ## Lugar canônico
@@ -383,7 +384,7 @@ assim:
 - forma que o leitor não compreende é **erro**, nunca ausência de achado;
 - campo ausente que dispensaria um gate conta como **presente e obrigatório**;
 - valor fora do enum **não** concede a isenção que o valor canônico concederia;
-- `status` e `level` são validados **antes** de qualquer isenção (`.ai/agent/registry.md`).
+- `status` e `level` são validados **antes** de qualquer isenção (`.ai/agent/registry.md#Classes de isenção de regra`).
 
 ## Quando o estado é obrigatório
 

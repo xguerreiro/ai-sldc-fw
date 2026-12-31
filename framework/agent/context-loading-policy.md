@@ -21,7 +21,8 @@ gate; intenção não mapeada.
 `.ai/agent/human-gates.md` **não** entra nessa lista, e a omissão é deliberada: ele é
 carregado nas etapas que **abrem ou respondem** checkpoint, porque é lá que a condição de
 obrigatoriedade de cada gate muda a decisão. Carregá-lo sempre pagaria o custo de quatro
-gates em toda mudança trivial, que é a cerimônia que esta política existe para conter.
+gates em toda mudança trivial, que é a cerimônia que esta política existe para conter. E
+mesmo ali ele entra por seção: a parte comum e o gate da vez (`Carga por seção`, abaixo).
 
 ## Carregar por intenção
 
@@ -31,8 +32,9 @@ Apenas arquivos que existem no framework instalado.
 
 - `.ai/skills/context-discovery.md`
 - `.ai/skills/change-classification.md`
-- `.ai/skills/artifact-selection.md`
-- `.ai/agent/quality-model.md`
+- `.ai/skills/artifact-selection.md` e `.ai/agent/quality-model.md` — depois da
+  classificação, e só do Level 2 em diante. Level 1 não gera artefato: a seleção tem
+  resultado fixo (lista (a) vazia) e não precisa da skill
 - `.ai/templates/intake.md` — só no Level 2, onde a classificação é registrada nele. Do
   Level 3 em diante a classificação abre o `planning.md`, carregado na etapa de planejamento
 
@@ -52,14 +54,14 @@ acima em toda entrega de Level 3.
 |---|---|
 | seleção de artefatos | `.ai/skills/artifact-selection.md` |
 | clarificação | `.ai/skills/delivery-clarification.md` |
-| spec | `.ai/skills/spec-planning.md` + `.ai/templates/planning.md` |
-| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
-| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/intake.md` (Level 2) ou `.ai/templates/planning.md` (Level 3+) |
-| checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
+| spec | `.ai/skills/spec-planning.md` + o bloco comum de `.ai/templates/planning.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md#Consumidores externos` e de `#Superfície afetada` a `#Decisão necessária` |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/intake.md` (Level 2) ou `.ai/templates/planning.md#Fatias` (Level 3+) |
+| checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + as seções de `human-gates.md` do gate da vez |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
-| guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
+| guard de transição | as seções de `state-machine.md` da aresta — antes de escrever `status` |
 
-Mais `.ai/agent/registry.md` **uma vez**, na etapa da spec, pela faixa de `REQ-`
+Mais `.ai/agent/registry.md#Esquemas de ID` **uma vez**, na etapa da spec, pela faixa de `REQ-`
 (`001`–`099` funcional, `100`+ não funcional) e pela regra de não reutilização.
 
 **Não carregue o código fonte nesta intenção.** Planejar lê o resultado do discovery, que já
@@ -74,19 +76,19 @@ não pela spec. A etapa que ainda não começou não tem o seu template carregad
 | Etapa | Carregar |
 |---|---|
 | lente adversarial de spec | `.ai/skills/spec-review-lens.md` + a spec da entrega |
-| spec | `.ai/skills/spec-planning.md` + `.ai/templates/planning.md` |
-| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md` |
-| design | `.ai/templates/planning.md` |
-| mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/planning.md` |
-| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/planning.md` |
-| estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/planning.md` |
-| checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + `.ai/agent/human-gates.md` |
+| spec | `.ai/skills/spec-planning.md` + o bloco comum de `.ai/templates/planning.md` |
+| contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md#Consumidores externos` e de `#Superfície afetada` a `#Decisão necessária` |
+| design | `.ai/templates/planning.md#Abordagem escolhida`, `#Alternativas descartadas`, `#Fluxo` e `#Observabilidade`; `#Estado e concorrência` só com scheduler, fila, lock, claim ou idempotência |
+| mapa da entrega | `.ai/skills/delivery-map.md` + `.ai/templates/planning.md#Fases`, `#Checkpoints`, `#Estratégia de verificação`, `#Critério de conclusão` e `#Riscos da entrega`; `#Tasks paralelas` sob a condição da marca do cabeçalho |
+| fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/planning.md#Fatias` |
+| estratégia de PRs | `.ai/skills/pr-strategy.md` + `.ai/templates/planning.md#PRs planejados e ordem de merge` e `#Compatibilidade entre PRs`; `#Dependência externa` sob a condição da marca do cabeçalho |
+| checkpoint de gate | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + as seções de `human-gates.md` do gate da vez |
 | plano de rollback | `.ai/skills/rollback-plan.md` + `.ai/templates/safety.md` |
 | revisão de risco (Level 5, e L4 com segurança/dado sensível) | `.ai/skills/risk-review.md` + `.ai/templates/safety.md` |
 | dependência entre entregas | `.ai/skills/cross-delivery-dependency.md` + o estado das **outras** entregas ativas |
 | detecção de breaking change | `.ai/skills/breaking-change-detection.md` + o bloco de contrato de `planning.md` da entrega |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |
-| guard de transição | `.ai/agent/state-machine.md` — antes de escrever `status` |
+| guard de transição | as seções de `state-machine.md` da aresta — antes de escrever `status` |
 
 **A lente adversarial de spec não recebe código.** É exigência de protocolo, não
 preferência. Ela recebe a spec, os contextos aplicáveis, a classificação e o
@@ -104,29 +106,50 @@ passa custa a **entrega inteira**; código ruim que passa custa um PR.
 própria: ela roda antes de qualquer implementação, e o que ela avalia é a **superfície**
 descrita pelo design, não o diff — que ainda não existe.
 
-Mais `.ai/agent/registry.md` **uma vez**, na etapa da spec, pela faixa de `REQ-` e pelo
+Mais `.ai/agent/registry.md#Esquemas de ID` **uma vez**, na etapa da spec, pela faixa de `REQ-` e pelo
 esquema `RISK-NNN` dos riscos que o design e o mapa declaram.
 
 **Não carregue a entrega inteira para planejar uma etapa dela.** O mapa não precisa do
 contract-check; a estratégia de PRs não precisa da revisão de risco. Carregar os sete
 artefatos de uma vez é pagar o Level 5 completo em cada etapa dele.
 
-## Um template de planejamento para várias etapas
+## Carga por seção
 
-Os templates de planejamento são **um**, `.ai/templates/planning.md`: carregá-lo para
-escrever a spec traz, no mesmo buffer, as seções de design, de mapa e de estratégia de PRs.
-A regra que contém esse custo:
+`.ai/agent/registry.md`, `.ai/agent/state-machine.md` e `.ai/agent/human-gates.md` nunca
+entram inteiros numa etapa: carregue só as seções da linha dela. A seção vai do cabeçalho
+até o próximo cabeçalho de mesmo nível ou acima.
 
-1. **Carregue o arquivo, leia as seções da SUA etapa.** A tabela de cada nível diz
-   `.ai/templates/planning.md` para quatro etapas diferentes: é o **mesmo** arquivo, carregado
-   **uma** vez na fase de planejamento, não quatro.
-2. **Não use a presença da seção como convite.** Ter o bloco de design no buffer enquanto se
-   escreve a spec de um Level 3 é precisamente a tentação que
-   `.ai/skills/artifact-selection.md` existe para recusar — e o nível é que decide, não o
-   que está carregado.
+| Etapa | Seções |
+|---|---|
+| spec, lente adversarial de spec, contract check | `.ai/agent/registry.md#Esquemas de ID` |
+| escrita de campo com enum do registry, pela skill que o escreve | AI Review: `.ai/agent/registry.md#ai_review_mode` e `.ai/agent/registry.md#ai_review_recommendation` · PR Review: `.ai/agent/registry.md#pr_review_decision` · retenção: `.ai/agent/registry.md#delivery_final_status` · learning update e retenção: `.ai/agent/registry.md#context_pattern_status` |
+| guard de transição, toda aresta | `.ai/agent/state-machine.md#Onde os guards leem em disco`, `.ai/agent/state-machine.md#Transições e guards` e `.ai/agent/state-machine.md#Regra de transição` |
+| aresta que entra em `WAITING_HUMAN_CHECKPOINT` ou sai dele | mais `.ai/agent/state-machine.md#A sala de espera do checkpoint` |
+| saída de `PLANNING` em Level 4 e 5 | mais `.ai/agent/state-machine.md#O preço do Level 4 e 5, e por que ele é conjuntivo` |
+| de `VERIFYING_TASK -> PREPARING_PR` até `-> MERGED_OR_ACCEPTED` | mais `.ai/agent/state-machine.md#O estágio de PR, e as duas autoavaliações que ele fecha` |
+| de `MERGED_OR_ACCEPTED -> CLOSEOUT` até `DONE`, e a volta de `BLOCKED_BY_REQUIRED_FOLLOW_UP` | mais `.ai/agent/state-machine.md#O estágio de fechamento, e a dívida decorativa que ele fecha` |
+| aresta que entra em `BLOCKED*` | mais `.ai/agent/state-machine.md#Estados BLOCKED_BY_*` e `.ai/agent/state-machine.md#Visibilidade de bloqueio` |
+| escrita do estado ao integrar sub-branches por task | `.ai/agent/state-machine.md#Escrita multi-dev`, junto do template do estado |
+| checkpoint de gate, ao abrir ou responder | a parte comum — `.ai/agent/human-gates.md#Regra de altitude — obrigatória`, `.ai/agent/human-gates.md#Resumo` e `.ai/agent/human-gates.md#O que nenhum gate faz` — e só o gate da vez: `.ai/agent/human-gates.md#Gate 1 — Escopo e contrato`, `.ai/agent/human-gates.md#Gate 2 — Decisão técnica`, `.ai/agent/human-gates.md#Gate 3 — PR Review` ou `.ai/agent/human-gates.md#Gate 4 — Learning` |
 
-**Limite declarado:** nenhum executor mede quantas linhas de template uma etapa carregou.
-Esta política é lida por um agente, não verificada por script.
+## Um template de planejamento, lido por seção
+
+`.ai/templates/planning.md` é **um** template; cada etapa lê dele só as seções da sua linha
+acima, sob o gatilho que as torna obrigatórias no artefato, que não muda.
+
+1. **Ponteiro.** `arquivo#Título` é a seção `##` cujo cabeçalho, sem a marca
+   `(OBRIGATÓRIA…)` ou `(OPCIONAL…)`, é exatamente `Título`. `#Título` sozinho é do arquivo
+   já nomeado na célula; "de `A` a `B`" inclui as duas e as do meio. Em `loads:`, cada
+   item é um ponteiro só, sem intervalo nem condição; a condição de uma seção `OPCIONAL` é a
+   da marca do cabeçalho, e o intervalo vem num item de texto sem `#`, seguido dos dois
+   ponteiros das pontas.
+2. **Bloco comum:** a nota de uso e as seções de `#Nível e risco` a
+   `#Verificação — TASK-<NNN>`, menos `#Consumidores externos`. Lido **uma** vez na fase de
+   planejamento.
+3. **Seção sem gatilho não é lida**, nem "para conferir": o nível é que decide, não o que
+   está carregado (`.ai/skills/artifact-selection.md`).
+
+**Limite declarado:** nenhum executor mede quais seções uma etapa carregou.
 
 ### Revisar spec
 
@@ -151,8 +174,9 @@ E requisito ruim que passa custa a entrega inteira; código ruim que passa custa
   respondido;
 - `.ai/deliveries/<delivery-id>/delivery-state.json` — para o nível, que decide quais
   camadas de evidência são exigidas, e para o bloco `human_checkpoints{}`;
-- `.ai/agent/state-machine.md` — antes de escrever `status`, pelo guard de saída da sala de
-  espera;
+- as seções de `human-gates.md` do gate respondido (`Carga por seção`);
+- as seções de `state-machine.md` da aresta que sai da sala de espera (`Carga por seção`) —
+  antes de escrever `status`;
 - `.ai/templates/decision-log.md` — **só** quando a resposta carrega decisão de arquitetura.
 
 **Nada mais, e em particular: não recarregue a spec nem o contract check.** A decisão já foi
@@ -237,9 +261,10 @@ carregado é **um arquivo só**.
 - `.ai/skills/delivery-metrics.md` + `.ai/templates/audit-record.md` — **só** na etapa que
   grava o registro de auditoria;
 - os **`ai-review-<PR>.md`** da entrega, quando houver AI Review final a rodar;
-- `.ai/agent/human-gates.md` + `.ai/skills/human-checkpoint.md` — **só** quando a resposta
-  do Gate 4 é `sim`;
-- `.ai/agent/state-machine.md` — antes de escrever `status`.
+- as seções de `human-gates.md` do Gate 4 (`Carga por seção`) + `.ai/skills/human-checkpoint.md`
+  — **só** quando a resposta do Gate 4 é `sim`;
+- as seções de `state-machine.md` da aresta (`Carga por seção`) — antes de escrever `status`.
+
 
 **Durante o closeout não se recarregam as reviews intermediárias completas.** É a regra
 desta entrada, e ela é o oposto do reflexo: o fechamento parece o momento de "reler tudo

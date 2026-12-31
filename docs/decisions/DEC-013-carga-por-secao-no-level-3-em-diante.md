@@ -190,9 +190,79 @@ fatias.
 | S1 | `checks/sanity-central.sh --delegated mutation`, no worktree | — | exit 0, 37 s |
 | S2 | o mesmo, no worktree | — | exit 0, 37 s |
 | S1+S2 | o mesmo, no `main` com as duas fatias, o `CHANGELOG.md` e o `EVOLUTION.md` | — | exit 0, 41 s |
+| S3 | recorte | — | "antes" é o `HEAD` `d8d8e64` (S1 e S2 no `main`); "depois" é o worktree da S3, sem commit. Seção = do cabeçalho até o próximo de nível igual ou acima, fora de cerca, contada com `awk` e `wc -w` |
+| S3 | `registry.md` na etapa de spec, na lente e no contract check | 3.213 | 517 (−2.696, o teto). As seções de enum passaram para a skill que escreve o campo: AI Review +350 (`ai_review_mode` 236, `ai_review_recommendation` 114), PR Review +123, retenção +473 (`delivery_final_status` 309, `context_pattern_status` 164), learning update +164 |
+| S3 | `state-machine.md` por transição | 3.645 | 1.500 na aresta sem seção própria (−2.145); 1.640 sala de espera; 1.707 estágio de PR; 1.728 fechamento; 1.838 saída de `PLANNING` em L4/5; 1.845 entrada em `BLOCKED*`; 2.073 no pior caso (fechamento que entra em `BLOCKED_BY_REQUIRED_FOLLOW_UP`). O teto de 2.372 supunha só `Transições e guards`; a base leva também `Onde os guards leem em disco` (106) e `Regra de transição` (121, a regra de não contornar o guard) |
+| S3 | `human-gates.md` por checkpoint | 1.706 | 574 Gate 1 · 768 Gate 2 · 722 Gate 3 · 827 Gate 4 (−1.132 a −879). Passa do teto (778–1.031) em 101: o preâmbulo do arquivo não tem cabeçalho, não é endereçável, e ficou fora. Não tem regra: é a nota de nível de mudança e os ponteiros para a skill, o template e o estado que o checkpoint já carrega |
+| S3 | piso por etapa de L3+ (núcleo + carga completa) | 11.185 | 11.584 (+399): a política ganhou a seção `Carga por seção` (+366) e o router, ponteiros com título (+33). Etapa de L3+ que não lê os três arquivos fica 399 palavras mais cara até a S5 |
+| S3 | etapa de spec, L4/5 (piso + `spec-planning` + `planning.md` + `registry`) | 18.282 | 15.990 |
+| S3 | etapa de checkpoint, L4/5 (piso + `human-checkpoint` + `approvals` + `human-gates` + `state-machine`) | 18.908 | 16.216 a 16.469, pelo gate |
+| S3 | L3, carregado ao longo do fluxo, global, método do `ctx.sh`; caminho feliz com Gates 1 e 3, sem `BLOCKED*` nem multi-dev | 42.506 | 38.809 (−8,7%) |
+| S3 | L4/5, global, o mesmo método, com Gates 1, 2 e 3 | 49.224 | 46.211 (−6,1%) |
+| S3 | ponteiros `arquivo#Título` em `framework/` | 0 | 64, todos resolvendo: check 14 novo de `validate-source.sh`, com 7 asserções no passo 4f de `selftest-source.sh` (seção renomeada, seção inexistente, arquivo inexistente, título só em cerca; árvore real e molde com `<` aceitos) |
+| S3 | `checks/sanity-central.sh --delegated mutation`, no worktree | — | exit 0, 56 s |
 
-`checks/mutation.sh` completo: **não medido** nas fatias S1 e S2, que não tocam o motor nem o
-catálogo.
+`checks/mutation.sh` completo: **não medido** nas fatias S1, S2 e S3, que não tocam o motor
+nem o catálogo.
+
+A S3 não muda o núcleo, que é da S5: a linha "atualizar checkpoint" e a linha "fechar
+entrega" dos stubs ainda nomeiam `agent/state-machine.md` inteiro, e a "Carga completa" ainda
+diz "leia também `agent/human-gates.md`". Até a S5, os números acima valem para o agente que
+segue a `context-loading-policy`; o que segue o núcleo ao pé da letra carrega os arquivos
+inteiros nessas duas intenções.
+
+
+S4 rodou numa sessão e num worktree próprios a partir de `d8d8e64`, em paralelo com a S3 e
+sem tocar os arquivos dela. "Antes" é `d8d8e64`; "depois" é a árvore com a S4. Mesmo método
+de `ctx.sh` (núcleo = bloco gerido do stub global, inclusive os marcadores; o resto, `wc -w`
+por arquivo); no "depois" do L3, `templates/planning.md` conta só o bloco comum que a
+política passa a mandar ler.
+
+| Fatia | Medida | Antes | Depois |
+|---|---|---|---|
+| S4 | L1, carregado ao longo do fluxo, global | 6.508 | 3.931. Saem `skills/artifact-selection.md` (1.463) e `agent/quality-model.md` (1.150); a projeção era 3.895, e a diferença (+36) é o núcleo (+14) e o `loads` de `context-discovery` e `change-classification` (+11 cada) |
+| S4 | L3 sem contrato, global | 42.506 | 41.813 (−693; a projeção era −798) |
+| S4 | `templates/planning.md` lido no L3 sem contrato | 2.975 (inteiro) | 2.109 (bloco comum). Saem as 11 seções só de L4/5 (462), as 7 de contrato (312; o `## Contexto` dizia 336, recorte não reproduzido) e `Estado e concorrência`, `Tasks paralelas` e `Dependência externa` (134), que só têm gatilho em L4/5; entra a nota de carga no topo (+42) |
+| S4 | o que cresceu e é lido no L3 | — | `context-loading-policy` 3.334 → 3.430, `delivery-router` 4.075 → 4.090, `artifact-selection` 1.463 → 1.480, `spec-planning` 909 → 921, `task-slicing` 879 → 876 |
+| S4 | ponteiros `arquivo#Título` novos | — | 48, todos resolvidos para um cabeçalho `##` (título = cabeçalho sem a marca `(OBRIGATÓRIA…)`/`(OPCIONAL…)`), por um script de conferência fora do repositório; ele falha nos dois falsificantes testados (ponteiro renomeado, cabeçalho renomeado) |
+| S4 | texto de template copiado no exemplar L4 | 425 | 425. **Parte não aplicada**, por decisão do mantenedor, ver abaixo. O 419 do `## Contexto` não foi reproduzido: o método não está registrado; o 425 conta linhas do artefato iguais a uma linha do template de mesmo nome |
+| S4 | núcleo, check 12 (repo · global, sem os marcadores) | 861 · 1.062 | 875 · 1.076; check 12 PASS |
+| S4 | `checks/sanity-central.sh --delegated mutation`, no worktree | — | exit 0, 45 s, na árvore final com esta tabela (rodadas anteriores, antes dos últimos ajustes de texto: exit 0 em 51 s e em 42 s) |
+
+**Texto fixo (terceiro item da parte 7): não aplicado, por decisão do mantenedor em 2026-12-31 ("Manter copiado"), pelos motivos abaixo.** Das 425
+palavras, 310 são cabeçalho de tabela, subseção (`### Baseline`, `### Resultado`…) e cerca de
+código: forma que `check-artifacts.py` lê pelo nome, e que não vira referência sem quebrar o
+lint. O texto fixo de verdade é `approvals.md#Limites desta evidência` (115 palavras no
+exemplar). Trocá-lo por referência contradiz `skills/human-checkpoint.md` ("não a edite, não
+a resuma e não a apague") e os critérios de H-12 e H-15 em `harness/` ("presente e NÃO
+editada, palavra por palavra"), que são a linha de base do critério de matar da S5; e, no
+modo global, o template não mora no repositório filho, então a referência não resolve para
+o terceiro que lê a aprovação.
+
+`checks/mutation.sh` completo: **não medido** na S4, que não toca o motor nem o catálogo.
+
+**S3 e S4 juntas no `main`.** As duas fatias saíram de `d8d8e64` em paralelo. Juntá-las deu
+conflito de linha em quatro arquivos (`context-loading-policy` e o `loads:` de
+`spec-planning`, `contract-check` e `delivery-map`), resolvido somando as duas mudanças. O
+check 14 da S3 reprovou 23 ponteiros da S4: a S3 exigia o cabeçalho inteiro, e a S4 escrevia
+o título sem a marca `(OBRIGATÓRIA…)`/`(OPCIONAL…)`, com intervalo e condição dentro do item
+de `loads:`. Ficou uma definição só, por decisão do mantenedor ("Sim, junte"): o check 14
+ignora a marca, e cada item de `loads:` é um ponteiro só. O intervalo vai num item de texto
+sem `#`, seguido dos ponteiros das pontas, e a condição de uma seção `OPCIONAL` é a da marca
+do cabeçalho. O texto fixo da parte 7 continua copiado, e os desvios da S3 foram aceitos.
+
+Medido com `scratchpad/scripts/sec.py` (fora do repositório), que soma `wc -w` por arquivo
+no método do `ctx.sh` e conta por seção o que a política manda ler por seção. Na árvore da
+S3 ele reproduz os 38.809 e os 46.211 da tabela acima.
+
+| Fatia | Medida | Antes (`d8d8e64`) | Depois (S3+S4) |
+|---|---|---|---|
+| S3+S4 | L1, carregado ao longo do fluxo, global | 6.508 | 3.949 (−39,3%) |
+| S3+S4 | L3, global, caminho feliz com Gates 1 e 3 | 42.506 | 38.171 (−10,2%) |
+| S3+S4 | L4/5, global, com Gates 1, 2 e 3 | 49.224 | 46.388 (−5,8%). A S4 sozinha encarece o L4/5 em 177 palavras: o L4/5 lê do `planning.md` 2.883 das 3.017 palavras, e a política e as skills cresceram mais que isso |
+| S3+S4 | piso por etapa de L3+ (núcleo + carga completa) | 11.185 | 11.749 (+564) |
+| S3+S4 | ponteiros `arquivo#Título` em `framework/` | 0 | 90, todos resolvendo (check 14); passo 4f com 10 asserções, 35 no total do `selftest-source.sh`, exit 0 em 18 s |
+| S3+S4 | `checks/sanity-central.sh --delegated mutation`, no `main` com as duas fatias, o `CHANGELOG.md` e o `EVOLUTION.md` | — | exit 0, 52 s |
 
 ## Opções consideradas
 

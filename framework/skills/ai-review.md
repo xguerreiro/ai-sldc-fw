@@ -1,7 +1,7 @@
 ---
 skill: "ai-review"
 use_when: "A partir do Level 2, quando um PR está aberto e a entrega entra em REVIEWING_PR: revisão por sub-agente novo, com o prompt fixo, sobre o pedido literal, o plano e o diff."
-loads: [".ai/templates/review-record.md", "o pedido literal do usuário", ".ai/deliveries/<delivery-id>/planning.md — ou intake.md no Level 2"]
+loads: [".ai/templates/review-record.md", ".ai/agent/registry.md#ai_review_mode", ".ai/agent/registry.md#ai_review_recommendation", "o pedido literal do usuário", ".ai/deliveries/<delivery-id>/planning.md — ou intake.md no Level 2"]
 avoid_loading: ["a seção Verificação do autor", "resumo de quem implementou", "docs/", ".ai/examples/", "entregas que não são a ativa"]
 ---
 
@@ -40,7 +40,8 @@ Por isso o prompt é copiado palavra por palavra, e só as três vagas mudam.
    registre em `Passada de correção` o que mudou e siga para o Human Review. Revisar de novo
    até passar faz do revisor alguém que negocia com o autor.
 5. **Registre o modo** em `prs.<PR>.ai_review_mode` (`independent` ou `self_reviewed`,
-   `.ai/agent/registry.md`) e, sendo `independent`, a **âncora** em
+   `.ai/agent/registry.md#ai_review_mode`) e, sendo `independent`
+, a **âncora** em
    `prs.<PR>.independence_evidence`: o id do sub-agente, um link de run ou o timestamp de
    uma sessão distinta. A partir do Level 2, declarar o modo é obrigatório
    (`ai-review-mode-required`).

@@ -8,7 +8,7 @@
 #
 # Roda em CI a cada push e pull_request (.github/workflows/ci.yml).
 #
-# 13 checks. TODOS correm SEMPRE.
+# 14 checks. TODOS correm SEMPRE.
 #
 # Regra de implementação: TODOS os checks correm SEMPRE. Nenhum check fica atrás de
 # "if [ $FAIL -eq 0 ]" — num framework anterior o check 1 falhando impediu o check 2 de
@@ -36,12 +36,12 @@ done
 ROOT="$(cd "$ROOT" && pwd -P)"
 
 # --only roda só os checks pedidos, para uma suíte que testa um check não pagar os outros.
-# Número fora de 1..13 é erro: um --only que não casa nada passaria sem rodar check algum.
+# Número fora de 1..14 é erro: um --only que não casa nada passaria sem rodar check algum.
 if [ -n "$ONLY" ]; then
   for n in $(echo "$ONLY" | tr ',' ' '); do
     case "$n" in
-      [1-9]|10|11|12|13) ;;
-      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 13)" >&2; exit 1 ;;
+      [1-9]|10|11|12|13|14) ;;
+      *) echo "erro: --only: check inexistente: $n (válidos: 1 a 14)" >&2; exit 1 ;;
     esac
   done
 fi
@@ -1943,6 +1943,106 @@ PYC13
 then echo "check 13 — PASS"; else echo "check 13 — FAIL"; FAIL=1; fi
 
 fi
+# =============================================================== check 14
+if quer 14; then
+# PONTEIRO DE SEÇÃO RESOLVE (DEC-013, S3). Todo ponteiro na forma `arquivo#Título`, entre
+# crases ou aspas duplas, em qualquer .md de framework/, nomeia um cabeçalho que existe no
+# arquivo apontado. A carga por seção troca "leia o arquivo" por "leia esta seção", e a
+# segunda forma quebra em silêncio quando um cabeçalho é renomeado.
+#
+# Caminho: `.ai/<dir>/x.md` ou `<dir>/x.md`, com <dir> em agent, skills, templates ou
+# commands, resolvido em framework/<dir>/x.md. Título: comparado com o texto do cabeçalho
+# (`#` a `######`, fora de cerca ```), sem as crases e sem espaço final, em qualquer nível.
+# A marca final `(OBRIGATÓRIA…)` ou `(OPCIONAL…)` dos cabeçalhos de template não faz parte do
+# título: `planning.md#Riscos da entrega` nomeia `## Riscos da entrega (OPCIONAL — …)`. O
+# resto do título tem de ser igual, não só começar igual.
+#
+# LIMITE DECLARADO: título com `<` é molde ("Gate <N>") e não é aferido. O check afere que a
+# seção EXISTE, não que é a seção certa para a etapa; isso é dos cenários de harness/. Os
+# stubs do núcleo ficam com o check 12.
+if python3 - "$ROOT" <<'PYC14'
+import os
+import re
+import sys
+
+root = sys.argv[1]
+ALVO = "framework"
+RE_PTR = re.compile(r'([`"])((?:\.ai/)?(?:agent|skills|templates|commands)/[A-Za-z0-9_.-]+\.md)'
+                    r'#([^`"\n]+)\1')
+RE_CAB = re.compile(r"^#{1,6} +(.*?)\s*$")
+RE_MARCA = re.compile(r"\s*\((?:OBRIGATÓRIA|OPCIONAL)[^)]*\)$")
+achados = []
+ponteiros = 0
+cache = {}
+
+
+def norm(t):
+    return t.replace("`", "").strip()
+
+
+def cabecalhos(rel):
+    if rel not in cache:
+        try:
+            linhas = open(os.path.join(root, rel), encoding="utf-8").read().splitlines()
+        except (OSError, UnicodeDecodeError):
+            cache[rel] = None
+            return None
+        vistos, cerca = set(), False
+        for l in linhas:
+            if l.startswith("```"):
+                cerca = not cerca
+                continue
+            m = None if cerca else RE_CAB.match(l)
+            if m:
+                t = norm(m.group(1))
+                vistos.add(t)
+                vistos.add(RE_MARCA.sub("", t))
+        cache[rel] = vistos
+    return cache[rel]
+
+
+base = os.path.join(root, ALVO)
+if not os.path.isdir(base):
+    achados.append("14: %s ausente (fail-closed)" % ALVO)
+for atual, dirs, nomes in os.walk(base):
+    dirs[:] = sorted(dirs)
+    for nome in sorted(nomes):
+        if not nome.endswith(".md"):
+            continue
+        abs_p = os.path.join(atual, nome)
+        origem = os.path.relpath(abs_p, root).replace(os.sep, "/")
+        try:
+            texto = open(abs_p, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for n, linha in enumerate(texto.splitlines(), 1):
+            for _, caminho, titulo in RE_PTR.findall(linha):
+                if "<" in titulo:
+                    continue
+                ponteiros += 1
+                alvo = "framework/" + (caminho[4:] if caminho.startswith(".ai/") else caminho)
+                vistos = cabecalhos(alvo)
+                if vistos is None:
+                    achados.append("14: %s:%d aponta para arquivo inexistente ou ilegível: "
+                                   "%s" % (origem, n, caminho))
+                elif norm(titulo) not in vistos:
+                    achados.append("14: %s:%d aponta para seção inexistente: %s#%s"
+                                   % (origem, n, caminho, titulo))
+
+if ponteiros == 0 and not achados:
+    achados.append("14: nenhum ponteiro de seção em %s/ (fail-closed: o leitor quebrou ou "
+                   "a carga por seção sumiu)" % ALVO)
+for a in achados:
+    print("  check 14: " + a)
+if achados:
+    raise SystemExit(1)
+print("  check 14: %d ponteiros de seção em %s/, todos resolvem para cabeçalho existente"
+      % (ponteiros, ALVO))
+PYC14
+then echo "check 14 — PASS"; else echo "check 14 — FAIL"; FAIL=1; fi
+
+fi
+
 # =============================================================== veredito
 if [ "$FAIL" -eq 0 ]; then
   echo "validate-source.sh: PASS${ONLY:+ (só os checks $ONLY)}"

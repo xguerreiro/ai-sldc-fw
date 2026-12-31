@@ -1,7 +1,8 @@
 ---
 skill: "risk-review"
 use_when: "Level 5 sempre; e em qualquer nível com segurança, auth, dado sensível, pagamento, compliance, migração produtiva ou concorrência crítica. Roda ANTES da aprovação humana e ANTES de qualquer implementação."
-loads: [".ai/templates/safety.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md"]
+loads: [".ai/templates/safety.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/deliveries/<delivery-id>/planning.md", ".ai/agent/human-gates.md#Gate 2 — Decisão técnica"]
+
 avoid_loading: ["o diff", "relatórios de implementação", "a opinião de outra revisão", ".ai/examples/"]
 ---
 

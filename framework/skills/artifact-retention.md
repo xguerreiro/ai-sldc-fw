@@ -1,7 +1,8 @@
 ---
 skill: "artifact-retention"
 use_when: "No closeout da entrega, antes de qualquer remoção de artefato. Obrigatória em Level 3 e acima; em Level 1 e 2 só quando houve diretório de entrega."
-loads: [".ai/templates/closeout.md", ".ai/templates/audit-record.md", ".ai/deliveries/<delivery-id>/delivery-state.json"]
+loads: [".ai/templates/closeout.md", ".ai/templates/audit-record.md", ".ai/agent/registry.md#delivery_final_status", ".ai/agent/registry.md#context_pattern_status", ".ai/deliveries/<delivery-id>/delivery-state.json"]
+
 avoid_loading: ["reviews intermediárias completas", "o diff", "código fonte", "entregas que não são a que está fechando"]
 ---
 

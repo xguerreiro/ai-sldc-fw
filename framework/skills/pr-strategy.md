@@ -1,7 +1,7 @@
 ---
 skill: "pr-strategy"
 use_when: "Level 4 e 5, depois do fatiamento e ANTES da primeira implementação. A entrega tem mais de um PR, ou tem um PR cuja ordem de merge depende de algo."
-loads: [".ai/templates/planning.md", ".ai/deliveries/<delivery-id>/planning.md"]
+loads: [".ai/templates/planning.md#PRs planejados e ordem de merge", ".ai/templates/planning.md#Compatibilidade entre PRs", ".ai/templates/planning.md#Dependência externa", ".ai/deliveries/<delivery-id>/planning.md"]
 avoid_loading: ["o diff", "relatórios de implementação", "código fonte", ".ai/examples/"]
 ---
 

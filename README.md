@@ -208,7 +208,7 @@ raiz onde ler. Uma declaração, em vez de dois conjuntos de caminhos que drifta
 ## Gates
 
 ```bash
-bash framework/lint/validate-source.sh          # 13 checks de auto-consistência
+bash framework/lint/validate-source.sh          # 14 checks de auto-consistência
 python3 framework/lint/selftest-artifacts.py    # suíte adversarial do motor de lint
 bash framework/lint/check-examples.sh           # 5 passos: conformidade dos exemplares
 bash checks/mutation.sh                         # mede o furo da suíte (piso 85%)
@@ -242,6 +242,9 @@ Os três checks que entraram na `v1.0.0` são os que fecham o ritual de release:
 - **check 13 — o runtime não conta a própria história (`DEC-012`).** Nenhuma citação de
   versão (`vX.Y.Z`) em `framework/agent/` nem em `framework/skills/`. Histórico de versão é do
   `CHANGELOG.md`, das `DEC-*` e do `EVOLUTION.md`.
+- **check 14 — ponteiro de seção resolve (`DEC-013`).** Todo ponteiro `arquivo#Título` em
+  `framework/` nomeia um cabeçalho que existe no arquivo apontado.
+
 
 `checks/sanity-central.sh` e `checks/sanity-install.sh` entraram na `v1.0.0` e **invocam** os
 gates em vez de duplicá-los. Eles existem porque executar um gate e conferir que o

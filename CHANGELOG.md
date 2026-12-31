@@ -14,7 +14,7 @@ Classificação: `compatível`
 
 **Do Level 3 em diante, o agente lê menos texto que não usa.** Decisão:
 `docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, com os números de antes e
-depois de cada fatia. Fatias S1 e S2 de cinco; S3 a S5 seguem abertas.
+depois de cada fatia. Fatias S1 a S4 de cinco; a S5 segue aberta.
 
 ### Compatível
 
@@ -29,6 +29,26 @@ depois de cada fatia. Fatias S1 e S2 de cinco; S3 a S5 seguem abertas.
   `templates/delivery-state.md` vai de 4.925 para 2.076 palavras. O bloco JSON é o mesmo byte
   a byte: nenhuma chave, enum ou regra muda. A justificativa sem outro registro foi para o
   `EVOLUTION.md`, seção *Histórico retirado do payload*.
+- **`registry`, `state-machine` e `human-gates` passam a ser lidos por seção** (S3). Cada
+  etapa carrega só as seções da sua linha na nova seção `Carga por seção` da
+  `agent/context-loading-policy.md`: a spec lê `registry.md#Esquemas de ID`, e as seções de
+  enum vão para a skill que escreve o campo. O guard lê a base da transição mais a seção da
+  aresta, e o checkpoint lê a parte comum e o gate da vez. O `loads:` das skills e os
+  ponteiros do router e dos templates passam à forma `arquivo#Título`. Nenhuma regra sai dos
+  três arquivos. A fatia tocou 19 arquivos, acima do orçamento de 10, porque a troca de
+  ponteiro é mecânica e se espalha pelas skills que carregavam os arquivos inteiros.
+- **`validate-source.sh` ganha o check 14**: todo ponteiro `arquivo#Título` em `framework/`
+  tem de resolver para um cabeçalho que existe. A marca final `(OBRIGATÓRIA…)` ou
+  `(OPCIONAL…)` de um cabeçalho de template não faz parte do título. O resto do título tem
+  de ser igual, e não basta começar igual. O passo 4f de `selftest-source.sh` cobre o check
+  com 10 asserções.
+- **O template de planejamento é lido por seção, e o Level 1 lê menos** (S4). Cada etapa lê
+  de `templates/planning.md` só as seções que o gatilho dela torna obrigatórias. O artefato
+  continua um `planning.md` só, com as mesmas seções. No Level 1, `skills/artifact-selection.md`
+  e `agent/quality-model.md` deixam de ser carregados: os dois passam a valer do Level 2 em
+  diante, e a linha "iniciar mudança" dos dois stubs diz isso. O texto fixo de
+  `approvals.md#Limites desta evidência` continua copiado no artefato, porque
+  `skills/human-checkpoint.md` e os cenários H-12 e H-15 o pedem palavra por palavra.
 
 ## v3.0.0 — 2026-12-30
 

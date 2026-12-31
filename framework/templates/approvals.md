@@ -11,13 +11,13 @@
 > **Nenhuma aprovação substitui outra, e isto não é convenção deste arquivo: é o
 > mecanismo.** O que decide cada gate mora em `human_checkpoints{}` do
 > `delivery-state.json`, um item por `CHK-NNN`, cada um com o seu campo `gate`. Os guards
-> de `.ai/agent/state-machine.md` leem **por gate**: o Gate 1 destranca
+> de `.ai/agent/state-machine.md#Transições e guards` leem **por gate**: o Gate 1 destranca
 > `PLANNING -> TASKING` com mudança de contrato, o Gate 2 é a perna de "todo checkpoint
 > obrigatório aprovado com citação" do guard L4+, e o Gate 3 destranca
 > `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED`. Consolidar os **registros** num arquivo não
 > consolida as **decisões**: aprovação de escopo não é aprovação de estratégia técnica, e
-> nenhuma das duas é aprovação de merge. Ver `.ai/agent/human-gates.md`, seção "O que
-> nenhum gate faz".
+> nenhuma das duas é aprovação de merge. Ver `.ai/agent/human-gates.md#O que nenhum gate faz`.
+
 >
 > **Em Level 5, `decision_quote` E `decision_ref` são obrigatórios** em pelo menos um
 > checkpoint `approved`, e quem o cobra é `l5-approval-anchored`. A citação reduz a

@@ -1,7 +1,7 @@
 ---
 skill: "task-slicing"
 use_when: "Depois da spec e, havendo contrato, depois do contract check. É a skill que fecha o planejamento e escreve a tabela de fatias que a implementação consome."
-loads: [".ai/templates/planning.md — a seção Fatias (Level 3+)", ".ai/templates/intake.md — a seção Fatias (Level 2)", ".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/templates/delivery-state.md"]
+loads: [".ai/templates/planning.md#Fatias", ".ai/templates/intake.md — a seção Fatias (Level 2)", ".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/templates/delivery-state.md"]
 avoid_loading: ["código fonte além dos arquivos listados pelo discovery", ".ai/examples/", "docs/", "relatórios de tasks já concluídas"]
 ---
 

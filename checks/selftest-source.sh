@@ -5,7 +5,8 @@
 #
 # POR QUE ESTE EXECUTOR EXISTE. O `selftest-artifacts.py` é a suíte adversarial do MOTOR:
 # ele monta artefatos num temp e confronta `check-artifacts.py`. Os checks do repositório
-# CENTRAL — os 13 de `framework/lint/validate-source.sh`, os de `check-examples.sh` e os
+# CENTRAL — os 14 de `framework/lint/validate-source.sh`
+, os de `check-examples.sh` e os
 # passos de `sanity-central.sh` — nunca tiveram suíte nenhuma. A consequência foi medida:
 # o achado nº 1 da F3 (catálogo lido com `json.load` puro, chave duplicada resolvida em
 # silêncio) ficou ABERTO da F3 à v1.0.0 com a justificativa, escrita no HANDOFF, de que
@@ -473,6 +474,100 @@ assert_checks_passam "check 13 não acusa número sem o prefixo v em fronteira" 
   "check 13 — PASS" \
   bash "$CLONE13/framework/lint/validate-source.sh" --root "$CLONE13" --only 13
 
+# ------------------------------------------------------------------ passo 4f
+# CHECK 14: todo ponteiro `arquivo#Título` em framework/ resolve para um cabeçalho que existe
+# (DEC-013, S3). Falsificantes: a seção apontada renomeada no arquivo dono, um ponteiro para
+# seção que nunca existiu, um ponteiro para arquivo inexistente, e um título que só aparece
+# dentro de cerca ``` (não é cabeçalho), um título que só começa igual ao cabeçalho, e um
+# parêntese final que não é marca `(OBRIGATÓRIA…)`/`(OPCIONAL…)`. Legítimos: a árvore real, o
+# molde com `<`, que o check declara não aferir, e o título sem a marca do cabeçalho (S4).
+echo "passo 4f — check 14: ponteiro de seção resolve"
+
+caso14() {
+  local nome="$1" modo="$2"
+  CLONE14="$TMP/check14-$nome"
+  clonar "$CLONE14"
+  python3 - "$CLONE14" "$modo" <<'PY'
+import sys
+root, modo = sys.argv[1], sys.argv[2]
+def anexar(rel, texto):
+    with open(root + "/" + rel, "a", encoding="utf-8") as f:
+        f.write("\n" + texto + "\n")
+if modo == "renomeada":
+    p = root + "/framework/agent/registry.md"
+    t = open(p, encoding="utf-8").read()
+    assert t.count("\n## Esquemas de ID\n") == 1
+    open(p, "w", encoding="utf-8").write(t.replace("\n## Esquemas de ID\n",
+                                                   "\n## Esquemas de identificador\n"))
+elif modo == "inexistente":
+    anexar("framework/skills/verification.md", "Ver `.ai/agent/human-gates.md#Gate 5 — Inventado`.")
+elif modo == "arquivo":
+    anexar("framework/skills/verification.md", "Ver `.ai/agent/registri.md#Esquemas de ID`.")
+elif modo == "cerca":
+    anexar("framework/agent/registry.md", "```text\n## Só na cerca\n```")
+    anexar("framework/skills/verification.md", "Ver `.ai/agent/registry.md#Só na cerca`.")
+elif modo == "molde":
+    anexar("framework/skills/verification.md", "Ver `.ai/agent/human-gates.md#Gate <N>`.")
+elif modo == "sem-marca":
+    anexar("framework/skills/verification.md", "Ver `.ai/templates/planning.md#Riscos da entrega`.")
+elif modo == "prefixo":
+    anexar("framework/skills/verification.md", "Ver `.ai/templates/planning.md#Compatibilidade entre`.")
+elif modo == "parentese":
+    anexar("framework/agent/registry.md", "## Seção de teste (nota)")
+    anexar("framework/skills/verification.md", "Ver `.ai/agent/registry.md#Seção de teste`.")
+elif modo != "conforme":
+    sys.exit("caso14: modo desconhecido: %s" % modo)
+PY
+}
+
+caso14 conforme "conforme"
+assert_checks_passam "check 14 aceita a árvore real" \
+  "check 14 — PASS" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 renomeada "renomeada"
+assert_reprova "check 14 reprova o ponteiro cuja seção foi renomeada" \
+  "aponta para seção inexistente: .ai/agent/registry.md#Esquemas de ID" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 inexistente "inexistente"
+assert_reprova "check 14 reprova o ponteiro para seção que não existe" \
+  "framework/skills/verification.md:" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+assert_reprova "check 14 nomeia a seção inexistente" \
+  "seção inexistente: .ai/agent/human-gates.md#Gate 5 — Inventado" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 arquivo "arquivo"
+assert_reprova "check 14 reprova o ponteiro para arquivo inexistente" \
+  "aponta para arquivo inexistente ou ilegível: .ai/agent/registri.md" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 cerca "cerca"
+assert_reprova "check 14 não aceita título que só existe dentro de cerca" \
+  "seção inexistente: .ai/agent/registry.md#Só na cerca" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 molde "molde"
+assert_checks_passam "check 14 não afere o molde com <" \
+  "check 14 — PASS" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 sem-marca "sem-marca"
+assert_checks_passam "check 14 aceita o título sem a marca (OPCIONAL…) do cabeçalho" \
+  "check 14 — PASS" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 prefixo "prefixo"
+assert_reprova "check 14 reprova o título que só começa igual ao cabeçalho" \
+  "seção inexistente: .ai/templates/planning.md#Compatibilidade entre" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
+caso14 parentese "parentese"
+assert_reprova "check 14 só tira do cabeçalho a marca (OBRIGATÓRIA…)/(OPCIONAL…)" \
+  "seção inexistente: .ai/agent/registry.md#Seção de teste" \
+  bash "$CLONE14/framework/lint/validate-source.sh" --root "$CLONE14" --only 14
+
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
 echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
@@ -491,7 +586,10 @@ echo "               metades: caminho de source acusado e instalação global n�
 echo "               o check 12 inteiro (passo 4d): teto nos dois lados da fronteira, tabela de"
 echo "               níveis, ponteiros, paridade entre os modos e seção ausente ·"
 echo "               o check 13 inteiro (passo 4e): versão em agent/ e em skills/ acusada,"
-echo "               versão em templates/ e número sem prefixo v não acusados"
+echo "               versão em templates/ e número sem prefixo v não acusados ·"
+echo "               o check 14 inteiro (passo 4f): seção renomeada, seção inexistente, arquivo"
+echo "               inexistente, título só em cerca, prefixo e parêntese que não é marca"
+echo "               acusados; árvore real, molde com < e título sem a marca do cabeçalho aceitos"
 echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
 echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
 echo "               sanity-central por caso arrastaria os gates inteiros para dentro"

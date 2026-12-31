@@ -1,7 +1,8 @@
 ---
 skill: "contract-check"
 use_when: "Antes da implementação, sempre que a mudança toca borda pública: rota, payload de resposta, contrato de evento, schema de banco, config consumida por outro sistema ou integração externa."
-loads: [".ai/templates/planning.md", ".ai/agent/delivery-router.md", ".ai/agent/registry.md"]
+loads: [".ai/templates/planning.md#Consumidores externos", ".ai/templates/planning.md — as seções do primeiro ao segundo ponteiro a seguir", ".ai/templates/planning.md#Superfície afetada", ".ai/templates/planning.md#Decisão necessária", ".ai/agent/delivery-router.md", ".ai/agent/registry.md#Esquemas de ID"]
+
 avoid_loading: ["templates de implementação", ".ai/examples/", "docs/", "entregas que não são a ativa"]
 ---
 

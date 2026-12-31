@@ -1,6 +1,6 @@
 ---
 skill: "artifact-selection"
-use_when: "Logo depois da classificação e ANTES de abrir qualquer template. Toda entrega passa por aqui, inclusive a Level 1 — cujo resultado correto é 'nenhum artefato'."
+use_when: "Logo depois da classificação e ANTES de abrir qualquer template, do Level 2 em diante. Level 1 não carrega esta skill: o resultado dele é fixo, nenhum artefato."
 loads: [".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/agent/delivery-router.md — completo só na carga completa do núcleo"]
 avoid_loading: ["templates que ainda não foram selecionados", "docs/", ".ai/examples/", ".ai/deliveries/_archive/", "entregas que não são a ativa"]
 ---
@@ -51,7 +51,8 @@ absoluta não mudou — seção que não reduz risco nem responde decisão é **
 preenchida com `N/A`.
 
 2. **Monte a lista (a) — o que SERÁ gerado**, a partir do nível:
-   - **Level 1** — nenhum artefato durável. Nem `intake.md`, nem tabela de fatias, nem verificação escrita,
+   - **Level 1** — esta skill não é carregada (núcleo, linha "iniciar mudança"), e o
+     resultado é fixo: nenhum artefato durável. Nem `intake.md`, nem tabela de fatias, nem verificação escrita,
      nem diretório de entrega. A saída é um resumo na conversa.
    - **Level 2** — **um** arquivo, o **intake** (`.ai/templates/intake.md`): nível, risco,
      critérios decisivos, a tabela `## Fatias` com arquivos permitidos em lista fechada, a
@@ -122,7 +123,7 @@ Três coisas, sempre:
 3. **os valores escritos em `artifacts`** do estado da entrega, quando há estado — ou a
    declaração explícita de que o nível não exige estado.
 
-Em Level 1 a saída correta tem a lista (a) **vazia**. Isso não é omissão: é o resultado.
+Em Level 1 a lista (a) é **vazia** sem carregar esta skill. Isso não é omissão: é o resultado.
 
 ## Limites
 
