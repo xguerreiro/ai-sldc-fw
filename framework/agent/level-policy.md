@@ -213,7 +213,9 @@ existe mudança de Level 4 segura para codar — e o guard de saída de `PLANNIN
 **E `planning.md` existir em disco não satisfaz nenhuma das cinco etapas.** O guard lê o
 estado, campo por campo; o arquivo é onde o conteúdo mora, não a declaração de que ele
 existe. Um `planning.md` com os quatro blocos vazios e os quatro booleanos em `true` é a
-fabricação que esta seção existe para nomear.
+fabricação que esta seção existe para nomear. Quem a acusa é `planning-flag-has-section`:
+cada booleano em `true` exige as seções do bloco que ele declara, presentes e preenchidas
+no `planning.md`, com um achado por seção faltante.
 
 **Onde o Level 4 para, e como ele passa.** O guard `PLANNING -> TASKING` em L4+ exige os
 quatro booleanos de planejamento **e** todo checkpoint obrigatório aprovado com citação
@@ -252,8 +254,10 @@ condição depende do **nível**, não de um booleano que o avaliado escolhe: qu
 **Em Level 5 `safety.md` tem os dois blocos**, e eles são independentes: o de revisão de
 risco e o de rollback. Apagar as seções do bloco de risco não é via de escapar do veredito —
 `risk-review-verdict` cobra o veredito sempre que **qualquer** seção do bloco de risco está
-presente, e a ausência do bloco inteiro é achado de `l5-risk-review`, que lê
-`planning.risk_review_done` do estado. Cada uma das duas cobra o que pode ver.
+presente. `l5-risk-review` cobra só o booleano `planning.risk_review_done`, e não lê o
+disco: a ausência do bloco com o booleano em `true` é achado de `safety-flag-has-section`,
+que exige as sete seções do bloco de risco — e, com `rollback_plan_done` em `true`, as
+quatro do bloco de rollback. Cada uma cobra o que pode ver.
 
 **O que não gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
 não é lacuna de documentação: é impedimento (`l5-approval-anchored`).

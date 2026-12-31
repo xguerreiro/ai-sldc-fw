@@ -241,7 +241,32 @@ Cada fatia fecha com `checks/sanity-central.sh` verde, o exemplar L4 limpo em
 
 ## Resultado das fatias
 
-_(vazio — nenhuma fatia implementada)_
+Medido em 2026-12-31, nesta máquina, com o motor do `main` em `3e73860` (antes) e o da
+worktree da fatia A (depois). Mesmo protocolo de `### Medições`: cópia de
+`framework/examples/exemplar-l4-completo/` no scratchpad, uma mutação por sonda,
+`python3 -I framework/lint/check-artifacts.py --root <cópia> --severity erro --gh ausente --json`.
+
+| Fatia | Sonda | Antes: exit e achados | Depois: exit e achados |
+|---|---|---|---|
+| A | P0 | 0, nenhum | 0, nenhum |
+| A | P1c | 1, só `spec-line-budget` | 1, `escalation-operational` e `spec-line-budget` |
+| A | P7 | 0, nenhum | 1, `planning-flag-has-section` (11 achados, um por seção) |
+| A | P9 | 0, nenhum | 1, `safety-flag-has-section` (7 achados, um por seção) |
+
+P7 e P9 são a mutação literal sobre o exemplar fechado (`final_status:
+closed_with_required_follow_up_tracked`). O exemplar L4 sem mutação segue limpo em
+`--severity erro` (exit 0). A suíte do motor (`selftest-artifacts.py`) roda com 0 falhas, e
+cada regra nova tem caso falsificante e caso legítimo, inclusive com a entrega fechada. Os
+dois casos novos de `escalation-operational` (`html3` e `nivel 30`) reprovam contra o motor
+do `main`.
+
+**Desvio do item 1: classe `integridade`, não `progressao`.** O texto dos itens 1 e 2 pedia
+a classe `progressao`. Com ela, as duas regras silenciavam no exemplar fechado, e P7 e P9
+seguiam com exit 0 (medido; só reprovavam com `final_status: null`). O mantenedor aprovou
+passar as duas a `integridade` em 2026-12-31, citação literal: `Sim, aplique e integre`.
+O motivo é o de `rollback-validated-evidence`: booleano em `true` sem a seção em disco é
+fabricação, e fechar a entrega não a desfaz. As regras que exigem o booleano
+(`l4-planning-artifacts`, `l5-risk-review`) continuam `progressao`.
 
 ## Opções consideradas
 

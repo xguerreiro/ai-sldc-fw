@@ -111,6 +111,8 @@ RULES = {
     "l4-rollback-when-operational": "contrato_novo",
     "l5-risk-review": "contrato_novo",
     "l5-approval-anchored": "contrato_novo",
+    "planning-flag-has-section": "contrato_novo",
+    "safety-flag-has-section": "contrato_novo",
     "rollback-validated-evidence": "contrato_novo",
     "breaking-consumers-evidence": "contrato_novo",
     "risk-review-verdict": "contrato_novo",
@@ -219,6 +221,13 @@ RULES_ISENCAO = {
     # avança, então a regra silencia nela. A FORMA da verificação é integridade.
     "spec-external-assumed": "progressao",
     "rollback-validated-evidence": "integridade",
+    # DEC-015, parte 1: o booleano de planejamento ou de safety em `true` sem a seção em
+    # disco é FABRICAÇÃO, como `rollback_validated: true` sem a validação — e fechar a
+    # entrega não a desfaz. Por isso `integridade`, e não a `progressao` da família: as
+    # regras que exigem o booleano silenciam na entrega fechada; a que confere o que o
+    # booleano afirma, não.
+    "planning-flag-has-section": "integridade",
+    "safety-flag-has-section": "integridade",
     "breaking-consumers-evidence": "integridade",
     "risk-review-verdict": "integridade",
     "escalation-operational": "integridade",
@@ -573,6 +582,33 @@ NIVEL_L5 = 5               # l5-risk-review, l5-approval-anchored
 # consertado.
 PLANNING_CAMPOS_L4 = ("design_doc_done", "delivery_map_done", "pr_strategy_done")
 
+# DEC-015, parte 1: cada booleano de planejamento do Level 4 declara FEITO um bloco do
+# `planning.md`, e estas são as seções do bloco que ele declara. LISTA FECHADA, na ordem
+# do template (.ai/templates/planning.md, as seções "obrigatória em Level 4 e 5"). Sem
+# esta tabela o booleano é a palavra do avaliado sobre a própria entrega, e a
+# `level-policy` chama esse caso de fabricação. `Estado e concorrência` e `Tasks
+# paralelas` NÃO entram: são condicionais (scheduler, lock; fase com mais de uma task), e
+# exigi-las de todo L4 acusaria a deleção que o template manda fazer.
+PLANNING_SECOES_POR_CAMPO = (
+    ("design_doc_done", (
+        ("abordagem escolhida",),
+        ("alternativas descartadas",),
+        ("fluxo",),
+        ("observabilidade",),
+    )),
+    ("delivery_map_done", (
+        ("fases",),
+        ("checkpoints",),
+        ("estratégia de verificação", "estrategia de verificacao"),
+        ("critério de conclusão", "criterio de conclusao"),
+        ("riscos da entrega",),
+    )),
+    ("pr_strategy_done", (
+        ("prs planejados e ordem de merge",),
+        ("compatibilidade entre prs",),
+    )),
+)
+
 # As SEIS seções que denunciam a presença do BLOCO DE REVISÃO DE RISCO em `safety.md`.
 # LISTA FECHADA e declarada.
 #
@@ -582,9 +618,9 @@ PLANNING_CAMPOS_L4 = ("design_doc_done", "delivery_map_done", "pr_strategy_done"
 # risco, e exigir `Veredito` ali acusaria a deleção que o próprio template manda fazer.
 #
 # A trava não se move de lugar: um bloco de risco PRESENTE e sem veredito continua sendo
-# achado de `risk-review-verdict`, e a AUSÊNCIA do bloco de risco numa entrega Level 5
-# continua sendo achado de `l5-risk-review`, que lê `planning.risk_review_done` do estado.
-# Cada uma das duas cobra o que pode ver.
+# achado de `risk-review-verdict`, e a AUSÊNCIA do bloco de risco quando o estado declara
+# `planning.risk_review_done = true` é achado de `safety-flag-has-section` (DEC-015).
+# `l5-risk-review` cobra o booleano; a regra nova cobra a seção que o booleano declara.
 SAFETY_SECOES_RISCO = (
     ("superfície de ataque", "superficie de ataque"),
     ("autorização", "autorizacao"),
@@ -599,6 +635,22 @@ SAFETY_SECOES_RISCO = (
 # do contract-check. São valores de PROSA PT-BR, e por isso a comparação é por IGUALDADE
 # da linha normalizada, nunca por token inteiro: "pode seguir" é prefixo de "pode seguir
 # com as ações listadas", e casamento por token acusaria DOIS valores onde há um.
+# DEC-015, parte 1: as seções que cada booleano de `safety.md` declara FEITAS.
+# `risk_review_done` declara o bloco de risco INTEIRO — as seis acima mais o Veredito —, e
+# `rollback_plan_done` declara as quatro seções do bloco de rollback que o template marca
+# "obrigatória quando há plano de rollback". `Dados` NÃO entra: é condicional a migração
+# ou escrita de schema, e exigi-la de todo plano de rollback acusaria a deleção legítima.
+SAFETY_SECOES_ROLLBACK = (
+    ("o que pode dar errado",),
+    ("desligar sem reverter",),
+    ("reverter",),
+    ("validação do rollback", "validacao do rollback"),
+)
+SAFETY_SECOES_POR_CAMPO = (
+    ("risk_review_done", SAFETY_SECOES_RISCO + (("veredito",),)),
+    ("rollback_plan_done", SAFETY_SECOES_ROLLBACK),
+)
+
 RISK_VERDICT_ENUM = ("pode seguir", "pode seguir com as ações listadas",
                      "não pode seguir")
 RISK_VERDICT_BLOQUEANTE = "não pode seguir"
@@ -623,6 +675,10 @@ TASK_FORMAS_BOOLEANO = ("contains_breaking_change",)
 # possa PERMANECER em Level 3. LISTA FECHADA e declarada, como a blocklist de paráfrase: a
 # regra afere a PRESENÇA da premissa que nomeia a permanência no nível, nunca a validade
 # dela. Ver limite_declarado_escalada_premissa em rules.yaml.
+#
+# O NÍVEL casa por PALAVRA INTEIRA (DEC-015, item 3), nunca por substring: por substring,
+# `l3` casava dentro de `html3`, e uma premissa sem relação nenhuma com nível ("o formato
+# do payload permanece o mesmo do html3") satisfazia a regra.
 PREMISSA_PERMANENCIA = ("permanece",)
 PREMISSA_NIVEL_3 = ("level 3", "l3", "nivel 3")
 
@@ -3880,7 +3936,7 @@ def _premissa_de_permanencia(dados):
         texto = _normaliza_citacao(item)
         if not any(t in texto for t in PREMISSA_PERMANENCIA):
             continue
-        if any(t in texto for t in PREMISSA_NIVEL_3):
+        if any(_casa_palavra_inteira(texto, t) for t in PREMISSA_NIVEL_3):
             return True
     return False
 
@@ -4403,6 +4459,120 @@ def regra_rollback_validated_evidence(rel, dados, rel_dir):
                        % (nome_em_disco, n, chaves[0], valor or "(vazio)"))
 
 
+RE_MARCADOR_DE_LISTA = re.compile(r"^(?:[-*+]\s+(?:\[[ xX]\]\s*)?|\d+[.)]\s+)")
+
+
+def _secao_preenchida(s):
+    """True quando a seção tem PELO MENOS UMA linha de conteúdo fora do placeholder.
+
+    Conta como conteúdo: linha de dado de tabela com alguma célula fora de placeholder
+    (o cabeçalho e o separador NÃO contam — o template já os traz); linha de bloco de
+    código fora de placeholder; item de lista ou linha de prosa cujo valor não é
+    placeholder. Em `- chave: valor`, o que se avalia é o VALOR: `- Mecanismo: <...>` é a
+    linha do template intocada. A citação (`>`) já saiu do corpo em `secoes()`.
+
+    LIMITE DECLARADO: presença e preenchimento, nunca qualidade. Texto vazio de sentido
+    passa, como em toda regra de seção do motor."""
+    for _n, celulas in linhas_de_tabela(s["corpo"]):
+        if any(not eh_placeholder(c) for c in celulas):
+            return True
+    dentro = False
+    for _n, linha in s["corpo"]:
+        t = linha.strip()
+        if t.startswith("```"):
+            dentro = not dentro
+            continue
+        if not t or t.startswith("|") or t.startswith("#"):
+            continue
+        if dentro:
+            if not eh_placeholder(t):
+                return True
+            continue
+        valor = RE_MARCADOR_DE_LISTA.sub("", t, count=1).strip()
+        if ":" in valor:
+            _chave, resto = valor.split(":", 1)
+            resto = resto.strip()
+            if not resto:
+                continue  # "- Passos:" abre lista; o conteúdo está nas linhas seguintes
+            valor = resto
+        if not eh_placeholder(valor):
+            return True
+    return False
+
+
+def _achados_de_secao_por_campo(regra, rel, dados, rel_dir, nome, tabela, nivel):
+    """Um achado POR SEÇÃO faltante ou vazia, para cada booleano `true` da tabela."""
+    planning = _planning_de(dados)
+    declarados = [(campo, titulos) for campo, titulos in tabela
+                  if _verdadeiro_estrito(planning.get(campo))]
+    if not declarados:
+        return
+    caminho = artefato_em_disco(rel_dir, nome)
+    secs = None
+    if caminho is not None:
+        secs = _secoes_de(caminho)
+        if secs is None:
+            return  # ilegível já é achado de file-encoding-utf8
+    for campo, lista in declarados:
+        for titulos in lista:
+            if secs is None:
+                achado(regra, rel,
+                       "entrega Level %s com status %r declara planning.%s = true e a "
+                       "entrega NÃO tem %s em disco: falta a seção %r — o booleano declara "
+                       "feito um bloco que não existe, e isso é fabricação"
+                       % (nivel, dados.get("status"), campo, nome, titulos[0]))
+                continue
+            s = secao_por_titulo(secs, *titulos)
+            if s is None:
+                achado(regra, rel,
+                       "entrega Level %s com status %r declara planning.%s = true e %s "
+                       "NÃO tem a seção %r: o booleano declara feito um bloco cuja seção "
+                       "não existe em disco, e isso é fabricação"
+                       % (nivel, dados.get("status"), campo, nome, titulos[0]))
+                continue
+            if not _secao_preenchida(s):
+                achado(regra, rel,
+                       "entrega Level %s com status %r declara planning.%s = true e a "
+                       "seção %r de %s (linha %d) está VAZIA ou só com o placeholder do "
+                       "template: seção presente e não preenchida não é o bloco feito"
+                       % (nivel, dados.get("status"), campo, s["titulo"], nome,
+                          s["linha"]))
+
+
+def regra_planning_flag_has_section(rel, dados, rel_dir):
+    """Level 4+ pós-PLANNING: cada booleano de planejamento `true` exige as seções do
+    bloco que ele declara, presentes e preenchidas no `planning.md` (DEC-015, item 1).
+
+    `l4-planning-artifacts` cobra o BOOLEANO; esta regra cobra a SEÇÃO que o booleano
+    declara. As duas juntas fecham o caso que a `level-policy` chama de fabricação: o
+    booleano em `true` com o bloco ausente do disco. Booleano em `false` não é assunto
+    desta regra — já é achado da outra."""
+    nivel = _nivel_inteiro(dados)
+    if nivel is None or nivel < NIVEL_L4:
+        return
+    if not _em_pos_planning(dados):
+        return
+    _achados_de_secao_por_campo("planning-flag-has-section", rel, dados, rel_dir,
+                                PLANNING_NOME, PLANNING_SECOES_POR_CAMPO, nivel)
+
+
+def regra_safety_flag_has_section(rel, dados, rel_dir):
+    """Pós-PLANNING: `risk_review_done: true` exige o bloco de risco de `safety.md` (as
+    seis seções de SAFETY_SECOES_RISCO mais `Veredito`), e `rollback_plan_done: true`
+    exige as quatro seções do bloco de rollback (DEC-015, item 2).
+
+    O GATILHO É O BOOLEANO, em qualquer nível: o booleano `true` é a afirmação, e a
+    afirmação se ancora na seção onde quer que apareça. `l5-risk-review` e
+    `l4-rollback-when-operational` dizem QUANDO o booleano é exigido; esta regra diz o
+    que o booleano em `true` tem de ter atrás dele."""
+    if not _em_pos_planning(dados):
+        return
+    nivel = _nivel_inteiro(dados)
+    _achados_de_secao_por_campo("safety-flag-has-section", rel, dados, rel_dir,
+                                SAFETY_NOME, SAFETY_SECOES_POR_CAMPO,
+                                nivel if nivel is not None else "?")
+
+
 def regra_breaking_consumers_evidence(rel, dados, rel_dir):
     """Task com contains_breaking_change = true exige a busca de consumidores EXECUTADA.
 
@@ -4477,8 +4647,8 @@ def _tem_bloco_de_risco(secs):
 
     Fail-closed na direção que importa: basta UMA das seis para o bloco contar como
     presente, e aí o veredito é exigido. Apagar cinco seções e deixar uma não é a via de
-    escapar do veredito — e apagar as seis é a deleção legítima, que `l5-risk-review`
-    cobra pelo estado quando o nível a exige."""
+    escapar do veredito — e apagar as seis é a deleção legítima, salvo quando o estado
+    declara `planning.risk_review_done = true`: aí é achado de `safety-flag-has-section`."""
     return any(secao_por_titulo(secs, *titulos) is not None
                for titulos in SAFETY_SECOES_RISCO)
 
@@ -4495,8 +4665,8 @@ def regra_risk_review_verdict(rel, secs, status_entrega):
             # `safety.md` consolida DOIS blocos independentes, e uma entrega Level 4
             # operacional sem risco de segurança tem o arquivo só com o de rollback.
             # Acusar aqui seria acusar a deleção que o template manda fazer. A ausência do
-            # bloco de risco numa entrega Level 5 é achado de `l5-risk-review`, que lê o
-            # estado — cada uma das duas cobra o que pode ver.
+            # bloco de risco com `planning.risk_review_done = true` no estado é achado de
+            # `safety-flag-has-section` — cada uma das duas cobra o que pode ver.
             return
         achado("risk-review-verdict", rel,
                "seção obrigatória ausente da revisão de risco: 'Veredito' — revisão de "
@@ -5035,6 +5205,9 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
     # é a mesma construção do baseline — comparar com algo que já existia.
     regra_rollback_validated_evidence(rel, estado, rel_dir)
     regra_breaking_consumers_evidence(rel, estado, rel_dir)
+    # DEC-015, parte 1: o booleano de planejamento e o de safety se ancoram na SEÇÃO.
+    regra_planning_flag_has_section(rel, estado, rel_dir)
+    regra_safety_flag_has_section(rel, estado, rel_dir)
     # A ordem da retenção também cruza o estado com o DISCO, e pelo mesmo motivo: o gatilho
     # é um booleano que o agente escreve sobre si mesmo (`removi o transitório`) e a
     # evidência é o ARQUIVO do registro de auditoria existindo.

@@ -110,6 +110,70 @@ PLANNING_L3_MINIMO = (
     "## Fatias\n\n" + FATIAS_CABECALHO
     + LINHA_TASK_001.replace("| — | `src/a.py`", "| REQ-001 | `src/a.py`"))
 
+# As onze seções que os três booleanos de planejamento do Level 4 declaram feitas
+# (planning-flag-has-section, DEC-015). Um caso de Level 4+ pós-PLANNING com os booleanos
+# em true que afere o exit code monta estas seções, ou reprova pela regra delas.
+PLANNING_L4_BLOCOS = """## Abordagem escolhida
+
+Um ciclo de 60 segundos le as campanhas vencidas e grava o claim antes do disparo.
+
+## Alternativas descartadas
+
+| Alternativa | Descartada porque |
+|---|---|
+| lock distribuido | precisa de componente novo em producao |
+
+## Fluxo
+
+```text
+1. le as campanhas vencidas
+2. grava o claim e dispara
+```
+
+## Observabilidade
+
+- Como se percebe que funcionou: contador de disparo em 1 por janela
+- Como se percebe que falhou: idade da campanha vencida mais antiga cresce
+
+## Fases
+
+| Fase | Entrega observável | Tasks | Depende de |
+|---|---|---|---|
+| scheduler | disparo no horario, sem duplicidade | TASK-001 | nenhuma |
+
+## Checkpoints
+
+| Checkpoint | Gate | Antes de qual fase | Obrigatório |
+|---|---|---|---|
+| CHK-001 | 2 | scheduler | true |
+
+## Estratégia de verificação
+
+- Por task: `python3 -m pytest tests/`
+- Da entrega inteira: `python3 -m pytest`
+
+## Critério de conclusão
+
+- o disparo acontece uma vez por janela sob retentativa
+
+## PRs planejados e ordem de merge
+
+| PR | Tasks | O que torna revisável sozinho | Ordem | Por que nesta ordem |
+|---|---|---|---|---|
+| PR-001 | TASK-001 | o scheduler inteiro atras de flag | 1 | e o unico |
+
+## Compatibilidade entre PRs
+
+- O repositório fica funcional entre os merges: sim, porque ha um PR so
+- Feature flag ou caminho desligado: `scheduler_campanhas`
+
+## Riscos da entrega
+
+| Risco | Fase afetada | Probabilidade | Impacto | Mitigação |
+|---|---|---|---|---|
+| RISK-001 | scheduler | media | alto | claim antes do efeito |
+"""
+
 # A verificação da TASK-001, como seção do intake (Level 2). Cada bloco que era seção do
 # antigo relatório de implementação é subseção `###` dela.
 VERIFICACAO_OK = """## Verificação — TASK-001
@@ -290,6 +354,11 @@ def arvore_com(arvore, rel, conteudo):
 
 def com_planning_l3(arvore):
     return arvore_com(arvore, ".ai/deliveries/FEATURE-001/planning.md", PLANNING_L3_MINIMO)
+
+
+def com_planning_l4(arvore):
+    return arvore_com(arvore, ".ai/deliveries/FEATURE-001/planning.md",
+                      PLANNING_L3_MINIMO + "\n" + PLANNING_L4_BLOCOS)
 
 
 def troca(texto, antigo, novo):
@@ -1874,7 +1943,7 @@ legitimo("ai-review-independence-evidence/modo-nulo-nao-exige-ancora",
 # houve.
 falsificante("ai-review-self-reviewed-warning/em-l4-sai-em-aviso",
              "ai-review-self-reviewed-warning",
-             com_planning_l3(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+             com_planning_l4(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
                                                      independence_evidence=None)))),
              fragmento="modo DEGRADADO",
              severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
@@ -1894,7 +1963,7 @@ falsificante("ai-review-self-reviewed-warning/em-l1-tambem-avisa",
 # com os papéis trocados.
 falsificante("ai-review-self-reviewed-warning/severity-erro-nao-promove",
              "ai-review-self-reviewed-warning",
-             com_planning_l3(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+             com_planning_l4(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
                                                      independence_evidence=None)))),
              fragmento="modo DEGRADADO", severidade="erro",
              severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
@@ -2869,6 +2938,31 @@ falsificante("escalation-operational/premissa-que-nao-nomeia-o-nivel",
                  assumptions=["o scheduler ja existe e ja tem teste"])),
              fragmento="premissa não registrada é escalada não avaliada")
 
+# DEC-015, item 3: o nível casa por PALAVRA INTEIRA. Por substring, `l3` casava dentro de
+# `html3`, e a premissa abaixo — sem relação nenhuma com nível — satisfazia a regra.
+falsificante("escalation-operational/l3-como-substring-nao-nomeia-o-nivel",
+             "escalation-operational",
+             com_estado(estado_l45(
+                 level=3, planning=plan(is_operational=True),
+                 assumptions=["o formato do payload permanece o mesmo do html3"])),
+             fragmento="premissa não registrada é escalada não avaliada")
+
+falsificante("escalation-operational/level-30-nao-e-level-3",
+             "escalation-operational",
+             com_estado(estado_l45(
+                 level=3, planning=plan(is_operational=True),
+                 assumptions=["o timeout permanece em nivel 30 segundos"])),
+             fragmento="premissa não registrada é escalada não avaliada")
+
+for _forma in ("L3", "nível 3"):
+    legitimo("escalation-operational/premissa-com-%s-como-token"
+             % _forma.lower().replace(" ", "-").replace("í", "i"),
+             "escalation-operational",
+             com_estado(estado_l45(
+                 level=3, planning=plan(is_operational=True),
+                 assumptions=["permanece %s porque o consumidor ja e idempotente e "
+                              "coberto por teste" % _forma])))
+
 legitimo("escalation-operational/premissa-registrada", "escalation-operational",
          com_estado(estado_l45(
              level=3, planning=plan(is_operational=True),
@@ -3385,6 +3479,191 @@ legitimo("risk-review-verdict/nao-pode-seguir-com-a-entrega-parada",
                        checkpoint=chk(status="pending", decision_quote=None,
                                       decision_ref=None, decision=None),
                        planning=plan(gate1_approved=False))))
+
+# --------------------------------------------- planning-flag-has-section (DEC-015, item 1)
+# O booleano de planejamento se ancora na SEÇÃO. PLANNING_L4_BLOCOS (no topo da suíte) é o
+# L4 mínimo conforme: as onze seções que os três booleanos declaram, com conteúdo.
+PLANNING_L4_BLOCOS_OK = "# Planejamento — FEATURE-001\n\n" + PLANNING_L4_BLOCOS
+
+
+def com_blocos_l4(conteudo, estado_texto=None):
+    arvore = com_estado(estado_texto if estado_texto is not None else estado_l45())
+    return arvore_com(arvore, PLANNING, conteudo)
+
+
+falsificante("planning-flag-has-section/tres-booleanos-sem-planning-em-disco",
+             "planning-flag-has-section", com_estado(estado_l45()),
+             espera=[("planning-flag-has-section", "NÃO tem planning.md em disco: falta "
+                      "a seção 'abordagem escolhida'"),
+                     ("planning-flag-has-section", "falta a seção 'riscos da entrega'"),
+                     ("planning-flag-has-section",
+                      "falta a seção 'compatibilidade entre prs'")])
+
+# O CASO QUE DEFINE A REGRA: um achado POR SEÇÃO, cada um nomeando a sua e o booleano.
+for _campo, _secao in (("design_doc_done", "Abordagem escolhida"),
+                       ("design_doc_done", "Alternativas descartadas"),
+                       ("design_doc_done", "Fluxo"),
+                       ("design_doc_done", "Observabilidade"),
+                       ("delivery_map_done", "Fases"),
+                       ("delivery_map_done", "Checkpoints"),
+                       ("delivery_map_done", "Estratégia de verificação"),
+                       ("delivery_map_done", "Critério de conclusão"),
+                       ("delivery_map_done", "Riscos da entrega"),
+                       ("pr_strategy_done", "PRs planejados e ordem de merge"),
+                       ("pr_strategy_done", "Compatibilidade entre PRs")):
+    falsificante("planning-flag-has-section/secao-ausente-%s"
+                 % _secao.lower().replace(" ", "-"),
+                 "planning-flag-has-section",
+                 com_blocos_l4(seccao_fora(PLANNING_L4_BLOCOS_OK, _secao)),
+                 fragmento="declara planning.%s = true e planning.md NÃO tem a seção %r"
+                 % (_campo, _secao.lower()))
+
+falsificante("planning-flag-has-section/tabela-so-com-o-placeholder",
+             "planning-flag-has-section",
+             com_blocos_l4(troca(PLANNING_L4_BLOCOS_OK,
+                                 "| lock distribuido | precisa de componente novo em "
+                                 "producao |", "| <nome> | <motivo em 1 linha> |")),
+             fragmento="seção 'Alternativas descartadas' de planning.md")
+
+falsificante("planning-flag-has-section/lista-com-valor-em-placeholder",
+             "planning-flag-has-section",
+             com_blocos_l4(troca(troca(PLANNING_L4_BLOCOS_OK,
+                                       "contador de disparo em 1 por janela", "<sinal>"),
+                                 "idade da campanha vencida mais antiga cresce",
+                                 "<sinal>")),
+             fragmento="está VAZIA ou só com o placeholder do template")
+
+falsificante("planning-flag-has-section/codigo-so-com-o-placeholder",
+             "planning-flag-has-section",
+             com_blocos_l4(troca(PLANNING_L4_BLOCOS_OK,
+                                 "1. le as campanhas vencidas\n2. grava o claim e dispara",
+                                 "<sequência em texto: gatilho → passos → resultado>")),
+             fragmento="seção 'Fluxo' de planning.md")
+
+legitimo("planning-flag-has-section/blocos-preenchidos", "planning-flag-has-section",
+         com_blocos_l4(PLANNING_L4_BLOCOS_OK))
+
+legitimo("planning-flag-has-section/booleano-false-nao-e-assunto-desta-regra",
+         "planning-flag-has-section",
+         com_estado(estado_l45(planning=plan(design_doc_done=False,
+                                             delivery_map_done=False,
+                                             pr_strategy_done=False))))
+
+legitimo("planning-flag-has-section/level-3-isento", "planning-flag-has-section",
+         com_estado(estado_l45(level=3)))
+
+legitimo("planning-flag-has-section/sala-de-espera-nao-e-pos-planning",
+         "planning-flag-has-section",
+         com_estado(estado_l45(status="WAITING_HUMAN_CHECKPOINT",
+                               transitions=CADEIA_L45[:-1])))
+
+# Classe `integridade`: fechar a entrega NÃO silencia a fabricação. O par prova os dois
+# lados — fechada com os blocos ausentes reprova; fechada com os blocos preenchidos não.
+def estado_l45_fechado(**kwargs):
+    """L4 em DONE com final_status no enum: a forma do exemplar L4, que é isenta para as
+    regras de classe `progressao`."""
+    return estado_l45(status="DONE", final_status="closed",
+                      transitions=CADEIA_L45_IMPLEMENTANDO + [
+                          {"from": "IMPLEMENTING_TASK", "to": "DONE",
+                           "at": "2026-03-01T11:00:00Z"}],
+                      next_action="nenhuma: entrega fechada", **kwargs)
+
+
+falsificante("planning-flag-has-section/entrega-fechada-nao-silencia",
+             "planning-flag-has-section",
+             com_blocos_l4(seccao_fora(PLANNING_L4_BLOCOS_OK, "Fluxo"),
+                           estado_texto=estado_l45_fechado()),
+             fragmento="declara planning.design_doc_done = true e planning.md NÃO tem a "
+                       "seção 'fluxo'")
+
+legitimo("planning-flag-has-section/entrega-fechada-com-blocos-preenchidos",
+         "planning-flag-has-section",
+         com_blocos_l4(PLANNING_L4_BLOCOS_OK, estado_texto=estado_l45_fechado()))
+
+# ----------------------------------------------- safety-flag-has-section (DEC-015, item 2)
+SAFETY_DOIS_BLOCOS_OK = (RISK_REVIEW_OK + "\n"
+                         + ROLLBACK_PLAN_OK.split("\n", 1)[1])
+
+falsificante("safety-flag-has-section/l5-risco-declarado-sem-safety-em-disco",
+             "safety-flag-has-section",
+             com_estado(estado_l5()),
+             fragmento="declara planning.risk_review_done = true e a entrega NÃO tem "
+                       "safety.md em disco")
+
+for _secao in ("Superfície de ataque", "Autorização", "Dado sensível", "Falha e abuso",
+               "Reversibilidade", "Achados", "Veredito"):
+    falsificante("safety-flag-has-section/risco-sem-%s" % _secao.lower().replace(" ", "-"),
+                 "safety-flag-has-section",
+                 com_risco(seccao_fora(RISK_REVIEW_OK, _secao)),
+                 fragmento="declara planning.risk_review_done = true e safety.md NÃO tem "
+                           "a seção %r" % _secao.lower())
+
+falsificante("safety-flag-has-section/bloco-de-risco-inteiro-apagado",
+             "safety-flag-has-section",
+             com_risco("# Segurança e reversibilidade — FEATURE-001\n"),
+             espera=[("safety-flag-has-section", "NÃO tem a seção 'superfície de ataque'"),
+                     ("safety-flag-has-section", "NÃO tem a seção 'veredito'")])
+
+for _secao in ("O que pode dar errado", "Desligar sem reverter", "Reverter",
+               "Validação do rollback"):
+    falsificante("safety-flag-has-section/rollback-sem-%s"
+                 % _secao.lower().replace(" ", "-"),
+                 "safety-flag-has-section",
+                 com_rollback(seccao_fora(ROLLBACK_PLAN_OK, _secao),
+                              estado_texto=estado_l45(planning=plan(
+                                  is_operational=True, rollback_plan_done=True))),
+                 fragmento="declara planning.rollback_plan_done = true e safety.md NÃO "
+                           "tem a seção %r" % _secao.lower())
+
+falsificante("safety-flag-has-section/rollback-com-desligar-em-placeholder",
+             "safety-flag-has-section",
+             com_rollback(troca(troca(troca(
+                 ROLLBACK_PLAN_OK,
+                 "feature flag `scheduler_campanhas`", "<feature flag, config>"),
+                 "`python3 -m tools.flags off scheduler_campanhas`", "`<comando>`"),
+                 "um ciclo de scheduler, medido em 60s no ambiente de homologacao",
+                 "<estimativa com base em quê>"),
+                 estado_texto=estado_l45(planning=plan(is_operational=True,
+                                                       rollback_plan_done=True))),
+             fragmento="seção 'Desligar sem reverter' de safety.md")
+
+legitimo("safety-flag-has-section/l5-dois-blocos-preenchidos", "safety-flag-has-section",
+         com_risco(SAFETY_DOIS_BLOCOS_OK,
+                   estado_texto=estado_l5(planning=plan(rollback_plan_done=True))))
+
+# `Dados` é condicional (migração ou escrita de schema): apagá-la é a deleção legítima.
+legitimo("safety-flag-has-section/rollback-sem-secao-dados-e-conforme",
+         "safety-flag-has-section",
+         com_rollback(ROLLBACK_PLAN_OK,
+                      estado_texto=estado_l45(planning=plan(is_operational=True,
+                                                            rollback_plan_done=True))))
+
+# L4 operacional sem risco de segurança: só o bloco de rollback, e nada a acusar.
+legitimo("safety-flag-has-section/sem-risco-declarado-bloco-de-risco-pode-faltar",
+         "safety-flag-has-section",
+         com_rollback(ROLLBACK_PLAN_OK,
+                      estado_texto=estado_l45(planning=plan(is_operational=True,
+                                                            rollback_plan_done=True,
+                                                            risk_review_done=False))))
+
+falsificante("safety-flag-has-section/entrega-fechada-nao-silencia",
+             "safety-flag-has-section",
+             com_risco(seccao_fora(RISK_REVIEW_OK, "Veredito"),
+                       estado_texto=estado_l45_fechado(level=5, planning=plan(
+                           risk_review_done=True))),
+             fragmento="declara planning.risk_review_done = true e safety.md NÃO tem a "
+                       "seção 'veredito'")
+
+legitimo("safety-flag-has-section/entrega-fechada-com-blocos-preenchidos",
+         "safety-flag-has-section",
+         com_risco(SAFETY_DOIS_BLOCOS_OK,
+                   estado_texto=estado_l45_fechado(level=5, planning=plan(
+                       risk_review_done=True, rollback_plan_done=True))))
+
+legitimo("safety-flag-has-section/sala-de-espera-nao-e-pos-planning",
+         "safety-flag-has-section",
+         com_estado(estado_l5(status="WAITING_HUMAN_CHECKPOINT",
+                              transitions=CADEIA_L45[:-1])))
 
 # -------------------------------------------------------- delivery-map-parallel-disjoint
 MAPA_OK = """# Mapa da entrega — FEATURE-001
