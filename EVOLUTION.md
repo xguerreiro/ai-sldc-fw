@@ -241,3 +241,103 @@ S6 já estava no `CHANGELOG.md` ou numa `DEC-*`, com uma exceção, registrada a
   carregar a etapa de spec custava 54 linhas. Depois dela, `planning.md` é um template só,
   com todas as seções de planejamento no mesmo buffer (texto que estava em
   `framework/agent/context-loading-policy.md`).
+
+## Comparação com `tlc-spec-lean` e `tlc-spec-driven` depois da `DEC-012`
+
+Medido em 2026-12-31, nesta máquina (8 núcleos), contra a tag `v2.0.0` (o "antes"), o `main`
+em `51cfcd5` (o "depois") e `tlc-spec-lean` 3.4.0 e `tlc-spec-driven` 5.1.0 — as mesmas
+versões da primeira comparação, que está no `## Contexto` da `DEC-012`. Toda a diferença
+abaixo é, por isso, do lado do framework. A `v2.0.0` e o `main` foram lidos por
+`git archive`; os gates da `v2.0.0` rodaram num worktree descartável fora do repositório.
+
+### Contexto carregado por intenção
+
+Palavras (`wc -w`), somando os arquivos únicos que as instruções de cada sistema mandam ler
+ao longo do fluxo, até a revisão. Bloco gerido contado entre os marcadores, inclusive. Dados
+do repositório filho (estado, diff, `.ai/context/`) ficam de fora. Tokens: **não medido**
+(sem `tiktoken` na máquina).
+
+| Intenção | `v2.0.0` global | `main` global | lean | driven |
+|---|---|---|---|---|
+| Sempre carregado | 11.284 | 1.068 | 1.340 | 2.779 |
+| L1, correção pequena | 16.523 | 6.508 | 3.244 | 11.390 |
+| L2 | 21.775 | 10.739 | 7.739 | 11.390 |
+| L3, feature | 46.261 | 45.735 | 7.739 | 15.029 |
+| L4/5, contrato ou dado sensível | 52.860 | 52.453 | 7.739 | 15.884 |
+| Retomar entrega (L1–2 · L3+) | 11.992 | 1.948 · 12.369 | 2.793 | 6.787 |
+| Revisar PR (L1–2 · L3+) | 13.743 | 3.608 · 14.029 | 2.268 | 4.067 |
+
+O modo por repositório custa 145 (`v2.0.0`) e 201 (`main`) palavras a menos em toda linha: só
+o bloco gerido muda entre os modos.
+
+A `DEC-012` cortou o Level 1 e 2 em mais da metade e deixou o Level 3 em diante onde estava
+(−1%). A carga completa (`delivery-router`, `context-loading-policy`, `level-policy`, 10.421
+palavras) volta a cada etapa de L3+, e `templates/planning.md` foi de 1.643 para 3.051
+palavras. No L4/5 o piso de núcleo mais carga completa (11.489) é 57% a 92% do que cada
+etapa carrega.
+
+### Artefatos por entrega
+
+| | `v2.0.0` | `main` | lean | driven |
+|---|---|---|---|---|
+| L2, arquivos do exemplar · palavras | 4 · 1.042 | 2 · 665 | 2–3 (derivado) | 3+ (derivado) |
+| L2, seções obrigatórias | 25 | 7 | 10 + 1 consultiva | 7 |
+| L3, seções obrigatórias (sem exemplar, derivado) | 65 (uma task) | 50 | 10 | 7 + 1 |
+| L4, arquivos do exemplar · palavras | 11 · 5.338 | 8 · 5.331 | 2–3 | até 8 |
+| L4, seções obrigatórias | 78 | 62 | 10 | 7 + 1 |
+
+O número de arquivos deixou de crescer com as tasks; o volume do L4 não mudou.
+
+### Custo de verificação
+
+| | `v2.0.0` | `main` | lean | driven |
+|---|---|---|---|---|
+| Regras no catálogo | 82 | 86 | 2 scripts | 5 scripts |
+| Checks de `validate-source.sh` | 11 | 13 | — | — |
+| Casos da suíte (falsificantes + legítimos) | 615 (426 + 189) | 639 (435 + 204) | 26 asserções, 58 mutantes mortos | 113 asserções, 24 mutantes mortos |
+| Gates em sequência | 428 s | 40 s | 4 s | 8 s |
+
+`checks/mutation.sh` completo: **não medido** nesta comparação.
+
+### Cobertura de risco
+
+| Item | `v2.0.0` | `main` | lean | driven |
+|---|---|---|---|---|
+| Contrato e breaking change | regra | regra | porta de mão única obrigatória; sem consumidores | só `BREAKING CHANGE:` no commit |
+| Rollback | regra | regra | não coberto | prosa |
+| Revisão independente | regra, L4+ | regra, L2+, prompt fixo | prosa | regra |
+| Estado e retomada | regra | regra (+ `slice-commit-evidence`, aviso) | prosa | regra parcial |
+| Escopo e orçamento de diff | regra | regra | prosa | prosa |
+| Lente adversarial de spec | regra, nível ≥ 4 | regra, porta de mão única | regra | regra, com `design.md` |
+| Nunca pode acontecer | não coberto | regra | regra | regra |
+| Comportamento externo assumido | não coberto | regra | regra | regra |
+
+A `DEC-012` fechou os três itens em que a `v2.0.0` perdia para a TLC. Rollback, contrato com
+consumidores e orçamento de diff seguem só no framework, e são o que justifica o L4/5 custar
+mais.
+
+### Como foi medido
+
+```bash
+bash scripts/ctx.sh                 # wc -w por intenção, mesmo método nos três sistemas
+bash scripts/gates.sh <raiz> <log>  # date +%s por gate, em sequência
+python3 -I <skill>/scripts/selftest.py   # num diretório vazio
+grep -cE '^##+ .*\(OBRIGAT' framework/templates/<t>.md
+```
+
+Os scripts ficaram fora do repositório. As listas por intenção são a leitura literal de cada
+roteador; o L2 do framework foi mapeado no caminho com plano do lean, cujo corte é "menos de
+~3 arquivos".
+
+### Limites
+
+- Palavra não é comportamento. Os cenários de `harness/` e `checks/anti-ceremony.sh`, que
+  são o critério de matar da `DEC-012`, **não foram executados**.
+- A soma é acumulada ao longo do fluxo, não o pico da janela de contexto.
+- Não há exemplar L3 em nenhum dos lados.
+- A cobertura de risco foi mapeada por nome de regra e por `grep` nos validadores da TLC;
+  os pontos de erro da TLC não são regras equivalentes às do catálogo.
+- Uma execução de cada gate, com carga média de 1,6 a 2,6 na máquina.
+
+Os cortes que esta medição justifica estão em
+`docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, em `proposta`.
