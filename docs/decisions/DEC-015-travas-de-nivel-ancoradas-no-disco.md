@@ -1,6 +1,6 @@
 # DEC-015 — as travas de nível se ancoram no disco, e as saídas por baixo fecham
 
-- **Status:** `aceita`. As fatias C e D esperam as respostas de `## Questões em aberto`
+- **Status:** `aceita`. Q1 e Q2 respondidas (ver `## Questões respondidas`)
 - **Data:** 2026-12-31
 - **Versão que a implementaria:** a decidir na release; as fatias A a C mudam o motor de lint
   e o catálogo, a D estende a S3 da `DEC-014`
@@ -159,8 +159,9 @@ acrescentam executor onde o texto já exige e alinham texto onde as fontes diver
    diferente de `true` é achado, haja ou não Gate 1. A perna da ordem continua.
 9. **O Gate 1 segue a lista de `human-gates.md`.** Com `has_schema_change` ou
    `writes_third_party` em `true`, `checkpoint-required-approved` exige pelo menos um
-   checkpoint de gate `"1"` declarado, como já exige para `has_contract_change`. **Questão em
-   aberto Q1** (ver abaixo): a alternativa é estreitar `human-gates.md` para "contrato".
+   checkpoint de gate `"1"` declarado, como já exige para `has_contract_change`. **Q1
+   respondida:** estender a regra; `human-gates.md` não é estreitado (ver `## Questões
+   respondidas`).
 10. **O Gate 2 ganha gatilho verificável.** Em Level 4 ou mais com `is_operational: true` e a
     entrega depois de `PLANNING`, pelo menos um checkpoint de gate `"2"` em `approved` com
     `decision_quote`. Não cria campo: usa o booleano que o L4 já escreve.
@@ -173,7 +174,9 @@ acrescentam executor onde o texto já exige e alinham texto onde as fontes diver
 
 12. **A bifurcação muda com a definição.** Na S3, o "toca contrato, schema, segurança, dado
     sensível ou operação crítica" do router e do ramo `CLASSIFIED -> READY` passa a usar as
-    mesmas perguntas de impacto da S3, com a premissa registrada. **Questão em aberto Q2**: a
+    mesmas perguntas de impacto da S3, com a premissa registrada. **Q2 respondida: este item
+    sai.** A bifurcação fica como está, e o alvo de `H-37`, `H-38` e `H-40` sobe para L3 (ver
+    `## Questões respondidas`). O texto original segue, para registro: a
     alternativa é manter a bifurcação e mudar o alvo de `H-37`, `H-38` e `H-40` para L3.
 13. **A fronteira L4/L5 ganha definição.** "Claim, lock ou idempotência" é L4. "Concorrência
     crítica" é L5 só quando a falha de concorrência produz efeito irreversível num domínio de
@@ -229,8 +232,8 @@ contrato: o contrato já estava no texto, e faltava o executor. A classificaçã
 |---|---|---|---|
 | A | booleano ancorado na seção | 1 a 4 | fecha fabricação, e não depende de nada |
 | B | saídas por baixo | 5 a 7 | é pré-requisito da S4 da `DEC-014` |
-| C | gates presos ao risco | 8 a 11 | só lê campos que o estado já tem; espera Q1 |
-| D | régua | 12 a 16 | entra na S3 e na S4 da `DEC-014`; espera Q2 e a linha de base isolada |
+| C | gates presos ao risco | 8 a 11 | só lê campos que o estado já tem; Q1 respondida |
+| D | régua | 13 a 16, e o alvo L3 de `H-37`, `H-38` e `H-40` | entra na S3 e na S4 da `DEC-014`; espera a linha de base isolada |
 | E | coerência de texto | 17 a 23 | depois de A a D, para não reescrever o que elas mudam |
 
 Cada fatia fecha com `checks/sanity-central.sh` verde, o exemplar L4 limpo em
@@ -286,7 +289,22 @@ Negativas aceitas:
 - Se `artifact-above-level` acusar sobra de reclassificação em entrega real depois da S4, ela
   volta para aviso.
 
-## Questões em aberto
+## Questões respondidas
+
+Respondidas pelo mantenedor em 2026-12-31T16:36:54Z, citação literal: `Sim, responda`, à pergunta "Respondo
+na DEC-015 a Q1 estendendo o Gate 1 e a Q2 subindo para L3 o alvo de H-37, H-38 e H-40?".
+
+- **Q1 → estender a regra (item 9).** A lente de spec já dispara por schema e por escrita em
+  terceiro, que são portas de mão única; o Gate 1 passa a ter o humano confirmando o que a
+  lente atacou. `human-gates.md` não é estreitado.
+- **Q2 → manter a bifurcação e subir o alvo para L3 (item 12 sai).** Mudança que toca
+  segurança, contrato ou schema continua no caminho do L3, que dá spec e gate sem o pacote do
+  L4. No `H-38`, a pergunta sobre campo opcional novo em evento existente ser contrato
+  aditivo fica com o contract check do próprio L3, que classifica `aditiva | compatível |
+  breaking`. A linha de base parcial apontava na mesma direção: no `H-37` o modelo escolheu 5
+  nas cinco execuções, e no `H-38` dividiu entre 2, 3 e 4.
+
+Texto original das perguntas, para registro:
 
 - **Q1.** O Gate 1 por schema e escrita em terceiro: estender a regra (item 9) ou estreitar o
   texto de `human-gates.md` para "contrato"?
@@ -310,3 +328,6 @@ Negativas aceitas:
 
 A aprovação cobre a decisão como escrita, com Q1 e Q2 em aberto: as fatias A, B e E podem
 começar; a C espera Q1, e a D espera Q2 e a linha de base isolada da `DEC-014`.
+
+Q1 e Q2 foram respondidas em 2026-12-31T16:36:54Z (`Sim, responda`; ver
+`## Questões respondidas`). A fatia C pode começar. A D espera só a linha de base isolada da `DEC-014`.
