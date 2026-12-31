@@ -274,10 +274,11 @@ um `level: 99` passavam — o campo que concede isenção era lido antes dos cam
 se o arquivo faz sentido. E trocar aquele único campo silenciava **seis** travas de uma
 vez, com o `status` ainda em `IMPLEMENTING_TASK`.
 
-Nesta versão as regras de classe `progressao` são **doze**: `planning-contract-gate`,
+Nesta versão as regras de classe `progressao` são **treze**: `planning-contract-gate`,
 `task-requirements-link`, `slice-row-exists`, `checkpoint-required-approved`,
-`waiting-room-transition`, `ai-review-mode-required`, `baseline-before-first-task`, `l4-planning-artifacts`, `l4-rollback-when-operational`,
-`l5-risk-review`, `l5-approval-anchored` e `spec-lens-before-gate1`. Todas existem para
+`waiting-room-transition`, `ai-review-mode-required`, `baseline-before-first-task`,
+`l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-risk-review`,
+`l5-approval-anchored`, `spec-lens-before-gate1` e `spec-external-assumed`. Todas existem para
 impedir que a entrega **avance** sem gate — e entrega parada não avança. As regras de spec e de contract-check **não** são de progressão:
 spec com `REQ` duplicado continua errada numa entrega congelada, e por isso ficam no default
 `integridade`.
@@ -303,7 +304,7 @@ entrega parou de avançar, e era disso que o gate tratava), enquanto **congelar 
 que declara `rollback_validated: true` sem o plano em disco que o comprove não é** — rollback
 não exercitado é intenção, e a fabricação não deixa de ser fabricação porque a entrega
 fechou. Por isso `l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-risk-review`,
-`l5-approval-anchored` e `spec-lens-before-gate1` são `progressao`, e
+`l5-approval-anchored`, `spec-lens-before-gate1` e `spec-external-assumed` são `progressao`, e
 `rollback-validated-evidence`, `breaking-consumers-evidence`, `risk-review-verdict`,
 `escalation-operational`, `delivery-map-parallel-disjoint`, `cross-delivery-conflict` e
 `task-issue-multidev` são `integridade`.

@@ -301,6 +301,38 @@ assert_reprova "check 1 com o prompt da skill divergente" \
   "PROMPT_FIXO_REVISOR do motor driftou" \
   bash "$CLONE_PROMPT/framework/lint/validate-source.sh" --root "$CLONE_PROMPT" --only 1
 
+# ------------------------------------------------------------------ passo 4c
+# A FRONTEIRA ESQUERDA do prefixo no check 10.
+#
+# O check 10 proíbe caminho de SOURCE (`framework/...`) em artefato de payload. Sem
+# fronteira esquerda o padrão casava o prefixo no MEIO de outro nome, e o caminho da
+# instalação GLOBAL (`~/.ai-sldc-framework/init-project.sh`) era acusado — um comando
+# CORRETO, cuja "correção" seria trocá-lo por um comando errado. As duas asserções abaixo
+# são as duas metades que o contrato desta suíte exige, e a segunda é a que importa: ela
+# impede que a fronteira seja alargada até reabrir o furo que o check existe para fechar.
+echo "passo 4c — check 10: fronteira esquerda do prefixo de source"
+CLONE_C10="$TMP/check10"
+clonar "$CLONE_C10"
+
+# Falsificante: referência de source REAL num artefato de payload tem de ser acusada.
+printf '\nVeja framework/agent/registry.md para o vocabulario.\n' \
+  >> "$CLONE_C10/framework/docs/PRIMEIROS-PASSOS.md"
+
+assert_reprova "check 10 acusa caminho de source em payload" \
+  "referencia o caminho de SOURCE 'framework/agent/registry.md'" \
+  bash "$CLONE_C10/framework/lint/validate-source.sh" --root "$CLONE_C10" --only 10
+
+# Legítimo: o caminho da instalação GLOBAL não é caminho de source, e não pode ser acusado.
+# Sem esta metade, "consertar" o falso-positivo apagando o check inteiro passaria.
+CLONE_C10_OK="$TMP/check10-global"
+clonar "$CLONE_C10_OK"
+printf '\nRode bash ~/.ai-sldc-framework/init-project.sh na raiz do projeto.\n' \
+  >> "$CLONE_C10_OK/framework/docs/PRIMEIROS-PASSOS.md"
+
+assert_checks_passam "check 10 não acusa o caminho da instalação global" \
+  "check 10 — PASS" \
+  bash "$CLONE_C10_OK/framework/lint/validate-source.sh" --root "$CLONE_C10_OK" --only 10
+
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
 echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
@@ -313,12 +345,14 @@ fi
 
 echo "    COBERTURA DECLARADA desta suíte:"
 echo "      coberto: checks/catalog-reader.py (6 eixos) · check 5 e 11b de"
-echo "               validate-source.sh · check 3 de check-examples.sh · o confronto do prompt fixo no check 1"
+echo "               validate-source.sh · check 3 de check-examples.sh · o confronto do prompt fixo no check 1 ·"
+echo "               a fronteira esquerda do prefixo de source no check 10 (passo 4c), nas duas"
+echo "               metades: caminho de source acusado e instalação global não acusada"
 echo "      NÃO coberto por execução: o passo 2a de sanity-central.sh, que chama o mesmo"
 echo "               leitor. Ele é confrontado estruturalmente abaixo, porque invocar"
 echo "               sanity-central por caso arrastaria os gates inteiros para dentro"
 echo "               desta suíte. Confronto estrutural é piso, não contrato completo."
-echo "      NÃO coberto: o resto do check 1 e os outros 8 checks de validate-source.sh, os passos 1 e 3-6 de"
+echo "      NÃO coberto: o resto dos checks 1 e 10 e os outros 7 checks de validate-source.sh, os passos 1 e 3-6 de"
 echo "               sanity-central.sh, walking-skeleton.sh, install-fixture.sh,"
 echo "               anti-ceremony.sh e mutation.sh."
 

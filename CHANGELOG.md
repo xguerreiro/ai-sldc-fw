@@ -8,7 +8,7 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
-## v2.0.0 — 2026-12-07
+## v2.0.0 — 2026-12-08
 
 Classificação: `breaking`
 
@@ -91,9 +91,80 @@ continua verificado pelas mesmas regras.
   `section_must_be_nonempty` **passava sempre sem casar nada** — a segunda é a pior das
   duas, porque se apresenta como cobertura. O limite está declarado no próprio caso;
 - o **check 10** de `validate-source.sh` reprovava desde a `v1.1.0` por duas referências a
-  caminho de source em `framework/docs/PRIMEIROS-PASSOS.md`.
+  caminho de source em `framework/docs/PRIMEIROS-PASSOS.md`. **O crédito é da `v1.1.1`**,
+  não desta entrada: ela entrou entre a `v1.1.0` e esta, e fechou o vermelho pelo outro
+  lado — consertando a FORMA DE MEDIR (fronteira esquerda no padrão, para o caminho da
+  instalação global deixar de ser lido como caminho de source) em vez do texto. Desta
+  entrada sobrou a reescrita do bullet do "não copie manualmente", e as duas convivem.
 
 Decisão: `docs/decisions/DEC-010-consolidacao-de-artefatos-de-entrega.md`.
+## v1.1.1 — 2026-12-07
+
+Classificação: `compatível`
+
+**Uma contagem em prosa contra a tabela — duas foram conferidas, uma estava errada — e a
+declaração do limite que faltava.** A prosa explicativa do catálogo dizia `AS TRÊS
+REGRAS DE CLASSE progressao desta versão` com a tabela já em **treze**. O dado nunca
+driftou: o campo `classe_isencao` de cada regra é confrontado com `RULES_ISENCAO` do
+motor nos dois sentidos pelo check 5l, e `.ai/agent/registry.md` já dizia treze. Driftou
+só o texto, e atravessou versões porque contagem escrita em prosa não tem executor e o
+limite não estava declarado.
+
+- `framework/lint/rules.yaml`, `_semantica.classe_isencao`: a contagem passa a **treze**,
+  com as três primeiras nomeadas como primeiras. A **família do checkpoint** passa a ser
+  enumerada no bloco — ela não estava lá, e sem ela a soma das famílias dava onze contra o
+  total declarado. A enumeração é completa de propósito: a soma confere sem sair do
+  arquivo;
+- `framework/lint/check-artifacts.py`, comentário da família do closeout: a contagem do
+  motor (**oito**) estava **correta** e a frase já creditava as duas do `verify.sh`. O que
+  faltava era o total da família visível no mesmo lugar, para concordar de olho com as
+  **dez** do registry — agora a frase diz as três coisas: dez na família, oito aqui, duas
+  no `verify.sh`, nomeadas;
+- `HANDOFF.md`: 38 → **39** limites declarados, pela chave nova abaixo. A contagem estava
+  exata, e mexer no `_semantica` sem atualizá-la criaria a mesma classe de drift que esta
+  entrada fecha.
+
+### O limite declarado, em vez de check
+
+`_semantica.limite_declarado_contagem_em_prosa` é a chave nova. **Não** foi adicionado
+check de contagem, e a razão está escrita nela: o número só existe como numeral em frase,
+então o check teria de extraí-lo de um parágrafo em PT — o que amarra o gate à redação, e
+os dois modos de falha são ruins. Fail-closed reprova quem apenas reescreveu o texto, e a
+saída óbvia passa a ser afrouxar a regex. Fail-open deixa de medir em silêncio, que é a
+classe de defeito que este aparato existe para não ter.
+
+O que reduz o risco no lugar do check já existia e passou a estar dito: o check 5
+**imprime** a contagem autoritativa em toda execução, então quem edita o texto tem o
+número do executor na tela. E nenhum executor lê a contagem — errá-la desinforma o leitor
+sem afrouxar trava, que é o que a distingue das travas que o check 5 guarda.
+
+**Limite não resolvido, e nomeado:** a mesma contagem em `.ai/agent/registry.md` segue sem
+executor. Ela é a declaração do **proprietário** do vocabulário, e mudar o registry já
+custa decision-log e bump MAIOR — processo mais pesado que o check que faltaria.
+
+### O check 10 estava medindo errado, e o conserto é da forma de medir
+
+O check 10 (nenhum caminho de source em artefato de payload) reprovava em duas linhas de
+`framework/docs/PRIMEIROS-PASSOS.md`, e **nenhuma das duas era drift de caminho**:
+
+- o padrão não tinha **fronteira esquerda**, então casava `framework/` no MEIO de outro
+  nome: o comando da instalação **global** (`~/.ai-sldc-framework/init-project.sh`) era
+  acusado de ser caminho de source. "Consertar" o texto trocaria um comando **correto** por
+  um errado para satisfazer o medidor — a mesma saída que o check 4 da `v0.2.1` já ensinou a
+  não tomar. O padrão agora exige fronteira: `./framework/x`, `$ROOT/framework/x` e o
+  literal `framework/` seguem casando; `<algo>-framework/x` não;
+- a outra linha era uma menção **deliberada** ao caminho de source, numa proibição ("não
+  copie manualmente..."). A exceção do check 10 é **derivada do install.sh, nunca escrita à
+  mão**, então abrir lista de isenção aqui seria quebrar a propriedade que faz o check
+  valer. A frase foi reescrita para dizer a mesma coisa sem escrever o literal.
+
+**Com caso falsificante, porque é mexida em check de fonte** — passo 14 do ritual.
+`checks/selftest-source.sh` ganha o **passo 4b**, com as duas metades que o contrato dela
+exige: caminho de source real num artefato de payload **tem** de ser acusado, e o caminho da
+instalação global **não** pode ser. A segunda é a que importa: ela impede alargar a fronteira
+até reabrir o furo, e foi confrontada revertendo o conserto num clone descartável — com a
+fronteira revertida, ela reprova. A suíte sai de **um** defeito-alvo para **dois** e de **10
+para 12 asserções** — medido, não estimado —, e o passo 5 dela declara a cobertura nova.
 
 ## v1.1.0 — 2026-12-07
 

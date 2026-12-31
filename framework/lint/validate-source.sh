@@ -1453,6 +1453,16 @@ if quer 10; then
 #
 # LIMITE DECLARADO: o check é TEXTUAL e casa o prefixo literal `framework/`. Uma referência
 # escrita sem o prefixo ("o registry, em agent/registry.md") está fora do alcance dele.
+#
+# FRONTEIRA ESQUERDA, e ela nasceu de um falso-positivo MEDIDO: sem fronteira, o padrão
+# casava `framework/` no MEIO de outro nome, e o caminho da instalação GLOBAL
+# (`~/.ai-sldc-framework/init-project.sh`) era acusado de ser caminho de source. Reescrevê-lo
+# para `.ai/init-project.sh` seria trocar um comando CORRETO por um comando errado, para
+# satisfazer o medidor — a saída que o check 4 da v0.2.1 já ensinou a não tomar: era defeito
+# da FORMA DE MEDIR, não do repositório. O padrão agora exige que o prefixo comece em
+# fronteira: `./framework/x`, `$ROOT/framework/x` e o literal `framework/` seguem casando;
+# `<qualquer-coisa>-framework/x` e `<qualquer-coisa>.framework/x` não. Caso falsificante e
+# caso legítimo no passo 4c de checks/selftest-source.sh.
 if python3 - "$ROOT" <<'PYC10'
 import os
 import re
@@ -1461,7 +1471,7 @@ import sys
 root = sys.argv[1]
 PAYLOAD = os.path.join(root, "framework")
 INSTALL = os.path.join(root, "install.sh")
-RE_CAMINHO = re.compile(r"framework/[A-Za-z0-9_./-]*")
+RE_CAMINHO = re.compile(r"(?<![A-Za-z0-9_.-])framework/[A-Za-z0-9_./-]*")
 achados = []
 
 # ---- exclusões, DERIVADAS do install.sh
