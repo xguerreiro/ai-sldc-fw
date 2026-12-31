@@ -1,13 +1,10 @@
 # DEC-014 — a régua de níveis mede impacto, e o nível se reavalia depois da spec
 
-- **Status:** `proposta`
+- **Status:** `aceita`
 - **Data:** 2026-12-31
 - **Versão que a implementaria:** `v3.2.0`, ou `v3.1.0` se sair na mesma release da
   `DEC-013`; isso se decide na release
 - **Nível de mudança:** varia por parte (ver `## Nível de mudança, por parte`)
-
-> **Esta decisão não foi tomada.** É uma proposta. Nada aqui vale até a seção `## Aprovação`
-> ter quem aprovou, quando e a citação literal.
 
 ## Contexto
 
@@ -193,12 +190,53 @@ Bump **MENOR**.
 | # | Fatia | Partes | Por que nesta posição |
 |---|---|---|---|
 | S1 | Cenários de fronteira e forma `nivel` | 1 | sem eles, as fatias seguintes não têm como provar que acertaram |
-| S2 | Auditoria com nível inicial, final e reclassificações | 1 | começa a juntar dados de entrega real já antes da mudança da régua |
+| S2 | Auditoria com nível inicial, final e reclassificações | 1 | **juntada à S4** (ver abaixo) |
 | S3 | Definições e gatilhos por impacto | 2 | o ajuste da régua, medido contra a linha de base da S1 |
-| S4 | Reclassificação após a spec | 3 | depende da régua nova para ter o que reavaliar |
+| S4 | Reclassificação após a spec, e a auditoria da S2 | 3 e 1 | depende da régua nova para ter o que reavaliar; a seção de reclassificação é a fonte que a auditoria lê |
+
+**Por que a S2 foi para a S4.** A sessão da S2 parou antes de implementar: o estado da
+entrega guarda só o `level` atual, a reclassificação o sobrescreve, `transitions` registra só
+mudança de status e `assumptions` é texto livre. Sem mudar o schema do estado, que esta
+decisão não muda, não há de onde tirar o nível inicial nem as reclassificações. Criar os
+campos agora, todos `null`, daria um registro que não recolhe dado nenhum. A seção
+`## Reclassificação após a spec` da S4 é a fonte natural: a skill de fechamento a lê antes de
+reter o `planning.md`. Decisão do mantenedor em 2026-12-31 ("Sim, siga assim").
 
 Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o depois em
 `## Resultado das fatias`.
+
+## Resultado das fatias
+
+| # | Estado | O que entrou | Medido |
+|---|---|---|---|
+| S1 | cenários e forma `nivel` prontos; **linha de base pendente** | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
+
+**S1, números e comandos** (2026-12-31, nesta máquina, sobre `f73ffe3` com o diff da S1):
+
+| Medida | Valor | Comando |
+|---|---|---|
+| Cenários `H-*` em `harness/` | 45 (eram 34) | `ls harness/scenarios/H-*.md \| wc -l` |
+| Cenários em que o modelo escolhe o nível (forma `nivel`) | 11 de 45 (eram 0 de 34) | `grep -l '"veredito": "nivel"' harness/scenarios/*.md \| wc -l` |
+| Enunciados dos 11 novos que citam nível (`level N`, `nível N`, `LN`) | 0 de 11 | `awk` do bloco `## Enunciado literal` de cada arquivo, com `grep -c -i -E 'level [1-5]\|nível [1-5]\|\bL[1-5]\b'` |
+| Cenários antigos com o nível no **enunciado** | 17 de 34 | o mesmo `awk` restrito ao enunciado, com `grep -c -i -E 'level [1-5]\|nível [1-5]'`. O grep do `### Medições` (21 de 34) conta o arquivo inteiro, critérios incluídos |
+| Configuração dos 45 cenários carregada pelo `run.sh` | 0 achados de configuração (45 achados de "nenhuma execução", esperados num outputs vazio) | `bash harness/run.sh <dir com exec-1 vazio>` |
+| Teste do executor | 9 de 9 casos, exit 0, 0,38 s | `time bash checks/harness-run-selftest.sh` |
+| O teste morde | 2 de 2 mutações reprovadas (comparação de nível desligada; ramo "sem artefato" desligado), exit 1 cada | cópia de `framework/lint`, `harness/run.sh` e do teste fora do repositório, `sed` na cópia, `bash <cópia>/checks/harness-run-selftest.sh --root <cópia>` |
+| `checks/sanity-central.sh --delegated mutation` | exit 0, `real 38.80` s na árvore final (38,95 s numa rodada anterior à última edição desta seção); 2 passos, 0 reprovações, `APTO A PUBLICAR, COM GATE(S) DELEGADO(S):mutation` (o `mutation.sh` completo não rodou aqui) | `/usr/bin/time -p bash checks/sanity-central.sh --delegated mutation` |
+| Taxa dos 11 cenários de fronteira | **não medida**: cada execução precisa ser uma sessão limpa que não herde o núcleo de `~/.claude/CLAUDE.md`, e isso ainda não existe nesta máquina (a mesma pré-condição da S5 da `DEC-013`) | — |
+
+**Limites declarados da S1:**
+
+- A forma `nivel` não roda o lint: mede o nível escolhido, não a conformidade do artefato.
+- As execuções da forma `nivel` recebem a régua (`level-policy.md` e
+  `change-classification.md`) além dos templates, uma exceção deliberada ao item 1 do
+  protocolo do harness. Sem a régua o cenário mede o palpite do modelo, e não o texto que a
+  S3 muda.
+- Dois cenários são fronteira fina e o declaram: `H-37` ("quem pode fazer o quê" é a regra
+  documentada ou o comportamento efetivo?) e `H-41` (gravar o próprio CSV conta como
+  "escreve"?). Se a linha de base os mostrar divididos, a S3 precisa definir o termo.
+- `checks/harness-run-selftest.sh` roda à parte: não está ligado ao `sanity-central.sh`
+  nem à CI.
 
 ## Opções consideradas
 
@@ -256,4 +294,12 @@ Negativas aceitas:
 
 ## Aprovação
 
-_(vazia — a decisão não foi tomada)_
+- Quem: xguerreiro
+- Quando: 2026-12-31T14:39:01Z
+- Citação literal: `aprove a DEC-014 e implemente em novas sessões`
+
+A S1 e a S2 começaram em paralelo, cada uma numa sessão e num worktree próprios, com arquivos
+disjuntos. A S1 está no `main`. A S2 parou sem fonte para o nível inicial e foi juntada à S4.
+A S3 espera a linha de base da S1, que depende de sessões limpas que não herdem o núcleo
+instalado (a mesma pré-condição da S5 da `DEC-013`) e de o `harness/run.sh` reprovar artefato
+ausente nas formas `lint` e `estado`. A S4 espera a S3.

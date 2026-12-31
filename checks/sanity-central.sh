@@ -109,6 +109,8 @@ gate "install-fixture.sh (instalação contra cobaia real)" \
      bash "$ROOT/checks/install-fixture.sh" --root "$ROOT"
 gate "walking-skeleton.sh (composição da máquina de estados)" \
      bash "$ROOT/checks/walking-skeleton.sh" --check
+gate "harness-run-selftest.sh (o veredito do harness morde)" \
+     bash "$ROOT/checks/harness-run-selftest.sh" --root "$ROOT"
 echo ""
 
 # ------------------------------------------------------------------- passo 2

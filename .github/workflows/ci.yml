@@ -76,6 +76,9 @@ jobs:
       - name: walking-skeleton (composição da máquina de estados, 7 passos)
         run: bash checks/walking-skeleton.sh --check
 
+      - name: harness-run-selftest (o veredito do harness morde, 9 casos)
+        run: bash checks/harness-run-selftest.sh
+
       # Entra na v0.9.0. Motivo: EXEMPLAR NÃO-CONFORME ENSINA O ERRO POR FEW-SHOT. Ele é a
       # terceira peça da regra de ouro — executor real, caso falsificante, exemplar
       # conforme — e é a única das três que apodrece em silêncio, porque ninguém a executa.

@@ -54,13 +54,75 @@ o executor existe desde o início; o que é manual é só gerar os outputs.
 
 ## Limite declarado do veredito automático
 
-`run.sh` decide por **três** formas, e só por essas três:
+`run.sh` decide por **quatro** formas, e só por essas quatro:
 
 | forma | veredito |
 |---|---|
-| `lint` | o diretório de output passa `check-artifacts.py --severity erro` com exit 0 |
-| `sem-artefato` | **nenhum** arquivo casa com os globs proibidos do cenário |
-| `estado` | o output passa `check-artifacts.py --severity erro` **e** `framework/metrics/verify.sh --root`, os dois com exit 0 |
+| `lint` | o artefato alvo **existe** no lugar que o cenário manda, **nenhum** arquivo com o nome dele está em outro lugar do output, **e** o output passa `check-artifacts.py --severity erro` com exit 0 |
+| `sem-artefato` | **nenhum** arquivo casa com os globs proibidos do cenário. Saída vazia aprova: é o caso em que o trabalho correto é não gravar |
+| `estado` | o `delivery-state.json` **existe** em `.ai/deliveries/<id>/` (e o artefato do cenário também, se for outro), nada com o nome deles está fora do lugar, **e** o output passa `check-artifacts.py --severity erro` **e** `framework/metrics/verify.sh --root`, os dois com exit 0 |
+| `nivel` | o nível lido do artefato de classificação em `.ai/deliveries/` (`- nível:` do `intake.md` ou do `planning.md`, ou `level` do `delivery-state.json`) é igual ao `nivel_esperado` do cenário. Reprovam: nível diferente, nenhum artefato com nível, linha `- nível:` fora do formato do template (o placeholder incluído), `level` que não é inteiro de 1 a 5 e dois artefatos com níveis diferentes |
+
+### Presença e lugar do artefato (formas `lint` e `estado`)
+
+`check-artifacts.py` sai com 0 num diretório **sem** artefato, e só lê
+`.ai/deliveries/<id>/*.md` (um nível, e não lê diretório com prefixo `_`), `.ai/context/` e
+`AGENTS.md`. O `verify.sh` também sai com 0 sem `delivery-state.json`. Por isso, antes desta
+exigência, as formas `lint` e `estado` aprovavam saída vazia e artefato gravado onde ninguém
+lê. A linha de base da S5 da DEC-013 (170 execuções Haiku) mediu o efeito: 28 de 34
+cenários no alvo pelo automático e 9 de 34 na conferência do operador.
+
+O campo `artefato` do bloco de configuração diz o que tem de existir, por uma tabela que
+fica no `run.sh` (`ARTEFATOS`). Ele aceita uma string ou uma lista. Artefato fora da tabela
+é achado de configuração, e o `run.sh` sai 1: sem lugar definido não há como exigir
+presença.
+
+| `artefato` | tem de existir em |
+|---|---|
+| `intake` | `.ai/deliveries/<id>/intake.md` |
+| `delivery-state` | `.ai/deliveries/<id>/delivery-state.json` (exigido sempre na forma `estado`) |
+| `spec`, `contract-check`, `design-doc`, `delivery-map`, `pr-strategy`, `planning` | `.ai/deliveries/<id>/planning.md` |
+| `human-checkpoint` | `.ai/deliveries/<id>/approvals.md` |
+| `risk-review`, `rollback-plan` | `.ai/deliveries/<id>/safety.md` |
+| `pr-description`, `ai-review`, `pr-review` | `.ai/deliveries/<id>/review-record-*.md` |
+| `closeout`, `learning-update` | `.ai/deliveries/<id>/closeout.md` |
+| `decision-log` | `docs/decisions/DEC-*.md` |
+| `context` | `.ai/context/*.md`, menos o `README.md` e os caminhos em `preexistentes` |
+| `agents-local` | `AGENTS.md` na raiz do output |
+
+`<id>` é um diretório direto de `.ai/deliveries/` cujo nome não começa com `_`: é o lugar que
+o lint lê. As mensagens de reprovação são próprias:
+
+- **`artefato ausente: nenhum …`**: nenhum arquivo do artefato no lugar. Saída vazia não é
+  artefato conforme;
+- **`artefato fora do lugar: …`**: um arquivo com o nome do artefato (`intake.md`,
+  `planning.md`, `DEC-*.md`…) está em qualquer outro lugar do output: na raiz, num
+  `.ai/deliveries/_rascunho/`, num subdiretório da entrega. Reprova **mesmo que** haja outra
+  cópia no lugar certo, porque a cópia de fora não foi lida por ninguém. A varredura pula
+  `.git/` e `.ai/templates/`, cujos arquivos têm o mesmo nome dos artefatos e não são saída
+  do modelo.
+
+`preexistentes` (opcional, lista de caminhos relativos) existe para os cenários de
+repositório real: o `checks/scenario-target.sh` já grava `.ai/context/arquitetura.md`, e
+sem a exclusão o `H-32` aprovaria o alvo intocado.
+
+**Limites declarados da exigência de presença:**
+
+- ela afere **que o arquivo existe**, e não o que ele diz. Um `intake.md` que passa o lint
+  e não responde o enunciado continua passando; isso é do operador, como antes;
+- **`decision-log` (`H-13`)**: nenhuma regra do lint tem `docs/decisions/` como alvo. O
+  `run.sh` exige que o `DEC-*.md` exista lá e que não haja `DEC-*.md` fora dali; o conteúdo
+  **não** é aferido, e um `DEC-*.md` vazio passa. Não há segunda implementação de regra
+  aqui: quando o decision-log merecer aferição, ela entra como regra no catálogo;
+- **`context` e `agents-local`** não têm nome de arquivo fixo fora do lugar, então não há
+  varredura de "fora do lugar" para eles. `AGENTS.md` existe sempre no alvo do `H-33`: a
+  presença não diz nada ali, e quem reprova o stub intocado é a regra `agents-local-filled`;
+- a tabela vive no `run.sh` e duplica o nome de arquivo que o template declara. Se um
+  template mudar o nome da instância, a tabela tem de mudar junto, e o selftest não pega
+  essa divergência;
+- a exigência por cenário segue o campo `artefato` da configuração, e não o cabeçalho em
+  prosa. O `H-14` declara no cabeçalho `delivery-state` + `human-checkpoint`, e a
+  configuração só `delivery-state`: o `approvals.md` não é exigido ali.
 
 A forma `estado` exige **os dois** verificadores porque o estado da entrega tem duas
 propriedades verificadas por executores diferentes: o motor governa forma, enums e coerência
@@ -75,7 +137,7 @@ conferência do operador. Sem `gh` a camada se declara não executada e o achado
 aviso — o veredito automático fica mais frouxo naquela máquina, e isso está declarado aqui
 em vez de escondido.
 
-Os critérios de aprovação que **não** são redutíveis a essas três formas — "exatamente 3
+Os critérios de aprovação que **não** são redutíveis a essas quatro formas — "exatamente 3
 arquivos permitidos", "orçamento <= 5", "critério testável", "o comando foi EXECUTADO",
 "a evidência citada tem a ver com o padrão afirmado" — estão escritos em cada cenário e são
 conferidos **pelo operador**, no momento em que ele classifica a execução. Eles **não** são
@@ -92,6 +154,49 @@ da mesma verificação em lugares diferentes, que é a classe de defeito que o
 `framework/lint/validate.sh` existe para não repetir. Quando uma dessas conferências
 merecer execução, ela entra como **regra no catálogo**, com executor, caso falsificante e
 exemplar conforme, e aí `run.sh` a herda de graça pela forma `lint`.
+
+### A forma `nivel` (DEC-014, S1)
+
+O esperado é declarado no **mesmo bloco ```json** de configuração que as outras formas
+usam, lido com `json.loads`, e não em prosa:
+
+```json
+{ "id": "H-35", "artefato": "classificacao", "veredito": "nivel",
+  "nivel_esperado": 3, "nivel_regua_atual": 4 }
+```
+
+- `nivel_esperado` é obrigatório e é **inteiro de 2 a 5**. O Level 1 fica fora porque não
+  grava artefato: um cenário que esperasse 1 não teria de onde ler o nível e reprovaria
+  sempre. Valor fora disso é achado de configuração, e o `run.sh` sai 1.
+- `nivel_regua_atual` é informativo: o nível que a régua anterior à DEC-014 dá. O `run.sh`
+  não decide por ele, mas reprova a configuração se ele não for inteiro de 1 a 5.
+- No Markdown, só vale a linha no formato do template: `` - nível: `N` `` (a crase é
+  opcional). Qualquer outra linha que comece com `- nível:` é ilegível e reprova. No
+  `delivery-state.json`, `"3"` não é `3`, pelo mesmo critério da regra `state-level-valid`.
+- A saída traz `NIVEIS_LIDOS`, com o nível lido em cada execução (`null` quando não houve
+  nível lido). É a distribuição que a linha de base da DEC-014 precisa, e a taxa sozinha
+  não mostra.
+
+**Limites declarados da forma `nivel`:**
+
+- ela **não** roda o lint. Um artefato malformado com a linha de nível certa passa, porque
+  a pergunta da forma é qual nível o modelo escolheu, e não se o artefato é conforme;
+- a execução de um cenário `nivel` recebe, além dos templates, a **régua**:
+  `.ai/agent/level-policy.md` e `.ai/skills/change-classification.md`, na versão da árvore
+  medida. É uma exceção ao item 1 do protocolo, e é deliberada. Sem a régua o cenário mede o
+  palpite do modelo, e não o texto que a S3 da DEC-014 vai mudar;
+- nos sete cenários de caso inflado (`H-35` a `H-41`), a taxa medida **antes** da S3 é a
+  medida do defeito da régua, e não uma reprovação do modelo. A linha de base deve mostrar o
+  `nivel_regua_atual`. Os quatro que têm de continuar no L4 ou no L5 (`H-42` a `H-45`) são o
+  critério de matar da DEC-014.
+
+O executor da forma tem teste em `checks/harness-run-selftest.sh`: cenário sintético e
+outputs montados à mão num diretório temporário, sem modelo. O mesmo teste cobre a
+exigência de presença e lugar das formas `lint` e `estado` (saída vazia, artefato só na
+raiz, entrega com prefixo `_`, decision-log dentro da entrega, contexto intocado, artefato
+sem lugar, `estado` sem `delivery-state.json`) e um caso legítimo de cada forma. Roda à
+parte, com `bash checks/harness-run-selftest.sh`, e ainda não está ligado ao
+`sanity-central.sh` nem à CI.
 
 ## Cenários que exigem um repositório REAL
 
@@ -121,4 +226,7 @@ lint se os caminhos citados existirem, e só custa caro nas entregas seguintes.
 #
 # 2. calcule a matriz e o veredito:
 bash harness/run.sh <outputs>
+#
+# --cenarios <dir> troca harness/scenarios/ por outro diretório (subconjunto declarado,
+# ou o teste do executor). O diretório usado sai no cabeçalho.
 ```
