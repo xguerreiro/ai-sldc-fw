@@ -34,8 +34,8 @@ na maioria das entregas.
 
 ## Entrada mínima
 
-- O **estado da entrega**: `assumptions`, `open_questions`, `incidental_findings` das tasks,
-  `risks[]`.
+- O **estado da entrega**: `assumptions`, `open_questions`, `risks[]`.
+- Os **achados incidentais** de cada seção `## Verificação — <TASK>`.
 - O que **custou tempo** durante a entrega — não o que deu trabalho, o que deu trabalho
   **duas vezes**.
 

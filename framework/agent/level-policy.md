@@ -140,7 +140,7 @@ artefatos **não** gerados.
    `aditiva | compatível | breaking`. Grava `planning.has_contract_change` e
    `planning.contract_check_done`.
 7. **Fatiamento** (`.ai/skills/task-slicing.md`): tasks pequenas, com arquivos permitidos
-   em lista fechada, `requirements` apontando os `REQ` da spec, e **arquivos disjuntos
+   em lista fechada, a coluna `REQ` apontando os `REQ` da spec, e **arquivos disjuntos
    entre tasks paralelas**. Grava `artifacts.task_slicing`.
 8. **Implementação e verificação por task**, como em Level 2, com a seção `Verificação`
    no `planning.md`.

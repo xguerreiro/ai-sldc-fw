@@ -49,6 +49,18 @@ de task.
    a justificativa do estouro no relatório. Estourar em silêncio não é opção.
 8. **Relate diff planejado × diff real.** Diferença entre os dois é o dado mais útil do
    relatório, inclusive quando é desfavorável.
+9. **Feche a fatia num commit** que nomeia a entrega, a task e os REQ que ela fecha, em
+   linhas próprias da mensagem:
+
+   ```text
+   Delivery: FEATURE-001
+   Task: TASK-001
+   Req: REQ-001
+   ```
+
+   `Req:` lista os REQ da coluna `REQ` da linha (no Level 2, que não tem spec, a linha
+   `Req:` fica de fora). **Só depois do commit** a task vai para `done` no estado: commit é
+   fato, nota é intenção (`.ai/agent/state-machine.md`, "Retomada").
 
 ## Saída esperada
 
@@ -58,7 +70,8 @@ de task.
 - Achados incidentais registrados (`nenhum` é resposta válida).
 - Arquivo tocado fora do planejado, se houver, com justificativa explícita.
 - A seção `## Verificação — <TASK>` no formato do template (`intake.md` no Level 2,
-  `planning.md` a partir do Level 3), e a mensagem do commit da fatia com o que mudou.
+  `planning.md` a partir do Level 3), e o commit da fatia, com o que mudou e as linhas
+  `Delivery:`, `Task:` e `Req:`.
 
 ## Limites
 

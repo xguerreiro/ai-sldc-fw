@@ -7,11 +7,6 @@
     "o campo tags ja existe na persistencia"
   ],
   "current_stage": "implementacao",
-  "diff_budget": {
-    "exceeded": false,
-    "expected_files_per_task": 2,
-    "justification": null
-  },
   "final_status": null,
   "id": "FEATURE-001",
   "level": 99,
@@ -22,14 +17,7 @@
   "status": "IMPLEMENTING_TASK",
   "tasks": {
     "TASK-001": {
-      "blocked_by": [],
-      "definition_of_ready": "done",
-      "diff_budget_exceeded": false,
-      "diff_budget_expected_files": 2,
-      "incidental_findings": [],
-      "pr": null,
-      "status": "in_progress",
-      "title": "devolver tags no GET"
+      "status": "in_progress"
     }
   },
   "title": "expor o campo opcional tags no GET de campanhas",

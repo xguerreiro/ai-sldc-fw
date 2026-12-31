@@ -75,11 +75,6 @@
   "open_questions": [
     "entrega congelada: quem aprova o Gate 1 saiu de ferias"
   ],
-  "diff_budget": {
-    "expected_files_per_task": 2,
-    "exceeded": false,
-    "justification": null
-  },
   "planning": {
     "clarification_done": true,
     "has_contract_change": true,
@@ -107,15 +102,7 @@
   },
   "tasks": {
     "TASK-001": {
-      "title": "versionar o payload do evento",
-      "status": "pending",
-      "blocked_by": [],
-      "definition_of_ready": "pending",
-      "requirements": [],
-      "diff_budget_expected_files": 2,
-      "diff_budget_exceeded": false,
-      "incidental_findings": [],
-      "pr": null
+      "status": "pending"
     }
   },
   "final_status": "frozen",

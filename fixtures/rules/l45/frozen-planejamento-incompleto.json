@@ -75,11 +75,6 @@
   "open_questions": [
     "congelada por decisao de produto: a migracao parou na fase 2"
   ],
-  "diff_budget": {
-    "expected_files_per_task": 2,
-    "exceeded": false,
-    "justification": null
-  },
   "planning": {
     "clarification_done": true,
     "has_contract_change": false,
@@ -121,15 +116,7 @@
   },
   "tasks": {
     "TASK-001": {
-      "title": "criar o scheduler novo",
       "status": "done",
-      "blocked_by": [],
-      "definition_of_ready": "pending",
-      "requirements": [],
-      "diff_budget_expected_files": 2,
-      "diff_budget_exceeded": false,
-      "incidental_findings": [],
-      "pr": "PR-001",
       "contains_breaking_change": false,
       "task_issue": null
     }

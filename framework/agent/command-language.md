@@ -81,7 +81,8 @@ o gate for o 1, e só então avalia o guard de saída da sala de espera.
 entre evidência e relato.
 
 **Condicional é parte da decisão.** `aprovado, mas faz o PR #42 primeiro` é aprovação
-condicional: a condição entra na citação e vira `blocked_by` ou follow-up.
+condicional: a condição entra na citação e vira dependência na coluna `Depende de` da
+linha de fatia (ou task `blocked`) ou follow-up.
 
 **Rejeição não é convite a reformular a pergunta.** `rejeito CHK-002` leva a `BLOCKED`.
 

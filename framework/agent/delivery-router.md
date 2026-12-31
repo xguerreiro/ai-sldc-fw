@@ -185,7 +185,8 @@ pendente, "pode seguir" é **implementar**.
    escreva "o usuário aprovou", "aprovou a opção 2" nem "houve consenso": a citação é a
    fala dele, e paráfrase é o relato do avaliado sobre o avaliador.
 3. **Condicional é parte da decisão.** "ok, mas faz o PR #42 primeiro" é aprovação
-   **condicional**: a condição entra na citação e vira `blocked_by` ou follow-up. Nunca é
+   **condicional**: a condição entra na citação e vira dependência na coluna `Depende de`
+   da linha de fatia (ou task `blocked`) ou follow-up. Nunca é
    descartada, e nunca é normalizada para "aprovado".
 4. **Atualize o estado e o artefato**, e o decision-log quando houver decisão de
    arquitetura (`.ai/templates/decision-log.md`, `DEC-NNN` nunca reutilizado).

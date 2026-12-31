@@ -167,32 +167,17 @@
       ]
     },
     {
-      "nome": "disco/task-requirements-link/lista-vazia-em-l3",
+      "nome": "disco/task-requirements-link/celula-sem-req-em-l3",
       "regra": "task-requirements-link",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-vazio.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-sem-req.md"
       },
       "espera": [
         [
           "task-requirements-link",
-          "requirements vazio"
-        ]
-      ]
-    },
-    {
-      "nome": "disco/task-requirements-link/campo-ausente-em-l3",
-      "regra": "task-requirements-link",
-      "tipo": "falsificante",
-      "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-ausente.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
-      },
-      "espera": [
-        [
-          "task-requirements-link",
-          "SEM o campo requirements"
+          "TASK-001 sem REQ na coluna 'REQ'"
         ]
       ]
     },
@@ -201,13 +186,13 @@
       "regra": "task-requirements-link",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-fora-da-spec.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-req-fora-da-spec.md"
       },
       "espera": [
         [
           "task-requirements-link",
-          "que NÃO está declarado em planning.md"
+          "aponta o requisito 'REQ-009', que NÃO está declarado em planning.md"
         ]
       ]
     },
@@ -216,12 +201,13 @@
       "regra": "task-requirements-link",
       "tipo": "falsificante",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json"
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "conforme.json",
+        ".ai/deliveries/FEATURE-001/intake.md": "spec-de-apoio.md"
       },
       "espera": [
         [
           "task-requirements-link",
-          "e a entrega NÃO tem planning.md em disco"
+          "TASK-001 aponta requisito (REQ-001) e a entrega NÃO tem planning.md em disco"
         ]
       ]
     },
@@ -235,15 +221,16 @@
       }
     },
     {
-      "nome": "disco/task-requirements-link/legitimo-lista-vazia-em-l2",
+      "nome": "disco/task-requirements-link/legitimo-celula-sem-req-em-l2",
       "regra": "task-requirements-link",
       "tipo": "legitimo",
       "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-vazio-em-level-2.json"
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "celula-sem-req-em-level-2.json",
+        ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-sem-req.md"
       }
     },
     {
-      "nome": "disco/slice-row-exists/dor-done-sem-linha",
+      "nome": "disco/slice-row-exists/task-pronta-sem-linha",
       "regra": "slice-row-exists",
       "tipo": "falsificante",
       "arquivos": {
@@ -253,9 +240,18 @@
       "espera": [
         [
           "slice-row-exists",
-          "TASK-002 com definition_of_ready done e SEM linha na tabela '## Fatias'"
+          "TASK-002 com status 'ready' e SEM linha na tabela '## Fatias'"
         ]
       ]
+    },
+    {
+      "nome": "disco/slice-row-exists/legitimo-task-pendente-sem-linha",
+      "regra": "slice-row-exists",
+      "tipo": "legitimo",
+      "arquivos": {
+        ".ai/deliveries/FEATURE-001/delivery-state.json": "task-pendente-sem-linha.json",
+        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
+      }
     },
     {
       "nome": "disco/slice-row-exists/legitimo-linha-presente",
@@ -299,13 +295,19 @@
       }
     },
     {
-      "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-no-blocked-by",
+      "nome": "disco/tasks-parallel-disjoint/blocked-by-no-estado-nao-e-dependencia",
       "regra": "tasks-parallel-disjoint",
-      "tipo": "legitimo",
+      "tipo": "falsificante",
       "arquivos": {
         ".ai/deliveries/FEATURE-001/delivery-state.json": "duas-tasks-dependentes.json",
         ".ai/deliveries/FEATURE-001/planning.md": "planning-fatias-mesmo-arquivo.md"
-      }
+      },
+      "espera": [
+        [
+          "tasks-parallel-disjoint",
+          "declaram o mesmo arquivo permitido"
+        ]
+      ]
     },
     {
       "nome": "disco/tasks-parallel-disjoint/legitimo-dependencia-na-fatia",
@@ -328,21 +330,6 @@
         [
           "spec-req-ids",
           "REQ duplicado na spec: REQ-001"
-        ]
-      ]
-    },
-    {
-      "nome": "disco/state-form-comprehensible/requirements-como-string",
-      "regra": "state-form-comprehensible",
-      "tipo": "falsificante",
-      "arquivos": {
-        ".ai/deliveries/FEATURE-001/delivery-state.json": "requirements-como-string.json",
-        ".ai/deliveries/FEATURE-001/planning.md": "spec-de-apoio.md"
-      },
-      "espera": [
-        [
-          "state-form-comprehensible",
-          "tasks.TASK-001.requirements veio como string"
         ]
       ]
     },

@@ -8,6 +8,6 @@
   "artifacts": {},
   "transitions": [],
   "final_status": null,
-  "diff_budget": {"expected_files_per_task": NaN, "exceeded": false,
-                  "justification": Infinity}
+  "verification_baseline": {"command": NaN, "captured_at": null,
+                            "failing_tests": [Infinity]}
 }

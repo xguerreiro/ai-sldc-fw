@@ -107,6 +107,24 @@ o estado é transitório e é apagado no fechamento, e o closeout é o resumo du
 `_archive/` no lugar do diretório da entrega. Retomar uma entrega passa a ser ler o estado mais o `git log`, e a
 regra de conflito é "commit é fato, nota é intenção".
 
+Nenhuma das sub-fatias S3a–S3d tratou esta parte. Ela foi implementada depois da S4, numa
+fatia própria (P4), na forma registrada em `## Aprovação`:
+
+- saem do estado os nove campos que repetem a linha de fatia, a seção de verificação ou
+  `prs.*.tasks`: `diff_budget{}` e `tasks.*.{title, requirements, blocked_by,
+  definition_of_ready, diff_budget_expected_files, diff_budget_exceeded,
+  incidental_findings, pr}`. O item de task fica com `status`, `contains_breaking_change` e
+  `task_issue`. O `status` fica porque o git só sabe `done`, e o motor de lint não abre git
+  por desenho;
+- três regras do motor passam a ler a linha de fatia: `task-requirements-link` lê a coluna
+  REQ, `slice-row-exists` dispara por `status` em `ready` ou além, e
+  `tasks-parallel-disjoint` lê a dependência só da coluna `Depende de`. `state-pr-reference`
+  perde a perna de `tasks.*.pr`;
+- o commit da fatia traz `Delivery:`, `Task:` e `Req:` em linhas próprias, e a regra nova
+  `slice-commit-evidence` (camada 4 de `metrics/verify.sh`, git local, `portada_aviso`)
+  confronta o `status` de cada task com os commits que a nomeiam e o `Req:` com a coluna REQ;
+- o `schema_version` fica `"2.0"`.
+
 ### Parte 5 — revisor isolado com prompt fixo, e ataque ao plano por risco
 
 A partir do Level 2, a revisão roda **sempre** (o Level 1 fica de fora) num sub-agente novo, com um prompt fixo copiado
@@ -208,6 +226,13 @@ outra carga rodando na máquina e são, por isso, um teto.
 | S4 | nível a partir do qual o modo de revisão é obrigatório | 4 | 2 |
 | S4 | gatilho da lente de spec | nível ≥ 4 | porta de mão única aberta (4 booleanos), qualquer nível |
 | S4 | `checks/mutation.sh` completo | 296/302 = 98,0%, 6 vivos | primeira passada 312/322 = 96,9%, 10 vivos (4 novos, nos ramos de célula e seção vazias de `spec-never-mechanism`, `spec-external-verified` e `ai-review-finding-probed`); depois de quatro casos falsificantes, 316/322 = 98,1%, 6 vivos — os mesmos de antes de S4 (1.874 s) |
+| P4 | campos do estado removidos | — | 9: `diff_budget{}` e oito do item de task; o item de task passa de 11 campos para 3 |
+| P4 | chaves distintas do esqueleto do estado (check 11) | 95 | 84 |
+| P4 | `delivery-state.json` dos exemplares, `exemplar-conforme` · `exemplar-l4-completo` (`wc -c`) | 1.620 · 6.104 bytes | 1.149 · 5.566 bytes |
+| P4 | regras no catálogo · casos na suíte do motor (falsificantes + legítimos) | 85 · 643 (439 + 204) | 86 · 639 (435 + 204): saem três casos de `tasks.*.pr` e dois de `requirements` no estado, entra um legítimo de task `pending` sem linha |
+| P4 | casos da camada 4 do `verify.sh` (`check-examples.sh`, passo 5) | — | 10 (7 falsificantes + 3 legítimos) |
+| P4 | mutação manual da camada 4, que a `checks/mutation.sh` não cobre (só mede o motor) | — | 10/10 mutantes mortos; o único vivo da primeira passada (`len(entregas) != 1`) morreu com dois casos novos |
+| P4 | gates, em sequência: `validate-source.sh` · `selftest-artifacts.py` · `check-examples.sh` · `install-fixture.sh` · `walking-skeleton.sh` · `selftest-source.sh` · `mutation.sh --selftest` | — | 11 · 10 · 2 · 6 · 1 · 6 · 1 s, todos exit 0 |
 
 ## Opções consideradas
 
@@ -290,6 +315,23 @@ recomendadas, em dois registros:
    fecha a porta. `spec_review_done` saiu de `l4-planning-artifacts`.
 4. `Nunca pode acontecer` e `Comportamento externo` ficam fora do teto de 40 linhas. Regras
    novas: `spec-never-mechanism`, `spec-external-verified` e `spec-external-assumed`.
+
+As três decisões de forma da Parte 4 foram escolhidas pelo mantenedor em 2026-12-30, nas
+opções recomendadas, no diálogo de múltipla escolha da sessão que implementou a parte:
+`Duplicatas das fatias (Recommended)`, `Regra no verify.sh, aviso (Recommended)` e
+`Fica "2.0" (Recommended)`.
+
+1. Saem do estado os nove campos que repetem a linha de fatia, a seção de verificação ou
+   `prs.*.tasks`; `tasks.*.status`, `contains_breaking_change` e `task_issue` ficam. O corte
+   literal, que tirava também `artifacts{}` e `current_stage`, foi a alternativa recusada.
+2. O formato do commit vira regra, `slice-commit-evidence`, na camada 4 de
+   `metrics/verify.sh`, em aviso. As alternativas eram erro e convenção sem executor.
+3. O `schema_version` fica `"2.0"`: ele nasceu na S3a e nunca foi publicado (a `LATEST` é
+   a `v2.0.0`, com `"1.0"`).
+
+Limite encontrado na P4 e declarado em `limite_declarado_commit_evidence`: a camada 4 lê o
+histórico do repositório filho, e rebase ou squash que descarta as mensagens apagam a
+evidência. Por isso a regra é aviso e `--severity erro` não a promove.
 
 Limite encontrado na S4 e declarado em `limite_declarado_prompt_fixo`: um resumo do autor
 escrito **dentro** da vaga do pedido literal passa no lint, porque a vaga aceita qualquer

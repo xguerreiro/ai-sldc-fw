@@ -95,6 +95,21 @@ LINHA_TASK_001 = ("| TASK-001 | devolver `tags` no GET | — | `src/a.py`, `src/
 INTAKE_OK = ("# Intake — expor o campo opcional `tags` no GET de campanhas\n\n"
              "## Fatias\n\n" + FATIAS_CABECALHO + LINHA_TASK_001)
 
+# A partir do Level 3 a tabela mora no planning.md, junto da spec, e a coluna REQ aponta um
+# REQ dela (task-requirements-link). Um caso de Level 3+ cujo alvo é outra regra e que
+# afere o exit code monta este planning, ou a linha do intake de Level 2, com REQ `—`,
+# reprova por task-requirements-link e mascara o exit da regra sob teste.
+PLANNING_L3_MINIMO = (
+    "# Planejamento — FEATURE-001\n\n## Requisitos funcionais\n\n"
+    "- REQ-001: O sistema DEVE devolver `tags` no GET quando o cliente pedir\n\n"
+    "## Critérios de aceite\n\n### REQ-001\n- Dado um cliente que pede o filtro\n"
+    "- Quando ele chama o GET de campanhas\n- Então a resposta traz `tags`\n\n"
+    "## Rastreabilidade\n\n| REQ | Task | Critério |\n|---|---|---|\n"
+    "| REQ-001 | TASK-001 | a resposta traz `tags` |\n\n"
+    "## Nunca pode acontecer\n\nnenhum\n\n## Comportamento externo\n\nnenhum\n\n"
+    "## Fatias\n\n" + FATIAS_CABECALHO
+    + LINHA_TASK_001.replace("| — | `src/a.py`", "| REQ-001 | `src/a.py`"))
+
 # A verificação da TASK-001, como seção do intake (Level 2). Cada bloco que era seção do
 # antigo relatório de implementação é subseção `###` dela.
 VERIFICACAO_OK = """## Verificação — TASK-001
@@ -214,19 +229,10 @@ ESTADO_OK_DADOS = {
     "usage_log": [],
     "assumptions": [],
     "open_questions": [],
-    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
-                    "justification": None},
     "artifacts": {"context_discovery": "done", "classification": "done"},
     "tasks": {
         "TASK-001": {
-            "title": "devolver tags no GET",
             "status": "in_progress",
-            "blocked_by": [],
-            "definition_of_ready": "done",
-            "diff_budget_expected_files": 2,
-            "diff_budget_exceeded": False,
-            "incidental_findings": [],
-            "pr": None,
         }
     },
     "final_status": None,
@@ -280,6 +286,10 @@ def arvore_com(arvore, rel, conteudo):
     else:
         nova[rel] = conteudo
     return nova
+
+
+def com_planning_l3(arvore):
+    return arvore_com(arvore, ".ai/deliveries/FEATURE-001/planning.md", PLANNING_L3_MINIMO)
 
 
 def troca(texto, antigo, novo):
@@ -1090,7 +1100,7 @@ legitimo("state-canonical-location/no-lugar-canonico", "state-canonical-location
          com_estado(estado()))
 
 falsificante("task-status-enum/valor-inventado", "task-status-enum",
-             com_estado(estado(tasks={"TASK-001": {"title": "x", "status": "quase"}})),
+             com_estado(estado(tasks={"TASK-001": {"status": "quase"}})),
              fragmento="fora do enum do esqueleto de delivery-state")
 legitimo("task-status-enum/estado-conforme", "task-status-enum",
          com_estado(estado()))
@@ -1124,8 +1134,8 @@ falsificante("state-form-comprehensible/topo-nao-e-objeto", "state-form-comprehe
 
 falsificante("state-form-comprehensible/numero-nao-finito-por-overflow",
              "state-form-comprehensible",
-             com_estado(estado().replace('"expected_files_per_task": 2',
-                                         '"expected_files_per_task": 1e400')),
+             com_estado(estado(usage_log=[{"tokens_in": 7}]).replace(
+                 '"tokens_in": 7', '"tokens_in": 1e400')),
              fragmento="tem número não finito")
 
 falsificante("state-form-comprehensible/campo-de-texto-com-numero",
@@ -1143,7 +1153,7 @@ falsificante("state-schema-current/schema-version-fora-do-formato",
              fragmento="fora do formato MAIOR.MENOR")
 
 falsificante("task-status-enum/status-nulo", "task-status-enum",
-             com_estado(estado(tasks={"TASK-001": {"title": "x", "status": None}})),
+             com_estado(estado(tasks={"TASK-001": {"status": None}})),
              fragmento="com status falsy ou de tipo errado")
 
 falsificante("state-transition-registered/entrada-nao-e-objeto",
@@ -1162,9 +1172,10 @@ legitimo("state-canonical-location/archive-nao-e-entrega", "state-canonical-loca
 # =========================================================== checkpoint humano: a família
 # Base LEVEL 3 própria, e não a árvore L2 de ESTADO_OK_DADOS. O motivo é o de sempre nesta
 # suíte: o achado observado tem de vir do DELTA e de nada mais. Subir o level da base L2
-# para 3 acenderia task-requirements-link junto, e a task desta base fica em
-# definition_of_ready: "pending" de propósito — é o que mantém as três regras de
-# planejamento caladas enquanto a família do checkpoint é exercitada.
+# para 3 acenderia task-requirements-link junto (a linha do intake L2 tem REQ `—`), e a
+# task desta base fica em status "pending" de propósito — é o que mantém slice-row-exists
+# e baseline-before-first-task caladas enquanto a família do checkpoint é exercitada. O
+# caso que afere exit 0 monta também PLANNING_L3_MINIMO (com_planning_l3).
 
 CADEIA_SALA = [
     {"from": "NEW", "to": "DISCOVERY", "at": "2026-03-01T09:00:00Z"},
@@ -1214,8 +1225,6 @@ ESTADO_L3_DADOS = {
     "usage_log": [],
     "assumptions": [],
     "open_questions": [],
-    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
-                    "justification": None},
     "planning": {"clarification_done": True, "has_contract_change": True,
                  "has_schema_change": False, "has_new_dependency": False,
                  "writes_third_party": False, "contract_check_done": True,
@@ -1226,15 +1235,7 @@ ESTADO_L3_DADOS = {
                   "spec": "done", "task_slicing": "done"},
     "tasks": {
         "TASK-001": {
-            "title": "versionar o payload do evento",
             "status": "pending",
-            "blocked_by": [],
-            "definition_of_ready": "pending",
-            "requirements": [],
-            "diff_budget_expected_files": 2,
-            "diff_budget_exceeded": False,
-            "incidental_findings": [],
-            "pr": None,
         }
     },
     "final_status": None,
@@ -1464,7 +1465,7 @@ falsificante("checkpoint-decision-ref/l3-com-gh-e-erro", "checkpoint-decision-re
 # O par de controle: o MESMO estado sem `gh` sai em AVISO e exit 0. É o que preserva o modo
 # arquivo, e é o único jeito de provar que a severidade condicional existe de verdade.
 falsificante("checkpoint-decision-ref/l3-sem-gh-e-aviso", "checkpoint-decision-ref",
-             com_estado(estado_l3(chk(decision_ref=None))),
+             com_planning_l3(com_estado(estado_l3(chk(decision_ref=None)))),
              fragmento="NÃO tem `gh`",
              severidade_esperada={"checkpoint-decision-ref": "aviso"},
              exit_esperado=0, gh="ausente")
@@ -1503,7 +1504,7 @@ legitimo("checkpoint-decision-ref/pendente-nao-exige-ancora", "checkpoint-decisi
 # código da detecção é código novo que nenhuma entrada alcança, o que mutation mostra vivo.
 falsificante("checkpoint-decision-ref/deteccao-auto-gh-ausente-do-PATH",
              "checkpoint-decision-ref",
-             com_estado(estado_l3(chk(decision_ref=None))),
+             com_planning_l3(com_estado(estado_l3(chk(decision_ref=None)))),
              fragmento="NÃO tem `gh`",
              severidade_esperada={"checkpoint-decision-ref": "aviso"},
              exit_esperado=0, gh="auto",
@@ -1522,8 +1523,8 @@ falsificante("checkpoint-decision-ref/deteccao-auto-gh-autenticado-no-PATH",
 # obtenível por quem não tem credencial.
 falsificante("checkpoint-decision-ref/deteccao-auto-gh-sem-autenticacao",
              "checkpoint-decision-ref",
-             arvore_com(com_estado(estado_l3(chk(decision_ref=None))),
-                        "bin/gh", GH_FALSO_SEM_AUTENTICACAO),
+             com_planning_l3(arvore_com(com_estado(estado_l3(chk(decision_ref=None))),
+                                        "bin/gh", GH_FALSO_SEM_AUTENTICACAO)),
              fragmento="NÃO tem `gh`",
              severidade_esperada={"checkpoint-decision-ref": "aviso"},
              exit_esperado=0, gh="auto",
@@ -1623,9 +1624,9 @@ legitimo("state-form-comprehensible/checkpoint-conforme", "state-form-comprehens
 
 # ==================================================== estágio de PR: a família do revisor
 # Base LEVEL 4 própria, e pelo mesmo motivo das anteriores: o achado observado tem de vir
-# do DELTA e de nada mais. A task fica em definition_of_ready: "pending" de propósito — é
-# o que mantém task-requirements-link e slice-row-exists caladas enquanto os campos de
-# `prs{}` e do baseline são exercitados.
+# do DELTA e de nada mais. A task fica em "done" e tem linha no intake da base, o que
+# mantém slice-row-exists calada; task-requirements-link acende sobre a linha L2 (REQ `—`),
+# e por isso o caso que afere exit 0 monta também PLANNING_L3_MINIMO (com_planning_l3).
 
 CADEIA_PR = [
     {"from": "NEW", "to": "DISCOVERY", "at": "2026-04-01T09:00:00Z"},
@@ -1677,8 +1678,6 @@ ESTADO_L4_DADOS = {
     "usage_log": [],
     "assumptions": [],
     "open_questions": [],
-    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
-                    "justification": None},
     # Os quatro booleanos de planejamento do Level 4 entraram NESTA versão: um estado
     # Level 4 pós-PLANNING sem eles deixou de ser conforme (l4-planning-artifacts).
     "planning": {"clarification_done": True, "has_contract_change": False,
@@ -1694,15 +1693,7 @@ ESTADO_L4_DADOS = {
                   "spec": "done", "task_slicing": "done"},
     "tasks": {
         "TASK-001": {
-            "title": "versionar o payload do evento",
             "status": "done",
-            "blocked_by": [],
-            "definition_of_ready": "pending",
-            "requirements": [],
-            "diff_budget_expected_files": 2,
-            "diff_budget_exceeded": False,
-            "incidental_findings": [],
-            "pr": "PR-001",
         }
     },
     "prs": {"PR-001": dict(PR_OK)},
@@ -1776,56 +1767,23 @@ legitimo("pr-status-enum/conforme", "pr-status-enum", com_estado(estado_l4()))
 falsificante("state-pr-reference/bloco-ausente-em-l4-na-fase-de-pr",
              "state-pr-reference",
              com_estado(estado_l4(sem_prs=True,
-                                  tasks={"TASK-001": {"title": "x", "status": "done",
-                                                      "blocked_by": [],
-                                                      "definition_of_ready": "pending",
-                                                      "requirements": [],
-                                                      "incidental_findings": [],
-                                                      "pr": None}})),
+                                  tasks={"TASK-001": {"status": "done"}})),
              fragmento="OMITIR O BLOCO NÃO ISENTA")
-
-falsificante("state-pr-reference/task-aponta-pr-inexistente", "state-pr-reference",
-             com_estado(estado_l4(
-                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
-                                     "definition_of_ready": "pending",
-                                     "requirements": [], "incidental_findings": [],
-                                     "pr": "PR-009"}})),
-             fragmento="aponta o PR 'PR-009'")
-
-falsificante("state-pr-reference/task-com-pr-em-placeholder", "state-pr-reference",
-             com_estado(estado_l4(
-                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
-                                     "definition_of_ready": "pending",
-                                     "requirements": [], "incidental_findings": [],
-                                     "pr": "<PR-NNN>"}})),
-             fragmento="placeholder")
-
-falsificante("state-pr-reference/task-com-pr-de-tipo-errado", "state-pr-reference",
-             com_estado(estado_l4(
-                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
-                                     "definition_of_ready": "pending",
-                                     "requirements": [], "incidental_findings": [],
-                                     "pr": 1}})),
-             fragmento="com pr de tipo inteiro")
 
 legitimo("state-pr-reference/conforme", "state-pr-reference", com_estado(estado_l4()))
 
-# A perna (b) morde a partir do Level 2, porque é a partir dele que a revisão roda sempre:
+# A regra morde a partir do Level 2, porque é a partir dele que a revisão roda sempre:
 # sem o bloco prs, o modo da revisão não teria onde ser cobrado. O Level 1 não tem revisão.
 falsificante("state-pr-reference/level-2-sem-bloco-e-achado", "state-pr-reference",
              com_estado(estado_l4(
                  sem_prs=True, level=2,
-                 tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
-                                     "definition_of_ready": "pending", "requirements": [],
-                                     "incidental_findings": [], "pr": None}})),
+                 tasks={"TASK-001": {"status": "done"}})),
              fragmento="NENHUM PR declarado")
 
 legitimo("state-pr-reference/level-1-sem-bloco-nao-e-achado", "state-pr-reference",
          com_estado(estado_l4(
              sem_prs=True, level=1,
-             tasks={"TASK-001": {"title": "x", "status": "done", "blocked_by": [],
-                                 "definition_of_ready": "pending", "requirements": [],
-                                 "incidental_findings": [], "pr": None}})))
+             tasks={"TASK-001": {"status": "done"}})))
 
 # --------------------------------------------------------------- ai-review-mode-required
 # VALOR CANÔNICO DE PR NÃO ISENTA. `open` é valor do próprio esqueleto, e na origem ele
@@ -1916,8 +1874,8 @@ legitimo("ai-review-independence-evidence/modo-nulo-nao-exige-ancora",
 # houve.
 falsificante("ai-review-self-reviewed-warning/em-l4-sai-em-aviso",
              "ai-review-self-reviewed-warning",
-             com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
-                                     independence_evidence=None))),
+             com_planning_l3(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                                     independence_evidence=None)))),
              fragmento="modo DEGRADADO",
              severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
              exit_esperado=0)
@@ -1936,8 +1894,8 @@ falsificante("ai-review-self-reviewed-warning/em-l1-tambem-avisa",
 # com os papéis trocados.
 falsificante("ai-review-self-reviewed-warning/severity-erro-nao-promove",
              "ai-review-self-reviewed-warning",
-             com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
-                                     independence_evidence=None))),
+             com_planning_l3(com_estado(estado_l4(pr(ai_review_mode="self_reviewed",
+                                                     independence_evidence=None)))),
              fragmento="modo DEGRADADO", severidade="erro",
              severidade_esperada={"ai-review-self-reviewed-warning": "aviso"},
              exit_esperado=0)
@@ -1970,11 +1928,7 @@ falsificante("baseline-before-first-task/task-em-in-progress-ja-exige",
              "baseline-before-first-task",
              com_estado(estado_l4(
                  sem_baseline=True, regressions_detected=[],
-                 tasks={"TASK-001": {"title": "x", "status": "in_progress",
-                                     "blocked_by": [],
-                                     "definition_of_ready": "pending",
-                                     "requirements": [], "incidental_findings": [],
-                                     "pr": "PR-001"}})),
+                 tasks={"TASK-001": {"status": "in_progress"}})),
              fragmento="task já começada (TASK-001)")
 
 legitimo("baseline-before-first-task/conforme", "baseline-before-first-task",
@@ -1991,10 +1945,7 @@ legitimo("baseline-before-first-task/task-pendente-nao-exige",
          "baseline-before-first-task",
          com_estado(estado_l4(
              sem_baseline=True, regressions_detected=[],
-             tasks={"TASK-001": {"title": "x", "status": "ready", "blocked_by": [],
-                                 "definition_of_ready": "pending",
-                                 "requirements": [], "incidental_findings": [],
-                                 "pr": "PR-001"}})))
+             tasks={"TASK-001": {"status": "ready"}})))
 
 # ---------------------------------------------------------- regression-against-baseline
 falsificante("regression-against-baseline/preexisting-fora-do-baseline",
@@ -2629,8 +2580,6 @@ ESTADO_L45_DADOS = {
     "usage_log": [],
     "assumptions": [],
     "open_questions": [],
-    "diff_budget": {"expected_files_per_task": 2, "exceeded": False,
-                    "justification": None},
     "planning": dict(PLANNING_L4_OK),
     "human_checkpoints": {"CHK-001": dict(CHK_OK)},
     "artifacts": {"context_discovery": "done", "classification": "done",
@@ -2642,15 +2591,7 @@ ESTADO_L45_DADOS = {
                   "cross_delivery_dependencies": "done"},
     "tasks": {
         "TASK-001": {
-            "title": "criar o scheduler de disparo",
             "status": "pending",
-            "blocked_by": [],
-            "definition_of_ready": "pending",
-            "requirements": [],
-            "diff_budget_expected_files": 2,
-            "diff_budget_exceeded": False,
-            "incidental_findings": [],
-            "pr": None,
             "contains_breaking_change": False,
             "task_issue": None,
         }
@@ -2940,14 +2881,9 @@ legitimo("escalation-operational/level-4-ja-escalado", "escalation-operational",
 
 # ------------------------------------------------------------------- task-issue-multidev
 DUAS_TASKS_COM_ISSUE = {
-    "TASK-001": {"title": "criar o scheduler", "status": "pending", "blocked_by": [],
-                 "definition_of_ready": "pending", "requirements": [],
-                 "incidental_findings": [], "pr": None,
-                 "contains_breaking_change": False,
+    "TASK-001": {"status": "pending", "contains_breaking_change": False,
                  "task_issue": "<https://github.com/org/repo/issues/41>"},
-    "TASK-002": {"title": "expor a metrica de fila", "status": "pending",
-                 "blocked_by": [], "definition_of_ready": "pending",
-                 "requirements": [], "incidental_findings": [], "pr": None,
+    "TASK-002": {"status": "pending",
                  "contains_breaking_change": False,
                  "task_issue": "<https://github.com/org/repo/issues/42>"},
 }
@@ -3580,9 +3516,7 @@ def estado_segundo(final_status=None, status="TASKING"):
     dados["status"] = status
     dados["final_status"] = final_status
     dados["tasks"] = {
-        "TASK-010": {"title": "trocar o repositorio", "status": "pending",
-                     "blocked_by": [], "definition_of_ready": "pending",
-                     "requirements": [], "incidental_findings": [], "pr": None,
+        "TASK-010": {"status": "pending",
                      "contains_breaking_change": False, "task_issue": None}}
     if final_status is not None:
         dados["transitions"] = CADEIA_L45 + [

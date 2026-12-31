@@ -48,9 +48,9 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
    - **depende de**: as tasks que precisam estar `done` antes desta, ou `—`.
 
    A linha **completa** é a Definition of Ready. Critérios de aceite ficam na spec e o
-   orçamento de diff fica no estado: a linha não os repete.
+   orçamento de diff fica em `.ai/agent/level-policy.md`: a linha não os repete.
 3. **Garanta que tasks paralelas tenham arquivos permitidos DISJUNTOS.** Duas tasks são
-   paralelas quando nenhuma aparece no `blocked_by` nem no "depende de" da outra, direta ou
+   paralelas quando nenhuma aparece no "depende de" da outra, direta ou
    transitivamente. Interseção de arquivos entre tasks paralelas é conflito de merge
    agendado: ou declare a dependência, ou mova o arquivo para uma das duas.
 4. **Confira o orçamento de diff de cada task** contra a tabela do nível. Estouro previsto
@@ -58,9 +58,10 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 5. **Não reabra os checkpoints.** A entrada em `TASKING` já exige todo checkpoint
    obrigatório aprovado (`.ai/agent/state-machine.md`); o fatiamento não os marca nem os
    declara.
-6. **Registre cada task no estado da entrega**: `tasks.<TASK-NNN>` com `title`, `status`,
-   `blocked_by`, `definition_of_ready`, `requirements` e o orçamento previsto.
-   `definition_of_ready` só vai para `done` quando a linha da task estiver completa.
+6. **Registre cada task no estado da entrega**: `tasks.<TASK-NNN>` com o `status`, e só.
+   Objetivo, REQ e dependência moram na linha; repeti-los no estado criaria duas cópias que
+   discordam em silêncio. O `status` vai para `ready` só quando a linha da task estiver
+   completa.
 7. **Em Level 4 e 5 com mais de um responsável, grave `tasks.<TASK>.task_issue`** com a
    issue que representa a task — e **o claim é o assignee dessa issue**, nunca um nome
    escrito em arquivo. Nome em arquivo é claim que duas sessões gravam ao mesmo tempo sem
@@ -76,11 +77,11 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 ## Saída esperada
 
 - uma linha por task na tabela `## Fatias`, em disco, passando o lint;
-- `tasks.*` preenchido no estado da entrega, com `requirements` apontando `REQ` que existem
-  na spec;
+- `tasks.*` no estado da entrega, com o `status` de cada task, e a coluna `REQ` de cada
+  linha apontando `REQ` que existem na spec;
 - `artifacts.task_slicing = done`;
-- o relato da divisão: quantas tasks, quais são paralelas, qual é a ordem imposta por
-  `blocked_by`, e qual é a primeira task pronta.
+- o relato da divisão: quantas tasks, quais são paralelas, qual é a ordem imposta pela
+  coluna "depende de", e qual é a primeira task pronta.
 
 ## Limites
 
@@ -89,7 +90,7 @@ dividir. Estourar o orçamento na hora de fatiar é escolher o PR que ninguém r
 - **Não justifica estouro de orçamento para evitar quebrar a task.** A justificativa é para
   o irredutível, e o irredutível nomeia por que não se divide.
 - **Não redeclara o orçamento de diff**: referencia `.ai/agent/level-policy.md`.
-- **Não marca `definition_of_ready = done` sobre linha incompleta.** Task pronta sem linha
-  é o que `slice-row-exists` acusa.
+- **Não marca a task como `ready` sobre linha incompleta.** Task pronta sem linha é o que
+  `slice-row-exists` acusa.
 - **Não cria task sem requisito** para "cobrir o resto". Task sem `REQ` em Level 3 é escopo
   entrando pela porta de serviço.

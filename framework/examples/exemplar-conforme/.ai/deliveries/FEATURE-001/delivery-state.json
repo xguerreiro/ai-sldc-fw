@@ -20,27 +20,13 @@
     "o campo tags ja existe na persistencia e nao exige migracao"
   ],
   "open_questions": [],
-  "diff_budget": {
-    "expected_files_per_task": 3,
-    "exceeded": false,
-    "justification": null
-  },
   "artifacts": {
     "context_discovery": "done",
     "classification": "done"
   },
   "tasks": {
     "TASK-001": {
-      "title": "expor o campo opcional tags no GET de campanhas",
-      "status": "done",
-      "blocked_by": [],
-      "definition_of_ready": "done",
-      "diff_budget_expected_files": 3,
-      "diff_budget_exceeded": false,
-      "incidental_findings": [
-        "repository_legado replica o padrao marcado como debito; registrado, nao corrigido nesta task"
-      ],
-      "pr": null
+      "status": "done"
     }
   },
   "final_status": null,

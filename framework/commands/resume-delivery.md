@@ -26,9 +26,12 @@ Os atalhos `continue`, `retome` e `onde paramos` existem e são equivalentes.
 
 ## Comportamento esperado
 
-- Lê **somente** `.ai/deliveries/<delivery-id>/delivery-state.json`. Não reabre discovery,
-  classificação, fatias nem relatórios: o estado existe justamente para que a retomada
-  não custe a entrega inteira.
+- Lê `.ai/deliveries/<delivery-id>/delivery-state.json` e o `git log` da entrega (as
+  linhas `Delivery:`, `Task:` e `Req:` de cada commit de fatia). Não reabre discovery,
+  classificação, fatias nem relatórios: o estado e os commits existem justamente para que a
+  retomada não custe a entrega inteira.
+- Quando o estado e o git discordam, **vale o commit**: commit é fato, nota é intenção. A
+  divergência aparece na resposta, com o commit que vale.
 - Responde com: a entrega, o `status` em que parou, o estágio, o nível e o risco, a
   contagem de tasks por situação, os pontos abertos e o **próximo passo**.
 - O próximo passo vem do campo `next_action` do estado, **literalmente**. Não é reescrito

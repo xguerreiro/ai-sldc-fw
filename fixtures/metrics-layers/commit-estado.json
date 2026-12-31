@@ -1,0 +1,59 @@
+{
+  "schema_version": "2.0",
+  "updated_at": "2026-04-01T08:30:00Z",
+  "updated_by": "agente",
+  "id": "FEATURE-001",
+  "title": "fixture da camada 4",
+  "status": "IMPLEMENTING_TASK",
+  "level": 2,
+  "risk": "low",
+  "current_stage": "implementacao",
+  "transitions": [
+    {
+      "from": "NEW",
+      "to": "DISCOVERY",
+      "at": "2026-04-01T08:00:00Z"
+    },
+    {
+      "from": "DISCOVERY",
+      "to": "CLASSIFIED",
+      "at": "2026-04-01T08:10:00Z"
+    },
+    {
+      "from": "CLASSIFIED",
+      "to": "READY_FOR_IMPLEMENTATION",
+      "at": "2026-04-01T08:20:00Z"
+    },
+    {
+      "from": "READY_FOR_IMPLEMENTATION",
+      "to": "IMPLEMENTING_TASK",
+      "at": "2026-04-01T08:30:00Z"
+    }
+  ],
+  "usage_log": [],
+  "assumptions": [],
+  "open_questions": [],
+  "artifacts": {
+    "context_discovery": "done",
+    "classification": "done"
+  },
+  "tasks": {
+    "TASK-001": {
+      "status": "done"
+    },
+    "TASK-002": {
+      "status": "pending"
+    }
+  },
+  "follow_ups": {},
+  "artifact_retention": {
+    "strategy": "archive_closeout_only",
+    "closeout_summary_path": null,
+    "audit_record_path": null,
+    "transient_artifacts_removed": false,
+    "durable_knowledge_updated": []
+  },
+  "decisions": [],
+  "final_status": null,
+  "next_action": "verificar a TASK-001"
+}

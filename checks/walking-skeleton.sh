@@ -345,9 +345,9 @@ try:
 
     def guard_tasking(st):
         prontas = [t for t, d in tasks_de(st).items()
-                   if isinstance(d, dict) and d.get("definition_of_ready") == "done"]
+                   if isinstance(d, dict) and d.get("status") in PRONTA]
         if not prontas:
-            return False, "nenhuma task com definition_of_ready=done"
+            return False, "nenhuma task com status em ready ou além"
         # A fronteira da task é a linha dela na tabela `## Fatias` (planning.md, ou
         # intake.md no Level 2). O guard lê a LINHA, não só o campo do estado.
         texto = ""
@@ -363,10 +363,10 @@ try:
             else:
                 sem_linha.append(tid)
         if not com_linha:
-            return False, ("task(s) com DoR=done e SEM linha na tabela de fatias: %s — o "
+            return False, ("task(s) em ready ou além e SEM linha na tabela de fatias: %s — o "
                            "guard exige a fronteira da task, não só o campo do estado"
                            % ", ".join(sem_linha))
-        return True, "tasks com DoR=done e linha de fatia em disco: %s" % ", ".join(com_linha)
+        return True, "tasks em ready ou além e linha de fatia em disco: %s" % ", ".join(com_linha)
 
 
     def checkpoints_de(st):
@@ -465,22 +465,42 @@ try:
         return False, ("nenhum checkpoint em rejected: BLOCKED por esta aresta exige "
                        "rejeição registrada, não ausência de resposta")
 
+    # `ready` e tudo depois no enum de task. O esqueleto lê o estado FINAL do exemplar, em
+    # que a task já passou de `ready`: a prontidão é "foi declarada pronta", e a única task
+    # que não foi é a `pending`. É a mesma leitura de slice-row-exists no motor.
+    PRONTA = ("ready", "blocked", "in_progress", "done", "reviewing", "changes_requested")
+
+    def dependencias_da_linha(tid):
+        """{TASK} da coluna 'Depende de' (sétima) da linha de fatia de `tid`, ou None."""
+        for nome in ("planning.md", "intake.md"):
+            caminho = os.path.join(destino, nome)
+            if not os.path.isfile(caminho):
+                continue
+            with open(caminho, encoding="utf-8") as fh:
+                for linha in fh.read().splitlines():
+                    celulas = [c.strip() for c in linha.strip().strip("|").split("|")]
+                    if len(celulas) >= 7 and re.findall(r"\bTASK-\w+", celulas[0]) == [tid]:
+                        return set(re.findall(r"\bTASK-\w+", celulas[6])) - {tid}
+        return None
+
     def guard_implementar(st):
+        # A dependência mora na coluna 'Depende de' da linha de fatia: o estado só guarda o
+        # status (DEC-012, parte 4).
         tarefas = tasks_de(st)
         for tid in sorted(tarefas):
             d = tarefas[tid]
-            if not isinstance(d, dict) or d.get("definition_of_ready") != "done":
+            if not isinstance(d, dict) or d.get("status") not in PRONTA:
                 continue
-            bloqueios = d.get("blocked_by")
-            if not isinstance(bloqueios, list):
-                return False, "task %s com blocked_by em forma inesperada" % tid
-            pendentes = [b for b in bloqueios
+            deps = dependencias_da_linha(tid)
+            if deps is None:
+                return False, "task %s em ready ou além e SEM linha de fatia em disco" % tid
+            pendentes = [b for b in deps
                          if not (isinstance(tarefas.get(b), dict)
                                  and tarefas[b].get("status") == "done")]
             if pendentes:
                 continue
-            return True, "task %s com DoR=done e blocked_by resolvido" % tid
-        return False, "nenhuma task com DoR=done e todas as de blocked_by em done"
+            return True, "task %s em ready ou além e as da coluna 'Depende de' em done" % tid
+        return False, "nenhuma task em ready ou além com todas as da coluna 'Depende de' em done"
 
     def guard_verificar(st):
         # A verificação da task é a seção `## Verificação — TASK-NNN` no MESMO arquivo da

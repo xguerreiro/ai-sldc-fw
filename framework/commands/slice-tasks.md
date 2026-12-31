@@ -30,8 +30,8 @@ O atalho `fatiar tasks` existe e é equivalente.
   verificação executável** e as dependências. A linha completa é a Definition of Ready.
 - **Tasks paralelas têm arquivos permitidos disjuntos.** Interseção entre tasks sem
   dependência declarada é conflito de merge agendado, e é reportada.
-- Registra cada task no estado da entrega, com `requirements` apontando `REQ` que **existem
-  na spec**.
+- Registra cada task no estado da entrega só com o `status`. A coluna `REQ` da linha aponta
+  `REQ` que **existem na spec**, e é o único lugar desse vínculo.
 - **Não implementa.** A primeira task pronta é nomeada no fim; executá-la é outra passada
   pela rota.
 

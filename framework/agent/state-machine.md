@@ -5,9 +5,11 @@
 > pré-condição existente exige decision-log e bump **MAIOR**; acrescentar transição nova
 > sem alterar as existentes é `fundacional-aditivo`.
 
-A entrega tem memória entre sessões, e a memória é **um** arquivo:
-`.ai/deliveries/<delivery-id>/delivery-state.json`. O esqueleto canônico e as regras de
-escrita estão em `.ai/templates/delivery-state.md`.
+A entrega tem memória entre sessões em **dois** lugares: o arquivo
+`.ai/deliveries/<delivery-id>/delivery-state.json`, que guarda o que o git não sabe, e o
+`git log`, que guarda o que foi feito — um commit por fatia. O esqueleto canônico e as
+regras de escrita estão em `.ai/templates/delivery-state.md`; a regra de conflito entre os
+dois está em "Retomada", abaixo.
 
 Este arquivo responde a duas perguntas, e só a essas duas: **quais são os estados** e
 **o que tem de ser verdade antes de sair de um deles**.
@@ -143,21 +145,25 @@ WAITING_HUMAN_CHECKPOINT -> TASKING | BLOCKED                        [ativo]
                     de convencimento]
 
 TASKING -> READY_FOR_IMPLEMENTATION                                  [ativo]
-    guard: >=1 task com definition_of_ready=done E essa task tem linha na tabela
+    guard: >=1 task com status em ready ou além E essa task tem linha na tabela
            `## Fatias` (planning.md, ou intake.md no Level 2)
            [a linha completa É a Definition of Ready: arquivos permitidos, fora de
             escopo e verificação preenchidos. Regras: slice-row-exists e as três
             slice-* de forma]
 
 READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK                        [ativo]
-    guard: task tem DoR=done E todas as de blocked_by em done
+    guard: task em ready E todas as da coluna `Depende de` da linha dela em done
 
 IMPLEMENTING_TASK -> VERIFYING_TASK                                  [ativo]
     guard: a seção `## Verificação — <TASK>` existe e está preenchida
            (planning.md, ou intake.md no Level 2, sem achado de report-*)
 
 VERIFYING_TASK -> READY_FOR_IMPLEMENTATION | BLOCKED_BY_REGRESSION   [ativo]
-    guard READY: há próxima task pendente
+    guard READY: a task verificada tem o commit da fatia (`Delivery:`, `Task:` e `Req:`)
+                 e foi para done E há próxima task pendente
+                 [a task só vai para done DEPOIS do commit: commit é fato, nota é
+                  intenção. Quem confronta os dois é slice-commit-evidence, camada 4 de
+                  .ai/metrics/verify.sh, em aviso]
     guard BLOCKED_BY_REGRESSION: verificação detectou regressão não resolvida
 
 VERIFYING_TASK -> PREPARING_PR                                       [ativo]
@@ -439,6 +445,21 @@ que o leia. O que `task-issue-multidev` cobra é o **esquema pela metade**: uma 
 `task_issue` preenchido declara o claim por issue, e aí a task sem o campo é task cujo
 claim não mora em lugar nenhum.
 
+## Retomada: o estado mais o `git log`
+
+Retomar uma entrega é ler **duas** fontes: o `delivery-state.json`, que guarda o que o git
+não sabe (nível, gates, aprovações, follow-ups e o `status` de cada task), e o `git log`,
+que guarda o que foi feito — um commit por fatia, com `Delivery:`, `Task:` e `Req:` em linha
+própria da mensagem.
+
+**Quando as duas discordam, vale o commit.** Commit é fato, nota é intenção:
+
+| O estado diz | O git diz | O que fazer |
+|---|---|---|
+| task em `done` ou `reviewing` | nenhum commit a nomeia | a implementação não está provada: reporte, e não trate a task como feita |
+| task em `pending`, `ready` ou `blocked` | um commit a nomeia | o estado está atrasado: corrija o estado a partir do commit, nunca o contrário |
+| `Req:` do commit fora da coluna `REQ` da linha | — | o commit fechou requisito que a fatia não declarou: pare e pergunte |
+
 ## Regras de escrita do estado
 
 Idênticas às de `.ai/templates/delivery-state.md`, de propósito: quem escreve o estado lê
@@ -453,6 +474,8 @@ um dos dois arquivos, nunca os dois.
 5. `transitions` é **append-only**: nunca editar nem remover entrada.
 6. `usage_log` aceita somente números **reportados pelo harness**, com campo `source`.
    Token estimado ou inferido é fabricação — proibido. Sem dado, não registra.
+7. Task só vai para `done` **depois** do commit da fatia, que nomeia a entrega, a task e os
+   REQ que fecha. Commit é fato, nota é intenção.
 
 ## Nenhum exemplo com valor divergente do vigente
 

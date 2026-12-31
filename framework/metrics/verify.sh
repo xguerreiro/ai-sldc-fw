@@ -23,7 +23,7 @@
 #                            recebe o número e imprime um ISO 8601 UTC em stdout.
 #   --json                   emite camadas e achados em JSON.
 #
-# ===================================================================== AS QUATRO CAMADAS
+# ====================================================================== AS CINCO CAMADAS
 #   camada 1   integridade da cadeia de transições, OFFLINE, sobre JSON com python3.
 #   camada 2   ÂNCORA EXTERNA de PR: o instante declarado na cadeia não pode ser anterior
 #              à criação do PR no GitHub.
@@ -31,6 +31,9 @@
 #              aponta para issue EXISTENTE.
 #   camada 3   IMUTABILIDADE DO ARQUIVO MORTO: `_archive/*-audit.json` não modificado
 #              depois do `closed_at` que ele mesmo declara.
+#   camada 4   COMMIT É FATO, NOTA É INTENÇÃO: o `status` de cada task do estado concorda
+#              com os commits que a nomeiam (`Delivery:`, `Task:` e `Req:` em linha própria
+#              da mensagem), e o `Req:` do commit está na coluna REQ da linha de fatia.
 #
 # As camadas 2, 2b e 3 nasceram na v0.9.0. Até ela, este arquivo as declarava INEXISTENTES,
 # nominalmente, em vez de fingir cobertura — e o motivo está em pé: na linhagem de origem as
@@ -177,6 +180,7 @@ CLASSE_DE_REGRA = {
     SEM_ID_DE_CATALOGO: "contrato_novo",
     "backlog-ref-verifiable": "contrato_novo",
     "archive-immutable": "portada_aviso",
+    "slice-commit-evidence": "portada_aviso",
 }
 
 # As três os três estados cuja data a camada 2 confronta com a criação do PR no GitHub.
@@ -715,6 +719,137 @@ def camada_3():
         veredito += " · NÃO AFERIDOS (nomeados, nunca calados): %s" % "; ".join(nao_aferidos)
     camada("3", True, veredito)
 
+# ============================================================================== CAMADA 4
+# As linhas que o commit da fatia carrega. Linha própria em QUALQUER parágrafo da mensagem,
+# e não só no bloco de trailers do fim: o squash do GitHub junta as mensagens das fatias no
+# corpo do commit final, e as linhas sobrevivem lá dentro sem serem trailer.
+RE_LINHA_ENTREGA = re.compile(r"^[ \t]*Delivery:[ \t]*([A-Z][A-Z0-9]*-[A-Za-z0-9]+)[ \t]*$",
+                              re.M)
+RE_LINHA_TASK = re.compile(r"^[ \t]*Task:[ \t]*(.+?)[ \t]*$", re.M)
+RE_LINHA_REQ = re.compile(r"^[ \t]*Req:[ \t]*(.+?)[ \t]*$", re.M)
+RE_TASK = re.compile(r"\bTASK-[A-Za-z0-9]+\b")
+RE_REQ = re.compile(r"\bREQ-[A-Za-z0-9]+\b")
+
+# O vocabulário de task dividido pelo que o git sabe. `done` e `reviewing` afirmam que a
+# fatia foi implementada: sem commit que a nomeie, é nota sem fato. `pending`, `ready` e
+# `blocked` afirmam que ela não começou: com commit que a nomeia, o estado está atrasado.
+# `in_progress` e `changes_requested` admitem os dois e ficam fora das duas pernas.
+TASK_IMPLEMENTADA = ("done", "reviewing")
+TASK_NAO_COMECADA = ("pending", "ready", "blocked")
+FATIAS_ARQUIVOS = ("planning.md", "intake.md")
+
+
+def commits_das_fatias(base_root):
+    """({(entrega, task): [(sha7, {REQ})]}, motivo_de_nao_execucao). Usa git, nunca `gh`."""
+    if shutil.which("git") is None:
+        return None, "git ausente no PATH"
+    try:
+        proc = subprocess.run(
+            ["git", "-C", base_root, "log", "--format=%H%x1f%B%x1e"],
+            capture_output=True, text=True, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        return None, "git log falhou: %s" % exc.__class__.__name__
+    if proc.returncode != 0:
+        return None, "git log exit %d (o diretório é um repositório git com commit?)" \
+            % proc.returncode
+    out = {}
+    for bloco in proc.stdout.split("\x1e"):
+        if "\x1f" not in bloco:
+            continue
+        sha, corpo = bloco.split("\x1f", 1)
+        entregas = RE_LINHA_ENTREGA.findall(corpo)
+        if len(entregas) != 1:
+            continue  # sem entrega, ou com duas: o commit não nomeia UMA fatia
+        tasks = set()
+        for linha in RE_LINHA_TASK.findall(corpo):
+            tasks.update(RE_TASK.findall(linha))
+        reqs = set()
+        for linha in RE_LINHA_REQ.findall(corpo):
+            reqs.update(RE_REQ.findall(linha))
+        for tid in tasks:
+            out.setdefault((entregas[0], tid), []).append((sha.strip()[:7], reqs))
+    return out, None
+
+
+def reqs_da_linha(dir_entrega, tid):
+    """{REQ} da coluna REQ da linha de fatia de `tid`, ou None sem a linha.
+
+    LIMITE DECLARADO: leitura POSICIONAL e mínima (terceira célula da linha cuja primeira
+    célula traz o id), sem o escape de pipe do motor. A forma da tabela é do motor de lint;
+    esta camada só confronta o id."""
+    for nome in FATIAS_ARQUIVOS:
+        caminho = os.path.join(dir_entrega, nome)
+        if not os.path.isfile(caminho):
+            continue
+        try:
+            linhas = open(caminho, encoding="utf-8").read().splitlines()
+        except (OSError, UnicodeDecodeError):
+            return None
+        for linha in linhas:
+            celulas = [c.strip() for c in linha.strip().strip("|").split("|")]
+            if len(celulas) > 2 and RE_TASK.findall(celulas[0]) == [tid]:
+                return set(RE_REQ.findall(celulas[2]))
+    return None
+
+
+def camada_4(estados):
+    """Commit é fato, nota é intenção.
+
+    LIMITE DECLARADO: a regra é portada_aviso e --severity erro NÃO a promove. Ela lê o
+    histórico git do repositório filho, que o framework não governa: rebase, squash sem as
+    linhas e import de histórico apagam a evidência sem ninguém ter mentido no estado."""
+    if not root:
+        camada("4", False,
+               "não executada: a camada 4 precisa de --root (ela consulta o git do "
+               "repositório que contém .ai/deliveries/)")
+        return
+    if not estados:
+        camada("4", False, "não executada: sem estado, não há task a confrontar")
+        return
+    commits, motivo = commits_das_fatias(root)
+    if commits is None:
+        camada("4", False, "não executada: %s" % motivo)
+        return
+    confrontos = 0
+    for caminho, dados in estados:
+        if dados.get("final_status") is not None:
+            continue  # entrega encerrada não avança; o closeout é o resumo durável dela
+        entrega = dados.get("id")
+        tasks = dados.get("tasks")
+        if not isinstance(entrega, str) or not isinstance(tasks, dict):
+            continue  # forma é achado do motor (state-form-comprehensible)
+        rel = rel_de(caminho)
+        for tid in sorted(tasks):
+            item = tasks[tid]
+            status = item.get("status") if isinstance(item, dict) else None
+            nomeiam = commits.get((entrega, tid), [])
+            confrontos += 1
+            if status in TASK_IMPLEMENTADA and not nomeiam:
+                achado("4", "slice-commit-evidence", rel,
+                       "task %s está em %r e NENHUM commit nomeia `Delivery: %s` e "
+                       "`Task: %s`: implementação declarada sem o commit que a prova é "
+                       "nota sem fato" % (tid, status, entrega, tid))
+            elif status in TASK_NAO_COMECADA and nomeiam:
+                achado("4", "slice-commit-evidence", rel,
+                       "o commit %s nomeia %s/%s e o estado ainda a declara %r: commit é "
+                       "fato, nota é intenção — o estado está atrasado, e é ele que se "
+                       "corrige" % (nomeiam[0][0], entrega, tid, status))
+            if not nomeiam:
+                continue
+            da_linha = reqs_da_linha(os.path.dirname(caminho), tid)
+            if da_linha is None:
+                continue  # linha ausente é achado do motor (slice-row-exists)
+            for sha7, reqs in nomeiam:
+                fora = sorted(reqs - da_linha)
+                if fora:
+                    achado("4", "slice-commit-evidence", rel,
+                           "o commit %s declara `Req: %s` para %s e a coluna REQ da linha "
+                           "de fatia diz %s: o commit fecha requisito que a fatia não "
+                           "declarou" % (sha7, ", ".join(fora), tid,
+                                         ", ".join(sorted(da_linha)) or "nenhum"))
+    camada("4", True, "executada: %d task(s) confrontada(s) com %d par(es) entrega/task "
+           "nomeados no git" % (confrontos, len(commits)))
+
 
 # ================================================================================ execução
 if descoberta_vazia:
@@ -723,6 +858,7 @@ if descoberta_vazia:
     camada("2", False, "não executada: sem estado, não há cadeia a ancorar")
     camada("2b", False, "não executada: sem estado, não há dívida a ancorar")
     camada_3()
+    camada_4([])
 else:
     faltando = [a for a in alvos if not os.path.isfile(a)]
     for a in faltando:
@@ -756,6 +892,7 @@ else:
     camada_2(estados)
     camada_2b(estados)
     camada_3()
+    camada_4(estados)
 
 erros = [a for a in achados if a[4] == "erro"]
 

@@ -28,3 +28,9 @@ Permitir o download da lista de campanhas sem acesso ao banco.
 | REQ | Task | Critério |
 |---|---|---|
 | REQ-001 | TASK-001 | 200 com duas linhas e cabeçalho |
+
+## Fatias
+
+| Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
+|---|---|---|---|---|---|---|
+| TASK-001 | ler as campanhas visiveis | REQ-001 | `src/a.py`, `src/b.py` | alterar o formato de saída | `python3 -m pytest tests -q` | — |

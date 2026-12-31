@@ -29,11 +29,6 @@
     "a tabela de claim aceita escrita concorrente com restricao de unicidade na chave"
   ],
   "open_questions": [],
-  "diff_budget": {
-    "expected_files_per_task": 3,
-    "exceeded": false,
-    "justification": null
-  },
   "planning": {
     "clarification_done": true,
     "has_contract_change": true,
@@ -96,17 +91,7 @@
   },
   "tasks": {
     "TASK-001": {
-      "title": "ciclo de disparo com claim de idempotencia",
       "status": "done",
-      "blocked_by": [],
-      "definition_of_ready": "done",
-      "requirements": ["REQ-001", "REQ-002", "REQ-003", "REQ-101"],
-      "diff_budget_expected_files": 3,
-      "diff_budget_exceeded": false,
-      "incidental_findings": [
-        "repository_legado replica o padrao marcado como debito; registrado, nao corrigido nesta task"
-      ],
-      "pr": "PR-001",
       "contains_breaking_change": false,
       "task_issue": null
     }

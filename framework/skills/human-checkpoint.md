@@ -123,7 +123,8 @@ com gate presumido é a que ninguém consegue auditar depois.
 `ok, mas faz o PR #42 primeiro` é aprovação **condicional**. A condição:
 
 1. **entra na citação literal** — é ela que muda a entrega;
-2. vira **`blocked_by`** da task afetada, ou **follow-up** registrado;
+2. vira **dependência** na coluna `Depende de` da linha da task afetada (ou o `status`
+   `blocked` dela, quando a condição não é outra task), ou **follow-up** registrado;
 3. **nunca é descartada**, e nunca é normalizada para "aprovado".
 
 Normalizar a fala do humano é o erro mais comum desta skill, e o mais caro: a condicional

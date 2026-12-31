@@ -41,8 +41,8 @@ caminho principal — **inclusive uma palavra só**, se for a sua palavra.
 - **Registra a âncora externa** em `decision_ref` quando houver — comentário de issue,
   review de PR, id de run. É o que torna a aprovação conferível por um terceiro.
 - **Carrega a condição para dentro da entrega.** "aprovo, mas faz o PR #42 primeiro" é
-  aprovação **condicional**: a condição entra na citação e vira `blocked_by` da task
-  afetada ou follow-up registrado.
+  aprovação **condicional**: a condição entra na citação e vira dependência na coluna
+  `Depende de` da task afetada (ou o `status` `blocked` dela) ou follow-up registrado.
 - **Grava `planning.gate1_approved = true`** quando o gate é o 1 — e esse é o **único**
   lugar do framework que escreve esse campo.
 - **Abre o decision-log** (`DEC-NNN`) quando a sua resposta carrega decisão de arquitetura.

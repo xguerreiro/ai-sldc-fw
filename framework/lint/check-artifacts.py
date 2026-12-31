@@ -408,6 +408,7 @@ EARS_PREFIXOS = ("O sistema DEVE", "QUANDO", "ENQUANTO", "SE")
 # formato é id-format), e assim um REQ-1 duplicado não escapa de spec-req-ids por não casar.
 RE_REQ_ITEM = re.compile(r"^(REQ-[A-Za-z0-9]+)\s*:\s*(.*)$")
 RE_TASK_ID = re.compile(r"\bTASK-[A-Za-z0-9]+\b")
+RE_REQ_ID = re.compile(r"\bREQ-[A-Za-z0-9]+\b")
 
 # Palavras de um critério de aceite testável. Ausência de qualquer uma é achado.
 CRITERIO_PALAVRAS = ("Dado", "Quando", "Então")
@@ -780,17 +781,20 @@ STATUS_FASE_DE_PR = tuple(
 # Derivado da ORDEM do enum de task: in_progress, done, reviewing, changes_requested.
 # pending, ready e blocked ficam fora — task que não começou não exige baseline capturado.
 TASK_STATUS_EM_DIANTE = TASK_STATUS_ENUM[TASK_STATUS_ENUM.index("in_progress"):]
+# Derivado da mesma ORDEM: ready e tudo depois. `pending` é a única task que ainda não foi
+# declarada pronta, e a prontidão é a linha de fatia completa — o estado não guarda mais
+# `definition_of_ready` (DEC-012, parte 4): o status é o que o git não sabe.
+TASK_STATUS_PRONTA = TASK_STATUS_ENUM[TASK_STATUS_ENUM.index("ready"):]
 
 # Formas do estado, por campo. Governa TIPO; a semântica é das regras. Validada ANTES das
 # regras de conteúdo: na origem, "CHK-001": "pending" deixava o container não-vazio e a
 # lista de obrigatórios vazia, e SEIS regras silenciavam de uma vez.
 ESTADO_FORMAS_LISTA = ("transitions", "usage_log", "assumptions", "open_questions",
                        "regressions_detected", "risks", "decisions")
-ESTADO_FORMAS_OBJETO = ("diff_budget", "artifacts", "tasks", "planning",
+ESTADO_FORMAS_OBJETO = ("artifacts", "tasks", "planning",
                         "human_checkpoints", "prs", "verification_baseline",
                         "cross_delivery_dependencies", "follow_ups",
                         "artifact_retention")
-TASK_FORMAS_LISTA = ("requirements",)
 ESTADO_FORMAS_TEXTO = ("schema_version", "updated_at", "updated_by", "id", "title",
                        "risk", "current_stage", "next_action")
 
@@ -1281,7 +1285,7 @@ def regra_id_format(rel, texto):
 # posição, nunca pelo rótulo.
 FATIAS_COLUNAS = ("task", "objetivo", "req", "arquivos permitidos", "fora de escopo",
                   "verificação", "depende de")
-COL_TASK, COL_ARQUIVOS, COL_FORA, COL_VERIFICACAO, COL_DEPENDE = 0, 3, 4, 5, 6
+COL_TASK, COL_REQ, COL_ARQUIVOS, COL_FORA, COL_VERIFICACAO, COL_DEPENDE = 0, 2, 3, 4, 5, 6
 CURINGAS = ("*", "?", "...", "etc", "e correlatos", "e afins")
 RE_CODIGO_INLINE = re.compile(r"`([^`]+)`")
 
@@ -1903,12 +1907,6 @@ def regra_state_form(rel, dados):
                        "objeto: forma não compreendida é ERRO"
                        % (tid, _tipo(tasks[tid])))
                 continue
-            for campo in TASK_FORMAS_LISTA:
-                if campo in tasks[tid] and not isinstance(tasks[tid][campo], list):
-                    achado("state-form-comprehensible", rel,
-                           "tasks.%s.%s veio como %s e as regras o percorrem como lista: "
-                           "forma não compreendida é ERRO"
-                           % (tid, campo, _tipo(tasks[tid][campo])))
     # FORMA do item de human_checkpoints{}. Mesma divisão dos booleanos de planning{}:
     # TIPO é integridade (nunca silencia) e EVIDÊNCIA é das regras da família. Na origem,
     # `decision_quote: 42` era aceito como "as palavras do humano".
@@ -3480,12 +3478,12 @@ def regra_pr_status_enum(rel, dados):
 
 
 def regra_state_pr_reference(rel, dados):
-    """Duas pernas, com gatilhos diferentes:
+    """Entrega Level 2+ em fase de PR tem >=1 PR declarado — e OMITIR O BLOCO `prs` NÃO
+    ISENTA, porque sem ele as regras que o percorrem passam CALADAS, que é a forma mais
+    barata de todas elas deixarem de valer.
 
-      a) toda task com `pr` preenchido aponta PR existente em prs{};
-      b) entrega Level 2+ em fase de PR tem >=1 PR declarado — e OMITIR O BLOCO `prs`
-         NÃO ISENTA, porque sem ele as regras que o percorrem passam CALADAS, que é a
-         forma mais barata de todas elas deixarem de valer."""
+    A perna que cobrava `tasks.*.pr` apontando PR existente saiu com o campo (DEC-012,
+    parte 4): a relação mora num lugar só, `prs.*.tasks`."""
     prs = _prs_de(dados)
     nivel = _nivel_inteiro(dados)
     if nivel is not None and nivel >= NIVEL_AI_REVIEW and _em_fase_de_pr(dados) \
@@ -3495,32 +3493,6 @@ def regra_state_pr_reference(rel, dados):
                "a revisão roda sempre a partir do Level 2, e OMITIR O BLOCO NÃO "
                "ISENTA — ausência de bloco é ausência de PR, nunca 'não era necessário'"
                % (nivel, dados.get("status")))
-    tasks = dados.get("tasks")
-    if not isinstance(tasks, dict):
-        return  # forma já é achado de state-form-comprehensible
-    for tid in sorted(tasks):
-        task = tasks[tid]
-        if not isinstance(task, dict):
-            continue
-        valor = task.get("pr")
-        if valor is None:
-            continue
-        if not isinstance(valor, str):
-            achado("state-pr-reference", rel,
-                   "task %s com pr de tipo %s (%r): o campo aponta a chave de um PR em "
-                   "prs, e tipo errado não é 'sem PR'" % (tid, _tipo(valor), valor))
-            continue
-        if not valor.strip() or eh_placeholder(valor):
-            achado("state-pr-reference", rel,
-                   "task %s com pr vazio ou em placeholder (%r): placeholder deixado no "
-                   "campo é o mesmo que campo ausente, com aparência de preenchido"
-                   % (tid, valor))
-            continue
-        if valor not in prs:
-            achado("state-pr-reference", rel,
-                   "task %s aponta o PR %r, que NÃO está declarado em prs (declarados: "
-                   "%s): PR sem dono é id sem nada atrás"
-                   % (tid, valor, ", ".join(sorted(prs)) or "nenhum"))
 
 
 def regra_ai_review_mode_required(rel, dados):
@@ -4647,50 +4619,39 @@ def regra_cross_delivery_conflict(arquivos_por_entrega):
                    "próprio estado" % (caminho, ", ".join(minhas), outras))
 
 
-def regra_task_requirements_link(rel, dados, spec_reqs, spec_existe):
-    """Em Level 3+, task com DoR done tem requirements não vazio apontando REQ da spec."""
-    nivel = dados.get("level")
-    if isinstance(nivel, bool) or not isinstance(nivel, int) \
-            or nivel < NIVEL_PLANEJAMENTO:
+def regra_task_requirements_link(rel_fatias, linhas, nivel, spec_reqs, spec_existe):
+    """Em Level 3+, toda linha de `## Fatias` tem na coluna REQ pelo menos um REQ da spec.
+
+    A coluna é o único lugar do vínculo: `tasks.*.requirements` saiu do estado (DEC-012,
+    parte 4), porque repetia a célula e as duas cópias podiam discordar em silêncio."""
+    if nivel is None or nivel < NIVEL_PLANEJAMENTO or rel_fatias is None:
         return
-    tasks = dados.get("tasks")
-    if not isinstance(tasks, dict):
-        return  # forma já é achado de state-form-comprehensible
-    for tid in sorted(tasks):
-        task = tasks[tid]
-        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
-            continue
-        if "requirements" not in task:
-            achado("task-requirements-link", rel,
-                   "task %s com definition_of_ready done em Level %d e SEM o campo "
-                   "requirements: campo ausente que dispensaria um gate conta como "
-                   "presente e obrigatório" % (tid, nivel))
-            continue
-        reqs = task["requirements"]
-        if not isinstance(reqs, list):
-            continue  # forma já é achado
+    for tid in sorted(linhas):
+        n, celulas = linhas[tid]
+        valor = _celula(celulas, COL_REQ) or ""
+        reqs = RE_REQ_ID.findall(desmarcar(valor))
         if not reqs:
-            achado("task-requirements-link", rel,
-                   "task %s com definition_of_ready done em Level %d e requirements "
-                   "vazio: task sem requisito é task que ninguém pediu, e lista vazia é "
-                   "valor presente, não ausência" % (tid, nivel))
+            achado("task-requirements-link", rel_fatias,
+                   "linha %d: %s sem REQ na coluna 'REQ' (%r) em Level %d: task sem "
+                   "requisito é task que ninguém pediu, e célula vazia é valor presente, "
+                   "não ausência" % (n, tid, valor, nivel))
             continue
         if not spec_existe:
-            achado("task-requirements-link", rel,
-                   "task %s aponta requisito (%s) e a entrega NÃO tem %s em disco: "
+            achado("task-requirements-link", rel_fatias,
+                   "linha %d: %s aponta requisito (%s) e a entrega NÃO tem %s em disco: "
                    "requisito sem spec é id sem dono"
-                   % (tid, ", ".join(str(r) for r in reqs), PLANNING_NOME))
+                   % (n, tid, ", ".join(reqs), PLANNING_NOME))
             continue
         for req in reqs:
-            if isinstance(req, str) and req in spec_reqs:
+            if req in spec_reqs:
                 continue
-            achado("task-requirements-link", rel,
-                   "task %s aponta o requisito %r, que NÃO está declarado em %s"
-                   % (tid, req, PLANNING_NOME))
+            achado("task-requirements-link", rel_fatias,
+                   "linha %d: %s aponta o requisito %r, que NÃO está declarado em %s"
+                   % (n, tid, req, PLANNING_NOME))
 
 
 def regra_slice_row_exists(rel, dados, fatias, rel_fatias):
-    """Task com DoR done tem linha na tabela de fatias.
+    """Task declarada pronta (status ready ou além) tem linha na tabela de fatias.
 
     LIMITE DECLARADO: só morde em Level >= 2. Level 1 não gera artefato durável nenhum
     (.ai/agent/level-policy.md), e exigir a linha ali contradiria o princípio
@@ -4705,14 +4666,14 @@ def regra_slice_row_exists(rel, dados, fatias, rel_fatias):
         PLANNING_NOME, INTAKE_NOME)
     for tid in sorted(tasks):
         task = tasks[tid]
-        if not isinstance(task, dict) or task.get("definition_of_ready") != "done":
+        if not isinstance(task, dict) or task.get("status") not in TASK_STATUS_PRONTA:
             continue
         if tid in fatias:
             continue
         achado("slice-row-exists", rel,
-               "task %s com definition_of_ready done e SEM linha na tabela '## Fatias' de "
-               "%s: task declarada pronta sem a linha que declara a fronteira é prontidão "
-               "sem fronteira" % (tid, onde))
+               "task %s com status %r e SEM linha na tabela '## Fatias' de %s: task "
+               "declarada pronta sem a linha que declara a fronteira é prontidão sem "
+               "fronteira" % (tid, task.get("status"), onde))
 
 
 def regra_tasks_parallel_disjoint(rel_dir, cards_arquivos, dependencias):
@@ -4745,7 +4706,7 @@ def regra_tasks_parallel_disjoint(rel_dir, cards_arquivos, dependencias):
             achado("tasks-parallel-disjoint", rel_dir,
                    "tasks paralelas %s e %s declaram o mesmo arquivo permitido: %s — "
                    "tasks sem dependência entre si precisam de arquivos DISJUNTOS, ou a "
-                   "dependência tem de ser declarada em blocked_by"
+                   "dependência tem de ser declarada na coluna 'Depende de'"
                    % (a, b, ", ".join(comuns)))
 
 
@@ -4960,9 +4921,8 @@ def reqs_da_spec_em_disco(rel_dir):
 def arquivos_permitidos_por_task(rel_dir):
     """{TASK-NNN: {arquivos permitidos}} e {TASK-NNN: {dependências declaradas}}.
 
-    A dependência vem de DOIS lugares, e isso é deliberado: blocked_by do estado (quando
-    há estado) e a coluna 'Depende de' da fatia. Ler só um dos dois faria duas tasks
-    sequenciais passarem por paralelas sempre que o estado fosse opcional."""
+    A dependência vem de UM lugar só, a coluna 'Depende de' da fatia: `blocked_by` saiu do
+    estado (DEC-012, parte 4), e é a linha que vale também quando o estado é opcional."""
     arquivos, deps = {}, {}
     _rel, linhas, _dup = fatias_em_disco(rel_dir)
     for tid in sorted(linhas):
@@ -5017,6 +4977,7 @@ def contexto_de_entrega(rel_dir):
     ctx["level"] = nivel
     ctx["status"] = status
     ctx["fatias"] = fatias
+    ctx["linhas_fatias"] = linhas
     ctx["rel_fatias"] = rel_fatias
     ctx["tasks_conhecidas"] = frozenset(fatias | tasks_do_estado)
     ctx["spec_existe"] = existe
@@ -5025,26 +4986,13 @@ def contexto_de_entrega(rel_dir):
 
 
 def avaliar_tasks_paralelas(rel_dir, ctx):
-    """Lê as fatias, funde as dependências dos DOIS lugares, e aplica a regra.
+    """Lê as fatias e aplica a regra.
 
     A leitura mora aqui, e não em `avaliar`, para que ela corra sob o MESMO `protegido`
     da regra. Um try/except próprio ao lado dele produziria um `achado(...)` que nenhuma
     entrada alcança — e chamada de achado inalcançável é mutante vivo por construção:
     removê-la não muda nada que a suíte possa observar."""
     arquivos, deps = arquivos_permitidos_por_task(rel_dir)
-    estado = ctx.get("estado")
-    if isinstance(estado, dict) and isinstance(estado.get("tasks"), dict):
-        for tid in sorted(estado["tasks"]):
-            task = estado["tasks"][tid]
-            if not isinstance(task, dict):
-                continue
-            bloqueios = task.get("blocked_by")
-            if not isinstance(bloqueios, list):
-                continue
-            alvo = deps.setdefault(tid, set())
-            for b in bloqueios:
-                if isinstance(b, str) and b != tid:
-                    alvo.add(b)
     # Os arquivos permitidos ficam no CONTEXTO porque três regras os leem, e a leitura
     # continua única: o mapa da entrega os compara dentro da entrega, e
     # cross-delivery-conflict os compara ENTRE entregas, depois do laço.
@@ -5076,7 +5024,8 @@ def avaliar_planejamento_do_estado(rel_dir, ctx):
         return
     rel = rel_dir + "/" + ESTADO_NOME
     regra_planning_contract_gate(rel, estado)
-    regra_task_requirements_link(rel, estado, ctx.get("spec_reqs", frozenset()),
+    regra_task_requirements_link(ctx.get("rel_fatias"), ctx.get("linhas_fatias", {}),
+                                 ctx.get("level"), ctx.get("spec_reqs", frozenset()),
                                  ctx.get("spec_existe", False))
     regra_slice_row_exists(rel, estado, ctx.get("fatias", frozenset()),
                            ctx.get("rel_fatias"))

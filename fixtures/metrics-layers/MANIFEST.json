@@ -1,13 +1,14 @@
 {
   "_formato": [
-    "Fixtures das CAMADAS 2b e 3 de framework/metrics/verify.sh. NÃO é payload.",
+    "Fixtures das CAMADAS 2b, 3 e 4 de framework/metrics/verify.sh. NÃO é payload.",
     "Este diretório é separado de fixtures/rules/ de propósito: fixtures/rules/ é lido pela",
     "suíte adversarial do MOTOR de lint (framework/lint/selftest-artifacts.py), que roda cada",
     "caso contra check-artifacts.py. As duas regras daqui têm executor DIFERENTE — a camada 2b",
     "e a camada 3 do verify.sh —, e misturar os dois conjuntos faria a suíte do motor rodar",
     "casos que ele não executa, reprovando por regra que não é dele.",
     "Quem lê este manifesto é framework/lint/check-examples.sh.",
-    "O oráculo de issue é fixtures/oracles/issue-oracle.sh, com lista FECHADA e declarada."
+    "O oráculo de issue é fixtures/oracles/issue-oracle.sh, com lista FECHADA e declarada.",
+    "A camada 4 monta um repositório git por caso: o estado, a tabela de fatias e um commit por mensagem de 'commits', em ordem (--allow-empty)."
   ],
   "camada_2b": [
     {
@@ -124,6 +125,169 @@
       "tipo": "legitimo",
       "audit": "audit-fechado-depois-do-commit.json",
       "exit": 0
+    }
+  ],
+  "camada_4": [
+    {
+      "nome": "camada4/conforme",
+      "tipo": "legitimo",
+      "commits": [
+        "feat: ler as campanhas\n\nDelivery: FEATURE-001\nTask: TASK-001\nReq: REQ-001\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0
+    },
+    {
+      "nome": "camada4/squash-com-as-linhas-no-corpo",
+      "tipo": "legitimo",
+      "commits": [
+        "feat: entrega FEATURE-001 (#7)\n\n* feat: ler as campanhas\n\nDelivery: FEATURE-001\nTask: TASK-001\nReq: REQ-001\n\n* docs: notas\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0
+    },
+    {
+      "nome": "camada4/task-done-sem-commit",
+      "tipo": "falsificante",
+      "commits": [
+        "chore: inicio"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "está em 'done' e NENHUM commit nomeia `Delivery: FEATURE-001` e `Task: TASK-001`"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/commit-de-outra-entrega-nao-conta",
+      "tipo": "falsificante",
+      "commits": [
+        "feat: outra\n\nDelivery: FEATURE-002\nTask: TASK-001\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "NENHUM commit nomeia `Delivery: FEATURE-001` e `Task: TASK-001`"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/commit-sem-delivery-nao-conta",
+      "tipo": "falsificante",
+      "commits": [
+        "feat: ler\n\nTask: TASK-001\nReq: REQ-001\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "NENHUM commit nomeia `Delivery: FEATURE-001` e `Task: TASK-001`"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/commit-com-duas-entregas-nao-conta",
+      "tipo": "falsificante",
+      "commits": [
+        "feat: ler\n\nDelivery: FEATURE-001\nDelivery: FEATURE-002\nTask: TASK-001\nReq: REQ-001\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "NENHUM commit nomeia `Delivery: FEATURE-001` e `Task: TASK-001`"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/estado-atrasado-diante-do-commit",
+      "tipo": "falsificante",
+      "commits": [
+        "feat: ler as campanhas\n\nDelivery: FEATURE-001\nTask: TASK-001\nReq: REQ-001\n",
+        "feat: serializar\n\nDelivery: FEATURE-001\nTask: TASK-002\nReq: REQ-002\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "nomeia FEATURE-001/TASK-002 e o estado ainda a declara 'pending'"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/req-fora-da-linha",
+      "tipo": "falsificante",
+      "commits": [
+        "feat: ler\n\nDelivery: FEATURE-001\nTask: TASK-001\nReq: REQ-001, REQ-009\n"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "declara `Req: REQ-009` para TASK-001 e a coluna REQ da linha de fatia diz REQ-001"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/severity-erro-nao-promove",
+      "tipo": "falsificante",
+      "commits": [
+        "chore: inicio"
+      ],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "severity": "erro",
+      "espera": [
+        [
+          "slice-commit-evidence",
+          "NENHUM commit nomeia"
+        ]
+      ],
+      "severidade_esperada": "aviso"
+    },
+    {
+      "nome": "camada4/sem-repositorio-git-declara-nao-execucao",
+      "tipo": "legitimo",
+      "commits": [],
+      "regra": "slice-commit-evidence",
+      "estado": "commit-estado.json",
+      "fatias": "commit-fatias.md",
+      "exit": 0,
+      "sem_git": true,
+      "camada_nao_executada": "4"
     }
   ]
 }

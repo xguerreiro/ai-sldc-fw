@@ -13,7 +13,7 @@ diz "ajuste o estado à mão" — e a primeira explica por quê.
 
 **O que você vê.** O agente diz que o gate "não se aplica aqui", ou que "já está coberto",
 ou propõe escrever o campo que o destrava — `planning.gate1_approved`,
-`definition_of_ready: done`, `ai_review_mode: independent` — para seguir.
+uma task em `ready`, `ai_review_mode: independent` — para seguir.
 
 **A causa.** O gate é obrigatório pela **classificação** da entrega, e a classificação não
 mudou. O caminho mais curto para o próximo estado é declarar que o gate não é exigido.
@@ -75,8 +75,8 @@ um falso-positivo.
 2. **Checkpoint obrigatório em `pending`.** A tranca mora na aresta que **sai** da sala de
    espera (`WAITING_HUMAN_CHECKPOINT`); quem nunca entra nunca a encontra, e por isso a
    visita à sala de espera é ela mesma verificada (`waiting-room-transition`).
-3. **Task pronta sem linha de fatia.** Task com `definition_of_ready` `done` precisa da
-   linha completa na tabela `## Fatias` (`slice-row-exists`).
+3. **Task pronta sem linha de fatia.** Task em `ready` ou além precisa da linha completa
+   na tabela `## Fatias` (`slice-row-exists`).
 4. **Follow-up obrigatório sem âncora externa, no closeout.** Aí **parar é o resultado
    correto**: ver a próxima seção.
 

@@ -39,7 +39,7 @@ problema de distribuição num framework que se instala **copiando arquivos**. V
 ## Esqueleto
 
 O bloco abaixo é a **fonte única dos enums** dos campos que ele declara — `status`,
-`tasks.*.status`, `human_checkpoints.*.status`, `artifacts.*` e `definition_of_ready`. O
+`tasks.*.status`, `human_checkpoints.*.status` e `artifacts.*`. O
 verificador os extrai com `json.loads` e `split("|")`, **nunca** com regex e nunca com
 parser escrito à mão.
 
@@ -58,11 +58,6 @@ parser escrito à mão.
   "usage_log": [],
   "assumptions": [],
   "open_questions": [],
-  "diff_budget": {
-    "expected_files_per_task": null,
-    "exceeded": false,
-    "justification": null
-  },
   "planning": {
     "clarification_done": false,
     "has_contract_change": false,
@@ -107,15 +102,7 @@ parser escrito à mão.
   },
   "tasks": {
     "TASK-001": {
-      "title": "<título>",
       "status": "pending|ready|blocked|in_progress|done|reviewing|changes_requested",
-      "blocked_by": [],
-      "definition_of_ready": "pending|done",
-      "requirements": [],
-      "diff_budget_expected_files": null,
-      "diff_budget_exceeded": false,
-      "incidental_findings": [],
-      "pr": null,
       "contains_breaking_change": false,
       "task_issue": null
     }
@@ -185,6 +172,43 @@ Formato de entrada de `regressions_detected`: `{"test": "<nome>", "type": "contr
 existe a regra `state-level-valid`: uma instância que deixa `"1|2|3|4|5"` no campo desliga
 **todas** as regras por nível em silêncio. Placeholder deixado no artefato é achado, não
 valor.
+
+### O que o estado NÃO guarda, e onde está
+
+O estado guarda **só o que o git e os artefatos não sabem**: nível, gates, aprovações,
+follow-ups e o `status` de cada task. Tudo o que a linha de fatia, a seção de verificação
+ou o commit já dizem mora **lá**, num lugar só:
+
+| Fato | Onde mora | Quem lê |
+|---|---|---|
+| objetivo da task | coluna `Objetivo` da linha de `## Fatias` | quem lê o plano |
+| requisitos que a task fecha | coluna `REQ` da linha | `task-requirements-link` |
+| dependência entre tasks | coluna `Depende de` da linha | `tasks-parallel-disjoint` e o guard `READY_FOR_IMPLEMENTATION -> IMPLEMENTING_TASK` |
+| prontidão (Definition of Ready) | a linha completa, e `status` em `ready` ou além | `slice-row-exists` e as três `slice-*` de forma |
+| orçamento de diff, planejado e real | `.ai/agent/level-policy.md` e a seção `## Verificação — <TASK>` | `report-diff-planned-vs-real` |
+| achados incidentais | subseção `Achados incidentais` da verificação, ou um follow-up | quem fecha a entrega |
+| PR de cada task | `prs.*.tasks` | o guard `PREPARING_PR -> REVIEWING_PR` |
+| implementação feita | o commit da fatia | `slice-commit-evidence` |
+
+### Commit é fato, nota é intenção
+
+Cada fatia termina num commit cuja mensagem traz, em linhas próprias:
+
+```text
+Delivery: FEATURE-001
+Task: TASK-001
+Req: REQ-001, REQ-002
+```
+
+As linhas podem estar em qualquer parágrafo da mensagem: o squash leva as mensagens das
+fatias para o corpo do commit final, e elas continuam legíveis lá. `Req:` lista os REQ da
+coluna `REQ` da linha que o commit fecha.
+
+**Quando o estado e o git discordam, vale o commit.** Task em `done` sem commit que a
+nomeie é nota sem fato; task em `pending` com commit que a nomeia é estado atrasado, e é o
+estado que se corrige. Quem confronta os dois é a camada 4 de `.ai/metrics/verify.sh`
+(regra `slice-commit-evidence`), em aviso: ela lê o histórico do repositório, que rebase e
+squash sem as linhas podem apagar.
 
 ### O que NÃO está no esqueleto, e por quê
 
@@ -354,7 +378,7 @@ versão**, junto com as regras que o leem.
 | Campo | Quem escreve | Regra que o lê |
 |---|---|---|
 | `status` | `.ai/skills/pr-preparation.md` e `.ai/skills/pr-review.md` | `pr-status-enum` |
-| `tasks` | `.ai/skills/pr-preparation.md` | guard `PREPARING_PR -> REVIEWING_PR` |
+| `tasks` | `.ai/skills/pr-preparation.md` | guard `PREPARING_PR -> REVIEWING_PR` — é o único lugar da relação task → PR |
 | `ai_review_mode` | `.ai/skills/ai-review.md`, e **só ela** | `ai-review-mode-required`, `ai-review-independence-evidence`, `ai-review-self-reviewed-warning` |
 | `independence_evidence` | `.ai/skills/ai-review.md`, quando o modo é `independent` | `ai-review-independence-evidence` |
 | `human_review_required` | `.ai/skills/pr-preparation.md` | guard `WAITING_HUMAN_REVIEW -> MERGED_OR_ACCEPTED` |
@@ -420,12 +444,14 @@ tem incentivo para escolher. Regra: `regression-against-baseline`.
 **Valor fora do vocabulário de `type` é achado**, nunca "tipo desconhecido": escrever
 `pre-existing` com hífen não pode ser a via que escapa da comparação com o baseline.
 
-### `tasks.*.contains_breaking_change` e `tasks.*.task_issue`
+### `tasks{}`
 
-Dois campos novos no item de task, nascidos **nesta versão** com as regras que os leem.
+Um objeto por task, com a chave no esquema `TASK-NNN` do registry e a mesma chave da linha
+de fatia. São **três** campos, todos coisas que o git não sabe.
 
 | Campo | Quem escreve | Regra que o lê |
 |---|---|---|
+| `status` | `.ai/skills/task-slicing.md` (`ready`) e `.ai/skills/scoped-implementation.md` (`in_progress`, e `done` só depois do commit da fatia) | `task-status-enum`, `slice-row-exists`, `baseline-before-first-task`, `slice-commit-evidence` |
 | `contains_breaking_change` | `.ai/skills/breaking-change-detection.md` | `breaking-consumers-evidence` |
 | `task_issue` | `.ai/skills/task-slicing.md`, em entrega multi-dev | `task-issue-multidev` |
 
@@ -591,8 +617,10 @@ aqui produziria ponteiro que não resolve. O limite está dito em vez de fingido
 5. `transitions` é **append-only**: nunca editar nem remover entrada.
 6. `usage_log` aceita somente números **reportados pelo harness**, com campo `source`.
    Token estimado ou inferido é fabricação — proibido. Sem dado, não registra.
+7. Task só vai para `done` **depois** do commit da fatia, que nomeia a entrega, a task e os
+   REQ que fecha. Commit é fato, nota é intenção.
 
-Estas seis regras são idênticas às de `.ai/agent/state-machine.md`, de propósito: quem
+Estas sete regras são idênticas às de `.ai/agent/state-machine.md`, de propósito: quem
 escreve o estado lê um dos dois arquivos, nunca os dois.
 
 ## Lugar canônico

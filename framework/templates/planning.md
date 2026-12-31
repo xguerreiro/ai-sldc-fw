@@ -255,10 +255,12 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 > - **Verificação:** o comando entre crases, executável e copiável. Pipe dentro da célula
 >   é escrito `\|`.
 > - **Depende de:** ids de task entre crases, ou `—`. Task sem dependência declarada aqui
->   nem em `blocked_by` é paralela, e paralelas precisam de arquivos disjuntos.
+>   é paralela, e paralelas precisam de arquivos disjuntos. Esta coluna é o único lugar
+>   da dependência: o estado não a repete.
 >
-> Objetivo e critérios de aceite **não** se repetem aqui: o título está no estado e os
-> critérios estão na spec. O baseline da verificação vai para o estado.
+> A linha é a fonte única do objetivo, dos REQ e da dependência da task: o estado guarda
+> só o `status` dela. Critérios de aceite **não** se repetem aqui: estão na spec. O
+> baseline da verificação vai para o estado; o commit da fatia nomeia a task e os REQ.
 
 | Task | Objetivo | REQ | Arquivos permitidos | Fora de escopo | Verificação | Depende de |
 |---|---|---|---|---|---|---|

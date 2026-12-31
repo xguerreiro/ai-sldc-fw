@@ -269,12 +269,24 @@
       "NÃO morde em Level 4 e 5: esta versão do framework não declara teto para esses",
       "níveis, e inventar um aqui seria regra sem dono."
     ],
+    "limite_declarado_commit_evidence": [
+      "slice-commit-evidence é a camada 4 de metrics/verify.sh (git local, nunca gh), e não do",
+      "motor: o motor de lint não abre subprocesso, e é ele que a mutação mede. O caso",
+      "falsificante mora em fixtures/metrics-layers/, exercitado por check-examples.sh.",
+      "A regra é portada_aviso: aviso é o alvo final e --severity erro NÃO a promove. Ela lê",
+      "o histórico do repositório filho, que o framework não governa: rebase, squash que",
+      "descarta as mensagens e import de histórico apagam a evidência sem ninguém ter mentido.",
+      "LIMITE: sem --root, sem git ou fora de repositório, a camada se declara NÃO EXECUTADA.",
+      "A leitura da coluna REQ é posicional e mínima, sem o escape de pipe do motor: a forma",
+      "da tabela é do motor; esta camada só confronta ids. Entrega com final_status preenchido",
+      "fica fora: o closeout é o resumo durável dela."
+    ],
     "limite_declarado_card_level_1": [
       "slice-row-exists morde a partir do Level 2. Level 1 não gera artefato durável nenhum",
       "(.ai/agent/level-policy.md: nem tabela de fatias, nem classificação escrita, nem",
       "diretório de entrega), e exigir a linha ali contradiria o princípio anti-cerimônia.",
-      "Consequência aceita e declarada: estado Level 1 com task em definition_of_ready done e",
-      "sem linha de fatia não é acusado por esta regra."
+      "Consequência aceita e declarada: estado Level 1 com task em ready ou além e sem linha",
+      "de fatia não é acusado por esta regra."
     ],
     "limite_declarado_ears_forma": [
       "spec-ears-format verifica FORMA, nunca correção semântica do requisito. O critério é",
@@ -378,11 +390,10 @@
       "regra junto."
     ],
     "limite_declarado_tasks_paralelas": [
-      "tasks-parallel-disjoint deriva a relação de dependência de DOIS lugares, e o faz",
-      "porque ler só um deles produziria falso-positivo em massa: tasks.<id>.blocked_by do",
-      "estado (quando há estado — em Level 1 e 2 ele é opcional) e a coluna 'Depende de' da",
-      "tabela '## Fatias'. A relação é transitiva.",
-      "Consequência aceita: duas tasks SEM dependência declarada em nenhum dos dois lugares",
+      "tasks-parallel-disjoint deriva a relação de dependência de UM lugar só, a coluna",
+      "'Depende de' da tabela '## Fatias', que existe com ou sem estado. tasks.<id>.blocked_by",
+      "saiu do estado (DEC-012, parte 4). A relação é transitiva.",
+      "Consequência aceita: duas tasks SEM dependência declarada na coluna",
       "são tratadas como PARALELAS, e interseção de arquivos entre elas é achado. Isso é",
       "intencional — dependência não declarada é dependência que o merge descobre.",
       "A regra é AVISO: interseção de arquivo permitido é sinal forte de conflito agendado,",
@@ -745,7 +756,7 @@
     {
       "id": "state-form-comprehensible",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "O estado é um documento legível: JSON válido (achado nomeia a mensagem do parser, a linha e a coluna), SEM chave duplicada no mesmo escopo (object_pairs_hook, porque json.load fica com a última em silêncio), SEM NaN/Infinity/-Infinity (parse_constant, porque json.load os aceita por padrão e nenhum schema deveria), topo em objeto, e containers na forma que as regras percorrem — tasks/artifacts/diff_budget como objeto, transitions/usage_log/assumptions/open_questions como lista, item de tasks como objeto. FORMA NÃO COMPREENDIDA É ERRO, nunca ausência de achado: na origem, \"CHK-001\": \"pending\" deixava o container não-vazio e a lista de obrigatórios vazia, e seis regras silenciavam de uma vez.",
+      "check": "O estado é um documento legível: JSON válido (achado nomeia a mensagem do parser, a linha e a coluna), SEM chave duplicada no mesmo escopo (object_pairs_hook, porque json.load fica com a última em silêncio), SEM NaN/Infinity/-Infinity (parse_constant, porque json.load os aceita por padrão e nenhum schema deveria), topo em objeto, e containers na forma que as regras percorrem — tasks/artifacts como objeto, transitions/usage_log/assumptions/open_questions como lista, item de tasks como objeto. FORMA NÃO COMPREENDIDA É ERRO, nunca ausência de achado: na origem, \"CHK-001\": \"pending\" deixava o container não-vazio e a lista de obrigatórios vazia, e seis regras silenciavam de uma vez.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -917,8 +928,8 @@
     },
     {
       "id": "task-requirements-link",
-      "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Em Level 3 e acima, toda task com definition_of_ready done tem requirements NÃO VAZIO apontando REQ que existe em spec.md. Campo ausente é achado (ausência que dispensaria um gate conta como presente e obrigatório); lista vazia é achado (vazio é valor presente); requirements apontando REQ sem spec em disco é achado, porque requisito sem spec é id sem dono.",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/**/delivery-state.json",
+      "check": "Em Level 3 e acima, toda linha da tabela '## Fatias' do planning.md tem na coluna REQ pelo menos um id REQ-NNN, e cada um existe no bloco de spec do planning.md. Célula sem REQ é achado (vazio é valor presente); REQ sem spec em disco é achado, porque requisito sem spec é id sem dono. A coluna é o único lugar do vínculo: tasks.*.requirements saiu do estado (DEC-012, parte 4). O nível vem do estado.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -936,7 +947,7 @@
     {
       "id": "slice-row-exists",
       "target": ".ai/deliveries/**/delivery-state.json + .ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
-      "check": "Toda task com definition_of_ready done tem linha na tabela '## Fatias' — do planning.md, ou do intake.md no Level 2. Task declarada pronta sem a linha que declara a fronteira é prontidão sem fronteira. Morde a partir do Level 2 — ver limite_declarado_card_level_1.",
+      "check": "Toda task do estado com status ready ou além (ready, blocked, in_progress, done, reviewing, changes_requested) tem linha na tabela '## Fatias' — do planning.md, ou do intake.md no Level 2. Task declarada pronta sem a linha que declara a fronteira é prontidão sem fronteira; a linha completa é a Definition of Ready, e tasks.*.definition_of_ready saiu do estado (DEC-012, parte 4). Morde a partir do Level 2 — ver limite_declarado_card_level_1.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -1008,7 +1019,7 @@
     {
       "id": "tasks-parallel-disjoint",
       "target": ".ai/deliveries/*/",
-      "check": "Tasks PARALELAS — nenhuma na dependência da outra, direta ou transitivamente — têm listas de arquivos permitidos DISJUNTAS. A dependência é lida de tasks.<id>.blocked_by e da coluna 'Depende de' da tabela '## Fatias'. Ver limite_declarado_tasks_paralelas.",
+      "check": "Tasks PARALELAS — nenhuma na dependência da outra, direta ou transitivamente — têm listas de arquivos permitidos DISJUNTAS. A dependência é lida da coluna 'Depende de' da tabela '## Fatias', e só dela. Ver limite_declarado_tasks_paralelas.",
       "severity": "aviso",
       "executado_por": "check-artifacts.py",
       "classe": "portada_aviso"
@@ -1025,7 +1036,7 @@
     {
       "id": "state-pr-reference",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Duas pernas: (a) toda task com `pr` preenchido aponta chave existente em prs{}, e placeholder ou tipo errado no campo é achado, nunca 'sem PR'; (b) entrega Level 2+ em fase de PR tem ao menos UM PR declarado — a revisão roda sempre a partir do Level 2, e OMITIR O BLOCO prs NÃO ISENTA — sem ele as regras que o percorrem passam CALADAS, que é a forma mais barata de todas elas deixarem de valer. Gatilho pela fase da ENTREGA: ver limite_declarado_fase_de_pr.",
+      "check": "Entrega Level 2+ em fase de PR tem ao menos UM PR declarado — a revisão roda sempre a partir do Level 2, e OMITIR O BLOCO prs NÃO ISENTA — sem ele as regras que o percorrem passam CALADAS, que é a forma mais barata de todas elas deixarem de valer. A relação task → PR mora só em prs.*.tasks: tasks.*.pr saiu do estado (DEC-012, parte 4). Gatilho pela fase da ENTREGA: ver limite_declarado_fase_de_pr.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
@@ -1314,6 +1325,15 @@
       "id": "archive-immutable",
       "target": ".ai/deliveries/_archive/*-audit.json",
       "check": "Registro de auditoria com `closed_at` preenchido NÃO é modificado depois dele: se o último commit que toca o arquivo for posterior ao `closed_at` declarado dentro dele, é achado. Correção de métrica é EVENTO NOVO no arquivo, nunca a troca do valor antigo pelo novo — o que faz um arquivo morto valer alguma coisa é precisamente ele não mudar.",
+      "severity": "aviso",
+      "executado_por": "metrics/verify.sh",
+      "classe": "portada_aviso",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "slice-commit-evidence",
+      "target": ".ai/deliveries/**/delivery-state.json + git log + .ai/deliveries/*/planning.md + .ai/deliveries/*/intake.md",
+      "check": "Commit é fato, nota é intenção. Em entrega aberta, o status de cada task do estado concorda com os commits que a nomeiam — `Delivery: <id>` e `Task: TASK-NNN` em linha própria, em qualquer parágrafo da mensagem, porque o squash leva as linhas para o corpo: (a) task em done ou reviewing sem commit que a nomeie é achado (implementação declarada sem prova); (b) task em pending, ready ou blocked com commit que a nomeia é achado (o estado está atrasado, e é ele que se corrige); (c) `Req:` do commit fora da coluna REQ da linha de fatia da task é achado. Commit sem `Delivery:`, ou com duas, não nomeia fatia nenhuma. Ver limite_declarado_commit_evidence.",
       "severity": "aviso",
       "executado_por": "metrics/verify.sh",
       "classe": "portada_aviso",

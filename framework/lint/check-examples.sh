@@ -18,7 +18,7 @@
 #   este script                    — a CONFORMIDADE do exemplar como alvo de few-shot:
 #                                    severidade `erro` sem tolerância, cobertura
 #                                    template ↔ exemplar, regras de contexto, e as camadas
-#                                    2b e 3 do verify.sh com caso falsificante.
+#                                    2b, 3 e 4 do verify.sh com caso falsificante.
 #
 # Os três rodam o mesmo motor sobre o mesmo exemplar em dois deles, e isso é deliberado:
 # não é a mesma REGRA em dois lugares (o que drifta), é o mesmo EXECUTOR consumido por
@@ -32,9 +32,9 @@
 #            à mão: template novo sem exemplar é FAIL no mesmo commit
 #   passo 4  os exemplos de .ai/context/ contra as regras de contexto, incluindo o teto de
 #            linhas, que NÃO é regra do motor
-#   passo 5  as camadas 2b e 3 de metrics/verify.sh contra fixtures/metrics-layers/ —
+#   passo 5  as camadas 2b, 3 e 4 de metrics/verify.sh contra fixtures/metrics-layers/ —
 #            herdado do passo 0 do esqueleto ambulante, e é o que dá caso falsificante a
-#            backlog-ref-verifiable e a archive-immutable
+#            backlog-ref-verifiable, a archive-immutable e a slice-commit-evidence
 #
 # TODOS os passos correm SEMPRE; o exit code agrega. Nenhum passo fica atrás de
 # "if falhou_antes".
@@ -417,7 +417,7 @@ if contextos == 0:
 # AS CAMADAS 2b E 3 COM CASO FALSIFICANTE. Herdado do passo 0 do esqueleto ambulante, que
 # fazia o mesmo pela camada 1 — e é o que torna `backlog-ref-verifiable` uma regra que
 # EXECUTA, em vez de uma regra declarada com executor nomeado que não roda.
-sys.stdout.write("passo 5 — camadas 2b e 3 do verify.sh contra os fixtures\n")
+sys.stdout.write("passo 5 — camadas 2b, 3 e 4 do verify.sh contra os fixtures\n")
 manifesto = os.path.join(CAMADAS, "MANIFEST.json")
 if not os.path.isfile(VERIFY):
     pass  # já acusado no passo 2
@@ -567,6 +567,65 @@ else:
                             falha("5", "  " + p)
                     else:
                         ok("camada 3 · %s" % nome_caso)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    # ---- camada 4: um repositório git por caso, com um commit por mensagem declarada.
+    # O commit é a evidência que a camada confronta com o status de cada task do estado.
+    for caso in (cfg or {}).get("camada_4", []) or []:
+        nome_caso = caso.get("nome", "(sem nome)")
+        fonte_estado = os.path.join(CAMADAS, caso.get("estado", ""))
+        fonte_fatias = os.path.join(CAMADAS, caso.get("fatias", ""))
+        if not os.path.isfile(fonte_estado) or not os.path.isfile(fonte_fatias):
+            falha("5", "caso %s cita estado %r ou fatias %r que NÃO existem em disco"
+                       % (nome_caso, caso.get("estado"), caso.get("fatias")))
+            continue
+        tmp = tempfile.mkdtemp(prefix="aisldc-camada4-")
+        try:
+            destino = os.path.join(tmp, ".ai", "deliveries", "FEATURE-001")
+            os.makedirs(destino, exist_ok=True)
+            shutil.copy(fonte_estado, os.path.join(destino, "delivery-state.json"))
+            shutil.copy(fonte_fatias, os.path.join(destino, "intake.md"))
+            ambiente = dict(os.environ)
+            ambiente.update({
+                "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@local",
+                "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@local",
+                "GIT_CEILING_DIRECTORIES": os.path.dirname(tmp),
+            })
+            passos = [] if caso.get("sem_git") else (
+                [["init", "-q"]]
+                + [["commit", "-q", "--allow-empty", "-m", msg]
+                   for msg in caso.get("commits", [])])
+            git_ok = True
+            for args in passos:
+                p = subprocess.run(["git", "-C", tmp] + args, capture_output=True,
+                                   text=True, env=ambiente)
+                if p.returncode != 0:
+                    falha("5", "caso %s: git %s falhou (exit %d): %s"
+                               % (nome_caso, args[0], p.returncode,
+                                  (p.stderr or p.stdout).strip()[:160]))
+                    git_ok = False
+                    break
+            if git_ok:
+                cmd = ["bash", VERIFY, "--root", tmp, "--gh", "ausente", "--json"]
+                if caso.get("severity"):
+                    cmd += ["--severity", caso["severity"]]
+                proc = subprocess.run(cmd, capture_output=True, text=True, env=ambiente)
+                try:
+                    saida = json.loads(proc.stdout) if proc.stdout.strip() else None
+                except ValueError:
+                    saida = None
+                if saida is None:
+                    falha("5", "caso %s: verify.sh não emitiu JSON (exit %d)"
+                               % (nome_caso, proc.returncode))
+                else:
+                    problemas = confere(nome_caso, saida, proc.returncode, caso)
+                    if problemas:
+                        falha("5", "caso %s REPROVOU:" % nome_caso)
+                        for p in problemas:
+                            falha("5", "  " + p)
+                    else:
+                        ok("camada 4 · %s" % nome_caso)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

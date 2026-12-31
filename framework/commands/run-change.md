@@ -36,5 +36,7 @@ O atalho `implemente` existe e é equivalente.
   exit code.
 - Confere o **orçamento de diff** do nível (`.ai/agent/level-policy.md`). Se exceder, para e
   propõe quebra ou registra justificativa.
+- **Fecha a fatia num commit** com as linhas `Delivery:`, `Task:` e `Req:` na mensagem, e só
+  depois marca a task como `done` no estado: commit é fato, nota é intenção.
 - Entrega um resumo com diff planejado × diff real, critérios de aceite com evidência,
-  baseline e achados incidentais.
+  baseline, achados incidentais e o hash do commit da fatia.
