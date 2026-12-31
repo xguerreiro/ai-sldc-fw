@@ -8,6 +8,73 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v3.0.0 — 2026-12-30
+
+Classificação: `breaking`
+
+**O framework enxuga sem perder trava.** Contexto carregado por reflexo, artefatos que
+cresciam com o número de tasks e leitura de formato antigo saem. Contrato, breaking change,
+rollback, revisão de risco, gates humanos com citação literal e métricas ficam. Decisão:
+`docs/decisions/DEC-012-framework-enxuto-sem-legado.md`, com os números de antes e depois
+de cada fatia.
+
+### O que quebra
+
+- **Formato anterior não é mais lido.** Saem `migrate-artifacts.py`, `checks/migration.sh`,
+  `fixtures/migration/`, a tabela `LEGADO_PARA_CONSOLIDADO`, a regra
+  `artifacts-legacy-layout`, os fallbacks "consolidado ou legado" do motor e os casos
+  `legado/*` da suíte. Entregas da `v2.x` não são lidas pela `v3.0.0`.
+- **`schema_version` sobe para `"2.0"`, que também é o piso.** Estado com versão menor é
+  achado de erro, nunca candidato a migração.
+- **Os artefatos passam a ser fixos por nível, não por task.** O task card vira uma linha da
+  tabela `## Fatias`. O relatório de implementação vira uma seção `## Verificação — <TASK>`
+  no mesmo arquivo. Do Level 3 em diante o `intake` entra no `planning.md`. Level 2 tem um
+  arquivo, o `intake.md`. Uma entrega Level 5 completa (uma task, um PR) tem 6 arquivos, e
+  tinha 9. Os templates vão de 11 para 9.
+- **O estado guarda só o que o git não sabe.** Saem nove campos que repetiam a linha de
+  fatia: `diff_budget{}` e oito do item de task, que fica com `status`,
+  `contains_breaking_change` e `task_issue`. O commit de cada fatia traz `Delivery:`,
+  `Task:` e `Req:`. A regra nova `slice-commit-evidence` (camada 4 do `metrics/verify.sh`,
+  aviso) confronta o estado com esses commits.
+- **A revisão roda em sub-agente isolado a partir do Level 2**, com prompt fixo copiado
+  palavra por palavra. Só é achado o que uma sonda confirmou, há uma passada de correção e
+  nenhuma segunda revisão. A parte de triagem do `review-record` vai de 11 para 6 seções.
+  A lente adversarial de spec deixa de disparar pelo nível e passa a disparar por porta de
+  mão única: contrato, schema, dependência nova ou escrita em terceiro. A spec ganha
+  `Nunca pode acontecer` e `Comportamento externo`.
+- **O bloco gerido do `AGENTS.md` vira o núcleo**, a única parte carregada sempre: regras
+  invariantes, cópia da tabela de níveis e tabela "intenção → arquivo a carregar". O
+  `delivery-router`, a `context-loading-policy` e a `level-policy` completos entram só em
+  Level 3+, com contrato/schema/segurança, em gate ou em intenção não mapeada. Carregado em
+  qualquer intenção: de 11.475 para 1.068 palavras no modo global, e de 11.330 para 867 por
+  repositório. Sai do núcleo por repositório o parágrafo que barrava o Level 3, que
+  contradizia o roteador.
+- **O runtime não conta a própria história.** Citação de versão, histórico e justificativa
+  saem de `framework/agent/` e `framework/skills/`: as linhas com `vX.Y.Z` vão de 30 para 0,
+  e a caixa alta de 44 para 11. Seis frases de regra que contradiziam o framework vigente
+  foram corrigidas, entre elas Gate 4 "sem mecanismo" e "parada no Level 3".
+
+### O que fica
+
+Os dois modos de instalação, por repositório (`install.sh`) e global (`install-global.sh` +
+`init-project.sh`), e o gancho de migração do `install.sh`, sem nenhuma migração.
+
+### Gates
+
+- `validate-source.sh` ganha `--only` e passa de 11 para 13 checks: o 12 confere o teto de
+  1.500 palavras do núcleo, a tabela de níveis igual à da dona, os ponteiros e a paridade
+  entre os modos; o 13 reprova citação de versão no runtime. Os dois têm caso falsificante e
+  legítimo no `selftest-source.sh` (passos 4d e 4e), e as mutações manuais mataram 7/7 e 7/7.
+- A suíte do motor roda em paralelo (`--jobs`). Tempos medidos na S2: `validate-source.sh`
+  de 49 para 21 s, `selftest-artifacts.py` de 46 para 19 s, `selftest-source.sh` de 241 para
+  7 s.
+- Catálogo de 82 para 86 regras; suíte do motor de 612 para 639 casos. `checks/mutation.sh`
+  completo depois da Parte 4: 311/317 = 98,1%, com 6 vivos fora do código novo.
+
+**Limite declarado:** os cenários de `harness/` e de `checks/anti-ceremony.sh`, que formam o
+critério de matar da parte 1, exigem uma sessão de agente por cenário e não foram
+executados nesta release.
+
 ## v2.0.0 — 2026-12-08
 
 Classificação: `breaking`
