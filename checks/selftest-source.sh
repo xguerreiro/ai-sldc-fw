@@ -31,7 +31,9 @@
 #   3. A ÁRVORE REAL NUNCA É MUTADA. Cada caso roda sobre um CLONE descartável, e o passo
 #      final confronta a árvore real contra o clone de controle com `diff -r`. Na F2 as
 #      sete provas de mutação deliberada foram feitas assim e `diff -r` confirmou; aqui o
-#      confronto é parte do executor, não disciplina de quem roda.
+#      confronto é parte do executor, não disciplina de quem roda. `.claude/` fica fora do
+#      clone e do confronto: é onde os worktrees e o estado das sessões de agente vivem, e
+#      uma sessão que trabalha ali enquanto a suíte roda não é mutação da árvore.
 #
 # LIMITE DECLARADO — cobertura. Esta suíte nasce cobrindo UM defeito-alvo: o leitor do
 # catálogo (`checks/catalog-reader.py`) e os quatro sítios que o chamam. Ela NÃO cobre os
@@ -78,7 +80,7 @@ ok() {
 clonar() {
   local destino="$1"
   mkdir -p "$destino"
-  (cd "$ROOT" && tar cf - --exclude='./.git' --exclude='./__pycache__' \
+  (cd "$ROOT" && tar cf - --exclude='./.git' --exclude='./.claude' --exclude='./__pycache__' \
       --exclude='*/__pycache__' .) | (cd "$destino" && tar xf -)
 }
 
@@ -571,7 +573,7 @@ assert_reprova "check 14 só tira do cabeçalho a marca (OBRIGATÓRIA…)/(OPCIO
 # ------------------------------------------------------------------- passo 5
 # A ÁRVORE REAL NÃO FOI TOCADA, e o que esta suíte NÃO cobre é dito em voz alta.
 echo "passo 5 — a árvore real está intocada, e a cobertura é declarada"
-if diff -r -q -x '.git' -x '__pycache__' "$ROOT" "$CLONE_OK" >/dev/null 2>&1; then
+if diff -r -q -x '.git' -x '.claude' -x '__pycache__' "$ROOT" "$CLONE_OK" >/dev/null 2>&1; then
   ok "diff -r contra o clone de controle: a árvore real não foi mutada"
 else
   falha "diff -r acusou diferença entre a árvore real e o clone de controle: "\
