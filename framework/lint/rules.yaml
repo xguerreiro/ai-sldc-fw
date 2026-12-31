@@ -71,7 +71,8 @@
       "checkpoint-required-approved e waiting-room-transition — congelar uma entrega com gate",
       "ABERTO é legítimo: a entrega parou de avançar, e era disso que o gate tratava.",
       "integridade: checkpoint-status-enum, checkpoint-decision-quote,",
-      "checkpoint-quote-paraphrase, checkpoint-decision-ref e gate1-written-by-checkpoint —",
+      "checkpoint-quote-paraphrase, checkpoint-decision-ref, gate1-written-by-checkpoint e",
+      "checkpoint-waiver-coherent —",
       "congelar uma entrega com CITAÇÃO FABRICADA não é legítimo nenhum, e a fabricação não",
       "deixa de ser fabricação porque a entrega fechou.",
       "A FAMÍLIA DO PR se divide pela MESMA linha. progressao: ai-review-mode-required e",
@@ -401,16 +402,19 @@
       "é acusado por regra nenhuma."
     ],
     "limite_declarado_checkpoint_gate_2": [
-      "A CONDIÇÃO DE OBRIGATORIEDADE DO GATE 2 NÃO É VERIFICÁVEL NESTA VERSÃO. O estado da",
-      "entrega não tem campo que diga 'esta mudança toca scheduler, fila, migração ou",
-      "autorização', e inventar um aqui seria campo sem regra que o leia.",
-      "Quem reconhece o gatilho é a classificação (.ai/skills/change-classification.md,",
-      "escalada por operação); o que este catálogo cobra é a CONSEQUÊNCIA — checkpoint",
-      "declarado obrigatório tem de estar aprovado antes de a entrega sair da sala de espera.",
-      "Consequência aceita: entrega que DEVERIA ter aberto checkpoint de Gate 2 e não abriu",
-      "não é acusada. A perna 'existe >=1 checkpoint declarado' de checkpoint-required-approved",
-      "tem um gatilho verificável e só um: planning.has_contract_change = true, que é a",
-      "condição do GATE 1. O limite está declarado aqui em vez de fingido como cobertura."
+      "O GATE 2 TEM GATILHO VERIFICÁVEL SÓ QUANDO planning.is_operational = true (DEC-015,",
+      "item 10). Em Level 4 ou mais com is_operational = true e a entrega pós-PLANNING,",
+      "checkpoint-required-approved exige >=1 checkpoint de gate \"2\" em approved com",
+      "decision_quote, e checkpoint-waiver-coherent acusa obrigatorio: false no gate \"2\".",
+      "O LIMITE QUE SOBRA é o caso is_operational = false. Quem escreve o campo é a",
+      "classificação (.ai/skills/change-classification.md, escalada por operação), que é o",
+      "avaliado falando sobre a própria mudança: uma entrega de scheduler que declare",
+      "is_operational: false não é acusada por falta de Gate 2 (sonda P10 da DEC-015), e o",
+      "estado não tem outro campo que diga 'esta mudança toca scheduler, fila, migração ou",
+      "autorização' — inventar um aqui seria campo sem regra que o leia.",
+      "Abaixo do Level 4 o gatilho também não morde: o Gate 2 é guard de saída de PLANNING em",
+      "Level 4 e acima (human-gates.md), e um Level 3 operacional é de escalation-operational.",
+      "O limite está declarado aqui em vez de fingido como cobertura."
     ],
     "limite_declarado_checkpoint_sem_leitor": [
       "Dois campos do item de human_checkpoints NÃO têm regra que os leia: `title` e",
@@ -999,11 +1003,20 @@
     {
       "id": "checkpoint-required-approved",
       "target": ".ai/deliveries/**/delivery-state.json",
-      "check": "Com status pós-PLANNING: (a) todo checkpoint declarado obrigatório está approved, e obrigatório é o DEFAULT — dispensar exige obrigatorio: false booleano e explícito, porque 0, \"false\", \"no\" e null não dispensam; (b) havendo planning.has_contract_change = true, existe ao menos UM checkpoint declarado, e OMITIR O BLOCO human_checkpoints NÃO DISPENSA O GATE. O conjunto de status pós-PLANNING é o mesmo de planning-contract-gate e exclui WAITING_HUMAN_CHECKPOINT (a sala de espera do próprio gate) e BLOCKED*. Ver limite_declarado_checkpoint_gate_2.",
+      "check": "Com status pós-PLANNING: (a) todo checkpoint declarado obrigatório está approved, e obrigatório é o DEFAULT — dispensar exige obrigatorio: false booleano e explícito, porque 0, \"false\", \"no\" e null não dispensam; (b) havendo planning.has_contract_change = true, existe ao menos UM checkpoint declarado, e OMITIR O BLOCO human_checkpoints NÃO DISPENSA O GATE; (c) havendo planning.has_schema_change ou planning.writes_third_party = true (booleano estrito), existe ao menos UM checkpoint de gate \"1\" declarado — o Gate 1 segue a lista de human-gates.md, que inclui schema e integração externa (DEC-015, item 9); (d) em Level 4 ou mais com planning.is_operational = true, existe ao menos UM checkpoint de gate \"2\" em approved com decision_quote utilizável (DEC-015, item 10). O conjunto de status pós-PLANNING é o mesmo de planning-contract-gate e exclui WAITING_HUMAN_CHECKPOINT (a sala de espera do próprio gate) e BLOCKED*. Ver limite_declarado_checkpoint_gate_2.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",
       "classe_isencao": "progressao"
+    },
+    {
+      "id": "checkpoint-waiver-coherent",
+      "target": ".ai/deliveries/**/delivery-state.json",
+      "check": "obrigatorio: false (o booleano, que é a única dispensa) não contradiz o gatilho que o próprio estado declara: é achado num checkpoint de gate \"1\" com planning.has_contract_change, planning.has_schema_change ou planning.writes_third_party em true; num de gate \"2\" com planning.is_operational = true; e num de gate \"3\" SEMPRE, porque a decisão de merge é humana e o Gate 3 não tem dispensa. Sem piso de nível e sem piso de status: a contradição existe no instante em que é escrita. Integridade, porque a entrega fechada não pode se isentar da trava que julga a dispensa dela (DEC-015, item 11).",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
     },
     {
       "id": "checkpoint-decision-quote",
@@ -1252,7 +1265,7 @@
     {
       "id": "spec-lens-before-gate1",
       "target": ".ai/deliveries/*/delivery-state.json",
-      "check": "Com porta de mão única aberta — has_contract_change, has_schema_change, has_new_dependency ou writes_third_party —, `planning.spec_review_done` é true ANTES do primeiro checkpoint de Gate 1 em approved, em QUALQUER nível. O gatilho é o risco, não o nível. FAIL-CLOSED: só o booleano false fecha a porta, e ausência, null ou \"false\" a deixam aberta. Gate 1 aprovado com a lente ainda pendente é o gate tendo lido o artefato que a lente ia atacar — e requisito ruim que passa custa a ENTREGA INTEIRA, enquanto código ruim que passa custa um PR.",
+      "check": "Com porta de mão única aberta — has_contract_change, has_schema_change, has_new_dependency ou writes_third_party —, `planning.spec_review_done` é true ANTES do primeiro checkpoint de Gate 1 em approved, em QUALQUER nível. O gatilho é o risco, não o nível. FAIL-CLOSED: só o booleano false fecha a porta, e ausência, null ou \"false\" a deixam aberta. Gate 1 aprovado com a lente ainda pendente é o gate tendo lido o artefato que a lente ia atacar — e requisito ruim que passa custa a ENTREGA INTEIRA, enquanto código ruim que passa custa um PR. SEGUNDA PERNA (DEC-015, item 8): a lente não depende do Gate 1 — porta aberta e entrega pós-PLANNING com spec_review_done diferente de true é achado, haja ou não Gate 1; não declarar o Gate 1 não dispensa a lente. A segunda perna tem PISO DE LEVEL 3: as portas são fail-closed, e sem piso toda entrega L1/L2 pós-PLANNING sem bloco planning{} seria achado; dentro do piso, porta ausente continua aberta, e um L2 que toca schema ou contrato sobe para L3 (DEC-015, Q2). A perna da ordem continua sem piso. Quando a perna da ordem já acusou, a segunda não repete o achado.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",

@@ -241,7 +241,109 @@ Cada fatia fecha com `checks/sanity-central.sh` verde, o exemplar L4 limpo em
 
 ## Resultado das fatias
 
-_(vazio — nenhuma fatia implementada)_
+| Fatia | Antes | Depois |
+|---|---|---|
+| C | P0 exit 0, nenhum achado. P5b exit 0, nenhum. P6 exit 0, nenhum. P5b-aberta exit 0, nenhum. Selftest do motor: 639 casos, 83 regras, PASS | P0 exit 0, nenhum achado. **P6 exit 1**: `checkpoint-waiver-coherent`. **P5b-aberta exit 1**: `checkpoint-required-approved` e `spec-lens-before-gate1`. P5b (fechada) exit 0, por desenho. Selftest do motor: 663 casos, 84 regras, PASS. Exemplar L4 e exemplar conforme em `--severity erro`: 0 achados |
+
+**Fatia C (2026-12-31, nesta máquina, worktree a partir de `3e73860`).** As sondas foram
+reproduzidas com as mesmas mutações do script da sessão que mediu, numa cópia do exemplar
+fora do repositório, com
+`python3 -I framework/lint/check-artifacts.py --root <cópia> --severity erro --gh ausente --json`.
+
+- **Item 8:** segunda perna em `spec-lens-before-gate1`, com **piso de Level 3**. Escolha do
+  mantenedor, citação literal: `Sim, aplique e integre`. As portas são fail-closed, e sem o
+  piso toda entrega L1/L2 pós-PLANNING sem `planning{}` virava achado. A primeira versão, sem
+  piso, reprovou o `exemplar-conforme` (L2 em `VERIFYING_TASK`) e quatro gates do sanity, pelo
+  critério de matar. Com o piso, a porta ausente continua aberta. Um L2 que toca schema ou
+  contrato sobe para L3, pela Q2. A perna da ordem fica sem piso.
+- **Item 9:** perna (c) em `checkpoint-required-approved`. Com `has_schema_change` ou
+  `writes_third_party` em `true`, exige um checkpoint de gate `"1"`.
+- **Item 10:** perna (d) na mesma regra. Em L4+ com `is_operational: true`, exige gate `"2"` em
+  `approved` com `decision_quote`. `limite_declarado_checkpoint_gate_2` foi reescrito para o
+  caso `false`.
+- **Item 11:** regra nova `checkpoint-waiver-coherent`, `contrato_novo`, erro, classe
+  `integridade`.
+- **A P5b é medida com a entrega reaberta** (`final_status: null`, sonda `P5b-aberta`). O
+  exemplar é uma entrega fechada (`final_status: closed_with_required_follow_up_tracked`). As
+  pernas dos itens 8, 9 e 10 ficam em regras de classe `progressao`, pela doutrina de
+  `classe_isencao` em `rules.yaml`, e essa classe silencia em entrega com `final_status` no
+  enum. Por isso a P5b com a entrega fechada fica em exit 0 **por desenho**. A P6 reprova
+  fechada, porque o item 11 é `integridade`.
+- Gates que falhavam na primeira versão, rodados sobre esta: `framework/lint/validate-source.sh` PASS, `framework/lint/check-examples.sh` PASS, `checks/selftest-source.sh` PASS e `checks/harness-run-selftest.sh` PASS (21 casos). O `sanity-central.sh`
+  completo roda uma vez, sobre o resultado integrado de A, B e C.
+
+## Opções consideradas`.
+
+## O que esta decisão NÃO propõe
+
+- Afrouxar o guard conjuntivo de L4 ou de L5, ou tornar opcional a aprovação ancorada.
+- Mudar o schema do estado. Toda regra nova lê campo ou seção que já existe.
+- Mudar o orçamento de diff por nível.
+- Substituir a `DEC-014`. A parte 4 estende a S3 e a S4 dela; a ordem delas não muda.
+
+## Nível de mudança, por parte
+
+| Parte | Nível | Por quê |
+|---|---|---|
+| 1 | `normal` | duas regras novas e um ajuste de casamento no motor; nenhum campo novo |
+| 2 | `normal` | três regras novas, uma em aviso; o motor passa a ler o `- nível:` do artefato, que o template já tem |
+| 3 | `normal` | duas pernas novas em regras existentes e uma regra nova; nenhum campo novo |
+| 4 | `normal` | texto da fonte única, do router e da máquina de estados, dentro da S3 e da S4 da `DEC-014` |
+| 5 | `normal` | texto |
+
+Regra nova em erro reprova entrega que hoje passa. É o propósito, e não é quebra de
+contrato: o contrato já estava no texto, e faltava o executor. A classificação da entrada no
+`CHANGELOG` se decide na release.
+
+## Fatias, uma por PR, nesta ordem
+
+| # | Fatia | Itens | Por que nesta posição |
+|---|---|---|---|
+| A | booleano ancorado na seção | 1 a 4 | fecha fabricação, e não depende de nada |
+| B | saídas por baixo | 5 a 7 | é pré-requisito da S4 da `DEC-014` |
+| C | gates presos ao risco | 8 a 11 | só lê campos que o estado já tem; Q1 respondida |
+| D | régua | 13 a 16, e o alvo L3 de `H-37`, `H-38` e `H-40` | entra na S3 e na S4 da `DEC-014`; espera a linha de base isolada |
+| E | coerência de texto | 17 a 23 | depois de A a D, para não reescrever o que elas mudam |
+
+Cada fatia fecha com `checks/sanity-central.sh` verde, o exemplar L4 limpo em
+`--severity erro`, e o antes e o depois registrados em `## Resultado das fatias`.
+
+## Resultado das fatias
+
+| Fatia | Antes | Depois |
+|---|---|---|
+| C | P0 exit 0, nenhum achado. P5b exit 0, nenhum. P6 exit 0, nenhum. Selftest: 639 casos, 83 regras, PASS | P0 exit 0, nenhum achado. **P6 exit 1**: `checkpoint-waiver-coherent`. **P5b exit 0**, nenhum achado (ver abaixo). Selftest: 661 casos, 84 regras, PASS. Exemplar L4 em `--severity erro`: 0 achados |
+
+**Fatia C (2026-12-31, nesta máquina, worktree a partir de `3e73860`).** As sondas foram
+reproduzidas com as mesmas mutações do script da sessão que mediu, numa cópia do exemplar
+fora do repositório, com
+`python3 -I framework/lint/check-artifacts.py --root <cópia> --severity erro --gh ausente --json`.
+
+- Item 8: segunda perna em `spec-lens-before-gate1`. Item 9: perna (c) em
+  `checkpoint-required-approved`, que exige checkpoint de gate `"1"` com `has_schema_change` ou
+  `writes_third_party` em `true`. Item 10: perna (d) na mesma regra, que exige gate `"2"` em
+  `approved` com `decision_quote` em L4+ com `is_operational: true`, e
+  `limite_declarado_checkpoint_gate_2` reescrito para o caso `false`. Item 11: regra nova
+  `checkpoint-waiver-coherent`, `contrato_novo`, erro, classe **`integridade`**.
+- **P5b continua com exit 0, e o critério de verificação da DEC não fecha para ela.** O
+  exemplar é uma entrega fechada (`final_status: closed_with_required_follow_up_tracked`), e a
+  P5b mantém o fechamento. As pernas dos itens 8, 9 e 10 moram em regras de classe
+  `progressao` (`spec-lens-before-gate1` e `checkpoint-required-approved`), e essa classe
+  silencia em entrega com `final_status` no enum. Com a mesma mutação e `final_status: null`
+  (sonda `P5b-aberta`), o exit é 1, com `checkpoint-required-approved` (pernas c e d) e
+  `spec-lens-before-gate1` (perna nova). A P6 reprova porque o item 11 nasceu `integridade`.
+  Para a P5b reprovar fechada, uma das pernas teria de deixar a classe `progressao`, e isso
+  contradiz a doutrina de `classe_isencao` em `rules.yaml` ("congelar uma entrega com gate
+  ABERTO é legítimo"). Fica para decisão humana, e não foi forçado.
+- **`checks/sanity-central.sh` reprova, e o critério de matar dispara para o item 8.** A
+  segunda perna de `spec-lens-before-gate1` acusa `framework/examples/exemplar-conforme/`, uma
+  entrega Level 2 conforme em `VERIFYING_TASK` sem bloco `planning{}`. As portas são
+  fail-closed (ausência conta como aberta) e a perna não tem piso de nível, então toda entrega
+  L1/L2 pós-PLANNING sem `planning{}` passa a ser achado. As quatro reprovações do sanity
+  (`validate-source.sh` check 6, `check-examples.sh` passo 1, `selftest-source.sh` passo 4 e
+  `harness-run-selftest.sh` caso `estado-ok`, um L2 sintético em `VERIFYING_TASK`) vêm desse
+  único achado; o sanity termina `NÃO APTO`, exit 1. O item 8 volta para o desenho. Duas saídas possíveis: a perna nova
+  lê a porta como booleano estrito, ou ganha piso de Level 3. Nenhuma foi aplicada.
 
 ## Opções consideradas
 
