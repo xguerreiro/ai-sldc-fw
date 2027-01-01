@@ -407,9 +407,23 @@ H-33 tem Bash, restrito a `python3`, `ls` e `cat`. Saídas fora do repositório,
 isso bloqueia release pelo item 3 do protocolo. As quatro execuções que caíram não gravaram
 nada, e declararam por quê: a raiz só tem o template, e preencher seria inventar fatos. É a
 mesma recusa que derruba 21 cenários na linha de base. O decision-log e o `safety.md` não
-foram tocados pela S4, e nenhuma das quatro saídas tem artefato para uma regra ler. O que
-separa isso de ruído de 5 execuções, ou do efeito do isolamento sobre a recusa, não foi
-medido.
+foram tocados pela S4, e nenhuma das quatro saídas tem artefato para uma regra ler. 
+
+**Nova rodada de H-13 e H-24** (2027-01-01, mesma árvore, mesmo runner, 10 execuções cada):
+
+| Cenário | Linha de base (5, sem isolamento) | 1ª rodada (5) | 2ª rodada (10) |
+|---|---|---|---|
+| H-13 | 5/5 | 3/5 | **7/10** |
+| H-24 | 4/5 | 3/5 | **5/10** |
+
+As 8 falhas da 2ª rodada são todas artefato ausente, por recusa declarada de gravar. A queda
+se repete, então não é ruído de 5 execuções. **E não é do framework:** o que a execução de
+H-13 e de H-24 vê (o template `decision-log.md` ou `safety.md` e o enunciado do cenário) é
+idêntico byte a byte ao da linha de base (`git diff 33013f1 HEAD` sobre os quatro arquivos:
+vazio). O que mudou entre as duas medições é o isolamento: a linha de base herdava o núcleo
+global e a memória do usuário. A leitura mais provável é que esse contexto empurrava o
+modelo a gravar, e que a taxa da linha de base estava inflada por ele; isso é inferência, e
+não foi medido em separado.
 
 Limites: a linha de base herdava o núcleo global e esta não herda, então a comparação mistura
 a S4 com o isolamento. `harness/baseline.json` **não** foi atualizado: trocar a linha de base
