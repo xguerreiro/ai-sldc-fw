@@ -73,18 +73,33 @@ Carregue a linha da intenção e nada mais.
 
 ## Carga completa: quando ler o roteador e as políticas
 
-`agent/delivery-router.md`, `agent/context-loading-policy.md` e `agent/level-policy.md`
-completos **não** são lidos por reflexo. Leia os três quando:
+O roteador e as políticas entram **por seção**, nunca por reflexo. Carregue as seções
+abaixo quando:
 
 - a classificação der **Level 3 ou mais**;
 - a mudança tocar contrato, schema, segurança, dado sensível ou operação crítica, em
   qualquer nível;
-- a etapa abrir ou responder um gate humano (leia também `agent/human-gates.md`);
-- a intenção não estiver na tabela acima: aplique a seção "Intenção não mapeada" do
-  roteador, que termina numa pergunta ao humano.
+- a etapa abrir ou responder um gate humano.
 
-Dúvida entre dois níveis: leia a seção "Dúvida entre dois níveis" de `agent/level-policy.md`.
-Fora desses casos, Level 1 e 2 seguem só com este núcleo e a linha da intenção.
+Uma seção vai do cabeçalho até o próximo de mesmo nível ou acima, com as subseções.
+
+- `agent/delivery-router.md`: a intenção da etapa (`#Intenção: <intenção>`),
+  `agent/delivery-router.md#Segurança` e `agent/delivery-router.md#Parada por gate pendente`;
+- `agent/context-loading-policy.md`: a linha da etapa em
+  `agent/context-loading-policy.md#Carregar por intenção` e
+  `agent/context-loading-policy.md#Carga por seção`;
+- `agent/level-policy.md`: `agent/level-policy.md#Orçamento de diff por task`, a seção do
+  nível (`#Level <N>`), `agent/level-policy.md#Escalada por operação` e
+  `agent/level-policy.md#Dúvida entre dois níveis`;
+- no gate, o que `agent/context-loading-policy.md#Carga por seção` manda ler de
+  `agent/human-gates.md`.
+
+Os três arquivos entram **inteiros** só em dois casos: a intenção não está na tabela acima
+(aplique `agent/delivery-router.md#Intenção não mapeada (fallback obrigatório)`, que termina
+numa pergunta ao humano), ou duas fontes conflitam.
+
+Dúvida entre dois níveis: leia `agent/level-policy.md#Dúvida entre dois níveis`. Fora desses
+casos, Level 1 e 2 seguem só com este núcleo e a linha da intenção.
 
 ## Hierarquia de autoridade
 

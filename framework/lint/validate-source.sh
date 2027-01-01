@@ -1765,6 +1765,11 @@ if quer 12; then
 #   c. PONTEIROS: todo caminho `agent/…`, `skills/…`, `templates/…` ou `commands/…` citado no
 #      núcleo existe em framework/. Linha de intenção que aponta para lugar nenhum é rota
 #      quebrada que só aparece no repositório filho.
+#   e. PONTEIRO DE SEÇÃO (DEC-013, S5): todo `arquivo#Título` citado no núcleo nomeia um
+#      cabeçalho que existe em framework/<arquivo>, pela mesma comparação do check 14 (sem
+#      crases, sem a marca `(OBRIGATÓRIA…)`/`(OPCIONAL…)`, título inteiro). A carga completa
+#      passa a ser por seção, e seção renomeada vira rota quebrada que só aparece no filho.
+#      Título com `<` é molde ("Intenção: <intenção>") e não é aferido.
 #   d. PARIDADE DE MODO: as seções de níveis, de intenções e de carga completa são idênticas
 #      nos dois stubs. Os dois modos de instalação governam igual; o que varia é o
 #      cabeçalho e a raiz dos caminhos, declarada uma vez fora dessas seções.
@@ -1787,7 +1792,35 @@ CABECALHO_TABELA = "| Level | Quando | Orçamento de diff por task |"
 SECOES_PARIDADE = ("## Níveis e orçamento de diff", "## Intenção → arquivo a carregar",
                    "## Carga completa: quando ler o roteador e as políticas")
 RE_PONTEIRO = re.compile(r"`((?:agent|skills|templates|commands)/[A-Za-z0-9_.-]+\.md)`")
+RE_PONTEIRO_SECAO = re.compile(
+    r"`((?:agent|skills|templates|commands)/[A-Za-z0-9_.-]+\.md)#([^`\n]+)`")
+RE_CAB = re.compile(r"^#{1,6} +(.*?)\s*$")
+RE_MARCA = re.compile(r"\s*\((?:OBRIGATÓRIA|OPCIONAL)[^)]*\)$")
 achados = []
+CABECALHOS = {}
+
+
+def cabecalhos(rel):
+    """Títulos de cabeçalho de framework/<rel>, fora de cerca, sem crases e sem a marca."""
+    if rel not in CABECALHOS:
+        try:
+            linhas = open(os.path.join(root, "framework", rel),
+                          encoding="utf-8").read().splitlines()
+        except (OSError, UnicodeDecodeError):
+            CABECALHOS[rel] = None
+            return None
+        vistos, cerca = set(), False
+        for l in linhas:
+            if l.startswith("```"):
+                cerca = not cerca
+                continue
+            m = None if cerca else RE_CAB.match(l)
+            if m:
+                titulo = m.group(1).replace("`", "").strip()
+                vistos.add(titulo)
+                vistos.add(RE_MARCA.sub("", titulo))
+        CABECALHOS[rel] = vistos
+    return CABECALHOS[rel]
 
 
 def ler(rel):
@@ -1862,6 +1895,19 @@ for rel in STUBS:
         if not os.path.isfile(os.path.join(root, "framework", ptr)):
             achados.append("12: %s: núcleo aponta para arquivo inexistente: %s" % (rel, ptr))
 
+    for arq, titulo in sorted(set(RE_PONTEIRO_SECAO.findall(bloco))):
+        titulo = titulo.replace("`", "").strip()
+        if "<" in titulo:
+            continue
+        vistos = cabecalhos(arq)
+        if vistos is None:
+            achados.append("12: %s: núcleo aponta seção em arquivo inexistente: %s#%s"
+                           % (rel, arq, titulo))
+        elif titulo not in vistos:
+            achados.append("12: %s: núcleo aponta seção que não existe: %s#%s — o "
+                           "cabeçalho foi renomeado, ou o ponteiro está errado"
+                           % (rel, arq, titulo))
+
 for titulo in SECOES_PARIDADE:
     vistos = {}
     for rel, bloco in blocos.items():
@@ -1878,7 +1924,7 @@ for a in achados:
     print("  check 12: " + a)
 if achados:
     raise SystemExit(1)
-print("  check 12: tabela de níveis igual à de %s, ponteiros existentes e %d seções iguais "
+print("  check 12: tabela de níveis igual à de %s, ponteiros de arquivo e de seção existentes e %d seções iguais "
       "nos dois modos" % (LEVEL_POLICY, len(SECOES_PARIDADE)))
 PYC12
 then echo "check 12 — PASS"; else echo "check 12 — FAIL"; FAIL=1; fi

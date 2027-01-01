@@ -13,10 +13,11 @@ Um arquivo, em qualquer intenção: o **núcleo**, que é o bloco gerido do `AGE
 traz as regras invariantes, a tabela de níveis com o orçamento de diff e a tabela "intenção
 → arquivo a carregar".
 
-`.ai/agent/delivery-router.md`, esta política e `.ai/agent/level-policy.md` completos entram
-só nos casos da seção "Carga completa" do núcleo: Level 3 ou mais; contrato, schema,
+`.ai/agent/delivery-router.md`, esta política e `.ai/agent/level-policy.md` entram **por
+seção** nos casos da seção "Carga completa" do núcleo (Level 3 ou mais; contrato, schema,
 segurança, dado sensível ou operação crítica em qualquer nível; etapa que abre ou responde
-gate; intenção não mapeada.
+gate), e só as seções que ela nomeia (`DEC-013`, S5). Os três entram **inteiros** só em
+intenção não mapeada e em conflito entre fontes.
 
 `.ai/agent/human-gates.md` **não** entra nessa lista, e a omissão é deliberada: ele é
 carregado nas etapas que **abrem ou respondem** checkpoint, porque é lá que a condição de

@@ -1,7 +1,7 @@
 ---
 skill: "delivery-router"
 use_when: "Primeira mensagem de uma conversa, ou qualquer mensagem que declare intenção nova: pedir mudança, pedir implementação, pedir verificação. Roda antes de qualquer leitura de código."
-loads: ["AGENTS.md — o núcleo", ".ai/agent/delivery-router.md — completo só na carga completa do núcleo", ".ai/agent/context-loading-policy.md — completo só na carga completa do núcleo", ".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/agent/operating-modes.md"]
+loads: ["AGENTS.md — o núcleo", ".ai/agent/delivery-router.md — por seção, na carga completa do núcleo", ".ai/agent/context-loading-policy.md — por seção, na carga completa do núcleo", ".ai/agent/level-policy.md — por seção, na carga completa do núcleo", ".ai/agent/operating-modes.md"]
 avoid_loading: [".ai/deliveries/_archive/", ".ai/examples/", "docs/", "skills de outras intenções", "templates que a etapa roteada não usa"]
 ---
 
@@ -16,8 +16,9 @@ Converter a mensagem do usuário em **uma** etapa operacional com modo declarado
 
 - A mensagem do usuário.
 - `AGENTS.md` do repositório: o núcleo, com a tabela "intenção → arquivo a carregar".
-- `.ai/agent/delivery-router.md` (as rotas, a seção de segurança, o fallback e a parada por
-  gate pendente), só nos casos da seção "Carga completa" do núcleo.
+- `.ai/agent/delivery-router.md`, por seção (a rota da etapa, a seção de segurança e a
+  parada por gate pendente), nos casos da seção "Carga completa" do núcleo; inteiro só em
+  intenção não mapeada e em conflito entre fontes.
 
 Nada além disso é necessário para rotear. Abrir código antes de rotear é trabalho feito
 contra a rota errada.

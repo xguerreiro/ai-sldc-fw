@@ -1,7 +1,7 @@
 ---
 skill: "context-discovery"
 use_when: "Antes de classificar e antes de planejar qualquer mudança. Em Level 1 e 2 roda em versão leve, sem produzir artefato durável."
-loads: ["AGENTS.md", ".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/context/<arquivo do tema>", ".ai/templates/planning.md — o bloco de classificação, só Level 3+: as seções do primeiro ao segundo ponteiro a seguir; Consumidores externos só com borda pública", ".ai/templates/planning.md#Nível e risco", ".ai/templates/planning.md#Resíduos encontrados"]
+loads: ["AGENTS.md", ".ai/agent/level-policy.md — por seção, na carga completa do núcleo", ".ai/context/<arquivo do tema>", ".ai/templates/planning.md — o bloco de classificação, só Level 3+: as seções do primeiro ao segundo ponteiro a seguir; Consumidores externos só com borda pública", ".ai/templates/planning.md#Nível e risco", ".ai/templates/planning.md#Resíduos encontrados"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "arquivos *.summary.md", "entregas que não a ativa", "o repositório inteiro por varredura cega"]
 ---
 

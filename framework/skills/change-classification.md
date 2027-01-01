@@ -1,7 +1,7 @@
 ---
 skill: "change-classification"
 use_when: "Depois do discovery e antes de qualquer planejamento ou implementação. Toda mudança passa por aqui, inclusive a que parece obviamente trivial."
-loads: [".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/templates/intake.md — só Level 2", ".ai/templates/planning.md — o bloco de classificação, só Level 3+: as seções do primeiro ao segundo ponteiro a seguir; Consumidores externos só com borda pública", ".ai/templates/planning.md#Nível e risco", ".ai/templates/planning.md#Resíduos encontrados", ".ai/agent/delivery-router.md — completo só na carga completa do núcleo"]
+loads: [".ai/agent/level-policy.md — por seção, na carga completa do núcleo", ".ai/templates/intake.md — só Level 2", ".ai/templates/planning.md — o bloco de classificação, só Level 3+: as seções do primeiro ao segundo ponteiro a seguir; Consumidores externos só com borda pública", ".ai/templates/planning.md#Nível e risco", ".ai/templates/planning.md#Resíduos encontrados", ".ai/agent/delivery-router.md — por seção, na carga completa do núcleo"]
 avoid_loading: ["docs/", ".ai/examples/", ".ai/deliveries/_archive/", "templates de implementação", "skills de implementação"]
 ---
 

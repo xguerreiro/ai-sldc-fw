@@ -1,7 +1,7 @@
 ---
 skill: "artifact-selection"
 use_when: "Logo depois da classificação e ANTES de abrir qualquer template, do Level 2 em diante. Level 1 não carrega esta skill: o resultado dele é fixo, nenhum artefato."
-loads: [".ai/agent/level-policy.md — completo só na carga completa do núcleo", ".ai/agent/delivery-router.md — completo só na carga completa do núcleo"]
+loads: [".ai/agent/level-policy.md — por seção, na carga completa do núcleo", ".ai/agent/delivery-router.md — por seção, na carga completa do núcleo"]
 avoid_loading: ["templates que ainda não foram selecionados", "docs/", ".ai/examples/", ".ai/deliveries/_archive/", "entregas que não são a ativa"]
 ---
 

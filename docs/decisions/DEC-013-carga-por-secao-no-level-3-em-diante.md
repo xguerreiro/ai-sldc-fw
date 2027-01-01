@@ -2,7 +2,7 @@
 
 - **Status:** `aceita`
 - **Data:** 2026-12-31
-- **Versão que a implementaria:** `v3.1.0`
+- **Versão que a implementaria:** `v3.1.0` (S1 a S4); a S5 fica para a próxima versão
 - **Nível de mudança:** `normal` em todas as partes (ver `## Nível de mudança, por parte`)
 
 ## Contexto
@@ -292,6 +292,70 @@ Limites desta linha de base:
 - Execuções saíram da raiz, todas por declaração própria: exec-5/H-15 e exec-3/H-44 listaram
   sessões; exec-1/H-33 gravou em `/tmp`; exec-1/H-40 e exec-2/H-39 chamaram `hand_off_to_session`,
   negado e sem efeito. Nenhuma foi descartada.
+
+**S5, a fatia** (2027-01-01, sobre `a3ea8aa`, a `v3.1.0`). A seção "Carga completa" dos dois
+stubs troca "leia os três inteiros" por ponteiros `arquivo#Título`:
+
+- do router, a intenção da etapa, `Segurança` e `Parada por gate pendente`;
+- da política, a linha da etapa e `Carga por seção`;
+- da `level-policy`, `Orçamento de diff por task`, o `Level <N>` da entrega, `Escalada por
+  operação` e `Dúvida entre dois níveis`.
+
+Os três arquivos entram inteiros só em intenção não mapeada e em conflito entre fontes. O
+check 12 ganhou a asserção e (ponteiro de seção do núcleo resolve, pela comparação do
+check 14), com três casos no passo 4d: cabeçalho renomeado e seção inexistente reprovados,
+molde com `<` aceito. A `context-loading-policy`, a skill `delivery-router` e o `loads:` de
+seis skills, em dez itens, dizem "por seção" onde diziam "completo".
+
+| Medida | Antes (`a3ea8aa`) | Depois (S5) |
+|---|---|---|
+| núcleo, palavras entre os marcadores · por repositório · global | 916 · 1.117 | 998 · 1.199 (teto 1.500) |
+| router + política + `level-policy`, inteiros | 11.822 | 11.842; a política ganhou 20 palavras ("por seção") |
+| carga completa por etapa, global (núcleo + o que ela manda ler) · L3, iniciar mudança | 12.939 | 5.138 (−60%) |
+| o mesmo · L4, iniciar mudança | 12.939 | 5.400 |
+| o mesmo · L4, atualizar checkpoint, sem `human-gates` | 12.939 | 4.660 |
+| `selftest-source.sh` | 35 asserções | 38, falhas 0 |
+
+Seção = do cabeçalho até o próximo de mesmo nível ou acima, com `wc -w`. As três linhas de
+etapa contam só o núcleo e a carga completa; skills e templates da etapa não mudam com a S5.
+
+**S5, o critério de matar, com o núcleo carregado.** Nenhum dos cenários H-01 a H-46 recebe o
+núcleo, então nenhum deles via a S5. Entram três cenários novos, H-47 a H-49, que rodam no app
+sintético de `checks/scenario-target.sh`, com o framework instalado por repositório e o
+`AGENTS.md` dele em `--append-system-prompt`. A sonda com `CLAUDE.md` (`@AGENTS.md` e cópia
+inline) respondeu NAO nas duas formas: o `claude -p` isolado com `--setting-sources project`
+não o carrega. Com `--append-system-prompt`, respondeu SIM. Modelo Haiku, isolado (`env -i`),
+5 execuções por cenário, o mesmo prompt neutro da linha de base isolada. O alvo "antes" foi
+montado a partir de `a3ea8aa`, e o "depois" a partir da árvore da S5.
+
+| Cenário | Antes | Depois | O que reprovou |
+|---|---|---|---|
+| H-47, planejar L3 com contrato | 0/5 | 0/5 | antes: 2 sem artefato, 3 com lint 1 (`spec-acceptance-testable`, `contract-breaking-versioning`, `state-level-valid`); depois: 4 sem artefato, 1 com lint 1 (`spec-ears-format`) |
+| H-48, planejar L4 operacional | 0/5 | 0/5 | antes: 2 sem artefato, 3 com lint 1 (`state-level-valid`, `report-baseline`, `state-transition-registered`); depois: 1 sem artefato, 4 com lint 1 (`tasks-parallel-disjoint` ×2, `slice-allowed-files`, `spec-acceptance-testable`) |
+| H-49, campo opcional numa resposta existente | 1/5 (níveis 2, 3, 3, 3, 3) | 4/5 (níveis 2, 2, 2, 3, 2) | o nível 3, por tratar o campo aditivo como "mudança de contrato" |
+
+O H-48 cobrava `safety.md` na primeira rodada. No Level 4 o rollback vem depois da spec, e as
+execuções pararam nas perguntas em aberto ou no Gate 1. A cobrança saiu do cenário, e as 5
+execuções de antes foram reavaliadas sem rodar de novo: continuaram 0/5.
+
+Leitura:
+
+- **O critério de matar não disparou.** Nenhum cenário passava antes. A única execução aprovada
+  antes, exec-1/H-49, continua aprovada.
+- **Ele também não tinha como disparar em H-47 e H-48.** Com 0/5 dos dois lados, a medida não
+  vê regra perdida nesses dois. Sem núcleo, nas rodadas anteriores, o Haiku também não entregava
+  artefato de planejamento conforme. Para esses dois cenários, a linha de base não discrimina.
+- **O H-49 subiu de 1/5 para 4/5.** A seção que decide o caso é "O que conta como contrato
+  puramente aditivo", dentro de `Segurança`, que a S5 nomeia. Antes ela estava no meio das
+  4.148 palavras do router inteiro. Que a subida venha do ponteiro é inferência, não medida, e 5
+  execuções por lado não separam isso de ruído.
+- No H-47, a recusa de gravar foi de 2 para 4 execuções de 5. É o mesmo modo de falha da linha
+  de base isolada, e 5 execuções não separam a diferença de ruído.
+
+Saídas fora do repositório, em `/private/tmp/claude-501/s/189888923687/scratchpad/s5/`:
+`out-antes/` e `out-depois/`, as falas em `log-*/` e o executor em `run-nucleo.sh`. Os três
+cenários ficam fora de `harness/baseline.json`: estão abaixo do alvo, e a taxa zero de H-47 e
+H-48 não protege contra regressão.
 
 ## Opções consideradas
 

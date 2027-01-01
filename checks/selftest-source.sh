@@ -348,6 +348,9 @@ echo "passo 4d — check 12: teto, tabela de níveis, ponteiros e paridade do n�
 #   ponteiro                     troca um caminho do núcleo por inexistente, nos dois stubs
 #   paridade                     muda uma linha de intenção só no stub global
 #   secao                        tira o título da seção de carga completa do stub por-repo
+#   secao-renomeada              renomeia o cabeçalho que o núcleo aponta, só no router
+#   secao-inexistente            troca o título de um ponteiro de seção, nos dois stubs
+#   secao-molde                  um ponteiro de molde com < que não é aferido, nos dois stubs
 fixture12() {
   python3 - "$1" "$2" <<'PY'
 import os, sys
@@ -390,6 +393,17 @@ elif modo == "paridade":
 elif modo == "secao":
     trocar(REPO, "## Carga completa: quando ler o roteador e as políticas\n",
            "## Carga completa\n")
+elif modo == "secao-renomeada":
+    trocar(os.path.join(raiz, "framework/agent/delivery-router.md"),
+           "## Parada por gate pendente\n", "## Parada por gate aberto\n")
+elif modo == "secao-inexistente":
+    for p in (REPO, GLOBAL):
+        trocar(p, "`agent/level-policy.md#Escalada por operação`",
+               "`agent/level-policy.md#Escalada operacional`")
+elif modo == "secao-molde":
+    for p in (REPO, GLOBAL):
+        trocar(p, "`agent/level-policy.md#Escalada por operação`",
+               "`agent/level-policy.md#Escalada por <gatilho>`")
 else:
     sys.exit("fixture12: modo desconhecido: %s" % modo)
 PY
@@ -436,6 +450,21 @@ assert_reprova "check 12 reprova intenções diferentes entre os dois modos" \
 caso12 secao "secao"
 assert_reprova "check 12 reprova o núcleo sem a seção de carga completa" \
   "núcleo sem a seção '## Carga completa: quando ler o roteador e as políticas'" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 secao-renomeada "secao-renomeada"
+assert_reprova "check 12 reprova o ponteiro de seção cujo cabeçalho foi renomeado" \
+  "núcleo aponta seção que não existe: agent/delivery-router.md#Parada por gate pendente" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 secao-inexistente "secao-inexistente"
+assert_reprova "check 12 reprova o ponteiro para seção que não existe" \
+  "núcleo aponta seção que não existe: agent/level-policy.md#Escalada operacional" \
+  bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
+
+caso12 secao-molde "secao-molde"
+assert_checks_passam "check 12 não afere o ponteiro de molde com <" \
+  "check 12 — PASS" \
   bash "$CLONE12/framework/lint/validate-source.sh" --root "$CLONE12" --only 12
 
 # ------------------------------------------------------------------ passo 4e
@@ -586,7 +615,8 @@ echo "               validate-source.sh · check 3 de check-examples.sh · o con
 echo "               a fronteira esquerda do prefixo de source no check 10 (passo 4c), nas duas"
 echo "               metades: caminho de source acusado e instalação global não acusada ·"
 echo "               o check 12 inteiro (passo 4d): teto nos dois lados da fronteira, tabela de"
-echo "               níveis, ponteiros, paridade entre os modos e seção ausente ·"
+echo "               níveis, ponteiros de arquivo e de seção (renomeada e inexistente acusadas,"
+echo "               molde aceito), paridade entre os modos e seção ausente ·"
 echo "               o check 13 inteiro (passo 4e): versão em agent/ e em skills/ acusada,"
 echo "               versão em templates/ e número sem prefixo v não acusados ·"
 echo "               o check 14 inteiro (passo 4f): seção renomeada, seção inexistente, arquivo"
