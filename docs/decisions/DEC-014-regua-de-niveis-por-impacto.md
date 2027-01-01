@@ -425,6 +425,26 @@ global e a memória do usuário. A leitura mais provável é que esse contexto e
 modelo a gravar, e que a taxa da linha de base estava inflada por ele; isso é inferência, e
 não foi medido em separado.
 
+**`harness/baseline.json` trocado pela medição isolada** (2027-01-01, decisão do mantenedor:
+"atualize o baseline com a medição isolada"). A linha de base anterior, da S5 da `DEC-013`,
+herdava o núcleo global e a memória, e nos cenários `nivel` ainda media H-37, H-38 e H-40
+contra o alvo antigo (L2). A nova tem 46 taxas, todas de sessões isoladas sobre o `main`:
+
+- H-01 a H-34: a rodada de 5 execuções sobre `8a151ae`, acima. H-13 e H-24 entram com 0,6,
+  a taxa do protocolo de 5 execuções; a rodada de 10 (0,7 e 0,5) fica registrada acima e não
+  entra, para que todas as taxas do arquivo tenham o mesmo tamanho de amostra;
+- H-35 a H-46: nova rodada de 5 execuções sobre `4379d6e`, com a `level-policy` da S4, que
+  os cenários `nivel` recebem. Os 12 saíram em 5/5, e `NIVEIS_LIDOS` dá L3 em H-35 a H-41 e
+  H-46, L4 em H-42 e H-43 e L5 em H-44 e H-45;
+- H-46 entra pela primeira vez.
+
+Taxas que mudaram: H-06 e H-32 de 0,8 para 1,0; H-13 de 1,0 para 0,6; H-24 de 0,8 para 0,6;
+H-37, H-39 e H-41 de 0,0 para 1,0; H-38 de 0,2 para 1,0; H-42 e H-43 de 0,4 para 1,0. As
+outras ficam iguais. Conferência: `bash harness/run.sh <saídas> --baseline
+harness/baseline.json` sobre as duas rodadas dá 0 achados de regressão, e
+`checks/harness-run-selftest.sh` sai 0. H-13 e H-24 continuam abaixo do alvo de 4/5; a troca
+tira a regressão, e não a reprovação.
+
 Limites: a linha de base herdava o núcleo global e esta não herda, então a comparação mistura
 a S4 com o isolamento. `harness/baseline.json` **não** foi atualizado: trocar a linha de base
 é decisão de release.
