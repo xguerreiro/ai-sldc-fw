@@ -390,3 +390,17 @@ responde a pergunta que separa os dois níveis (a mudança muda quem pode fazer 
 sensível é novo? a migração tem volta? a falha de concorrência é irreversível em dinheiro,
 credencial ou dado sensível?), não há dúvida: vale o nível que a resposta dá. Subir com a
 resposta na mão é inflar o nível, e não prudência.
+
+**O desempate tem dois tempos.** Na classificação, assuma o maior. **No fim da spec, antes
+do Gate 1**, o nível se reavalia com a spec na mão, na seção `Reclassificação após a spec` do
+`planning.md`, obrigatória do Level 3 em diante (`reclassification-recorded`): o nível se
+mantém, sobe ou desce, com uma frase por critério que mudou.
+
+- **Descer** exige três coisas: a premissa em `assumptions`, nomeando o nível em que a
+  entrega ficou (`reclassification-down-premise`); os booleanos de planejamento do nível de
+  cima em `false` (`reclassification-flags-cleared`); e os blocos do nível de cima apagados
+  do `planning.md` (`artifact-above-level`). **Não há Level 4 parcial.**
+- **Subir** abre o planejamento do nível novo a partir da seção.
+- A reclassificação aparece na pergunta do Gate 1 (`.ai/skills/human-checkpoint.md`), e o
+  registro de auditoria guarda o nível inicial, o final e cada reclassificação
+  (`.ai/templates/audit-record.md`).

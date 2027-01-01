@@ -99,6 +99,17 @@ INTAKE_OK = ("# Intake — expor o campo opcional `tags` no GET de campanhas\n\n
 # REQ dela (task-requirements-link). Um caso de Level 3+ cujo alvo é outra regra e que
 # afere o exit code monta este planning, ou a linha do intake de Level 2, com REQ `—`,
 # reprova por task-requirements-link e mascara o exit da regra sob teste.
+# A seção da reclassificação após a spec (DEC-014, S4), obrigatória do Level 3 em diante
+# quando a entrega chega ao Gate 1 ou passa de PLANNING (reclassification-recorded). O nível
+# após a spec é o `level` do estado: com_planning_l4 e planning_nivel trocam o 3 pelo nível.
+def reclassificacao(inicial, final, decisao="mantém", motivo="nenhum"):
+    return ("## Reclassificação após a spec\n\n- nível na classificação: %s\n"
+            "- nível após a spec: %s\n- decisão: %s\n- motivo: %s\n\n"
+            % (inicial, final, decisao, motivo))
+
+
+RECLASSIFICACAO_L3 = reclassificacao(3, 3)
+
 PLANNING_L3_MINIMO = (
     "# Planejamento — FEATURE-001\n\n## Requisitos funcionais\n\n"
     "- REQ-001: O sistema DEVE devolver `tags` no GET quando o cliente pedir\n\n"
@@ -106,6 +117,7 @@ PLANNING_L3_MINIMO = (
     "- Quando ele chama o GET de campanhas\n- Então a resposta traz `tags`\n\n"
     "## Rastreabilidade\n\n| REQ | Task | Critério |\n|---|---|---|\n"
     "| REQ-001 | TASK-001 | a resposta traz `tags` |\n\n"
+    + RECLASSIFICACAO_L3 +
     "## Nunca pode acontecer\n\nnenhum\n\n## Comportamento externo\n\nnenhum\n\n"
     "## Fatias\n\n" + FATIAS_CABECALHO
     + LINHA_TASK_001.replace("| — | `src/a.py`", "| REQ-001 | `src/a.py`"))
@@ -356,9 +368,15 @@ def com_planning_l3(arvore):
     return arvore_com(arvore, ".ai/deliveries/FEATURE-001/planning.md", PLANNING_L3_MINIMO)
 
 
-def com_planning_l4(arvore):
+def planning_com_reclassificacao(nivel, base_md=None):
+    """O planning mínimo com a reclassificação trocada para `nivel`, mantido."""
+    texto = PLANNING_L3_MINIMO if base_md is None else base_md
+    return troca(texto, RECLASSIFICACAO_L3, reclassificacao(nivel, nivel))
+
+
+def com_planning_l4(arvore, nivel=4):
     return arvore_com(arvore, ".ai/deliveries/FEATURE-001/planning.md",
-                      PLANNING_L3_MINIMO + "\n" + PLANNING_L4_BLOCOS)
+                      planning_com_reclassificacao(nivel) + "\n" + PLANNING_L4_BLOCOS)
 
 
 def troca(texto, antigo, novo):
@@ -3183,7 +3201,10 @@ def intake_nivel(nivel):
 
 
 def planning_nivel(nivel, extra=""):
-    return troca(PLANNING_L3_MINIMO, "## Requisitos funcionais",
+    base_md = PLANNING_L3_MINIMO
+    if isinstance(nivel, int):
+        base_md = planning_com_reclassificacao(nivel)
+    return troca(base_md, "## Requisitos funcionais",
                  bloco_nivel(nivel) + extra + "## Requisitos funcionais")
 
 
@@ -3248,23 +3269,23 @@ falsificante("artifact-above-level/planning-num-level-2",
              "artifact-above-level",
              com_planning_e_estado(PLANNING_L3_MINIMO, estado()),
              fragmento="planning.md em disco numa entrega Level 2",
-             severidade="aviso", exit_esperado=None,
-             severidade_esperada={"artifact-above-level": "aviso"})
+             exit_esperado=1,
+             severidade_esperada={"artifact-above-level": "erro"})
 
 falsificante("artifact-above-level/safety-num-level-2",
              "artifact-above-level",
              arvore_com(com_estado(estado()), NIVEL_SAFETY, "# Segurança\n\n## Veredito\n\n"
                         "pode seguir\n"),
              fragmento="safety.md em disco numa entrega Level 2",
-             severidade="aviso", exit_esperado=None,
-             severidade_esperada={"artifact-above-level": "aviso"})
+             exit_esperado=1,
+             severidade_esperada={"artifact-above-level": "erro"})
 
 falsificante("artifact-above-level/bloco-l45-num-level-3",
              "artifact-above-level",
              com_planning_e_estado(planning_nivel(3, BLOCO_FASES_L45), estado_l3()),
              fragmento="entrega Level 3 com seção que o template marca",
-             severidade="aviso", exit_esperado=None,
-             severidade_esperada={"artifact-above-level": "aviso"})
+             exit_esperado=1,
+             severidade_esperada={"artifact-above-level": "erro"})
 
 # Sem estado, o nível vem do ARTEFATO: um planning.md que se declara Level 3 e traz bloco
 # de Level 4 é acusado mesmo sem delivery-state.json.
@@ -3283,6 +3304,105 @@ legitimo("artifact-above-level/level-4-com-bloco-l45", "artifact-above-level",
 
 legitimo("artifact-above-level/level-2-so-com-intake", "artifact-above-level",
          com_estado(estado()))
+
+# DEC-015, item 16: descer de L4 para L3 volta os booleanos do L4 a false. Booleano de L4 em
+# true numa entrega L3 é sobra da descida, mesmo com os blocos já apagados.
+falsificante("artifact-above-level/booleano-l4-em-true-num-level-3",
+             "artifact-above-level",
+             com_planning_e_estado(planning_nivel(3),
+                                   estado_l3(planning={"design_doc_done": True})),
+             fragmento="planning.design_doc_done")
+
+legitimo("artifact-above-level/booleanos-l4-em-false-num-level-3", "artifact-above-level",
+         com_planning_e_estado(planning_nivel(3),
+                               estado_l3(planning={"design_doc_done": False,
+                                                   "delivery_map_done": False,
+                                                   "pr_strategy_done": False})))
+
+# ------------------------------------------------------------- reclassification-recorded
+SEM_RECLASSIFICACAO = troca(PLANNING_L3_MINIMO, RECLASSIFICACAO_L3, "")
+
+
+def planning_reclassificado(inicial, final, decisao, motivo="a spec mostrou um módulo só"):
+    return troca(PLANNING_L3_MINIMO, RECLASSIFICACAO_L3,
+                 reclassificacao(inicial, final, decisao, motivo))
+
+
+falsificante("reclassification-recorded/secao-ausente-pos-planning",
+             "reclassification-recorded",
+             com_planning_e_estado(SEM_RECLASSIFICACAO, estado_l3()),
+             fragmento="sem a seção 'Reclassificação após a spec'")
+
+falsificante("reclassification-recorded/secao-ausente-na-sala-de-espera",
+             "reclassification-recorded",
+             com_planning_e_estado(SEM_RECLASSIFICACAO,
+                                   estado_l3(status="WAITING_HUMAN_CHECKPOINT")),
+             fragmento="sem a seção 'Reclassificação após a spec'")
+
+falsificante("reclassification-recorded/placeholder-do-template",
+             "reclassification-recorded",
+             com_planning_e_estado(troca(PLANNING_L3_MINIMO, RECLASSIFICACAO_L3,
+                                         reclassificacao("<1–5>", "<1–5>",
+                                                         "<mantém | sobe | desce>",
+                                                         "")),
+                                   estado_l3()),
+             fragmento="'nível na classificação' de 1 a 5")
+
+falsificante("reclassification-recorded/decisao-contradiz-os-niveis",
+             "reclassification-recorded",
+             com_planning_e_estado(planning_reclassificado(4, 3, "mantém"),
+                                   estado_l3(assumptions=["desce para L3: um módulo só"])),
+             fragmento="não concorda com os níveis: de 4 para 3")
+
+falsificante("reclassification-recorded/mudou-com-motivo-nenhum",
+             "reclassification-recorded",
+             com_planning_e_estado(planning_reclassificado(2, 3, "sobe", "nenhum"),
+                                   estado_l3()),
+             fragmento="com motivo 'nenhum'")
+
+falsificante("reclassification-recorded/nivel-final-diferente-do-estado",
+             "reclassification-recorded",
+             com_planning_e_estado(planning_reclassificado(3, 4, "sobe"), estado_l3()),
+             fragmento="o nível após a spec é 4 e delivery-state.json declara level 3")
+
+legitimo("reclassification-recorded/mantem-com-motivo-nenhum",
+         "reclassification-recorded",
+         com_planning_e_estado(PLANNING_L3_MINIMO, estado_l3()))
+
+legitimo("reclassification-recorded/sobe-com-motivo",
+         "reclassification-recorded",
+         com_planning_e_estado(planning_reclassificado(2, 3, "sobe"), estado_l3()))
+
+legitimo("reclassification-recorded/em-planning-ainda-nao-cobrada",
+         "reclassification-recorded",
+         com_planning_e_estado(SEM_RECLASSIFICACAO, estado_l3(status="PLANNING")))
+
+legitimo("reclassification-recorded/entrega-fechada-isenta",
+         "reclassification-recorded",
+         com_planning_e_estado(SEM_RECLASSIFICACAO,
+                               estado_l3(status="DONE", final_status="closed")))
+
+# --------------------------------------------------------- reclassification-down-premise
+falsificante("reclassification-down-premise/desce-sem-premissa",
+             "reclassification-down-premise",
+             com_planning_e_estado(planning_reclassificado(4, 3, "desce"), estado_l3()),
+             fragmento="desceu de 4 para 3 após a spec sem premissa")
+
+falsificante("reclassification-down-premise/premissa-nomeia-outro-nivel",
+             "reclassification-down-premise",
+             com_planning_e_estado(planning_reclassificado(4, 3, "desce"),
+                                   estado_l3(assumptions=["desce do L4: um módulo só"])),
+             fragmento="nomeie o Level 3")
+
+legitimo("reclassification-down-premise/desce-com-premissa",
+         "reclassification-down-premise",
+         com_planning_e_estado(planning_reclassificado(4, 3, "desce"),
+                               estado_l3(assumptions=["desce para L3: a spec mostrou um "
+                                                      "módulo só, sem fase nem PR extra"])))
+
+legitimo("reclassification-down-premise/sobe-nao-exige-premissa",
+         "reclassification-down-premise",
+         com_planning_e_estado(planning_reclassificado(2, 3, "sobe"), estado_l3()))
 
 # ------------------------------------------------------------------- task-issue-multidev
 DUAS_TASKS_COM_ISSUE = {
@@ -4567,6 +4687,49 @@ falsificante("audit-record-schema/topo-nao-e-objeto", "audit-record-schema",
              fragmento="não é objeto")
 
 legitimo("audit-record-schema/conforme", "audit-record-schema", com_closeout())
+
+# Versão 1.1 (DEC-014, S4): nível inicial, final e cada reclassificação, com o motivo.
+NIVEIS_11 = {"audit_schema_version": "1.1", "level_initial": 4, "level_final": 3}
+
+falsificante("audit-record-schema/reclassificacao-sem-motivo", "audit-record-schema",
+             com_closeout(auditoria=audit(reclassifications=[{"from": 4, "to": 3}],
+                                          **NIVEIS_11)),
+             fragmento="sem 'reason' utilizável")
+
+falsificante("audit-record-schema/reclassificacao-motivo-placeholder", "audit-record-schema",
+             com_closeout(auditoria=audit(reclassifications=[
+                 {"from": 4, "to": 3, "reason": "<frase>"}], **NIVEIS_11)),
+             fragmento="sem 'reason' utilizável")
+
+falsificante("audit-record-schema/reclassificacao-mesmo-nivel", "audit-record-schema",
+             com_closeout(auditoria=audit(reclassifications=[
+                 {"from": 3, "to": 3, "reason": "nada mudou"}],
+                 audit_schema_version="1.1", level_initial=3, level_final=3)),
+             fragmento="de um nível de 1 a 5 para outro")
+
+falsificante("audit-record-schema/ultima-nao-termina-no-final", "audit-record-schema",
+             com_closeout(auditoria=audit(reclassifications=[
+                 {"from": 4, "to": 2, "reason": "a spec mostrou um módulo só"}],
+                 **NIVEIS_11)),
+             fragmento="termina em 2 e level_final é 3")
+
+falsificante("audit-record-schema/nivel-fora-do-enum", "audit-record-schema",
+             com_closeout(auditoria=audit(audit_schema_version="1.1", level_initial=7,
+                                          level_final=3, reclassifications=[])),
+             fragmento="'level_initial' é 7")
+
+falsificante("audit-record-schema/campos-de-nivel-sob-versao-1-0", "audit-record-schema",
+             com_closeout(auditoria=audit(level_initial=3, level_final=3,
+                                          reclassifications=[])),
+             fragmento="os campos de nível são da versão 1.1")
+
+legitimo("audit-record-schema/versao-1-1-com-descida", "audit-record-schema",
+         com_closeout(auditoria=audit(reclassifications=[
+             {"from": 4, "to": 3, "reason": "a spec mostrou um módulo só"}], **NIVEIS_11)))
+
+legitimo("audit-record-schema/versao-1-1-niveis-sem-fonte", "audit-record-schema",
+         com_closeout(auditoria=audit(audit_schema_version="1.1", level_initial=None,
+                                      level_final=None, reclassifications=[])))
 
 # ------------------------------------------------------------------------ audit-no-person
 falsificante("audit-no-person/campo-author", "audit-no-person",

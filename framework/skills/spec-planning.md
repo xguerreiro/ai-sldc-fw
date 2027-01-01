@@ -69,7 +69,16 @@ disco e é **invisível ao lint** — artefato presente com governança ausente.
      card em disco.
 9. **Confira o teto de 40 linhas.** Spec Level 3 que não cabe em 40 linhas é sinal de
    Level 4, e a saída correta é **voltar à classificação**, não encolher o texto para caber.
-10. **Grave `artifacts.spec = done`** no estado da entrega, depois de a spec existir em
+10. **Reavalie o nível e escreva `Reclassificação após a spec`**, antes do Gate 1. Com a
+    spec escrita, refaça as perguntas que separam o nível atribuído do vizinho
+    (`.ai/agent/level-policy.md`, "Dúvida entre dois níveis") e registre se o nível se
+    mantém, sobe ou desce, com uma frase por critério que mudou. Mudando, atualize o
+    `level` do estado e o `- nível:` do bloco de classificação na mesma escrita. **Descer**
+    exige a premissa em `assumptions`, nomeando o nível em que a entrega ficou, os booleanos
+    do nível de cima em `false` e os blocos do nível de cima apagados. **Subir para L4** abre
+    o planejamento do L4. A reclassificação aparece na pergunta do Gate 1
+    (`.ai/skills/human-checkpoint.md`).
+11. **Grave `artifacts.spec = done`** no estado da entrega, depois de a spec existir em
     disco e passar o lint — nunca antes.
 
 ## Saída esperada

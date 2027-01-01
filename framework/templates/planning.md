@@ -22,7 +22,7 @@
 > **O nível decide quais seções existem, e isso é o oposto de cerimônia.** Em Level 3 as
 > seções de classificação, de spec e a de fatias são obrigatórias, as de contrato só existem se a mudança tocar contrato, e
 > as de design, mapa e PRs são **deletadas** — elas são Level 4 e acima. Um Level 3 que
-> preenche as 44 seções `##` deste template não é um Level 3 cuidadoso: é um Level 4 não
+> preenche as 45 seções `##` deste template não é um Level 3 cuidadoso: é um Level 4 não
 > classificado. Fonte única dos níveis: `.ai/agent/level-policy.md`.
 >
 > **O mesmo gatilho decide o que se LÊ deste template**: seção de contrato só com contrato,
@@ -45,7 +45,7 @@
 >
 > **OITO SKILLS ESCREVEM ESTE ARQUIVO, cada uma o SEU bloco.** `.ai/skills/change-classification.md`
 > e `.ai/skills/context-discovery.md` escrevem o bloco de classificação,
-> `.ai/skills/spec-planning.md` o bloco de spec, `.ai/skills/task-slicing.md` a tabela de fatias,
+> `.ai/skills/spec-planning.md` o bloco de spec e a reclassificação após a spec, `.ai/skills/task-slicing.md` a tabela de fatias,
 > `.ai/skills/verification.md` as seções de verificação, `.ai/skills/contract-check.md` o
 > de contrato, `.ai/skills/delivery-map.md` o de mapa, `.ai/skills/pr-strategy.md` o de PRs, e o modo
 > Planner o de design. A regra de escrita é **uma**, e vale para todas:
@@ -242,6 +242,25 @@ Toda decisão tomada sem perguntar ao humano vira premissa escrita e contestáve
 | REQ | Task | Critério |
 |---|---|---|
 | REQ-001 | TASK-001 | <referência ao critério> |
+
+## Reclassificação após a spec (OBRIGATÓRIA)
+
+> Escrita no fim da spec, **antes do Gate 1**, pela `.ai/skills/spec-planning.md`. A
+> classificação assumiu o maior nível na dúvida; aqui o nível se reavalia com a spec na mão.
+> `decisão` é `mantém`, `sobe` ou `desce`, e tem de concordar com os dois níveis. O
+> `nível após a spec` é o `level` do estado (`reclassification-recorded`). `motivo` tem uma
+> frase por critério que mudou; `nenhum` só vale com `mantém`.
+>
+> **Descer exige três coisas** (`.ai/agent/level-policy.md`, "Dúvida entre dois níveis"): a
+> premissa em `assumptions` do estado, nomeando o nível em que a entrega ficou
+> (`reclassification-down-premise`); os booleanos de planejamento do nível de cima em
+> `false`; e os blocos do nível de cima **apagados** deste arquivo (`artifact-above-level`).
+> Não há L4 parcial. Subir para L4 abre o planejamento do L4 a partir daqui.
+
+- nível na classificação: <1–5>
+- nível após a spec: <1–5>
+- decisão: <mantém | sobe | desce>
+- motivo: <uma frase por critério que mudou, ou `nenhum`>
 
 ## Fatias (OBRIGATÓRIA)
 

@@ -55,8 +55,8 @@
       "AUSÊNCIA DO CAMPO SIGNIFICA integridade. É o default fail-closed: regra que esquecer de",
       "se declarar NÃO ganha isenção de graça. O check 5 confronta este campo com a tabela",
       "RULES_ISENCAO do motor, nos dois sentidos.",
-      "AS REGRAS DE CLASSE progressao desta versão são TREZE, e as três PRIMEIRAS delas são",
-      "planning-contract-gate, task-requirements-link e slice-row-exists: todas existem para",
+      "AS REGRAS DE CLASSE progressao desta versão são CATORZE, e as quatro PRIMEIRAS delas são",
+      "planning-contract-gate, task-requirements-link, slice-row-exists e reclassification-recorded: todas existem para",
       "impedir que a entrega AVANCE sem gate, e entrega com final_status no enum não avança.",
       "As outras dez estão enumeradas por família nos parágrafos abaixo — DUAS do checkpoint,",
       "DUAS do PR e SEIS do Level 4/5 —, e a soma das quatro famílias é a contagem acima: a",
@@ -113,7 +113,7 @@
     ],
     "limite_declarado_contagem_em_prosa": [
       "CONTAGEM ESCRITA EM PROSA NÃO TEM EXECUTOR, e este é o limite declarado.",
-      "As contagens por família do texto acima (TREZE de progressao, as DEZ do closeout),",
+      "As contagens por família do texto acima (CATORZE de progressao, as DEZ do closeout),",
       "a mesma contagem em .ai/agent/registry.md e os comentários de família do motor são",
       "PROSA: nenhum check as confronta com a tabela. O que É verificado é o DADO — o campo",
       "classe_isencao de cada regra contra a tabela RULES_ISENCAO do motor, nos DOIS sentidos,",
@@ -1329,10 +1329,28 @@
     {
       "id": "artifact-above-level",
       "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/safety.md",
-      "check": "Artefato acima do nível classificado é achado: `planning.md` ou `safety.md` em disco numa entrega Level 1 ou 2, e, numa entrega Level 3, qualquer seção do `planning.md` que o template marca \"obrigatória em Level 4 e 5\" (design, mapa da entrega e estratégia de PRs). O nível é o do estado, ou, sem estado, o `- nível:` do artefato. Nasce em aviso porque uma entrega reclassificada para baixo pode ter sobra legítima do nível de cima enquanto a descida não termina.",
-      "severity": "aviso",
+      "check": "Artefato acima do nível classificado é achado: `planning.md` ou `safety.md` em disco numa entrega Level 1 ou 2; numa entrega Level 3, qualquer seção do `planning.md` que o template marca \"obrigatória em Level 4 e 5\" (design, mapa da entrega e estratégia de PRs) e qualquer booleano de planejamento do Level 4 (`design_doc_done`, `delivery_map_done`, `pr_strategy_done`) em true no estado. O nível é o do estado, ou, sem estado, o `- nível:` do artefato. Nasceu em aviso porque uma entrega reclassificada para baixo podia ter sobra legítima do nível de cima; com a S4 da DEC-014, que diz como descer (premissa em assumptions, booleanos do nível de cima em false, blocos apagados), é erro (DEC-015, item 16): sobra é descida que não terminou.",
+      "severity": "erro",
       "executado_por": "check-artifacts.py",
-      "classe": "portada_aviso",
+      "classe": "contrato_novo",
+      "classe_isencao": "integridade"
+    },
+    {
+      "id": "reclassification-recorded",
+      "target": ".ai/deliveries/*/planning.md",
+      "check": "Entrega Level 3 ou mais, na sala de espera ou depois de PLANNING, tem no `planning.md` a seção `Reclassificação após a spec` com `nível na classificação` e `nível após a spec` de 1 a 5, `decisão` em mantém | sobe | desce de acordo com os dois níveis, e `motivo` preenchido, que não pode ser `nenhum` quando o nível mudou. O nível após a spec é o `level` do estado. É o segundo tempo do desempate (DEC-014, S4): na classificação, assume-se o maior; no fim da spec, antes do Gate 1, o nível se reavalia.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
+      "classe_isencao": "progressao"
+    },
+    {
+      "id": "reclassification-down-premise",
+      "target": ".ai/deliveries/*/planning.md + .ai/deliveries/*/delivery-state.json",
+      "check": "Descida registrada em `Reclassificação após a spec` (nível após a spec menor que o da classificação) exige em `assumptions` do estado uma premissa que diga a descida (desce, desceu, reclassific ou permanece) e nomeie o nível em que a entrega ficou (level N, LN ou nível N). LIMITE DECLARADO: afere a presença da premissa, nunca a validade dela, como escalation-operational.",
+      "severity": "erro",
+      "executado_por": "check-artifacts.py",
+      "classe": "contrato_novo",
       "classe_isencao": "integridade"
     },
     {
@@ -1399,7 +1417,7 @@
     {
       "id": "audit-record-schema",
       "target": ".ai/deliveries/_archive/*-audit.json",
-      "check": "O registro de auditoria tem `audit_schema_version`, `delivery_id`, `closed_at` e o bloco `metrics`. JSON ilegível ou topo que não é objeto é achado de schema, nunca ausência de achado. Bloco `metrics` ausente é achado porque o relatório IGNORA registro sem ele — e registro descartado em silêncio é a forma mais barata de uma amostra pequena parecer grande.",
+      "check": "O registro de auditoria tem `audit_schema_version`, `delivery_id`, `closed_at` e o bloco `metrics`. Na versão 1.1 (DEC-014, S4), `level_initial` e `level_final` são inteiros de 1 a 5 ou null, e cada item de `reclassifications` tem `from` e `to` distintos de 1 a 5 e `reason` preenchido; reclassificação sem motivo é achado, a última reclassificação termina em `level_final`, e os campos de nível sob `audit_schema_version` 1.0 são achado. Registro 1.0 sem os campos continua válido. JSON ilegível ou topo que não é objeto é achado de schema, nunca ausência de achado. Bloco `metrics` ausente é achado porque o relatório IGNORA registro sem ele — e registro descartado em silêncio é a forma mais barata de uma amostra pequena parecer grande.",
       "severity": "erro",
       "executado_por": "check-artifacts.py",
       "classe": "contrato_novo",

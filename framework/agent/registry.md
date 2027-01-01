@@ -258,8 +258,8 @@ qualquer avaliação de isenção. Se o campo que concede isenção fosse lido p
 `final_status: frozen` com `status: "LIXO"` e `level: 99` passaria, e um único campo
 silenciaria várias travas com a entrega ainda em `IMPLEMENTING_TASK`.
 
-As regras de classe `progressao` são **treze**: `planning-contract-gate`,
-`task-requirements-link`, `slice-row-exists`, `checkpoint-required-approved`,
+As regras de classe `progressao` são **catorze**: `planning-contract-gate`,
+`task-requirements-link`, `slice-row-exists`, `reclassification-recorded`, `checkpoint-required-approved`,
 `waiting-room-transition`, `ai-review-mode-required`, `baseline-before-first-task`,
 `l4-planning-artifacts`, `l4-rollback-when-operational`, `l5-risk-review`,
 `l5-approval-anchored`, `spec-lens-before-gate1` e `spec-external-assumed`. Todas existem para

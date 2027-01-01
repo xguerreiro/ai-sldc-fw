@@ -215,6 +215,7 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o dep
 |---|---|---|---|
 | S1 | cenários e forma `nivel` prontos; **linha de base isolada medida** (2026-12-31, abaixo) | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
 | S3 | **implementada** junto com a fatia D da `DEC-015` (2026-12-31): definições e gatilhos por impacto na `level-policy`, nos stubs, na skill de classificação e nos templates | as perguntas de impacto da parte 2, mais os itens 13 a 15 da `DEC-015` | 12 de 12 cenários de fronteira no alvo, com sessões isoladas; `H-42` a `H-45` em 5/5; `H-41` em 5/5 depois de o enunciado dizer quem lê o storage (antes, 3/5). Detalhe em `DEC-015`, "Fatia D" |
+| S4 | **implementada** (2026-12-31), com a auditoria da S2 e o item 16 da `DEC-015` | parte 3 e a auditoria da parte 1; detalhe em "S4, o que entrou" abaixo | selftest do motor: 751 casos, 0 falhas; sanity-central APTO A PUBLICAR, 94 regras. Os 34 cenários do harness **não** rodaram |
 
 **S1, números e comandos** (2026-12-31, nesta máquina, sobre `f73ffe3` com o diff da S1):
 
@@ -336,6 +337,57 @@ Limites:
 - Saídas, logs e o executor ficaram em
   `/private/tmp/claude-501/s/189888923687/scratchpad/iso/`, fora do repositório, e podem ser
   limpos pela máquina. A forma `nivel` não roda lint. Tokens não medidos.
+
+**S4, o que entrou** (2026-12-31):
+
+- **Seção `## Reclassificação após a spec`** no `templates/planning.md`, OBRIGATÓRIA do L3
+  em diante, entre `Rastreabilidade` e `Fatias`: `nível na classificação`, `nível após a
+  spec`, `decisão` (`mantém | sobe | desce`) e `motivo`. Quem escreve é a
+  `skills/spec-planning.md`, no passo 10 novo, antes do Gate 1. A `level-policy` descreve o
+  desempate em dois tempos em "Dúvida entre dois níveis", e a `human-checkpoint` põe a
+  reclassificação na mensagem do Gate 1.
+- **`reclassification-recorded`**, `contrato_novo`, erro, classe `progressao`. Cobra a seção
+  de entrega L3+ na sala de espera ou depois de `PLANNING`: os quatro itens legíveis, a
+  decisão de acordo com os níveis, motivo diferente de `nenhum` quando o nível mudou, e o
+  nível após a spec igual ao `level` do estado. É `progressao` porque entrega parada não
+  chega ao Gate 1, a que fechou antes de a seção existir inclusive.
+- **`reclassification-down-premise`**, `contrato_novo`, erro, classe `integridade`. Descida
+  na seção exige premissa em `assumptions` que diga a descida e nomeie o nível final. Afere
+  presença, e não validade, como `escalation-operational`.
+- **`artifact-above-level` vira erro** (`DEC-015`, item 16) e ganha a perna dos booleanos:
+  L3 com `design_doc_done`, `delivery_map_done` ou `pr_strategy_done` em `true` é achado.
+  Com isso as três condições da descida têm executor: premissa, booleanos e blocos.
+- **Auditoria `1.1`** (era a S2): `level_initial`, `level_final` e `reclassifications`, cada
+  item com `from`, `to` e `reason`. `audit-record-schema` reprova reclassificação sem
+  motivo, nível fora de 1 a 5, a última reclassificação fora de `level_final` e os campos sob
+  a versão `1.0`. Registro `1.0` sem os campos continua válido, e por isso o registro
+  arquivado do exemplar L4 não muda: ele é imutável depois de `closed_at`. A
+  `artifact-retention` grava os campos a partir da seção, antes de remover o `planning.md`.
+- **Contagens em prosa:** as regras `progressao` passam de treze para catorze, no
+  `rules.yaml` e no `registry.md`.
+- **Exemplar L4:** ganhou a seção, com `mantém` de 4 para 4.
+
+Checks rodados sobre a árvore da S4, todos com exit 0: `framework/lint/validate-source.sh`,
+`framework/lint/check-examples.sh`, `checks/selftest-source.sh`,
+`checks/harness-run-selftest.sh`, `checks/walking-skeleton.sh`, `checks/install-fixture.sh`,
+e `framework/lint/selftest-artifacts.py` (751 casos, 508 falsificantes, 243 legítimos, 0
+falhas; eram 727 antes da S4). O exemplar L4 sai com 0 achados em `--severity erro`.
+O `checks/sanity-central.sh` completo, sobre a mesma árvore: **APTO A PUBLICAR**, 0
+reprovações, 0 delegados, 94 regras, `mutation.sh` no piso declarado.
+
+Limites:
+- **Os 34 cenários do harness não rodaram.** `## Como a decisão seria verificada` pede os 34
+  no alvo depois da S4. A seção nova é obrigatória do L3 em diante, e um cenário que produz
+  entrega L3+ pós-`PLANNING` sem ela passa a reprovar por `reclassification-recorded`. A
+  medição pede sessões isoladas, 5 execuções por cenário, e não foi feita.
+- A fonte da auditoria é a seção, que tem uma reclassificação só. Mudança de nível depois
+  do Gate 1 só entra no registro se quem reclassificou a escreveu em `decisions[]`.
+- Nenhuma regra lê a mensagem do Gate 1: a reclassificação estar visível nela é texto.
+- Diff da S4: 11 arquivos do framework, mais as duas decisões, acima do orçamento de 10 por
+  task. A reclassificação atravessa o template, três skills, a fonte única, o catálogo, o
+  motor e a suíte dele, e o registro de auditoria. Dividir deixaria uma regra em erro sem a
+  seção que ela cobra no template.
+- Critério de matar da S4 (descida em entrega real sem premissa): ainda sem entrega real.
 
 ## Opções consideradas
 

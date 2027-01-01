@@ -121,7 +121,9 @@ RULES = {
     "escalation-operational": "contrato_novo",
     "state-required-from-planning": "contrato_novo",
     "level-artifact-coherent": "contrato_novo",
-    "artifact-above-level": "portada_aviso",
+    "artifact-above-level": "contrato_novo",
+    "reclassification-recorded": "contrato_novo",
+    "reclassification-down-premise": "contrato_novo",
     "delivery-map-parallel-disjoint": "portada_aviso",
     "cross-delivery-conflict": "portada_aviso",
     "task-issue-multidev": "portada_aviso",
@@ -250,6 +252,13 @@ RULES_ISENCAO = {
     "state-required-from-planning": "integridade",
     "level-artifact-coherent": "integridade",
     "artifact-above-level": "integridade",
+    # A reclassificação após a spec (DEC-014, S4). A SEÇÃO é `progressao`: ela existe para
+    # que a entrega não chegue ao Gate 1 sem o nível reavaliado, e entrega parada não chega
+    # a gate nenhum — inclusive a que fechou antes de a seção existir. A PREMISSA da descida
+    # é `integridade`: descer de nível sem premissa não deixa de ser classificação para
+    # baixo sem rastro porque a entrega fechou.
+    "reclassification-recorded": "progressao",
+    "reclassification-down-premise": "integridade",
     # A família do CLOSEOUT é a primeira que NÃO se divide: as DEZ regras da família são
     # `integridade`, todas — as OITO deste motor, abaixo, mais as DUAS cujo executor é o
     # verify.sh (backlog-ref-verifiable e archive-immutable). O motivo é que nenhuma delas
@@ -728,6 +737,21 @@ CAMPO_NIVEL = ("nível", "nivel")
 NIVEL_SEM_PLANNING = 2
 NIVEL_SEM_BLOCOS_L45 = 3
 ARTEFATOS_ACIMA_DO_L2 = (PLANNING_NOME, SAFETY_NOME)
+# A reclassificação após a spec (DEC-014, S4): a seção do planning.md, os quatro itens dela
+# e o enum da decisão. A seção é OBRIGATÓRIA do Level 3 em diante, e é cobrada quando a
+# entrega chega à sala de espera do Gate 1 ou passa de PLANNING.
+SECAO_RECLASSIFICACAO = ("reclassificação após a spec", "reclassificacao apos a spec")
+CAMPO_RECLASS_INICIAL = ("nível na classificação", "nivel na classificacao")
+CAMPO_RECLASS_FINAL = ("nível após a spec", "nivel apos a spec")
+CAMPO_RECLASS_DECISAO = ("decisão", "decisao")
+CAMPO_RECLASS_MOTIVO = ("motivo",)
+DECISAO_RECLASSIFICACAO = {"mantém": 0, "mantem": 0, "sobe": 1, "desce": -1}
+MOTIVO_VAZIO = ("nenhum",)
+NIVEL_RECLASSIFICACAO = 3
+# A premissa da descida: LISTA FECHADA, como a da permanência. Ela nomeia o nível em que a
+# entrega ficou (PREMISSA_NIVEL) e diz que desceu. Afere presença, nunca validade.
+PREMISSA_DESCIDA = ("desce", "desceu", "reclassific", "permanece")
+
 PLANNING_SECOES_L45 = (
     "abordagem escolhida", "alternativas descartadas", "fluxo", "observabilidade",
     "fases", "checkpoints", "estratégia de verificação", "critério de conclusão",
@@ -770,6 +794,13 @@ ARQUIVO_MORTO_DIR = ".ai/deliveries/_archive"
 SUFIXO_AUDIT = "-audit.json"
 AUDIT_CAMPOS_OBRIGATORIOS = ("audit_schema_version", "delivery_id", "closed_at")
 AUDIT_BLOCO_METRICAS = "metrics"
+# A versão 1.1 do registro (DEC-014, S4) guarda o nível inicial, o final e cada
+# reclassificação, com o motivo. Os três campos são OPCIONAIS na forma: um registro 1.0 não
+# os tem e continua válido. Presentes, têm de ter a forma, e reclassificação sem motivo é
+# achado.
+AUDIT_CAMPOS_NIVEL = ("level_initial", "level_final")
+AUDIT_RECLASSIFICACOES = "reclassifications"
+AUDIT_VERSAO_SEM_NIVEL = "1.0"
 AUDIT_CHAVE_FONTES = "sources"
 
 # Tokens que denunciam identificador de PESSOA dentro do bloco `metrics`. LISTA FECHADA e
@@ -4339,6 +4370,7 @@ def regra_audit_record_schema(rel, dados):
                    "para ser auditável, e registro sem os campos que o identificam e o "
                    "datam não audita nada"
                    % (campo, "ausente" if campo not in dados else repr(valor)))
+    _audit_niveis(rel, dados)
     if AUDIT_BLOCO_METRICAS not in dados:
         achado("audit-record-schema", rel,
                "registro de auditoria sem o bloco %r: registro sem métrica não é ignorado "
@@ -4352,6 +4384,59 @@ def regra_audit_record_schema(rel, dados):
                "compreendida é ERRO"
                % (AUDIT_BLOCO_METRICAS,
                   NOMES_DE_TIPO.get(type(metricas), type(metricas).__name__)))
+
+
+def _nivel_de_auditoria(valor):
+    return (not isinstance(valor, bool) and isinstance(valor, int)
+            and valor in LEVEIS_VALIDOS)
+
+
+def _audit_niveis(rel, dados):
+    """Os campos de nível da versão 1.1: forma, motivo de cada reclassificação e a versão."""
+    presentes = [c for c in AUDIT_CAMPOS_NIVEL + (AUDIT_RECLASSIFICACOES,) if c in dados]
+    if not presentes:
+        return
+    if dados.get("audit_schema_version") == AUDIT_VERSAO_SEM_NIVEL:
+        achado("audit-record-schema", rel,
+               "registro com %s declara audit_schema_version %r: os campos de nível são da "
+               "versão 1.1, e um leitor da 1.0 não os procura"
+               % (", ".join(presentes), AUDIT_VERSAO_SEM_NIVEL))
+    for campo in AUDIT_CAMPOS_NIVEL:
+        if campo in dados and dados[campo] is not None \
+                and not _nivel_de_auditoria(dados[campo]):
+            achado("audit-record-schema", rel,
+                   "%r é %r: nível é inteiro de 1 a 5, ou null sem fonte"
+                   % (campo, dados[campo]))
+    if AUDIT_RECLASSIFICACOES not in dados:
+        return
+    lista = dados[AUDIT_RECLASSIFICACOES]
+    if not isinstance(lista, list):
+        achado("audit-record-schema", rel,
+               "%r veio como %s e é lista de reclassificações"
+               % (AUDIT_RECLASSIFICACOES,
+                  NOMES_DE_TIPO.get(type(lista), type(lista).__name__)))
+        return
+    for i, item in enumerate(lista):
+        onde = "%s[%d]" % (AUDIT_RECLASSIFICACOES, i)
+        if not isinstance(item, dict):
+            achado("audit-record-schema", rel, "%s não é objeto" % onde)
+            continue
+        de, para = item.get("from"), item.get("to")
+        if not (_nivel_de_auditoria(de) and _nivel_de_auditoria(para)) or de == para:
+            achado("audit-record-schema", rel,
+                   "%s tem from %r e to %r: reclassificação é de um nível de 1 a 5 para "
+                   "outro" % (onde, de, para))
+        motivo = item.get("reason")
+        if not isinstance(motivo, str) or not motivo.strip() or eh_placeholder(motivo):
+            achado("audit-record-schema", rel,
+                   "%s sem 'reason' utilizável: reclassificação sem motivo é o número que "
+                   "nenhum ajuste da régua consegue ler" % onde)
+    finais = [it.get("to") for it in lista if isinstance(it, dict)]
+    final = dados.get("level_final")
+    if finais and _nivel_de_auditoria(final) and finais[-1] != final:
+        achado("audit-record-schema", rel,
+               "a última reclassificação termina em %r e level_final é %r: os dois contam a "
+               "mesma história" % (finais[-1], final))
 
 
 def _chaves_recursivas(no, prefixo=""):
@@ -5387,8 +5472,12 @@ def regra_artifact_above_level(rel_dir, ctx):
     """Artefato acima do nível classificado: planning.md ou safety.md num Level 1 ou 2, e
     seção que o template marca "obrigatória em Level 4 e 5" num Level 3.
 
-    Nasce em aviso (portada_aviso): uma entrega reclassificada para baixo pode ter sobra
-    legítima do nível de cima enquanto a descida não termina."""
+    E, no Level 3, booleano de planejamento do Level 4 em true no estado.
+
+    Nasceu em aviso (portada_aviso), porque uma entrega reclassificada para baixo podia ter
+    sobra legítima do nível de cima. Com a S4 da DEC-014, que diz como descer (premissa,
+    booleanos em false, blocos apagados), virou erro (DEC-015, item 16): a descida que
+    deixa sobra não terminou."""
     nivel = ctx.get("level")
     if nivel not in LEVEIS_VALIDOS:
         return
@@ -5403,6 +5492,15 @@ def regra_artifact_above_level(rel_dir, ctx):
         return
     if nivel != NIVEL_SEM_BLOCOS_L45:
         return
+    estado = ctx.get("estado")
+    if isinstance(estado, dict):
+        planning = _planning_de(estado)
+        ligados = [c for c in PLANNING_CAMPOS_L4 if _verdadeiro_estrito(planning.get(c))]
+        if ligados:
+            achado("artifact-above-level", rel_dir + "/" + ESTADO_NOME,
+                   "entrega Level 3 com booleano de planejamento do Level 4 em true (%s): "
+                   "descer de nível volta os booleanos do nível de cima a false — não há "
+                   "Level 4 parcial" % ", ".join("planning.%s" % c for c in ligados))
     rel = artefato_em_disco(rel_dir, PLANNING_NOME)
     if rel is None:
         return
@@ -5418,11 +5516,152 @@ def regra_artifact_above_level(rel_dir, ctx):
                % (acima[0]["linha"], ", ".join("'%s'" % s["titulo"] for s in acima)))
 
 
+def _nivel_de_item(corpo, chaves):
+    """(linha, nível 1-5) do primeiro item `- chave: N`, (linha, None) ilegível, ou None."""
+    for n, valor in campo_de_item(corpo, *chaves):
+        m = RE_NIVEL_DO_ARTEFATO.match(sem_enfase(desmarcar(valor)))
+        return n, (int(m.group(1)) if m else None)
+    return None
+
+
+def reclassificacao_do_planning(rel):
+    """A seção `Reclassificação após a spec` lida: None sem seção, ou um dict com a linha
+    da seção, os dois níveis (None ilegível), a decisão normalizada e o motivo."""
+    secs = _secoes_de(rel)
+    if secs is None:
+        return None
+    sec = secao_por_titulo(secs, *SECAO_RECLASSIFICACAO)
+    if sec is None:
+        return None
+    inicial = _nivel_de_item(sec["corpo"], CAMPO_RECLASS_INICIAL)
+    final = _nivel_de_item(sec["corpo"], CAMPO_RECLASS_FINAL)
+    decisao = None
+    for _n, valor in campo_de_item(sec["corpo"], *CAMPO_RECLASS_DECISAO):
+        decisao = sem_enfase(desmarcar(valor)).strip().lower()
+        break
+    motivo = None
+    for _n, valor in campo_de_item(sec["corpo"], *CAMPO_RECLASS_MOTIVO):
+        motivo = sem_enfase(desmarcar(valor)).strip()
+        break
+    return {"linha": sec["linha"],
+            "inicial": inicial[1] if inicial else None,
+            "final": final[1] if final else None,
+            "decisao": decisao, "motivo": motivo}
+
+
+def _reclassificacao_cobrada(ctx):
+    """Level 3+ no estado, e a entrega na sala de espera ou depois de PLANNING."""
+    estado = ctx.get("estado")
+    if not isinstance(estado, dict):
+        return False
+    nivel = _nivel_inteiro(estado)
+    if nivel is None or nivel < NIVEL_RECLASSIFICACAO:
+        return False
+    status = estado.get("status")
+    return isinstance(status, str) and (
+        status in STATUS_POS_PLANNING or status == "WAITING_HUMAN_CHECKPOINT")
+
+
+def regra_reclassification_recorded(rel_dir, ctx):
+    """Level 3+ que chegou ao Gate 1 ou passou de PLANNING tem a seção `Reclassificação
+    após a spec` legível e coerente: os dois níveis de 1 a 5, a decisão no enum e de
+    acordo com eles, o motivo preenchido quando o nível mudou, e o nível após a spec igual
+    ao `level` do estado."""
+    if not _reclassificacao_cobrada(ctx):
+        return
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
+    if rel is None:
+        return  # sem planning.md, o achado é de outra regra do Level 3
+    lido = reclassificacao_do_planning(rel)
+    if lido is None:
+        achado("reclassification-recorded", rel,
+               "entrega Level %d em %r sem a seção 'Reclassificação após a spec': o nível "
+               "se reavalia no fim da spec, antes do Gate 1, e a seção é obrigatória do "
+               "Level 3 em diante" % (_nivel_inteiro(ctx["estado"]), ctx["estado"]["status"]))
+        return
+    faltas = []
+    if lido["inicial"] is None:
+        faltas.append("'nível na classificação' de 1 a 5")
+    if lido["final"] is None:
+        faltas.append("'nível após a spec' de 1 a 5")
+    if lido["decisao"] not in DECISAO_RECLASSIFICACAO:
+        faltas.append("'decisão' mantém, sobe ou desce")
+    if not lido["motivo"]:
+        faltas.append("'motivo'")
+    if faltas:
+        achado("reclassification-recorded", rel,
+               "linha %d: a seção 'Reclassificação após a spec' não traz %s"
+               % (lido["linha"], ", ".join(faltas)))
+        return
+    delta = lido["final"] - lido["inicial"]
+    sinal = (delta > 0) - (delta < 0)
+    if sinal != DECISAO_RECLASSIFICACAO[lido["decisao"]]:
+        achado("reclassification-recorded", rel,
+               "linha %d: a decisão %r não concorda com os níveis: de %d para %d"
+               % (lido["linha"], lido["decisao"], lido["inicial"], lido["final"]))
+    if sinal != 0 and _normaliza_citacao(lido["motivo"]) in MOTIVO_VAZIO:
+        achado("reclassification-recorded", rel,
+               "linha %d: o nível mudou de %d para %d com motivo 'nenhum': a mudança de "
+               "nível tem uma frase por critério que mudou"
+               % (lido["linha"], lido["inicial"], lido["final"]))
+    nivel = _nivel_inteiro(ctx["estado"])
+    if lido["final"] != nivel:
+        achado("reclassification-recorded", rel,
+               "linha %d: o nível após a spec é %d e %s declara level %d: a reclassificação "
+               "atualiza o estado na mesma escrita" % (lido["linha"], lido["final"],
+                                                        ESTADO_NOME, nivel))
+
+
+def _premissa_de_descida(dados, nivel):
+    """True quando `assumptions` traz premissa que diz a descida e nomeia o nível final."""
+    premissas = dados.get("assumptions")
+    if not isinstance(premissas, list):
+        return False
+    termos_de_nivel = tuple(t % nivel for t in PREMISSA_NIVEL)
+    for item in premissas:
+        if not isinstance(item, str):
+            continue
+        texto = _normaliza_citacao(item)
+        if not any(t in texto for t in PREMISSA_DESCIDA):
+            continue
+        if any(_casa_palavra_inteira(texto, t) for t in termos_de_nivel):
+            return True
+    return False
+
+
+def regra_reclassification_down_premise(rel_dir, ctx):
+    """Descida registrada na seção (nível após a spec menor que o da classificação) exige a
+    premissa em `assumptions` do estado, nomeando o nível em que a entrega ficou.
+
+    LIMITE DECLARADO, o mesmo de escalation-operational: afere a PRESENÇA da premissa,
+    nunca a validade dela."""
+    estado = ctx.get("estado")
+    if not isinstance(estado, dict):
+        return
+    rel = artefato_em_disco(rel_dir, PLANNING_NOME)
+    if rel is None:
+        return
+    lido = reclassificacao_do_planning(rel)
+    if lido is None or lido["inicial"] is None or lido["final"] is None:
+        return
+    if lido["final"] >= lido["inicial"]:
+        return
+    if _premissa_de_descida(estado, lido["final"]):
+        return
+    achado("reclassification-down-premise", rel,
+           "linha %d: o nível desceu de %d para %d após a spec sem premissa em assumptions "
+           "de %s que diga a descida e nomeie o Level %d: descer de nível sem premissa é a "
+           "classificação para baixo sem rastro"
+           % (lido["linha"], lido["inicial"], lido["final"], ESTADO_NOME, lido["final"]))
+
+
 def avaliar_nivel_da_entrega(rel_dir, ctx):
-    """As três regras do nível lido do disco, sob um `protegido` só."""
+    """As regras do nível lido do disco, sob um `protegido` só."""
     regra_state_required_from_planning(rel_dir)
     regra_level_artifact_coherent(rel_dir, ctx)
     regra_artifact_above_level(rel_dir, ctx)
+    regra_reclassification_recorded(rel_dir, ctx)
+    regra_reclassification_down_premise(rel_dir, ctx)
 
 
 def avaliar_tasks_paralelas(rel_dir, ctx):

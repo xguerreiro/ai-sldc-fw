@@ -55,6 +55,11 @@ não a edite, não a resuma e não a apague.
 2. **Apresentar.** **Uma** mensagem, com a decisão pedida, as opções (quando a decisão não
    é sim/não) e o material de apoio por caminho.
 
+   **No Gate 1, a mensagem diz a reclassificação após a spec** quando o nível mudou: de qual
+   nível para qual, e, na descida, a premissa registrada em `assumptions`. É o humano que
+   vê a descida antes de aprovar o contrato, e não a descoberta dela depois. **Limite
+   declarado:** nenhuma regra lê o texto da mensagem do gate.
+
    **Não mais de uma pergunta por checkpoint.** Duas perguntas são dois checkpoints: uma
    resposta única a duas perguntas não diz qual delas foi aprovada, e a citação literal
    dessa resposta não serve de evidência para nenhuma das duas.

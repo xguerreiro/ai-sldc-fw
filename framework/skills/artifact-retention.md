@@ -64,6 +64,9 @@ entrega fez, é arquivo morto.
 3. **Grave o registro de auditoria.** `.ai/deliveries/_archive/<delivery-id>-audit.json`, no
    schema de `.ai/templates/audit-record.md`:
    - copie `transitions`, `decisions[]` e `follow_ups{}` do estado;
+   - escreva `level_initial`, `level_final` e `reclassifications` a partir da seção
+     `Reclassificação após a spec` do `planning.md` e do `level` do estado, **antes** de
+     remover o `planning.md` (`.ai/templates/audit-record.md`, regra 4);
    - preencha `metrics` com `.ai/skills/delivery-metrics.md`;
    - aponte `closeout_summary_path` para o `closeout.md`;
    - escreva `closed_at`, e a partir dele o arquivo é **imutável**.

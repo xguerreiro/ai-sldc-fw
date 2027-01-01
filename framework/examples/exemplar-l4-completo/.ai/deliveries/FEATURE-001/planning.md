@@ -160,6 +160,14 @@ agendado e o disparo real chega a 20 horas, e ninguém sabe quando passou.
 | REQ-003 | TASK-001 | pedido manual de não-operador é recusado |
 | REQ-101 | TASK-001 | ciclo de 500 campanhas abaixo de 60 segundos |
 
+## Reclassificação após a spec
+
+- nível na classificação: 4
+- nível após a spec: 4
+- decisão: mantém
+- motivo: nenhum — a spec confirmou o scheduler que escreve e a retentativa com escrita não
+  idempotente, que são gatilhos de escalada; e nenhum requisito muda quem pode o quê
+
 ## Superfície afetada
 
 | Tipo | Identificação | Arquivo |

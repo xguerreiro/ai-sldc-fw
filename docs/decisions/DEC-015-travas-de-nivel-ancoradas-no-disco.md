@@ -462,6 +462,16 @@ Limites:
   `outputs-d2` e `logs-d2`, fora do repositório.
 - Tokens não medidos.
 
+### Item 16, com a S4 da `DEC-014`
+
+Entrou em 2026-12-31, junto com a S4 da `DEC-014` (detalhe lá, "S4, o que entrou").
+`artifact-above-level` passa de `portada_aviso` para `contrato_novo`, em erro, e ganha a perna
+dos booleanos: L3 com booleano de planejamento do L4 em `true` é achado. As três condições da
+descida têm executor: a premissa em `assumptions` (`reclassification-down-premise`), os
+booleanos do nível de cima em `false` e os blocos apagados (`artifact-above-level`). Os três
+casos falsificantes que esperavam aviso passaram a esperar erro. O critério de matar desta
+regra, sobra de reclassificação acusada em entrega real, segue sem entrega real para medir.
+
 ### Fatia E
 
 Itens 17 a 23, só texto. Nenhuma regra, nenhum campo e nenhum executor mudaram.

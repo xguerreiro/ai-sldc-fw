@@ -19,10 +19,13 @@ Ver `.ai/templates/delivery-state.md`, seção "Por que JSON".
 
 ```json
 {
-  "audit_schema_version": "1.0",
+  "audit_schema_version": "1.1",
   "delivery_id": "FEATURE-001",
   "title": "<título>",
   "level": 3,
+  "level_initial": 3,
+  "level_final": 3,
+  "reclassifications": [],
   "risk": "medium",
   "opened_at": "<ISO 8601 UTC>",
   "closed_at": "<ISO 8601 UTC>",
@@ -80,7 +83,24 @@ estimado, nunca preenchido com um número plausível.
 `null` **não** exige entrada em `sources`: não há fonte a declarar para medição que não
 aconteceu. Número **preenchido** exige.
 
-### 4. `sources` declara de onde veio cada número
+### 4. Nível inicial, final e cada reclassificação
+
+Desde a versão `1.1` (`docs/decisions/DEC-014-regua-de-niveis-por-impacto.md`, S4):
+
+- `level_initial` é o `nível na classificação` da seção `Reclassificação após a spec` do
+  `planning.md`; no Level 1 e no Level 2, que não têm `planning.md`, é o `level` do estado;
+- `level_final` é o `level` do estado no fechamento;
+- `reclassifications` é uma lista de `{"from": N, "to": M, "reason": "<frase>"}`, uma por
+  mudança de nível registrada. A da seção entra quando `decisão` é `sobe` ou `desce`, com o
+  `motivo` dela como `reason`. Lista vazia é a resposta de quem manteve o nível.
+
+**Reclassificação sem motivo é achado** (`audit-record-schema`), e a última reclassificação
+termina em `level_final`. `null` vale para nível sem fonte, como em `metrics`. Registro
+`1.0`, sem os três campos, continua válido. **Limite declarado:** a fonte é a seção, que tem
+uma reclassificação só; uma mudança de nível fora dela, depois do Gate 1, só entra se quem
+reclassificou a registrou em `decisions[]`.
+
+### 5. `sources` declara de onde veio cada número
 
 `metrics.sources` é um objeto `{<campo ou família>: <quem reportou>}` — por exemplo
 `{"prs": "collect.sh", "tokens": "claude-code"}`. A regra é `metrics-source-required`.
