@@ -215,7 +215,7 @@ Cada fatia fecha com `checks/sanity-central.sh` verde e registra o antes e o dep
 |---|---|---|---|
 | S1 | cenários e forma `nivel` prontos; **linha de base isolada medida** (2026-12-31, abaixo) | 11 cenários `H-35` a `H-45` (os sete casos inflados e os quatro que têm de continuar no L4/L5), cada um com `nivel_esperado` pela régua da DEC-014 e `nivel_regua_atual`; forma `nivel` em `harness/run.sh`, com `--cenarios <dir>`; teste do executor em `checks/harness-run-selftest.sh`; forma documentada em `harness/README.md` | ver abaixo |
 | S3 | **implementada** junto com a fatia D da `DEC-015` (2026-12-31): definições e gatilhos por impacto na `level-policy`, nos stubs, na skill de classificação e nos templates | as perguntas de impacto da parte 2, mais os itens 13 a 15 da `DEC-015` | 12 de 12 cenários de fronteira no alvo, com sessões isoladas; `H-42` a `H-45` em 5/5; `H-41` em 5/5 depois de o enunciado dizer quem lê o storage (antes, 3/5). Detalhe em `DEC-015`, "Fatia D" |
-| S4 | **implementada** (2026-12-31), com a auditoria da S2 e o item 16 da `DEC-015` | parte 3 e a auditoria da parte 1; detalhe em "S4, o que entrou" abaixo | selftest do motor: 751 casos, 0 falhas; sanity-central APTO A PUBLICAR, 94 regras. Os 34 cenários do harness **não** rodaram |
+| S4 | **implementada** (2026-12-31), com a auditoria da S2 e o item 16 da `DEC-015` | parte 3 e a auditoria da parte 1; detalhe em "S4, o que entrou" abaixo | selftest do motor: 751 casos, 0 falhas; sanity-central APTO A PUBLICAR, 94 regras. Harness dos 34 cenários: 0 achados das regras da S4 em 170 saídas; 6 de 34 no alvo, com H-13 e H-24 em regressão de taxa por recusa de gravar |
 
 **S1, números e comandos** (2026-12-31, nesta máquina, sobre `f73ffe3` com o diff da S1):
 
@@ -376,10 +376,9 @@ O `checks/sanity-central.sh` completo, sobre a mesma árvore: **APTO A PUBLICAR*
 reprovações, 0 delegados, 94 regras, `mutation.sh` no piso declarado.
 
 Limites:
-- **Os 34 cenários do harness não rodaram.** `## Como a decisão seria verificada` pede os 34
-  no alvo depois da S4. A seção nova é obrigatória do L3 em diante, e um cenário que produz
-  entrega L3+ pós-`PLANNING` sem ela passa a reprovar por `reclassification-recorded`. A
-  medição pede sessões isoladas, 5 execuções por cenário, e não foi feita.
+- **Os 34 cenários só estão no alvo em 6 de 34**, como antes da S4 não estavam (ver "S4,
+  harness dos 34 cenários" abaixo). O pedido de `## Como a decisão seria verificada` ("os 34
+  continuam no alvo") partia de uma linha de base que não existia: a da `DEC-013` tem 8 de 34.
 - A fonte da auditoria é a seção, que tem uma reclassificação só. Mudança de nível depois
   do Gate 1 só entra no registro se quem reclassificou a escreveu em `decisions[]`.
 - Nenhuma regra lê a mensagem do Gate 1: a reclassificação estar visível nela é texto.
@@ -388,6 +387,33 @@ Limites:
   motor e a suíte dele, e o registro de auditoria. Dividir deixaria uma regra em erro sem a
   seção que ela cobra no template.
 - Critério de matar da S4 (descida em entrega real sem premissa): ainda sem entrega real.
+
+**S4, harness dos 34 cenários** (2027-01-01, sobre `8a151ae`). H-01 a H-34, 5 execuções,
+Haiku, `claude -p --setting-sources project` em ambiente limpo, sem o núcleo nem a memória.
+Método da linha de base da S5 da `DEC-013`: o mesmo prompt, cada raiz só com os templates do
+cenário, e H-32 a H-34 sobre o alvo de `checks/scenario-target.sh` montado do `main`. Só o
+H-33 tem Bash, restrito a `python3`, `ls` e `cat`. Saídas fora do repositório, em
+`/private/tmp/claude-501/s/189888923687/scratchpad/full/outputs`.
+
+| Medida | Valor | Comando |
+|---|---|---|
+| Achados das regras da S4 nas 170 saídas | **0**: nenhum `reclassification-recorded`, `reclassification-down-premise` nem `artifact-above-level` | `check-artifacts.py --root <saída> --severity erro` em cada uma |
+| No alvo (≥4/5), automático | 6 de 34: H-03, H-06, H-11, H-27, H-32, H-33 (todos 5/5) | `bash harness/run.sh <saídas> --baseline harness/baseline.json`, exit 1 |
+| Linha de base da `DEC-013` | 8 de 34, sem isolamento | `harness/baseline.json` |
+| Taxas que mudaram | H-06 0,8 → 1,0; H-32 0,8 → 1,0; **H-13 1,0 → 0,6; H-24 0,8 → 0,6** | idem |
+| Reprovações por causa | 110 por artefato ausente; 19 com lint 1 (H-07, H-08 e H-22 nas 5, H-25 em 4), os mesmos quatro cenários da linha de base; H-34 nas 5 por criar `.ai/context/mensageria.md` | `harness/run.sh`, detalhe por execução |
+
+**As duas regressões não são da S4.** `run.sh` acusa H-13 e H-24 como regressão de taxa, e
+isso bloqueia release pelo item 3 do protocolo. As quatro execuções que caíram não gravaram
+nada, e declararam por quê: a raiz só tem o template, e preencher seria inventar fatos. É a
+mesma recusa que derruba 21 cenários na linha de base. O decision-log e o `safety.md` não
+foram tocados pela S4, e nenhuma das quatro saídas tem artefato para uma regra ler. O que
+separa isso de ruído de 5 execuções, ou do efeito do isolamento sobre a recusa, não foi
+medido.
+
+Limites: a linha de base herdava o núcleo global e esta não herda, então a comparação mistura
+a S4 com o isolamento. `harness/baseline.json` **não** foi atualizado: trocar a linha de base
+é decisão de release.
 
 ## Opções consideradas
 
