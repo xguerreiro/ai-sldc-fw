@@ -8,6 +8,47 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v3.2.0 — 2027-01-01
+
+Classificação: `compatível`
+
+**Do Level 3 em diante, a carga completa do núcleo é por seção.** Decisão:
+`docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, com a S5, a última das
+cinco fatias. Com ela, as sete partes da decisão estão implementadas.
+
+**Por que `compatível`.** Nenhuma regra do catálogo entra nem muda de severidade, e nenhum
+campo do estado, enum ou nome de artefato muda. O que muda é o que o agente lê, não o que a
+entrega precisa conter: nenhuma entrega da `v3.1.0` passa a reprovar. O bloco gerido do
+`AGENTS.md` muda, e o instalador o reescreve no upgrade, como sempre.
+
+### Compatível
+
+- **A seção "Carga completa" dos dois stubs nomeia seções, não arquivos** (S5). Do Level 3
+  em diante, e em contrato, schema, segurança, dado sensível, operação crítica ou gate, o
+  agente lê do `agent/delivery-router.md` a intenção da etapa, `Segurança` e `Parada por
+  gate pendente`. Da `agent/context-loading-policy.md`, lê a linha da etapa e `Carga por
+  seção`. Da `agent/level-policy.md`, lê `Orçamento de diff por task`, o `Level <N>` da
+  entrega, `Escalada por operação` e `Dúvida entre dois níveis`. Os três arquivos entram
+  inteiros só em intenção não mapeada e em conflito entre fontes. A política, a skill
+  `delivery-router` e o `loads:` de seis skills dizem "por seção" onde diziam "completo".
+  Medido com `wc -w`, no modo global: a carga completa ao iniciar uma mudança L3, somada ao
+  núcleo, vai de 12.939 para 5.138 palavras. O núcleo vai de 1.117 para 1.199 palavras; o
+  teto é 1.500.
+- **O check 12 de `validate-source.sh` confere os ponteiros de seção do núcleo.** Um
+  `arquivo#Título` dos stubs que não resolve para cabeçalho reprova, pela mesma comparação do
+  check 14. São três casos novos no `selftest-source.sh`: cabeçalho renomeado e seção
+  inexistente reprovados, molde com `<` aceito.
+
+### Harness
+
+- **H-47 a H-49, os primeiros cenários com o núcleo carregado.** Rodam no app sintético de
+  `checks/scenario-target.sh`, com o `AGENTS.md` instalado passado por
+  `--append-system-prompt`, porque o `claude -p` isolado não carrega o `CLAUDE.md` do
+  projeto. Medidos antes e depois da S5, com 5 execuções por lado: H-47 0/5 → 0/5, H-48 0/5 →
+  0/5, H-49 1/5 → 4/5. O critério de matar da S5 não disparou. A DEC-013 registra o limite:
+  com 0/5 dos dois lados, o H-47 e o H-48 não conseguem ver regra perdida. Os três ficam fora
+  de `harness/baseline.json`.
+
 ## v3.1.0 — 2027-01-01
 
 Classificação: `compatível`

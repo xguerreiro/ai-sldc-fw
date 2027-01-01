@@ -2,7 +2,7 @@
 
 - **Status:** `aceita`
 - **Data:** 2026-12-31
-- **Versão que a implementaria:** `v3.1.0` (S1 a S4); a S5 fica para a próxima versão
+- **Versão que a implementaria:** `v3.1.0` (S1 a S4) e `v3.2.0` (S5)
 - **Nível de mudança:** `normal` em todas as partes (ver `## Nível de mudança, por parte`)
 
 ## Contexto
