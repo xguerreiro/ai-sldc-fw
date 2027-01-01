@@ -8,7 +8,7 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
-## Não publicado — rumo à v3.1.0
+## v3.1.0 — 2027-01-01
 
 Classificação: `compatível`
 
@@ -16,14 +16,48 @@ Classificação: `compatível`
 `docs/decisions/DEC-013-carga-por-secao-no-level-3-em-diante.md`, com os números de antes e
 depois de cada fatia. Fatias S1 a S4 de cinco; a S5 segue aberta.
 
-**A régua de níveis passa a ser medida.** Decisão:
-`docs/decisions/DEC-014-regua-de-niveis-por-impacto.md`, aceita. Só a S1 dela entrou. A
-régua ainda não mudou: as definições por impacto (S3) esperam uma linha de base limpa, e a
-S2, a auditoria do nível inicial e final, foi juntada à S4.
+**A régua de níveis mede impacto, e o nível se reavalia depois da spec.** Decisão:
+`docs/decisions/DEC-014-regua-de-niveis-por-impacto.md`, aceita. Entram a S1 (cenários de
+fronteira e forma `nivel`), a S3 (definições e gatilhos por impacto) e a S4 (reclassificação
+após a spec, com a auditoria que era a S2). Medida com sessões isoladas do núcleo: 12 de 12
+cenários de fronteira no alvo, contra 5 de 11 na linha de base isolada.
 
-**As travas de nível passam a se ancorar no disco.** Decisão:
-`docs/decisions/DEC-015-travas-de-nivel-ancoradas-no-disco.md`, aceita. Nenhuma fatia
-entrou: o motor e o catálogo não mudaram.
+**As travas de nível se ancoram no disco, e as saídas por baixo fecham.** Decisão:
+`docs/decisions/DEC-015-travas-de-nivel-ancoradas-no-disco.md`, aceita. Entram as cinco
+fatias, A a E, e os itens 1 a 23, menos o 12, que a Q2 tirou.
+
+**Por que `compatível` e não `breaking`, com regras novas em erro.** Nenhum campo do estado
+muda de forma, nenhum enum perde valor e nenhum artefato muda de nome. As regras novas
+cobram o que o texto do framework já pedia e não tinha executor, e as que cobram
+progressão (`reclassification-recorded` entre elas) silenciam em entrega fechada. Mesmo
+assim, uma entrega **em andamento** num repositório filho pode passar a reprovar depois do
+upgrade: a lista está em *O que passa a reprovar*, abaixo, com a correção de cada caso.
+A `DEC-015` deixou essa classificação para a release; ela é deste `CHANGELOG`.
+
+### O que passa a reprovar
+
+Cada item é `erro` e tem caso falsificante e caso legítimo no `selftest-artifacts.py`.
+
+- **Booleano de planejamento sem a seção em disco** (`DEC-015`, fatia A).
+  `planning-flag-has-section` e `safety-flag-has-section`, classe `integridade`: cada
+  booleano em `true` do L4+ exige as seções do bloco que ele declara. Correção: escrever as
+  seções, ou voltar o booleano a `false`.
+- **`planning.md` sem `delivery-state.json`** (`state-required-from-planning`) e **nível do
+  estado diferente do `- nível:` do artefato** (`level-artifact-coherent`) (`DEC-015`, fatia
+  B). Sem estado, o motor lê o nível do artefato.
+- **`escalation-operational` morde em `level <= 3`**, não só em `level == 3`, e a premissa
+  nomeia o nível em que a entrega ficou.
+- **Lente de spec sem Gate 1** (`spec-lens-before-gate1`, segunda perna, do L3 em diante),
+  **Gate 1 por schema ou escrita em terceiro** e **Gate 2 em L4+ operacional**
+  (`checkpoint-required-approved`, pernas c e d), e **dispensa que contradiz o gatilho**
+  (`checkpoint-waiver-coherent`, regra nova) (`DEC-015`, fatia C).
+- **Artefato acima do nível** (`artifact-above-level`), que nasceu em aviso na fatia B e vira
+  erro com a S4 (`DEC-015`, item 16): `planning.md` ou `safety.md` no L1/L2; seção de L4/L5
+  ou booleano de L4 em `true` no L3. Correção: apagar a sobra da descida.
+- **L3+ na sala de espera ou depois de `PLANNING` sem a seção `Reclassificação após a spec`**
+  (`reclassification-recorded`, regra nova, classe `progressao`), e **descida sem premissa em
+  `assumptions`** (`reclassification-down-premise`, regra nova). Correção: escrever a seção
+  com `mantém` e o nível do estado, quando o nível não mudou.
 
 ### Compatível
 
@@ -59,6 +93,34 @@ entrou: o motor e o catálogo não mudaram.
   `approvals.md#Limites desta evidência` continua copiado no artefato, porque
   `skills/human-checkpoint.md` e os cenários H-12 e H-15 o pedem palavra por palavra.
 
+- **A régua mede impacto** (`DEC-014` S3 e `DEC-015` fatia D). A tabela de níveis da
+  `agent/level-policy.md` e a cópia dos dois stubs mudam: L2 é "com teste da mudança; sem
+  schema, auth, dado sensível nem contrato não aditivo"; L3 é caso de uso novo, várias
+  camadas num módulo, mudança sem teste possível, ou pequena que toca schema, auth, dado
+  sensível ou contrato; L4 é mais de um módulo, workflow com estado durável, várias fases ou
+  PRs, ou gatilho de escalada; L5 é muda quem pode o quê, pagamento, dado sensível novo
+  exposto, compliance, migração sem volta ou concorrência com efeito irreversível. Os
+  gatilhos de escalada passam a medir efeito (scheduler que escreve, evento ou consumidor
+  novo, escrita não idempotente que pode repetir, migração sensível, rollback com ação
+  manual), a exceção vale para qualquer gatilho já coberto e testado, e `is_operational` tem
+  uma definição só. "Dúvida é fato desconhecido" entra em *Dúvida entre dois níveis*.
+- **O desempate tem dois tempos** (`DEC-014` S4). Na classificação, assume-se o maior; no fim
+  da spec, antes do Gate 1, a seção nova `Reclassificação após a spec` do
+  `templates/planning.md` (OBRIGATÓRIA do L3 em diante, 45 seções `##` no template) diz se o
+  nível se mantém, sobe ou desce. A `skills/spec-planning.md` a escreve, e a
+  `skills/human-checkpoint.md` a põe na mensagem do Gate 1. Descer exige premissa em
+  `assumptions`, booleanos do nível de cima em `false` e blocos apagados.
+- **Registro de auditoria `1.1`** (`DEC-014` S4, que absorveu a S2). `level_initial`,
+  `level_final` e `reclassifications`, cada item com `from`, `to` e `reason`, gravados pela
+  `skills/artifact-retention.md` antes de remover o `planning.md`. Registro `1.0` continua
+  válido.
+- **Coerência de texto** (`DEC-015`, fatia E): três booleanos no guard do L4, a lente cobrada
+  pelo risco e não pelo nível, `plan-delivery` sem parada por nível, `plan-l4` com a régua
+  nova, PR declarado do Level 2 em diante, premissa da exceção em `assumptions`, exemplar L4
+  com a premissa de por que não é L5, e o orçamento de diff com limite declarado.
+- **Regras de classe `progressao` passam de treze para catorze** no `rules.yaml` e no
+  `agent/registry.md`; o catálogo tem 94 regras.
+
 ### Harness e gates do repositório central
 
 Nada aqui muda o payload instalado no repositório filho.
@@ -86,6 +148,18 @@ Nada aqui muda o payload instalado no repositório filho.
 - **`checks/selftest-source.sh` ignora `.claude/`** ao clonar e ao confrontar a árvore. Uma
   sessão de agente mexendo num worktree durante a execução fazia a suíte acusar mutação na
   árvore real. Uma mudança fora de `.claude/` durante a execução continua reprovando.
+
+- **Cenário `H-46`** (`DEC-015`, item 14): mudança de configuração numa camada, sem teste
+  possível, esperada no L3. **H-37, H-38 e H-40 passam a esperar L3** (Q2 da `DEC-015`), e o
+  enunciado do **H-41** passa a dizer quem lê o storage do relatório.
+- **`harness/baseline.json` trocado por uma linha de base isolada do núcleo**: 46 taxas de
+  sessões `claude -p --setting-sources project`, sem o núcleo global nem a memória, sobre o
+  `main` (H-01 a H-34 sobre `8a151ae`, H-35 a H-46 sobre `4379d6e`). A anterior herdava o
+  núcleo, e media H-37, H-38 e H-40 contra o alvo antigo. No alvo: 6 de 34 nos cenários de
+  artefato e 12 de 12 nos de nível. H-13 e H-24 caem de 1,0 e 0,8 para 0,6 por recusa de
+  gravar, com template e enunciado idênticos aos da linha de base: a `DEC-014` registra a
+  medição e a inferência de que a diferença é o isolamento. Os cenários abaixo do alvo
+  continuam abaixo; a troca tira a regressão de taxa, e não a reprovação.
 
 ## v3.0.0 — 2026-12-30
 
