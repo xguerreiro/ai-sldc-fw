@@ -493,8 +493,11 @@ gatilhos da `level-policy`, em vez de repeti-la.
 Ficaram de fora, de propósito:
 - os comentários de `selftest-artifacts.py` que falam em "quatro booleanos" descrevem
   fixture que põe os quatro em `true`, a lente inclusa, e estão certos sobre o que testam;
-- a linha `Proibição de artefato no L2` de `### Divergências entre fontes`
-  (`S-02.json` com `artifacts_forbidden` vazio) não é item da parte 5, e segue em aberto.
+- a linha `Proibição de artefato no L2` de `### Divergências entre fontes` não é item da
+  parte 5. **Correção (2027-01-01):** este registro dizia que ela seguia em aberto, e estava
+  errado. A fatia B (`d3cdb3b`, item 6) já fez `fixtures/scenarios/S-02.json` proibir
+  `planning` e `safety`, e `checks/anti-ceremony.sh` reconhece os dois tipos em
+  `ARTIFACT_KINDS`. A divergência está fechada desde a fatia B.
 
 Checks rodados sobre a árvore da fatia, todos com exit 0: `framework/lint/validate-source.sh`,
 check 12 incluso; `framework/lint/check-examples.sh`; `checks/selftest-source.sh`;
