@@ -3027,10 +3027,21 @@ legitimo("spec-lens-before-gate1/sem-porta-aberta-nao-exige-lente",
          com_estado(estado_l45(planning=plan(has_contract_change=False,
                                              spec_review_done=False))))
 
-legitimo("spec-lens-before-gate1/gate-1-ainda-pendente", "spec-lens-before-gate1",
+# DEC-016, D-3: a lente roda ANTES de ABRIR o Gate 1. Na sala de espera do gate, com a
+# lente pendente, o humano decidiria sobre a spec que a lente ia atacar.
+falsificante("spec-lens-before-gate1/sala-de-espera-exige-a-lente",
+             "spec-lens-before-gate1",
+             com_estado(estado_l45(
+                 status="WAITING_HUMAN_CHECKPOINT", transitions=CADEIA_L45[:-1],
+                 planning=plan(spec_review_done=False, gate1_approved=False),
+                 checkpoint=chk(status="pending", decision_quote=None, decision_ref=None,
+                                decision=None))),
+             fragmento="sala de espera do gate")
+
+legitimo("spec-lens-before-gate1/sala-de-espera-com-lente-feita", "spec-lens-before-gate1",
          com_estado(estado_l45(
              status="WAITING_HUMAN_CHECKPOINT", transitions=CADEIA_L45[:-1],
-             planning=plan(spec_review_done=False, gate1_approved=False),
+             planning=plan(spec_review_done=True, gate1_approved=False),
              checkpoint=chk(status="pending", decision_quote=None, decision_ref=None,
                             decision=None))))
 
@@ -3983,10 +3994,21 @@ legitimo("planning-flag-has-section/booleano-false-nao-e-assunto-desta-regra",
 legitimo("planning-flag-has-section/level-3-isento", "planning-flag-has-section",
          com_estado(estado_l45(level=3)))
 
-legitimo("planning-flag-has-section/sala-de-espera-nao-e-pos-planning",
+# DEC-016, D-3: na sala de espera, o booleano em `true` já é afirmação, e o humano decide
+# o gate lendo o artefato. Em `false`, o bloco ainda por fazer não é assunto desta regra.
+falsificante("planning-flag-has-section/sala-de-espera-com-booleano-sem-secao",
+             "planning-flag-has-section",
+             com_estado(estado_l45(status="WAITING_HUMAN_CHECKPOINT",
+                                   transitions=CADEIA_L45[:-1])),
+             fragmento="'WAITING_HUMAN_CHECKPOINT' declara planning.design_doc_done = true")
+
+legitimo("planning-flag-has-section/sala-de-espera-com-booleanos-false",
          "planning-flag-has-section",
          com_estado(estado_l45(status="WAITING_HUMAN_CHECKPOINT",
-                               transitions=CADEIA_L45[:-1])))
+                               transitions=CADEIA_L45[:-1],
+                               planning=plan(design_doc_done=False,
+                                             delivery_map_done=False,
+                                             pr_strategy_done=False))))
 
 # Classe `integridade`: fechar a entrega NÃO silencia a fabricação. O par prova os dois
 # lados — fechada com os blocos ausentes reprova; fechada com os blocos preenchidos não.
@@ -4035,8 +4057,7 @@ falsificante("safety-flag-has-section/bloco-de-risco-inteiro-apagado",
              espera=[("safety-flag-has-section", "NÃO tem a seção 'superfície de ataque'"),
                      ("safety-flag-has-section", "NÃO tem a seção 'veredito'")])
 
-for _secao in ("O que pode dar errado", "Desligar sem reverter", "Reverter",
-               "Validação do rollback"):
+for _secao in ("O que pode dar errado", "Desligar sem reverter", "Reverter"):
     falsificante("safety-flag-has-section/rollback-sem-%s"
                  % _secao.lower().replace(" ", "-"),
                  "safety-flag-has-section",
@@ -4091,10 +4112,28 @@ legitimo("safety-flag-has-section/entrega-fechada-com-blocos-preenchidos",
                    estado_texto=estado_l45_fechado(level=5, planning=plan(
                        risk_review_done=True, rollback_plan_done=True))))
 
-legitimo("safety-flag-has-section/sala-de-espera-nao-e-pos-planning",
+# DEC-016, D-2: o PLANO de rollback feito, sem exercício, é o estado certo de quem ainda
+# não tem código. Antes, a seção de validação vazia reprovava o plano e nenhuma L4
+# operacional tinha caminho legítimo para TASKING.
+legitimo("safety-flag-has-section/plano-de-rollback-sem-validacao-e-conforme",
+         "safety-flag-has-section",
+         com_rollback(seccao_fora(ROLLBACK_PLAN_OK, "Validação do rollback"),
+                      estado_texto=estado_l45(planning=plan(is_operational=True,
+                                                            rollback_plan_done=True))))
+
+# DEC-016, D-3: na sala de espera, o booleano em `true` já exige o bloco em disco.
+falsificante("safety-flag-has-section/sala-de-espera-com-booleano-sem-secao",
+             "safety-flag-has-section",
+             com_estado(estado_l5(status="WAITING_HUMAN_CHECKPOINT",
+                                  transitions=CADEIA_L45[:-1])),
+             fragmento="'WAITING_HUMAN_CHECKPOINT' declara planning.risk_review_done = true")
+
+legitimo("safety-flag-has-section/sala-de-espera-com-booleanos-false",
          "safety-flag-has-section",
          com_estado(estado_l5(status="WAITING_HUMAN_CHECKPOINT",
-                              transitions=CADEIA_L45[:-1])))
+                              transitions=CADEIA_L45[:-1],
+                              planning=plan(risk_review_done=False,
+                                            rollback_plan_done=False))))
 
 # -------------------------------------------------------- delivery-map-parallel-disjoint
 MAPA_OK = """# Mapa da entrega — FEATURE-001

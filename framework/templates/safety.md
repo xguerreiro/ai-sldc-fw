@@ -111,7 +111,7 @@
 - Script de reversão: `<caminho>` ou "não existe"
 - Perda de dado possível: <descrição ou "nenhuma">
 
-## Validação do rollback (OPCIONAL — obrigatória quando há plano de rollback)
+## Validação do rollback (OPCIONAL — em branco até o rollback ser exercitado; obrigatória com `rollback_validated: true`)
 
 > Rollback não testado é intenção. Esta seção preenchida é a condição para marcar
 > `rollback_validated: true` no estado, e quem o cobra é `rollback-validated-evidence` —

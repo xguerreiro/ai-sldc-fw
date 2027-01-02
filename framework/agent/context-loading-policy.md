@@ -57,6 +57,7 @@ acima em toda entrega de Level 3.
 | clarificação | `.ai/skills/delivery-clarification.md` |
 | spec | `.ai/skills/spec-planning.md` + o bloco comum de `.ai/templates/planning.md` |
 | contract check (só se tocar contrato) | `.ai/skills/contract-check.md` + `.ai/templates/planning.md#Consumidores externos` e de `#Superfície afetada` a `#Decisão necessária` |
+| lente adversarial de spec (só com porta de mão única: contrato, schema, dependência nova ou escrita em terceiro), antes de abrir o Gate 1 | `.ai/skills/spec-review-lens.md` + a spec da entrega |
 | fatiamento | `.ai/skills/task-slicing.md` + `.ai/templates/intake.md` (Level 2) ou `.ai/templates/planning.md#Fatias` (Level 3+) |
 | checkpoint de gate (quando a etapa o exige) | `.ai/skills/human-checkpoint.md` + `.ai/templates/approvals.md` + as seções de `human-gates.md` do gate da vez |
 | escrita do estado | `.ai/templates/delivery-state.md` — só quando o estado for gravado |

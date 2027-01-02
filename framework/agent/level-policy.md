@@ -309,7 +309,8 @@ risco e o de rollback. Apagar as seções do bloco de risco não é via de escap
 presente. `l5-risk-review` cobra só o booleano `planning.risk_review_done`, e não lê o
 disco: a ausência do bloco com o booleano em `true` é achado de `safety-flag-has-section`,
 que exige as sete seções do bloco de risco — e, com `rollback_plan_done` em `true`, as
-quatro do bloco de rollback. Cada uma cobra o que pode ver.
+três do plano de rollback; a `Validação do rollback` fica em branco até o exercício e é
+cobrada por `rollback-validated-evidence` (`DEC-016`). Cada uma cobra o que pode ver.
 
 **O que não gerar.** Nada automático. Em Level 5 a ausência de aprovação humana registrada
 não é lacuna de documentação: é impedimento (`l5-approval-anchored`).

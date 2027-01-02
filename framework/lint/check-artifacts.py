@@ -679,11 +679,16 @@ SAFETY_SECOES_RISCO = (
 # `rollback_plan_done` declara as quatro seções do bloco de rollback que o template marca
 # "obrigatória quando há plano de rollback". `Dados` NÃO entra: é condicional a migração
 # ou escrita de schema, e exigi-la de todo plano de rollback acusaria a deleção legítima.
+#
+# `Validação do rollback` TAMBÉM NÃO entra (DEC-016, D-2): `rollback_plan_done` declara o
+# PLANO feito, não o rollback exercitado. A skill manda deixar a seção em branco até o
+# exercício, e o exercício só existe depois do código: exigi-la aqui deixava toda L4
+# operacional sem caminho legítimo para TASKING. A validação se ancora no booleano
+# próprio, `rollback_validated`, por `rollback-validated-evidence`.
 SAFETY_SECOES_ROLLBACK = (
     ("o que pode dar errado",),
     ("desligar sem reverter",),
     ("reverter",),
-    ("validação do rollback", "validacao do rollback"),
 )
 SAFETY_SECOES_POR_CAMPO = (
     ("risk_review_done", SAFETY_SECOES_RISCO + (("veredito",),)),
@@ -3891,6 +3896,19 @@ def _em_pos_planning(dados):
     return isinstance(status, str) and status in STATUS_POS_PLANNING
 
 
+def _em_gate_ou_pos_planning(dados):
+    """True quando a entrega passou de PLANNING OU está na sala de espera do gate.
+
+    DEC-016, D-3: as regras que ancoram uma AFIRMAÇÃO em disco (booleano `true` → seção;
+    lente antes do Gate 1) não esperam o gate ser aprovado. O humano decide o gate LENDO
+    os artefatos, e decidir sobre um `planning.md` cujo booleano o lint ainda não confrontou
+    é aprovar sem conferência. A sala de espera continua isenta das regras que cobram
+    PROGRESSÃO (o booleano em `false`, o artefato ainda por fazer): ali esperar é o certo."""
+    status = dados.get("status")
+    return isinstance(status, str) and (status in STATUS_POS_PLANNING
+                                        or status == "WAITING_HUMAN_CHECKPOINT")
+
+
 def _checkpoints_aprovados_com_ancora(dados):
     """[(id, tem_citacao, tem_ancora)] dos checkpoints APROVADOS."""
     out = []
@@ -4071,9 +4089,10 @@ def regra_spec_lens_before_gate1(rel, dados):
     if not aprovados:
         nivel = _nivel_inteiro(dados)
         if (nivel is not None and nivel >= NIVEL_LENTE_SEM_GATE
-                and _em_pos_planning(dados)):
+                and _em_gate_ou_pos_planning(dados)):
             achado("spec-lens-before-gate1", rel,
-                   "entrega com porta de mão única aberta (%s) está em %r (pós-PLANNING) "
+                   "entrega com porta de mão única aberta (%s) está em %r (pós-PLANNING "
+                   "ou na sala de espera do gate) "
                    "com planning.spec_review_done = %s e SEM Gate 1 aprovado: a lente "
                    "adversarial de spec é exigida pela porta, não pelo gate — não declarar "
                    "o Gate 1 não dispensa a lente"
@@ -4775,8 +4794,9 @@ def _achados_de_secao_por_campo(regra, rel, dados, rel_dir, nome, tabela, nivel)
 
 
 def regra_planning_flag_has_section(rel, dados, rel_dir):
-    """Level 4+ pós-PLANNING: cada booleano de planejamento `true` exige as seções do
-    bloco que ele declara, presentes e preenchidas no `planning.md` (DEC-015, item 1).
+    """Level 4+ pós-PLANNING ou na sala de espera do gate (DEC-016, D-3): cada booleano de
+    planejamento `true` exige as seções do bloco que ele declara, presentes e preenchidas
+    no `planning.md` (DEC-015, item 1).
 
     `l4-planning-artifacts` cobra o BOOLEANO; esta regra cobra a SEÇÃO que o booleano
     declara. As duas juntas fecham o caso que a `level-policy` chama de fabricação: o
@@ -4785,22 +4805,23 @@ def regra_planning_flag_has_section(rel, dados, rel_dir):
     nivel = _nivel_inteiro(dados)
     if nivel is None or nivel < NIVEL_L4:
         return
-    if not _em_pos_planning(dados):
+    if not _em_gate_ou_pos_planning(dados):
         return
     _achados_de_secao_por_campo("planning-flag-has-section", rel, dados, rel_dir,
                                 PLANNING_NOME, PLANNING_SECOES_POR_CAMPO, nivel)
 
 
 def regra_safety_flag_has_section(rel, dados, rel_dir):
-    """Pós-PLANNING: `risk_review_done: true` exige o bloco de risco de `safety.md` (as
-    seis seções de SAFETY_SECOES_RISCO mais `Veredito`), e `rollback_plan_done: true`
-    exige as quatro seções do bloco de rollback (DEC-015, item 2).
+    """Pós-PLANNING e sala de espera do gate (DEC-016, D-3): `risk_review_done: true` exige
+    o bloco de risco de `safety.md` (as seis seções de SAFETY_SECOES_RISCO mais
+    `Veredito`), e `rollback_plan_done: true` exige as três seções do PLANO de rollback
+    (DEC-015, item 2; a validação saiu com a DEC-016, D-2).
 
     O GATILHO É O BOOLEANO, em qualquer nível: o booleano `true` é a afirmação, e a
     afirmação se ancora na seção onde quer que apareça. `l5-risk-review` e
     `l4-rollback-when-operational` dizem QUANDO o booleano é exigido; esta regra diz o
     que o booleano em `true` tem de ter atrás dele."""
-    if not _em_pos_planning(dados):
+    if not _em_gate_ou_pos_planning(dados):
         return
     nivel = _nivel_inteiro(dados)
     _achados_de_secao_por_campo("safety-flag-has-section", rel, dados, rel_dir,
