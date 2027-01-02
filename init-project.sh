@@ -73,7 +73,7 @@ Escolha UM:
   GLOBAL    o payload vive em $PAYLOAD_DIR, travado numa tag,
             compartilhado entre repositórios. Para migrar, remova do repositório os
             destinos de classe FRAMEWORK e o lock por-repo:
-              .ai/agent .ai/commands .ai/docs .ai/lint .ai/metrics .ai/templates
+              .ai/agent .ai/bin .ai/commands .ai/docs .ai/lint .ai/metrics .ai/templates
               .ai/skills (MENOS .ai/skills/local) .ai/framework.lock
             PRESERVANDO .ai/context/, .ai/deliveries/ e .ai/skills/local/ — que são
             seus nos dois modos — e então rode init-project.sh de novo.

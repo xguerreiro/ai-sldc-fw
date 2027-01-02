@@ -130,7 +130,7 @@ código novo.
 ## O agente nunca copia arquivo do framework manualmente
 
 Conteúdo sob `.ai/agent`, `.ai/skills` (exceto `.ai/skills/local`), `.ai/templates`,
-`.ai/commands`, `.ai/lint`, `.ai/metrics` e `.ai/docs` é de propriedade do framework e é
+`.ai/commands`, `.ai/lint`, `.ai/metrics`, `.ai/bin` e `.ai/docs` é de propriedade do framework e é
 **sobrescrito** no upgrade. Cópia manual produz divergência silenciosa que o próximo
 `install.sh` apaga sem avisar. Para trazer conteúdo novo do framework, rode o instalador
 na tag desejada.

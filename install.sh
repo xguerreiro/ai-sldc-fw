@@ -16,6 +16,7 @@ set -u
 # aisldc:framework-paths:start
 FRAMEWORK_PATHS="
 framework/agent
+framework/bin
 framework/commands
 framework/docs
 framework/lint

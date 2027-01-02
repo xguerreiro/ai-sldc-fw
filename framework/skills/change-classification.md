@@ -71,7 +71,29 @@ chutar o nível e depois justificá-lo.
 5. **Confira o orçamento de diff** do nível atribuído contra a lista de arquivos do
    discovery. Estouro previsto já na classificação é sinal de quebra de task, não de nível
    errado.
-6. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue direto; Level 3, 4
+6. **Abra a entrega com o gerador, do Level 2 em diante.** Nunca copie o template à mão:
+
+   ```bash
+   python3 .ai/bin/new-delivery.py --root . --level <N> --risk <low|medium|high|critical> \
+     [--contract] [--schema] [--operational] [--sensitive] [--new-dependency] [--third-party] \
+     [--title "<título>"]
+   ```
+
+   Cada flag é a resposta que os passos 1 e 3 já deram: `--contract`, contrato que não é
+   puramente aditivo; `--schema`, schema ou migração; `--operational`, gatilho de escalada
+   presente (só com `--level 4` ou `5`); `--sensitive`, segurança ou dado sensível;
+   `--new-dependency` e `--third-party`, as outras portas de mão única. O gerador cria
+   `.ai/deliveries/<id>/` com o `delivery-state.json` (o `level` inteiro, `status` e
+   `transitions` coerentes, `planning{}` e `artifacts{}` pelas flags) e o artefato do nível:
+   `intake.md` no Level 2, `planning.md` do Level 3 em diante, só com as seções que o nível
+   e as flags exigem. No modo global o script é `bin/new-delivery.py` sob o caminho do
+   payload que o bloco gerenciado do `AGENTS.md` declara.
+
+   Depois **preencha** cada `<…>` do esqueleto, começando pelo bloco de classificação.
+   Troque o placeholder; não apague seção nem linha fixa. O esqueleto recém-gerado
+   **reprova** no lint, de propósito: o que o lint acusa é o que falta preencher. Level 1
+   não abre entrega, e o gerador recusa.
+7. **Devolva o resultado ao roteador.** Level 1 ou 2 sem contrato segue direto; Level 3, 4
    e 5 seguem para o caminho de planejamento do seu nível, conforme
    `.ai/agent/delivery-router.md`. **Não existe parada por nível** — o que para uma entrega de Level 3 a 5 é o **gate**, não a ausência de artefato.
 

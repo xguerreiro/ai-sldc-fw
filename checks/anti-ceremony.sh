@@ -117,6 +117,7 @@ SKIP_REL = {
     os.path.join(".ai", "commands"),
     os.path.join(".ai", "lint"),
     os.path.join(".ai", "metrics"),
+    os.path.join(".ai", "bin"),
     os.path.join(".ai", "docs"),
 }
 SKIP_NAMES = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".tox"}

@@ -77,7 +77,7 @@ repo_finding() {
 echo "validate.sh ($MODE) em $ROOT"
 
 # --------------------------------------- diretórios FRAMEWORK esperados em .ai/
-for d in agent commands docs lint metrics skills templates; do
+for d in agent bin commands docs lint metrics skills templates; do
   [ -d "$ROOT/.ai/$d" ] || erro "diretório esperado ausente: .ai/$d"
 done
 

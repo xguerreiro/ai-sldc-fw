@@ -90,6 +90,11 @@ preenchida com `N/A`.
    - **Level 5** — o de Level 4 mais o **bloco de revisão de risco** de
      `.ai/templates/safety.md`, mais o bloco de rollback **sempre**, mais **aprovação
      humana ancorada** (citação literal **e** âncora externa no registro de aprovação).
+   O arquivo da lista (a) **nasce do gerador**, nunca de cópia do template à mão: é o passo 6
+   de `.ai/skills/change-classification.md`, que grava o `intake.md` ou o `planning.md` só
+   com as seções do nível e das condições, e o `delivery-state.json`. Seção que o esqueleto
+   não trouxe e a entrega exige, como `Requisitos não funcionais` ou `Tasks paralelas`, é
+   acrescentada a partir do template, pela condição da marca do cabeçalho.
 3. **Monte a lista (b) — o que **não** será gerado, com o motivo em uma linha cada.** Esta
    lista é obrigatória e é o que torna a skill auditável. Ela **não** tem seção em disco: a
    ausência do arquivo ou da seção é o estado correto de uma fase pulada. Ela vive no relato
@@ -107,7 +112,9 @@ preenchida com `N/A`.
    responde**. Artefato sem resposta sai da lista (a) e entra na lista (b) com o motivo
    *"não reduz risco nem responde decisão"*.
 5. **Registre a seleção no estado da entrega**, quando ele existir: cada chave de
-   `artifacts` recebe `pending`, `done` ou `not_required`. `not_required` é a forma como a
+   `artifacts` recebe `pending`, `done` ou `not_required`. O gerador já grava a seleção
+   que o nível e as flags decidem; confira cada chave e corrija a que esta entrega decide
+   diferente. `not_required` é a forma como a
    lista (b) sobrevive à sessão — e é por isso que ela não pode ser `pending` "por
    enquanto".
 6. **Reporte as duas listas ao humano, juntas, em uma mensagem.** A lista (b) nunca é

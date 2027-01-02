@@ -215,10 +215,11 @@ bash checks/mutation.sh                         # mede o furo da suíte (piso 85
 bash checks/install-fixture.sh                  # 8 passos contra repositório cobaia
 bash checks/walking-skeleton.sh                 # 7 passos: composição da máquina de estados
 bash checks/harness-run-selftest.sh            # 9 casos: o veredito do harness/run.sh morde
+bash checks/new-delivery-selftest.sh            # o gerador de esqueleto de entrega
 bash checks/sanity-central.sh                   # o central está apto a publicar? (depois da tag)
 ```
 
-Os oito rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
+Os nove rodam em CI a cada `push` e `pull_request`, em passos separados, sem `|| true` e
 sem consumo de saída por `tail`: o resultado é o exit code.
 
 Os três checks que entraram na `v1.0.0` são os que fecham o ritual de release:

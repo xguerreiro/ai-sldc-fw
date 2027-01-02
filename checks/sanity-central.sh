@@ -111,6 +111,8 @@ gate "walking-skeleton.sh (composição da máquina de estados)" \
      bash "$ROOT/checks/walking-skeleton.sh" --check
 gate "harness-run-selftest.sh (o veredito do harness morde)" \
      bash "$ROOT/checks/harness-run-selftest.sh" --root "$ROOT"
+gate "new-delivery-selftest.sh (o gerador de esqueleto de entrega)" \
+     bash "$ROOT/checks/new-delivery-selftest.sh" --root "$ROOT"
 echo ""
 
 # ------------------------------------------------------------------- passo 2

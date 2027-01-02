@@ -38,6 +38,7 @@ vice-versa.
 
 <!-- aisldc:framework-paths:start -->
 framework/agent
+framework/bin
 framework/commands
 framework/docs
 framework/lint
@@ -51,11 +52,16 @@ regra é a de sempre: caminho declarado aqui sem existir em disco reprova o chec
 diretório em disco fora desta lista reprova pelo sentido inverso. **Todos** os diretórios
 previstos pelo layout existem a partir desta versão.
 
+`framework/bin` entrou depois da `v3.2.0`, com o gerador de esqueleto de entrega
+(`framework/bin/new-delivery.py`, instalado como `.ai/bin/new-delivery.py`): é executável de
+runtime, lido pelo agente no repositório filho, e por isso é payload
+(`docs/decisions/DEC-017-gerador-de-esqueleto-de-entrega.md`).
+
 ## Classes de propriedade de arquivo
 
 | Classe | Caminhos | Comportamento no upgrade |
 |---|---|---|
-| FRAMEWORK | `framework/agent` `framework/skills` `framework/templates` `framework/commands` `framework/lint` `framework/metrics` `framework/docs` | **sobrescritos** |
+| FRAMEWORK | `framework/agent` `framework/bin` `framework/skills` `framework/templates` `framework/commands` `framework/lint` `framework/metrics` `framework/docs` | **sobrescritos** |
 | REPOSITÓRIO | `.ai/context` `.ai/deliveries` `.ai/skills/local` | criados 1x do stub; **nunca tocados** |
 | HÍBRIDO | `AGENTS.md` | só o bloco `aisldc:managed` é atualizado |
 
