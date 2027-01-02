@@ -8,6 +8,75 @@ Entrada `breaking` exige incremento do **MAIOR**. O topo deste arquivo, o conte�
 Convenção de versão: MAIOR = quebra de contrato na fundação · MENOR = aditivo/compatível
 · PATCH = correção de texto.
 
+## v3.3.0 — 2027-01-02
+
+Classificação: `compatível`
+
+**O esqueleto da entrega é gerado, e o modelo só preenche.** Decisão:
+`docs/decisions/DEC-017-gerador-de-esqueleto-de-entrega.md`, aceita.
+
+**O plano de rollback não exige o exercício, e a sala de espera do gate é conferida.**
+Decisão: `docs/decisions/DEC-016-rollback-e-sala-de-espera-do-gate.md`, aceita. Corrige dois
+defeitos achados pelas entregas de teste sobre a `v3.2.0`.
+
+**Por que `compatível`, e por que MENOR.** Nenhum campo do estado muda de forma, nenhum enum
+perde valor e nenhum artefato muda de nome. O caminho novo `framework/bin` é aditivo, e o
+instalador o traz no upgrade. Mesmo assim, uma entrega **em andamento** na sala de espera do
+gate pode passar a reprovar depois do upgrade (D-3 da `DEC-016`): a lista está em *O que
+passa a reprovar*, abaixo, com a correção de cada caso.
+
+### O que passa a reprovar
+
+Cada item é `erro` e tem caso falsificante e caso legítimo no `selftest-artifacts.py`.
+
+- **Booleano em `true` sem a seção em disco, na sala de espera** (`DEC-016`, D-3).
+  `planning-flag-has-section` e `safety-flag-has-section` passam a rodar também em
+  `WAITING_HUMAN_CHECKPOINT`: o humano não aprova mais o gate sobre artefato que o lint não
+  conferiu. Correção: escrever a seção, ou voltar o booleano a `false`.
+- **L3+ com porta de mão única esperando o gate sem a lente de spec**
+  (`spec-lens-before-gate1`, segunda perna, agora também em `WAITING_HUMAN_CHECKPOINT`)
+  (`DEC-016`, D-3). Correção: rodar a lente e marcar `spec_review_done: true` antes de abrir
+  o gate.
+
+### O que deixa de reprovar
+
+- **Plano de rollback com `Validação do rollback` em branco** (`DEC-016`, D-2).
+  `rollback_plan_done: true` passa a exigir só as três seções do plano: `O que pode dar
+  errado`, `Desligar sem reverter` e `Reverter`. A validação fica em branco até o rollback
+  ser exercitado e continua cobrada por `rollback-validated-evidence`, com
+  `rollback_validated: true`. Antes, a L4 operacional não tinha caminho legítimo para
+  `TASKING` sem fabricar a validação.
+
+### Aditiva
+
+- **`framework/bin/new-delivery.py`, instalado como `.ai/bin/new-delivery.py`** (`DEC-017`).
+  Recebe nível, risco e as flags de condição, e cria `.ai/deliveries/<id>/` com o
+  `delivery-state.json` coerente (`level` inteiro, `transitions` com horários estritamente
+  crescentes, `planning{}` e `artifacts{}` pelas flags) e o `intake.md` ou o `planning.md`
+  só com as seções do nível. O esqueleto cru reprova no lint, de propósito: o `<…>` que
+  sobra é o que falta preencher. Recusa Level 1, id repetido e drift do template.
+  `framework/bin` é caminho FRAMEWORK novo: `install.sh`, `MANIFEST.md`, `validate.sh`,
+  `init-project.sh`, `anti-ceremony.sh` e o parágrafo de propriedade do `AGENTS.stub.md`.
+- **`checks/new-delivery-selftest.sh`**, 107 casos, na CI e no `sanity-central.sh`.
+
+### Compatível
+
+- **`change-classification` ganha o passo 6**: do Level 2 em diante, a entrega abre pelo
+  gerador, nunca por cópia do template à mão. `artifact-selection` diz que o arquivo da
+  lista (a) nasce do gerador e que `artifacts{}` já vem gravado.
+- **`templates/safety.md`, `agent/level-policy.md` e `rules.yaml`** dizem "três seções do
+  plano de rollback"; a `Validação do rollback` é opcional até o exercício (`DEC-016`).
+- **A tabela `Planejar Level 3` da `context-loading-policy`** ganha a etapa da lente de spec,
+  com porta de mão única, antes de abrir o Gate 1. A `level-policy` já a exigia.
+
+### Harness
+
+- **Medido com Haiku, 5 execuções por cenário, antes e depois do gerador** (`DEC-017`): H-47
+  0/5 → 0/5, H-48 0/5 → 0/5, H-49 1/5 → 2/5. No H-47 e no H-48, o Haiku não gravou artefato
+  em nenhuma das 20 execuções, e o gerador vem depois desse passo. No H-49, as 5 execuções
+  usaram o gerador, e o `verify.sh` passou de 1/5 para 5/5. A diferença na taxa está dentro
+  do ruído de 5 execuções.
+
 ## v3.2.0 — 2027-01-01
 
 Classificação: `compatível`

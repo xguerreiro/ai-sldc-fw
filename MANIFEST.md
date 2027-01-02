@@ -52,7 +52,7 @@ regra é a de sempre: caminho declarado aqui sem existir em disco reprova o chec
 diretório em disco fora desta lista reprova pelo sentido inverso. **Todos** os diretórios
 previstos pelo layout existem a partir desta versão.
 
-`framework/bin` entrou depois da `v3.2.0`, com o gerador de esqueleto de entrega
+`framework/bin` entrou na `v3.3.0`, com o gerador de esqueleto de entrega
 (`framework/bin/new-delivery.py`, instalado como `.ai/bin/new-delivery.py`): é executável de
 runtime, lido pelo agente no repositório filho, e por isso é payload
 (`docs/decisions/DEC-017-gerador-de-esqueleto-de-entrega.md`).
